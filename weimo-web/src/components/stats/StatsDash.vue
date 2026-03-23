@@ -23,9 +23,9 @@ const wordCountByUnit = computed(() => {
   if (props.stats.word_count < 1000) {
     return props.stats.word_count
   } else if (props.stats.word_count < 10000) {
-    return (props.stats.word_count / 1000).toFixed(2)
+    return (props.stats.word_count / 1000).toFixed(1)
   } else {
-    return (props.stats.word_count / 10000).toFixed(2)
+    return (props.stats.word_count / 10000).toFixed(1)
   }
 })
 </script>

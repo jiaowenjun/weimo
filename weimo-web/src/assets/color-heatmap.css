@@ -9,9 +9,9 @@
   --color-heat6: var(--theme80);
 }
 
-/* 暗色模式背景色 */
+/* 暗色模式热力色 */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not(.light) {
     --color-heat0: var(--gray90);
     --color-heat1: var(--theme70);
     --color-heat2: var(--theme60);
@@ -20,4 +20,14 @@
     --color-heat5: var(--theme30);
     --color-heat6: var(--theme20);
   }
+}
+
+html.dark {
+  --color-heat0: var(--gray90);
+  --color-heat1: var(--theme70);
+  --color-heat2: var(--theme60);
+  --color-heat3: var(--theme50);
+  --color-heat4: var(--theme40);
+  --color-heat5: var(--theme30);
+  --color-heat6: var(--theme20);
 }

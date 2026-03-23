@@ -13,6 +13,8 @@ export function usePagination() {
   const hasMore = computed(() => startIdx.value + pageSize < allIDs.value.length)
   const visibleEnd = computed(() => Math.min(startIdx.value + pageSize, allIDs.value.length))
   const idsSoFar = computed(() => allIDs.value.slice(0, visibleEnd.value))
+  const totalCount = computed(() => allIDs.value.length)
+  const visibleCount = computed(() => idsSoFar.value.length)
 
   const resetPagination = (allIds: MemoID[]) => {
     startIdx.value = 0
@@ -24,5 +26,5 @@ export function usePagination() {
     startIdx.value += pageSize
   }
 
-  return { pageSize, idsSoFar, isEmpty, hasMore, nextPage, resetPagination }
+  return { pageSize, idsSoFar, totalCount, visibleCount, isEmpty, hasMore, nextPage, resetPagination }
 }

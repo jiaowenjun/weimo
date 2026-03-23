@@ -1,3 +1,8 @@
+/* 低于 Toast(9999)、ConfirmDialog(9000)，高于侧栏抽屉与顶栏 */
+.v-popper__popper {
+  z-index: 8000;
+}
+
 /* 菜单主体 */
 .v-popper--theme-dropdown .v-popper__inner {
   background-color: var(--color-bg-menu);

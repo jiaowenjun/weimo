@@ -47,6 +47,8 @@ button {
 .item {
   display: flex;
   align-items: center;
+  border-radius: var(--radius-app-sm);
+  transition: background-color var(--duration-app) var(--ease-app);
 
   &:hover {
     background-color: var(--color-bg-tag-hover);

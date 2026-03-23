@@ -1,5 +1,5 @@
 <template>
-  <div v-if="!isEdit" class="memo-view" @dblclick="onEdit">
+  <div v-if="!isEdit" class="memo-view surface-card surface-card--interactive" @dblclick="onEdit">
     <MdPreview :content="memo?.content || ''" />
     <div class="memo-view-footer">
       <span class="footer-left">
@@ -7,7 +7,7 @@
           v-for="tag in memo?.tags"
           :key="tag"
           type="button"
-          class="tag"
+          class="tag-chip"
           @click="treeStore.setSelectedTag(tag)"
         >
           #{{ tag }}
@@ -15,10 +15,18 @@
       </span>
       <span class="footer-right">
         <span class="timestamp">{{ timestamp }}</span>
-        <button type="button" class="btn-edit-inline" title="编辑" @click="onEdit">编辑</button>
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm btn-edit-inline"
+          title="编辑此笔记"
+          aria-label="编辑此笔记"
+          @click="onEdit"
+        >
+          编辑
+        </button>
         <Menu>
-          <button type="button" class="menu-trigger">
-            <MoreVertical :size="12" />
+          <button type="button" class="btn btn-ghost btn-icon menu-trigger">
+            <MoreVertical :size="14" />
           </button>
           <template #popper>
             <button type="button" class="menu-item" @click="onEdit">
@@ -42,10 +50,11 @@
       @confirm="confirmDelete"
     />
   </div>
-  <div v-if="isEdit" class="memo-edit">
+  <div v-if="isEdit" class="memo-edit surface-card">
     <MdEditor
-      :initialContent="memo?.content_with_tags() || ''"
-      :autoFocus="true"
+      :initial-content="memo?.content_with_tags() || ''"
+      :auto-focus="true"
+      :saving="saving"
       @cancel="isEdit = false"
       @save="onSave"
     />
@@ -93,6 +102,7 @@ onMounted(async () => {
 
 const isEdit = ref(false)
 const deleteDialogOpen = ref(false)
+const saving = ref(false)
 
 const memoDeleteEventStore = useMemoDeleteEventStore()
 const memoCreateEventStore = useMemoCreateEventStore()
@@ -133,6 +143,7 @@ const confirmDelete = async () => {
 }
 
 const onSave = async (content: string) => {
+  saving.value = true
   try {
     const memoCreate = Memo.parseContentWithTags(content)
     const id = await updateMemo(props.id, memoCreate)
@@ -143,36 +154,27 @@ const onSave = async (content: string) => {
     toast.success('已保存')
   } catch (e) {
     toast.error(toUserMessage(e, '保存失败'))
+  } finally {
+    saving.value = false
   }
 }
 </script>
 
 <style scoped lang="scss">
-button.tag {
-  font-size: 0.8rem;
-}
-
-.btn-edit-inline {
-  font-size: 0.75rem;
-  padding: 0.2rem 0.45rem;
-  color: var(--color-text-label);
-  border-radius: 0.35rem;
-
-  &:hover {
-    color: var(--color-text);
-    background: var(--color-bg-menu-hover);
-  }
-}
-
 button.menu-item {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-
-  padding: 0.5rem;
-  border-radius: 0;
+  width: 100%;
+  padding: 0.5rem 0.65rem;
+  border-radius: var(--radius-app-sm);
   font-size: 0.8rem;
   background-color: var(--color-bg-menu);
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  color: var(--color-text);
+  transition: background-color var(--duration-app) var(--ease-app);
 
   &:hover {
     background-color: var(--color-bg-menu-hover);
@@ -180,22 +182,25 @@ button.menu-item {
 }
 
 .memo-view {
-  border: 1px solid var(--color-border-panel);
-  border-radius: 1rem;
-
-  background-color: var(--color-bg-panel);
-
-  padding: 1rem;
-  padding-bottom: 0.5rem;
-
+  padding: 1rem 1rem 0.65rem;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
 
   .memo-view-footer {
+    /* 与 main.css `.tag-chip` 纵向节奏一致，供页脚内 chip / 编辑按钮共用 */
+    --memo-footer-inline-py: 0.12rem;
+    --memo-footer-inline-lh: 1.3;
+    --memo-footer-inline-px-chip: 0.5rem;
+
+    border-top: 1px solid var(--color-border-line);
+    padding-top: 0.55rem;
+    margin-top: 0.15rem;
+
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 0.5rem;
 
     .footer-left {
       display: flex;
@@ -203,6 +208,13 @@ button.menu-item {
       gap: 0.5rem;
       flex-wrap: wrap;
       min-width: 0;
+    }
+
+    .tag-chip {
+      font-size: var(--text-caption);
+      padding-block: var(--memo-footer-inline-py);
+      padding-inline: var(--memo-footer-inline-px-chip);
+      line-height: var(--memo-footer-inline-lh);
     }
 
     .footer-right {
@@ -213,15 +225,26 @@ button.menu-item {
 
       .timestamp {
         color: var(--color-text-label);
-        font-size: 0.8rem;
+        font-size: var(--text-caption);
+      }
+
+      .btn {
+        font-size: var(--text-caption);
+      }
+
+      .btn-edit-inline {
+        flex-shrink: 0;
+        padding-block: var(--memo-footer-inline-py);
+        padding-inline: 0.65rem;
+        line-height: var(--memo-footer-inline-lh);
       }
     }
   }
 }
 
 .memo-edit {
-  background-color: var(--color-bg-panel);
-  border: 1px solid var(--color-border-panel-hl);
-  border-radius: 1rem;
+  padding: 0;
+  overflow: hidden;
+  border-color: var(--color-border-panel-hl);
 }
 </style>

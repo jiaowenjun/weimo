@@ -1,4 +1,8 @@
 import { useDark } from '@vueuse/core'
 
-// 创建一个可以在应用中共享的暗色模式状态
-export const isDark = useDark()
+/** 与 color-*.css 中 html.dark / html.light 配合；持久化到 localStorage */
+export const isDark = useDark({
+  storageKey: 'weimo-color-scheme',
+  valueDark: 'dark',
+  valueLight: 'light',
+})

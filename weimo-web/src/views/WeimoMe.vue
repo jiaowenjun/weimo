@@ -6,7 +6,7 @@
     />
     <div
       v-if="isNarrow && drawerOpen"
-      class="drawer-backdrop"
+      class="drawer-backdrop drawer-backdrop-motion"
       aria-hidden="true"
       @click="drawerOpen = false"
     />
@@ -44,10 +44,10 @@ watch(isNarrow, (narrow) => {
   grid-template-areas:
     'header header'
     'sidebar main';
-  gap: 1rem;
+  gap: 1.25rem;
   transition:
-    grid-template-columns 0.25s ease,
-    gap 0.25s ease;
+    grid-template-columns var(--duration-app-slow) var(--ease-app),
+    gap var(--duration-app-slow) var(--ease-app);
 }
 
 .sidebar-wrap {
@@ -94,7 +94,7 @@ watch(isNarrow, (narrow) => {
     padding-bottom: 0.75rem;
     pointer-events: none;
     transform: translateX(-100%);
-    transition: transform 0.22s ease-out;
+    transition: transform var(--duration-app-slow) var(--ease-app);
   }
 
   .weimo-me--narrow .sidebar-wrap--open {
@@ -108,7 +108,7 @@ watch(isNarrow, (narrow) => {
     inset: 0;
     z-index: 40;
     background: rgba(0, 0, 0, 0.35);
-    animation: backdrop-in 0.2s ease;
+    animation: backdrop-in var(--duration-app-slow) var(--ease-app);
   }
 }
 
@@ -118,6 +118,12 @@ watch(isNarrow, (narrow) => {
   }
   to {
     opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .weimo-me--narrow .sidebar-wrap {
+    transition: none;
   }
 }
 </style>

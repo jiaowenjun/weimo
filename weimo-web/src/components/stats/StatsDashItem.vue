@@ -28,10 +28,11 @@ defineProps<{
     font-weight: bold;
     font-size: 1.5rem;
     color: var(--color-text-title);
+    font-variant-numeric: tabular-nums;
   }
 
   .unit {
-    font-size: 0.8rem;
+    font-size: var(--text-caption);
     color: var(--color-text-label);
   }
 }

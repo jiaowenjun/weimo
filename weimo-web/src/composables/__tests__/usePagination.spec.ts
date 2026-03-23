@@ -23,4 +23,15 @@ describe('usePagination', () => {
     expect(hasMore.value).toBe(false)
     expect(idsSoFar.value.length).toBe(25)
   })
+
+  it('totalCount and visibleCount track ids and window', () => {
+    const { resetPagination, nextPage, totalCount, visibleCount, idsSoFar } = usePagination()
+    const ids = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    resetPagination(ids)
+    expect(totalCount.value).toBe(11)
+    expect(visibleCount.value).toBe(10)
+    expect(visibleCount.value).toBe(idsSoFar.value.length)
+    nextPage()
+    expect(visibleCount.value).toBe(11)
+  })
 })

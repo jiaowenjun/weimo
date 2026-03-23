@@ -20,7 +20,7 @@
 
 /* 暗色模式边框色 */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not(.light) {
     /* 菜单 */
     --color-border-menu: var(--gray50);
     /* 面板 */
@@ -38,4 +38,15 @@
     /* 工具栏 */
     --color-border-toolbar: var(--gray60);
   }
+}
+
+html.dark {
+  --color-border-menu: var(--gray50);
+  --color-border-panel: var(--gray60);
+  --color-border-panel-hl: var(--theme60);
+  --color-border-tag: var(--gray60);
+  --color-border-md-blk: var(--gray70);
+  --color-border-btn: var(--gray80);
+  --color-border-line: var(--gray85);
+  --color-border-toolbar: var(--gray60);
 }

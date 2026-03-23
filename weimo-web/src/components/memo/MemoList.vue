@@ -2,17 +2,23 @@
 <template>
   <div class="memo-list">
     <div v-if="listLoading" class="list-loading" aria-busy="true">
-      <div v-for="n in 3" :key="n" class="skeleton-line" />
+      <UiSkeleton v-for="n in 3" :key="n" variant="block" class="list-sk-block" />
     </div>
     <template v-else>
-      <div v-if="isEmpty" class="empty-state">
-        <p class="empty-title">暂无笔记</p>
-        <p class="empty-hint">在上方编辑器写下第一条，或使用标签筛选。</p>
-      </div>
+      <UiEmptyState v-if="isEmpty" title="暂无笔记" :icon="NotebookPen">
+        <p class="empty-desc">
+          点击「开始书写」聚焦上方编辑器，或使用侧栏标签筛选。聚焦后可使用底部工具栏与 ⌘S / Ctrl+S 保存。
+        </p>
+        <button type="button" class="btn btn-primary btn-sm empty-focus-btn" @click="emit('focus-creator')">
+          开始书写
+        </button>
+      </UiEmptyState>
       <template v-else>
         <MemoView v-for="id in idsSoFar" :key="id" :id="id" />
         <div class="footer">
-          <button v-if="hasMore" type="button" class="load-more" @click="nextPage">加载更多</button>
+          <button v-if="hasMore" type="button" class="btn btn-secondary btn-sm load-more" @click="emit('load-more')">
+            加载更多
+          </button>
           <span v-else class="end-of-list">— 已加载全部 —</span>
         </div>
       </template>
@@ -21,100 +27,57 @@
 </template>
 
 <script setup lang="ts">
-import { watch } from 'vue'
+import { NotebookPen } from 'lucide-vue-next'
 
 import MemoView from './MemoView.vue'
+import UiSkeleton from '@/components/ui/UiSkeleton.vue'
+import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 
-import { usePagination } from '@/composables/usePagination'
-import useMemoIds from '@/composables/useMemoIds'
-import useToast from '@/composables/useToast'
-import { toUserMessage } from '@/utils/errorMessage'
-import { devDebug } from '@/utils/devLog'
+import type { MemoID } from '@/types/memo'
 
-import useTreeStore from '@/stores/tree'
-import useMemoCreateEventStore from '@/stores/saveEvent'
-import useMemoDeleteEventStore from '@/stores/deleteEvent'
+defineProps<{
+  idsSoFar: MemoID[]
+  hasMore: boolean
+  isEmpty: boolean
+  listLoading: boolean
+}>()
 
-const toast = useToast()
-const { idsSoFar, resetPagination, isEmpty, hasMore, nextPage } = usePagination()
-const { getMemoIds, isLoading: listLoading } = useMemoIds()
-const treeStore = useTreeStore()
-const memoCreateEventStore = useMemoCreateEventStore()
-const memoDeleteEventStore = useMemoDeleteEventStore()
-
-const loadIds = async (tag: string) => {
-  try {
-    const ids = await getMemoIds(tag)
-    resetPagination(ids)
-  } catch (e) {
-    resetPagination([])
-    toast.error(toUserMessage(e, '加载笔记列表失败'))
-  }
-}
-
-watch(
-  () => treeStore.selectedTag,
-  async (newVal: string) => {
-    devDebug(`[MemoList] 标签变化: ${newVal}`)
-    await loadIds(newVal)
-  },
-  { immediate: true },
-)
-
-watch([() => memoCreateEventStore.event, () => memoDeleteEventStore.event], async () => {
-  devDebug('[MemoList] 笔记变更，重新加载列表')
-  await loadIds(treeStore.selectedTag)
-})
+const emit = defineEmits<{
+  'load-more': []
+  'focus-creator': []
+}>()
 </script>
 
 <style scoped lang="scss">
 .memo-list {
-  height: 100%;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
 
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.25rem;
 
   .list-loading {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
-    padding: 0.5rem 0;
+    gap: 0.875rem;
+    padding: 0.35rem 0;
   }
 
-  .skeleton-line {
-    height: 4.5rem;
-    border-radius: 1rem;
-    background: linear-gradient(
-      90deg,
-      var(--color-bg-panel) 0%,
-      var(--color-bg-tag-hover) 50%,
-      var(--color-bg-panel) 100%
-    );
-    background-size: 200% 100%;
-    animation: shimmer 1.2s ease-in-out infinite;
+  .list-sk-block {
+    min-height: 4.5rem;
   }
 
-  .empty-state {
-    text-align: center;
-    padding: 2rem 1rem;
-    border: 1px dashed var(--color-border-panel);
-    border-radius: 1rem;
-    background: var(--color-bg-panel);
-  }
-
-  .empty-title {
-    font-size: 1rem;
-    font-weight: 600;
-    color: var(--color-text);
-    margin-bottom: 0.35rem;
-  }
-
-  .empty-hint {
-    font-size: 0.875rem;
-    line-height: 1.5;
+  .empty-desc {
+    font-size: var(--text-caption);
+    line-height: 1.55;
     color: var(--color-text-label);
+    margin-bottom: 0;
+  }
+
+  .empty-focus-btn {
+    margin-top: 1rem;
   }
 
   .footer {
@@ -124,17 +87,8 @@ watch([() => memoCreateEventStore.event, () => memoDeleteEventStore.event], asyn
 
     .end-of-list {
       color: var(--color-text-label);
-      font-size: 0.9rem;
+      font-size: var(--text-caption);
     }
-  }
-}
-
-@keyframes shimmer {
-  0% {
-    background-position: 100% 0;
-  }
-  100% {
-    background-position: -100% 0;
   }
 }
 </style>

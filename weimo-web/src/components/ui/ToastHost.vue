@@ -68,8 +68,8 @@ const { items } = storeToRefs(store)
 .toast-enter-active,
 .toast-leave-active {
   transition:
-    opacity 0.2s ease,
-    transform 0.2s ease;
+    opacity var(--duration-app) var(--ease-app),
+    transform var(--duration-app) var(--ease-app);
 }
 
 .toast-enter-from,

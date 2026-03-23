@@ -9,22 +9,31 @@
     <!-- 工具栏 -->
     <div class="toolbar" :class="{ 'toolbar--visible': hasFocus }">
       <span class="toolbar-left">
-        <button @mousedown.prevent @click="handleBold" title="粗体 (⌘B)" class="icon-btn">
+        <button type="button" @mousedown.prevent @click="handleBold" title="粗体 (⌘B)" class="icon-btn">
           <Bold :size="14" />
         </button>
-        <button @mousedown.prevent @click="handleItalic" title="斜体 (⌘I)" class="icon-btn">
+        <button type="button" @mousedown.prevent @click="handleItalic" title="斜体 (⌘I)" class="icon-btn">
           <Italic :size="14" />
         </button>
-        <button @mousedown.prevent @click="handleInlineCode" title="内联代码 (⌘E)" class="icon-btn">
+        <button type="button" @mousedown.prevent @click="handleInlineCode" title="内联代码 (⌘E)" class="icon-btn">
           <Code :size="14" />
         </button>
       </span>
       <span class="toolbar-right">
-        <button @mousedown.prevent @click="emitCancelEvent" title="取消 (Esc)" class="icon-btn">
+        <button type="button" @mousedown.prevent @click="emitCancelEvent" title="取消 (Esc)" class="icon-btn">
           <X :size="14" />
         </button>
-        <button @mousedown.prevent @click="emitSaveEvent" title="保存 (⌘S)" class="icon-btn">
-          <Check :size="14" />
+        <button
+          type="button"
+          @mousedown.prevent
+          @click="emitSaveEvent"
+          title="保存 (⌘S)"
+          class="icon-btn icon-btn--save"
+          :disabled="saving"
+          :aria-busy="saving"
+        >
+          <Loader2 v-if="saving" :size="14" class="icon-spin" aria-hidden="true" />
+          <Check v-else :size="14" />
         </button>
       </span>
     </div>
@@ -33,7 +42,7 @@
 
 <script setup lang="ts">
 import { onMounted, onBeforeUnmount, ref, watch } from 'vue'
-import { Bold, Italic, Code, X, Check } from 'lucide-vue-next'
+import { Bold, Italic, Code, X, Check, Loader2 } from 'lucide-vue-next'
 
 import { EditorView, minimalSetup } from 'codemirror'
 import { markdown } from '@codemirror/lang-markdown'
@@ -52,9 +61,12 @@ const props = withDefaults(
     initialContent: string
     /** 是否在挂载后自动聚焦 */
     autoFocus?: boolean
+    /** 保存请求进行中：禁用保存、防止重复提交 */
+    saving?: boolean
   }>(),
   {
     autoFocus: false,
+    saving: false,
   },
 )
 
@@ -73,6 +85,7 @@ let codeMirrorUt: CodeMirrorUt | null = null
 // 向父组件暴露属性
 defineExpose({
   hasFocus,
+  focus: () => view?.focus(),
 })
 
 // 键盘快捷键配置
@@ -109,7 +122,7 @@ const keymapExtension = keymap.of([
     mac: 'Cmd-s',
     preventDefault: true,
     run: () => {
-      emitSaveEvent()
+      if (!props.saving) emitSaveEvent()
       return true
     },
   },
@@ -152,7 +165,9 @@ onMounted(() => {
 
   // 创建 CodeMirrorUt 实例
   codeMirrorUt = new CodeMirrorUt(view)
-  codeMirrorUt.setPlaceholder('在此输入你的 Markdown 内容...') // 设置占位符
+  codeMirrorUt.setPlaceholder(
+    '在此输入 Markdown… 聚焦后可用底部工具栏，或使用 ⌘S / Ctrl+S 保存。',
+  )
 
   // 自动聚焦（使用 rAF 确保 DOM 已渲染）
   if (props.autoFocus) {
@@ -193,6 +208,7 @@ const handleInlineCode = () => {
 
 // 处理保存
 const emitSaveEvent = () => {
+  if (props.saving) return
   emit('save', codeMirrorUt!.getContent())
   codeMirrorUt!.setContent('') // 清空内容
 }
@@ -244,20 +260,26 @@ const emitCancelEvent = () => {
 
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.3s ease;
+    transition: opacity var(--duration-app-slow) var(--ease-app);
 
-    button {
+    .icon-btn {
       margin-left: 0.25rem;
 
       display: inline-flex;
       align-items: center;
       justify-content: center;
       padding: 0.25rem;
+      border-radius: var(--radius-app-sm);
 
       color: var(--color-text-toolbar);
+      transition: background-color var(--duration-app) var(--ease-app);
 
       &:first-child {
         margin-left: 0;
+      }
+
+      &:hover {
+        background-color: var(--color-bg-menu-hover);
       }
     }
 
@@ -265,10 +287,31 @@ const emitCancelEvent = () => {
       opacity: 1;
       pointer-events: auto;
     }
+
+    .icon-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .icon-spin {
+      animation: md-editor-spin 0.7s linear infinite;
+    }
   }
 }
 
-:global(.dark) .md-editor .toolbar .icon-btn {
+@keyframes md-editor-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .md-editor .toolbar .icon-spin {
+    animation: none;
+  }
+}
+
+:global(html.dark) .md-editor .toolbar .icon-btn {
   &:hover {
     background-color: rgba(255, 255, 255, 0.1);
   }

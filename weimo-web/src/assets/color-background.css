@@ -18,7 +18,7 @@
 
 /* 暗色模式背景色 */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not(.light) {
     /* 底色 */
     --color-bg-app: var(--gray95);
     /* 面板 */
@@ -34,4 +34,14 @@
     /* 标签选中高亮 */
     --color-bg-tag-selected: var(--theme65);
   }
+}
+
+html.dark {
+  --color-bg-app: var(--gray95);
+  --color-bg-panel: var(--gray80);
+  --color-bg-menu: var(--gray75);
+  --color-bg-menu-hover: var(--gray70);
+  --color-bg-tooltip: var(--gray10);
+  --color-bg-tag-hover: var(--theme80);
+  --color-bg-tag-selected: var(--theme65);
 }

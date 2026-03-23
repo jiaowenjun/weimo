@@ -18,10 +18,10 @@ const isSelected = computed(() => treeStore.selectedTag === '')
 $icon-size: 1rem;
 
 .head {
-  border-radius: 0.5rem;
-
+  border-radius: var(--radius-app-sm);
   display: flex;
   align-items: center;
+  transition: background-color var(--duration-app) var(--ease-app);
 
   &:hover {
     background-color: var(--color-bg-tag-hover);

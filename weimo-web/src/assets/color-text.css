@@ -16,9 +16,9 @@
   --color-text-tooltip: var(--white);
 }
 
-/* 暗色模式文字色 */
+/* 暗色模式文字色（系统偏好，且未强制浅色） */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not(.light) {
     /* 标题 */
     --color-text-title: var(--white);
     /* 正文 */
@@ -34,4 +34,15 @@
     /* 提示 */
     --color-text-tooltip: var(--black);
   }
+}
+
+/* 应用内选择暗色（与上方块保持一致） */
+html.dark {
+  --color-text-title: var(--white);
+  --color-text: var(--gray10);
+  --color-text-btn: var(--gray20);
+  --color-text-quote: var(--gray30);
+  --color-text-label: var(--gray40);
+  --color-text-toolbar: var(--gray40);
+  --color-text-tooltip: var(--black);
 }

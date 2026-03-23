@@ -6,6 +6,7 @@
         <input
           id="username"
           v-model="formData.username"
+          class="input"
           type="text"
           name="username"
           autocomplete="username"
@@ -19,6 +20,7 @@
         <input
           id="password"
           v-model="formData.password"
+          class="input"
           type="password"
           name="password"
           autocomplete="current-password"
@@ -28,7 +30,7 @@
         />
       </div>
       <p v-if="fieldError" class="field-error" role="alert">{{ fieldError }}</p>
-      <button type="submit" class="submit-btn" :disabled="isLoading">
+      <button type="submit" class="btn btn-primary btn-block" :disabled="isLoading">
         {{ isLoading ? '登录中…' : '登录' }}
       </button>
       <p class="footer-link">
@@ -77,64 +79,7 @@ const handleLogin = async () => {
 .auth-form {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-
-  label {
-    font-size: 0.8rem;
-    color: var(--color-text-label);
-  }
-
-  input {
-    padding: 0.55rem 0.65rem;
-    border-radius: 0.5rem;
-    border: 1px solid var(--color-border-panel);
-    background: var(--color-bg-app);
-    color: var(--color-text);
-    font-size: 1rem;
-
-    &:focus-visible {
-      outline: 2px solid var(--theme45);
-      outline-offset: 1px;
-    }
-  }
-}
-
-.field-error {
-  font-size: 0.85rem;
-  color: hsl(0 65% 40%);
-}
-
-.submit-btn {
-  margin-top: 0.25rem;
-  padding: 0.55rem 1rem;
-  border-radius: 0.5rem;
-  border: none;
-  cursor: pointer;
-  font-size: 1rem;
-  font-weight: 500;
-  color: var(--theme90);
-  background: var(--theme40);
-  transition: filter 0.15s ease;
-
-  &:hover:not(:disabled) {
-    filter: brightness(1.05);
-  }
-
-  &:disabled {
-    opacity: 0.65;
-    cursor: not-allowed;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--theme45);
-    outline-offset: 2px;
-  }
+  gap: 0.875rem;
 }
 
 .footer-link {
@@ -145,6 +90,7 @@ const handleLogin = async () => {
   a {
     color: var(--theme50);
     text-decoration: none;
+    transition: color var(--duration-app) var(--ease-app);
 
     &:hover {
       text-decoration: underline;

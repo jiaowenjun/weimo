@@ -3,7 +3,14 @@
     <Suspense>
       <UserStats />
       <template #fallback>
-        <div class="lazy-fallback" aria-busy="true">统计加载中…</div>
+        <div class="stats-fallback surface-card surface-card--chrome" aria-busy="true">
+          <div class="stats-fallback-dash">
+            <UiSkeleton variant="line" :skeleton-style="{ width: '28%' }" />
+            <UiSkeleton variant="line" :skeleton-style="{ width: '28%' }" />
+            <UiSkeleton variant="line" :skeleton-style="{ width: '28%' }" />
+          </div>
+          <UiSkeleton variant="block" :skeleton-style="{ minHeight: '5.5rem' }" />
+        </div>
       </template>
     </Suspense>
     <TagTree />
@@ -13,6 +20,7 @@
 <script setup lang="ts">
 import { defineAsyncComponent } from 'vue'
 import TagTree from '@/components/tagtree/TagTree.vue'
+import UiSkeleton from '@/components/ui/UiSkeleton.vue'
 
 const UserStats = defineAsyncComponent(() => import('@/components/stats/UserStats.vue'))
 </script>
@@ -24,13 +32,20 @@ const UserStats = defineAsyncComponent(() => import('@/components/stats/UserStat
   overflow-y: hidden;
 
   display: grid;
-  gap: 1rem;
+  gap: 1.25rem;
   grid-template-rows: auto minmax(0, 1fr);
 }
 
-.lazy-fallback {
-  font-size: 0.85rem;
-  color: var(--color-text-label);
-  padding: 0.5rem 0;
+.stats-fallback {
+  padding: 0.85rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.stats-fallback-dash {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 </style>

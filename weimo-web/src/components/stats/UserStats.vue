@@ -1,9 +1,18 @@
 <template>
-  <div class="stats">
+  <div class="stats surface-card surface-card--chrome">
     <div class="stats-wrapper">
-      <StatsDash v-if="stats" :stats="stats" />
-      <HeatMap v-if="stats" :data="stats.daily_note_count" />
-      <div v-if="isLoading" class="loading">加载中...</div>
+      <template v-if="isLoading">
+        <div class="stats-skeleton-dash">
+          <UiSkeleton variant="line" :skeleton-style="{ width: '28%' }" />
+          <UiSkeleton variant="line" :skeleton-style="{ width: '28%' }" />
+          <UiSkeleton variant="line" :skeleton-style="{ width: '28%' }" />
+        </div>
+        <UiSkeleton variant="block" class="stats-skeleton-heat" :skeleton-style="{ minHeight: '5.5rem' }" />
+      </template>
+      <template v-else>
+        <StatsDash v-if="stats" :stats="stats" />
+        <HeatMap v-if="stats" :data="stats.daily_note_count" />
+      </template>
     </div>
   </div>
 </template>
@@ -13,6 +22,7 @@ import { onMounted, ref, watch } from 'vue'
 
 import StatsDash from './StatsDash.vue'
 import HeatMap from './HeatMap.vue'
+import UiSkeleton from '@/components/ui/UiSkeleton.vue'
 
 import useStats from '@/composables/useStats'
 import useMemoCreateEventStore from '@/stores/saveEvent'
@@ -44,12 +54,7 @@ watch([() => memoCreateEventStore.event, () => memoDeleteEventStore.event], asyn
 
 <style scoped lang="scss">
 .stats {
-  background-color: var(--color-bg-panel);
-  border: 1px solid var(--color-border-panel);
-  border-radius: 1rem;
-
-  padding-top: 0.5rem;
-  padding-bottom: 0.5rem;
+  padding: 0.85rem 1rem;
 
   display: flex;
   align-items: center;
@@ -59,6 +64,18 @@ watch([() => memoCreateEventStore.event, () => memoDeleteEventStore.event], asyn
     display: flex;
     flex-direction: column;
     gap: 1rem;
+    width: 100%;
   }
+}
+
+.stats-skeleton-dash {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.stats-skeleton-heat {
+  width: 100%;
 }
 </style>

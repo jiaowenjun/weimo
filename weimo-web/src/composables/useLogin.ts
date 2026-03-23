@@ -1,5 +1,6 @@
 import { login as loginApi } from '@/service/auth'
 import { accessToken } from '@/utils/token'
+import { toUserMessage } from '@/utils/errorMessage'
 import type { UserLogin } from '@/types/user'
 import useLoading from './useLoading'
 
@@ -14,16 +15,14 @@ const useLogin = () => {
    * @param info 用户登录信息（用户名、密码）
    * @returns 是否登录成功
    */
-  const login = async (info: UserLogin) => {
-    const token = await withLoading(loginApi, info)
-    if (token) {
-      // 如果获取到token，则保存到本地存储
+  const login = async (info: UserLogin): Promise<{ ok: true } | { ok: false; message: string }> => {
+    try {
+      const token = await withLoading(loginApi, info)
       accessToken.set(token)
-      return true
-    } else {
-      // 如果没有获取到token，则清除本地存储的token
+      return { ok: true }
+    } catch (e) {
       accessToken.remove()
-      return false
+      return { ok: false, message: toUserMessage(e, '登录失败') }
     }
   }
 

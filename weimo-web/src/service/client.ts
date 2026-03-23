@@ -19,7 +19,7 @@ apiClient.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
     }
-    console.debug('请求拦截器', config.method, config.url)
+    if (import.meta.env.DEV) console.debug('请求拦截器', config.method, config.url)
     return config
   },
   (error) => {
@@ -30,14 +30,14 @@ apiClient.interceptors.request.use(
 // 响应拦截器，处理token过期的情况
 apiClient.interceptors.response.use(
   (response) => {
-    console.debug('响应拦截器', response.status, response.data)
+    if (import.meta.env.DEV) console.debug('响应拦截器', response.status, response.data)
     return response
   },
   async (error) => {
     const originalRequest = error.config
     // 如果是401错误，尝试刷新token
     if (error.response?.status === 401) {
-      console.debug('响应拦截器401错误', error)
+      if (import.meta.env.DEV) console.debug('响应拦截器401错误', error)
       // 刷新token
       const token = await refreshAccessToken()
       if (token) {

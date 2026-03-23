@@ -19,13 +19,14 @@ import useMemoCreateEventStore from '@/stores/saveEvent'
 import useMemoDeleteEventStore from '@/stores/deleteEvent'
 
 import type { Stats } from '@/types/stats'
+import { devDebug } from '@/utils/devLog'
 
 const { getStats, isLoading } = useStats()
 
 const stats = ref<Stats | null>(null)
 
 const refreshInfo = async () => {
-  console.debug(`[UserStats] 刷新用户统计信息...`)
+  devDebug(`[UserStats] 刷新用户统计信息...`)
   stats.value = await getStats()
 }
 

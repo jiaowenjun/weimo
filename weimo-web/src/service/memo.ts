@@ -2,6 +2,7 @@ import type { MemoDto, MemoID, MemoCreate } from '@/types/memo'
 import { Memo } from '@/types/memo'
 import { apiClient } from './client'
 import { memoUtcArrayToIso } from '@/utils/memoTime'
+import { devDebug } from '@/utils/devLog'
 
 /**
  * 获取某个标签下的所有笔记ID
@@ -10,14 +11,14 @@ import { memoUtcArrayToIso } from '@/utils/memoTime'
  */
 const getMemoIds = async (tag: string): Promise<MemoID[]> => {
   tag = tag.replace(/\//g, '|')
-  console.debug(`[getMemoIds] 获取 ${tag} 笔记 ID 列表`)
+  devDebug(`[getMemoIds] 获取 ${tag} 笔记 ID 列表`)
 
   const url = tag ? `/memo/ids?tag=${tag}` : `/memo/ids`
-  console.debug(`[getMemoIds] 请求 ${url}`)
+  devDebug(`[getMemoIds] 请求 ${url}`)
   const response = await apiClient.get<MemoID[]>(url)
 
   const ids = response.data
-  console.debug(`[getMemoIds] 返回 ${ids.length} 条 ID`)
+  devDebug(`[getMemoIds] 返回 ${ids.length} 条 ID`)
   // 按ID降序排列
   return ids.sort((a, b) => b - a)
 }
@@ -25,7 +26,7 @@ const getMemoIds = async (tag: string): Promise<MemoID[]> => {
 // 获取单个笔记
 const getMemo = async (id: MemoID): Promise<Memo> => {
   const response = await apiClient.get<MemoDto>(`/memo/${id}`)
-  console.debug(`[getMemo] 返回笔记`, response.data)
+  devDebug(`[getMemo] 返回笔记`, response.data)
 
   const ct_utc = memoUtcArrayToIso(response.data.ct_utc) ?? ''
   const mt_utc = memoUtcArrayToIso(response.data.mt_utc) ?? ''

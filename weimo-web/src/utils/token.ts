@@ -1,3 +1,5 @@
+import { devDebug } from '@/utils/devLog'
+
 /**
  * AccessToken 管理类
  * 提供访问令牌的存储、获取和删除功能
@@ -25,7 +27,7 @@ class AccessToken {
    * @returns 返回存储的访问令牌，如果不存在则返回 null
    */
   get(): string | null {
-    console.debug('从本地获取 token', this.storageKey)
+    devDebug('从本地获取 token', this.storageKey)
     return this.storage.getItem(this.storageKey)
   }
 
@@ -38,7 +40,7 @@ class AccessToken {
       console.warn('尝试设置空的 token')
       return
     }
-    console.debug('保存 token 到本地', this.storageKey, token)
+    devDebug('保存 token 到本地', this.storageKey, token)
     this.storage.setItem(this.storageKey, token)
   }
 
@@ -46,7 +48,7 @@ class AccessToken {
    * 移除访问令牌
    */
   remove(): void {
-    console.debug('删除本地 token', this.storageKey)
+    devDebug('删除本地 token', this.storageKey)
     this.storage.removeItem(this.storageKey)
   }
 
@@ -75,7 +77,7 @@ class AccessToken {
       const isExpired = payload.exp && payload.exp < currentTime
       return isExpired
     } catch {
-      console.debug('无法解析 token 或 token 不是 JWT 格式')
+      devDebug('无法解析 token 或 token 不是 JWT 格式')
       return false
     }
   }
@@ -89,7 +91,7 @@ class AccessToken {
       if (typeof payload.exp !== 'number') return null
       return payload.exp
     } catch {
-      console.debug('无法解析 token 过期时间')
+      devDebug('无法解析 token 过期时间')
       return null
     }
   }

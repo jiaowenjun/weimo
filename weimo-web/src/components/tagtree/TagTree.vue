@@ -10,6 +10,7 @@ import useMemoCreateEventStore from '@/stores/saveEvent'
 import useMemoDeleteEventStore from '@/stores/deleteEvent'
 
 import type { TagTree as TagTreeType } from '@/types/tag'
+import { devDebug } from '@/utils/devLog'
 
 const { getTagTree, isLoading } = useTagTree()
 
@@ -17,7 +18,7 @@ const tagTree = ref<TagTreeType | null>(null)
 const treeStore = useTreeStore()
 
 const refreshInfo = async () => {
-  console.debug(`[TagTree] 刷新标签树...`)
+  devDebug(`[TagTree] 刷新标签树...`)
   tagTree.value = await getTagTree()
   treeStore.setTagTree(tagTree.value)
 }

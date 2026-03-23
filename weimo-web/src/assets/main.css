@@ -1,3 +1,13 @@
+@import 'tailwindcss';
+
+/* Tailwind 工具类可引用现有变量；语义色单一来源仍在各 color-*.css */
+@theme {
+  --color-weimo-text: var(--color-text);
+  --color-weimo-panel: var(--color-bg-panel);
+  --color-weimo-border: var(--color-border-panel);
+  --color-weimo-accent: var(--theme40);
+}
+
 @import './color-gray.css';
 @import './color-theme.css';
 @import './color-text.css';
@@ -28,10 +38,16 @@ body {
 
 #app {
   height: 100vh;
-  width: min(100%, 800px);
-
+  width: 100%;
+  max-width: 80rem;
   margin-left: auto;
   margin-right: auto;
-
   padding: 0.5rem 1rem;
+}
+
+@layer base {
+  :where(a, button, input, textarea, select):focus-visible {
+    outline: 2px solid var(--theme45);
+    outline-offset: 2px;
+  }
 }

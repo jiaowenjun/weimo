@@ -6,6 +6,7 @@
         <button
           v-for="tag in memo?.tags"
           :key="tag"
+          type="button"
           class="tag"
           @click="treeStore.setSelectedTag(tag)"
         >
@@ -14,16 +15,17 @@
       </span>
       <span class="footer-right">
         <span class="timestamp">{{ timestamp }}</span>
+        <button type="button" class="btn-edit-inline" title="编辑" @click="onEdit">编辑</button>
         <Menu>
-          <button class="menu-trigger">
+          <button type="button" class="menu-trigger">
             <MoreVertical :size="12" />
           </button>
           <template #popper>
-            <button class="menu-item" @click="onEdit">
+            <button type="button" class="menu-item" @click="onEdit">
               <PencilLine :size="12" />
               <span>编辑</span>
             </button>
-            <button class="menu-item" @click="onDelete">
+            <button type="button" class="menu-item" @click="requestDelete">
               <Trash2 :size="12" />
               <span>删除</span>
             </button>
@@ -31,6 +33,14 @@
         </Menu>
       </span>
     </div>
+    <ConfirmDialog
+      v-model="deleteDialogOpen"
+      title="删除笔记"
+      message="确定删除这条笔记？此操作无法撤销。"
+      confirm-label="删除"
+      cancel-label="取消"
+      @confirm="confirmDelete"
+    />
   </div>
   <div v-if="isEdit" class="memo-edit">
     <MdEditor
@@ -48,24 +58,33 @@ import { Menu } from 'floating-vue'
 
 import MdPreview from '@/components/md/MdPreview.vue'
 import MdEditor from '../md/MdEditor.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 
 import { MoreVertical, PencilLine, Trash2 } from 'lucide-vue-next'
 
 import useMemoDeleteEventStore from '@/stores/deleteEvent'
 import useMemoCreateEventStore from '@/stores/saveEvent'
 import useTreeStore from '@/stores/tree'
+import useToast from '@/composables/useToast'
 
 import { deleteMemo, getMemo, updateMemo } from '@/service/memo'
 import { Memo, type MemoID } from '@/types/memo'
+import { toUserMessage } from '@/utils/errorMessage'
+import { devDebug } from '@/utils/devLog'
 
 const props = defineProps<{
   id: MemoID
 }>()
 
 const memo = ref<Memo | null>(null)
+const toast = useToast()
 
 const refreshMemo = async () => {
-  memo.value = await getMemo(props.id)
+  try {
+    memo.value = await getMemo(props.id)
+  } catch (e) {
+    toast.error(toUserMessage(e, '加载笔记失败'))
+  }
 }
 
 onMounted(async () => {
@@ -73,6 +92,7 @@ onMounted(async () => {
 })
 
 const isEdit = ref(false)
+const deleteDialogOpen = ref(false)
 
 const memoDeleteEventStore = useMemoDeleteEventStore()
 const memoCreateEventStore = useMemoCreateEventStore()
@@ -94,28 +114,54 @@ const timestamp = computed(() => {
 
 const onEdit = () => {
   isEdit.value = true
-  console.debug(`[MemoView] 笔记 ${props.id} 处于编辑状态`)
+  devDebug(`[MemoView] 笔记 ${props.id} 处于编辑状态`)
 }
 
-const onDelete = async () => {
-  const id = await deleteMemo(props.id)
-  console.debug(`[MemoView] 笔记 ${id} 已删除`)
-  memoDeleteEventStore.trigger(id)
+const requestDelete = () => {
+  deleteDialogOpen.value = true
+}
+
+const confirmDelete = async () => {
+  try {
+    const id = await deleteMemo(props.id)
+    devDebug(`[MemoView] 笔记 ${id} 已删除`)
+    memoDeleteEventStore.trigger(id)
+    toast.success('已删除')
+  } catch (e) {
+    toast.error(toUserMessage(e, '删除失败'))
+  }
 }
 
 const onSave = async (content: string) => {
-  const memoCreate = Memo.parseContentWithTags(content)
-  const id = await updateMemo(props.id, memoCreate)
-  console.debug(`[MemoView] 笔记 ${id} 已更新`)
-  await refreshMemo()
-  isEdit.value = false
-  memoCreateEventStore.trigger(id)
+  try {
+    const memoCreate = Memo.parseContentWithTags(content)
+    const id = await updateMemo(props.id, memoCreate)
+    devDebug(`[MemoView] 笔记 ${id} 已更新`)
+    await refreshMemo()
+    isEdit.value = false
+    memoCreateEventStore.trigger(id)
+    toast.success('已保存')
+  } catch (e) {
+    toast.error(toUserMessage(e, '保存失败'))
+  }
 }
 </script>
 
 <style scoped lang="scss">
 button.tag {
   font-size: 0.8rem;
+}
+
+.btn-edit-inline {
+  font-size: 0.75rem;
+  padding: 0.2rem 0.45rem;
+  color: var(--color-text-label);
+  border-radius: 0.35rem;
+
+  &:hover {
+    color: var(--color-text);
+    background: var(--color-bg-menu-hover);
+  }
 }
 
 button.menu-item {
@@ -155,12 +201,15 @@ button.menu-item {
       display: flex;
       align-items: center;
       gap: 0.5rem;
+      flex-wrap: wrap;
+      min-width: 0;
     }
 
     .footer-right {
       display: flex;
       align-items: center;
-      gap: 0.5rem;
+      gap: 0.35rem;
+      flex-shrink: 0;
 
       .timestamp {
         color: var(--color-text-label);

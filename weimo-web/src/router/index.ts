@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { accessToken } from '@/utils/token'
+import { devDebug } from '@/utils/devLog'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -28,18 +29,16 @@ const router = createRouter({
   ],
 })
 
-// 全局导航守卫
 router.beforeEach((to, from) => {
-  console.debug(`[Router] ${from.fullPath} => ${to.fullPath}`)
+  devDebug(`[Router] ${from.fullPath} => ${to.fullPath}`)
 
-  // 这里不检查访问令牌是否过期，只要令牌在本地存在即为有效
-  // 如果访问令牌过期，会通过刷新令牌自动获取新的访问令牌
   if (to.meta?.requiresAuth && !accessToken.exists()) {
-    // 需要登录但token不存在，重定向到登录页
-    return { name: 'Login' }
+    return {
+      name: 'Login',
+      query: { redirect: to.fullPath },
+    }
   }
-  if (to.name === 'Login' && accessToken.exists()) {
-    // 已登录用户访问登录页，重定向到用户主页
+  if ((to.name === 'Login' || to.name === 'Register') && accessToken.exists()) {
     return { name: 'Me' }
   }
 })

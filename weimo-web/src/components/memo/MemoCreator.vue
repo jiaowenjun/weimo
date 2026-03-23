@@ -1,6 +1,6 @@
 <template>
   <div class="memo-creator" :class="{ 'memo-creator--focused': editorRef?.hasFocus }">
-    <MdEditor ref="editorRef" :initial-content="''" @save="onSave" />
+    <MdEditor ref="editorRef" :initialContent="''" @save="onSave" />
   </div>
 </template>
 
@@ -8,18 +8,26 @@
 import { ref } from 'vue'
 import MdEditor from '@/components/md/MdEditor.vue'
 import useMemoCreateEventStore from '@/stores/saveEvent'
-
-const editorRef = ref<InstanceType<typeof MdEditor>>()
+import useToast from '@/composables/useToast'
 import { Memo } from '@/types/memo'
 import { createMemo } from '@/service/memo'
+import { toUserMessage } from '@/utils/errorMessage'
+import { devDebug } from '@/utils/devLog'
 
+const editorRef = ref<InstanceType<typeof MdEditor>>()
 const memoCreateEventStore = useMemoCreateEventStore()
+const toast = useToast()
 
 const onSave = async (content: string) => {
-  const memoCreate = Memo.parseContentWithTags(content)
-  const id = await createMemo(memoCreate)
-  console.debug(`[MemoCreator] 创建新笔记 ${id}`)
-  memoCreateEventStore.trigger(id)
+  try {
+    const memoCreate = Memo.parseContentWithTags(content)
+    const id = await createMemo(memoCreate)
+    devDebug(`[MemoCreator] 创建新笔记 ${id}`)
+    memoCreateEventStore.trigger(id)
+    toast.success('笔记已保存')
+  } catch (e) {
+    toast.error(toUserMessage(e, '保存失败'))
+  }
 }
 </script>
 

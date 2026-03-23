@@ -1,7 +1,8 @@
 import axios from 'axios'
-import type { UserLogin } from '@/types/user'
+import type { User, UserCreate, UserLogin } from '@/types/user'
 import type { Token } from '@/types/auth'
 import { API_BASE_URL } from './url'
+import { devDebug } from '@/utils/devLog'
 
 /**
  * 创建axios实例
@@ -13,22 +14,21 @@ const authClient = axios.create({
 })
 
 /**
- * 用户登录函数
- * @param info - 用户登录信息，包含用户名和密码
- * @returns Promise<string | null> - 登录成功返回访问令牌，失败返回null
+ * 注册新用户（成功返回用户信息，不含 access token；需再调用 login）
  */
-export const login = async (info: UserLogin): Promise<string | null> => {
-  const url = `/auth/login`
-  console.debug('请求登录', url, info)
+export const registerUser = async (info: UserCreate): Promise<User> => {
+  devDebug('请求注册', '/auth/register', { ...info, password: '***' })
+  const { data } = await authClient.post<User>('/auth/register', info)
+  return data
+}
 
-  try {
-    const response = await authClient.post<Token>(url, info)
-    console.debug('登录成功', response.data)
-    return response.data.token
-  } catch (error) {
-    console.warn('登录失败', error)
-    return null
-  }
+/**
+ * 用户登录；失败时抛出 Axios 错误，由调用方处理提示
+ */
+export const login = async (info: UserLogin): Promise<string> => {
+  devDebug('请求登录', '/auth/login', { ...info, password: '***' })
+  const response = await authClient.post<Token>('/auth/login', info)
+  return response.data.token
 }
 
 /**
@@ -37,16 +37,13 @@ export const login = async (info: UserLogin): Promise<string | null> => {
  * @returns Promise<string | null> - 刷新成功返回新的访问令牌，失败返回null
  */
 export const refreshAccessToken = async (): Promise<string | null> => {
-  const url = `/auth/refresh`
-  console.debug('请求刷新token', url)
+  devDebug('请求刷新 token', '/auth/refresh')
 
   try {
-    // 发送请求（自动携带 Refresh Token Cookie）
-    const response = await authClient.post<Token>(url)
-    console.debug('刷新token成功', response.data)
+    const response = await authClient.post<Token>('/auth/refresh')
     return response.data.token
   } catch (error) {
-    console.warn('刷新token失败', error)
+    devDebug('刷新 token 失败', error)
     return null
   }
 }

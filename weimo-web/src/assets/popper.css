@@ -1,0 +1,28 @@
+/* 菜单主体 */
+.v-popper--theme-dropdown .v-popper__inner {
+  background-color: var(--color-bg-menu);
+  border: 1px solid var(--color-border-menu);
+}
+
+/* 菜单箭头外边框 */
+.v-popper--theme-dropdown .v-popper__arrow-outer {
+  border-color: var(--color-border-menu);
+}
+
+/* 菜单箭头主体 */
+.v-popper--theme-dropdown .v-popper__arrow-inner {
+  border-color: var(--color-bg-menu);
+}
+
+/* 提示主体 */
+.v-popper--theme-tooltip .v-popper__inner {
+  background-color: var(--color-bg-tooltip);
+
+  color: var(--color-text-tooltip);
+  font-size: 12px;
+}
+
+/* 提示箭头 */
+.v-popper--theme-tooltip .v-popper__arrow-outer {
+  border-color: var(--color-bg-tooltip);
+}

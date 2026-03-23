@@ -1,0 +1,25 @@
+/* 黑白灰颜色，gray后数字越大，颜色越深 */
+:root {
+  --black: oklch(0% 0 0);
+  --gray95: oklch(5% 0 0);
+  --gray90: oklch(10% 0 0);
+  --gray85: oklch(15% 0 0);
+  --gray80: oklch(20% 0 0);
+  --gray75: oklch(25% 0 0);
+  --gray70: oklch(30% 0 0);
+  --gray65: oklch(35% 0 0);
+  --gray60: oklch(40% 0 0);
+  --gray55: oklch(45% 0 0);
+  --gray50: oklch(50% 0 0);
+  --gray45: oklch(55% 0 0);
+  --gray40: oklch(60% 0 0);
+  --gray35: oklch(65% 0 0);
+  --gray30: oklch(70% 0 0);
+  --gray25: oklch(75% 0 0);
+  --gray20: oklch(80% 0 0);
+  --gray15: oklch(85% 0 0);
+  --gray10: oklch(90% 0 0);
+  --gray6: oklch(94% 0 0);
+  --gray5: oklch(95% 0 0);
+  --white: oklch(100% 0 0);
+}

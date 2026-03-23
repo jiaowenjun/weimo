@@ -1,0 +1,37 @@
+/* 亮色模式文字色 */
+:root {
+  /* 标题 */
+  --color-text-title: var(--black);
+  /* 正文 */
+  --color-text: var(--gray90);
+  /* 按钮 */
+  --color-text-btn: var(--gray80);
+  /* 引用 */
+  --color-text-quote: var(--gray70);
+  /* 标签 */
+  --color-text-label: var(--gray60);
+  /* 工具栏按钮 */
+  --color-text-toolbar: var(--gray60);
+  /* 提示 */
+  --color-text-tooltip: var(--white);
+}
+
+/* 暗色模式文字色 */
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* 标题 */
+    --color-text-title: var(--white);
+    /* 正文 */
+    --color-text: var(--gray10);
+    /* 按钮 */
+    --color-text-btn: var(--gray20);
+    /* 引用 */
+    --color-text-quote: var(--gray30);
+    /* 标签 */
+    --color-text-label: var(--gray40);
+    /* 工具栏按钮 */
+    --color-text-toolbar: var(--gray40);
+    /* 提示 */
+    --color-text-tooltip: var(--black);
+  }
+}

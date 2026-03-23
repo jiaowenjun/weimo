@@ -1,0 +1,41 @@
+/* 亮色模式边框色 */
+:root {
+  /* 菜单 */
+  --color-border-menu: var(--gray50);
+  /* 面板 */
+  --color-border-panel: var(--gray30);
+  /* 高亮面板 */
+  --color-border-panel-hl: var(--theme55);
+  /* 标签 */
+  --color-border-tag: var(--gray30);
+  /* Markdown块 */
+  --color-border-md-blk: var(--gray30);
+  /* 按钮 */
+  --color-border-btn: var(--gray20);
+  /* 指示线 */
+  --color-border-line: var(--gray15);
+  /* 工具栏 */
+  --color-border-toolbar: var(--gray20);
+}
+
+/* 暗色模式边框色 */
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* 菜单 */
+    --color-border-menu: var(--gray50);
+    /* 面板 */
+    --color-border-panel: var(--gray60);
+    /* 高亮面板 */
+    --color-border-panel-hl: var(--theme60);
+    /* 标签 */
+    --color-border-tag: var(--gray60);
+    /* Markdown块 */
+    --color-border-md-blk: var(--gray70);
+    /* 按钮 */
+    --color-border-btn: var(--gray80);
+    /* 指示线 */
+    --color-border-line: var(--gray85);
+    /* 工具栏 */
+    --color-border-toolbar: var(--gray60);
+  }
+}

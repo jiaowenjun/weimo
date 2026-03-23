@@ -1,0 +1,23 @@
+/* 亮色模式背景色 */
+:root {
+  --color-heat0: var(--gray6);
+  --color-heat1: var(--theme30);
+  --color-heat2: var(--theme40);
+  --color-heat3: var(--theme50);
+  --color-heat4: var(--theme60);
+  --color-heat5: var(--theme70);
+  --color-heat6: var(--theme80);
+}
+
+/* 暗色模式背景色 */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-heat0: var(--gray90);
+    --color-heat1: var(--theme70);
+    --color-heat2: var(--theme60);
+    --color-heat3: var(--theme50);
+    --color-heat4: var(--theme40);
+    --color-heat5: var(--theme30);
+    --color-heat6: var(--theme20);
+  }
+}

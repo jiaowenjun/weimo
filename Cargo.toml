@@ -1,0 +1,12 @@
+[workspace]
+members = [
+  "weimo-server",
+  "treebag",
+  "tui/weimo-tui",
+  "tui/ratatui-command-palette",
+  "tui/ratatui-expanded-clear",
+  "tui/ratatui-md",
+  "tui/ratatui-tree",
+  "tui/ratatui-vi",
+]
+resolver = "2"

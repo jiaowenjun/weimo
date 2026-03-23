@@ -1,0 +1,249 @@
+use anyhow::Result;
+use crossterm::event::KeyEvent;
+
+use super::{Action, App, Focus};
+
+impl App {
+    pub(crate) fn on_key_tags(&mut self, key: KeyEvent) -> Result<()> {
+        let km = &self.config.keymap.screen.main;
+        if km.focus_memos.matches_any_chord(key) {
+            self.state.main.focus = Focus::Memos;
+            return Ok(());
+        }
+
+        let Some(ev) = self.ui.main.tag_state.handle_default_key(key) else {
+            return Ok(());
+        };
+        if matches!(ev, ratatui_tree::TreeEvent::Activated { .. }) {
+            self.select_tag()?;
+            self.state.main.focus = Focus::Memos;
+        }
+        Ok(())
+    }
+
+    pub(crate) fn on_key_memos(&mut self, key: KeyEvent) -> Result<()> {
+        let km = self.config.keymap.main.memos.clone();
+        if let Some(ch) = km.jump_top.repeated_double_press_chord()
+            && ch.matches(key)
+        {
+            use std::time::{Duration, Instant};
+
+            self.handle_double_g(Instant::now(), Duration::from_millis(400), |app| {
+                let _ = app.select_loaded_memo_row(0);
+            });
+            return Ok(());
+        }
+
+        if km.jump_bottom.matches_any_chord(key) {
+            self.clear_pending_g();
+            let len = self.state.main.memos.len();
+            if len == 0 {
+                return Ok(());
+            }
+            let _ = self.select_loaded_memo_row(len - 1);
+            return Ok(());
+        }
+
+        if km.jump_top.matches_any_chord(key) {
+            self.clear_pending_g();
+            let _ = self.select_loaded_memo_row(0);
+            return Ok(());
+        }
+
+        if km.page_up.matches_any_chord(key) || km.page_down.matches_any_chord(key) {
+            self.clear_pending_g();
+            let len = self.state.main.memos.len();
+            if len == 0 {
+                return Ok(());
+            }
+            let cur = self.state.main.selected_memo_row.unwrap_or(0).min(len - 1);
+            let step = (self.layout.main.memo_list_visible_rows as usize)
+                .saturating_sub(1)
+                .max(1);
+            let next = if km.page_up.matches_any_chord(key) {
+                cur.saturating_sub(step)
+            } else {
+                (cur + step).min(len - 1)
+            };
+            let _ = self.select_loaded_memo_row(next);
+            return Ok(());
+        }
+
+        if km.up.matches_any_chord(key) {
+            self.clear_pending_g();
+            self.memos_prev();
+            return Ok(());
+        }
+
+        if km.down.matches_any_chord(key) {
+            self.clear_pending_g();
+            self.memos_next();
+            return Ok(());
+        }
+
+        if km.open_preview.matches_any_chord(key) {
+            self.clear_pending_g();
+            let id = self
+                .state
+                .main
+                .selected_memo_row
+                .and_then(|i| self.state.main.memos.get(i).map(|m| m.id));
+            let Some(id) = id else {
+                self.state.global.status = "未选中笔记".to_string();
+                return Ok(());
+            };
+            self.dispatch([Action::OpenMemoPreview(id)])?;
+            return Ok(());
+        }
+
+        if km.focus_tags.matches_any_chord(key) {
+            self.clear_pending_g();
+            self.state.main.focus = Focus::Tags;
+            return Ok(());
+        }
+
+        self.clear_pending_g();
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crossterm::event::{KeyCode, KeyEventKind, KeyEventState, KeyModifiers};
+    use url::Url;
+
+    use crate::api::ApiClient;
+    use crate::app::{App, MemoListEntry, Overlay};
+    use crate::config;
+    use crate::keymap::KeyBindings;
+
+    use super::*;
+
+    fn app_for_test() -> App {
+        let api = ApiClient::new(Url::parse("http://localhost:8000/").unwrap()).unwrap();
+        App::new_for_test(
+            api,
+            config::AppConfig::default(),
+            crate::app::AppState::default(),
+        )
+    }
+
+    fn key(code: KeyCode) -> KeyEvent {
+        KeyEvent {
+            code,
+            modifiers: KeyModifiers::empty(),
+            kind: KeyEventKind::Press,
+            state: KeyEventState::empty(),
+        }
+    }
+
+    fn fill_memos(app: &mut App, len: usize) {
+        app.state.main.memos = (0..len)
+            .map(|i| MemoListEntry {
+                id: i as i64,
+                date: String::new(),
+                preview: String::new(),
+            })
+            .collect();
+        app.state.main.selected_memo_row = Some(0);
+        app.ui.main.memos_state.select(Some(0));
+    }
+
+    #[test]
+    fn memos_gg_jumps_to_first_row() {
+        let mut app = app_for_test();
+        fill_memos(&mut app, 20);
+        app.state.main.selected_memo_row = Some(7);
+        app.ui.main.memos_state.select(Some(7));
+
+        app.on_key_memos(key(KeyCode::Char('g'))).unwrap();
+        assert_eq!(app.state.main.selected_memo_row, Some(7));
+
+        app.on_key_memos(key(KeyCode::Char('g'))).unwrap();
+        assert_eq!(app.state.main.selected_memo_row, Some(0));
+        assert!(app.state.main.pending_g_at.is_none());
+    }
+
+    #[test]
+    fn memos_jump_top_sequence_can_be_overridden_by_config() {
+        let mut app = app_for_test();
+        fill_memos(&mut app, 20);
+        app.state.main.selected_memo_row = Some(7);
+        app.ui.main.memos_state.select(Some(7));
+        app.config.keymap.main.memos.jump_top = "x x".parse::<KeyBindings>().unwrap();
+
+        app.on_key_memos(key(KeyCode::Char('g'))).unwrap();
+        app.on_key_memos(key(KeyCode::Char('g'))).unwrap();
+        assert_eq!(app.state.main.selected_memo_row, Some(7));
+
+        app.on_key_memos(key(KeyCode::Char('x'))).unwrap();
+        assert_eq!(app.state.main.selected_memo_row, Some(7));
+
+        app.on_key_memos(key(KeyCode::Char('x'))).unwrap();
+        assert_eq!(app.state.main.selected_memo_row, Some(0));
+    }
+
+    #[test]
+    fn memos_pending_g_is_cleared_by_other_keys() {
+        let mut app = app_for_test();
+        fill_memos(&mut app, 20);
+        app.state.main.selected_memo_row = Some(7);
+        app.ui.main.memos_state.select(Some(7));
+
+        app.on_key_memos(key(KeyCode::Char('g'))).unwrap();
+        app.on_key_memos(key(KeyCode::Char('j'))).unwrap();
+        assert!(app.state.main.pending_g_at.is_none());
+
+        app.on_key_memos(key(KeyCode::Char('g'))).unwrap();
+        assert_eq!(app.state.main.selected_memo_row, Some(8));
+    }
+
+    #[test]
+    fn memos_g_and_end_jump_to_last_loaded_row() {
+        let mut app = app_for_test();
+        fill_memos(&mut app, 12);
+
+        app.on_key_memos(key(KeyCode::Char('G'))).unwrap();
+        assert_eq!(app.state.main.selected_memo_row, Some(11));
+
+        app.on_key_memos(key(KeyCode::Home)).unwrap();
+        assert_eq!(app.state.main.selected_memo_row, Some(0));
+
+        app.on_key_memos(key(KeyCode::End)).unwrap();
+        assert_eq!(app.state.main.selected_memo_row, Some(11));
+    }
+
+    #[test]
+    fn memos_page_up_and_down_move_by_visible_rows() {
+        let mut app = app_for_test();
+        fill_memos(&mut app, 50);
+        app.layout.main.memo_list_visible_rows = 6;
+        app.state.main.selected_memo_row = Some(10);
+        app.ui.main.memos_state.select(Some(10));
+
+        app.on_key_memos(key(KeyCode::PageDown)).unwrap();
+        assert_eq!(app.state.main.selected_memo_row, Some(15));
+
+        app.on_key_memos(key(KeyCode::PageUp)).unwrap();
+        assert_eq!(app.state.main.selected_memo_row, Some(10));
+    }
+
+    #[test]
+    fn memos_enter_opens_preview_overlay() {
+        let mut app = app_for_test();
+        app.state.main.memos = vec![MemoListEntry {
+            id: 42,
+            date: String::new(),
+            preview: String::new(),
+        }];
+        app.state.main.selected_memo_row = Some(0);
+        app.ui.main.memos_state.select(Some(0));
+
+        app.on_key_memos(key(KeyCode::Enter)).unwrap();
+
+        let Some(Overlay::MemoPreview(p)) = app.state.global.overlays.top() else {
+            panic!("expected memo preview overlay");
+        };
+        assert_eq!(p.memo_id, 42);
+    }
+}

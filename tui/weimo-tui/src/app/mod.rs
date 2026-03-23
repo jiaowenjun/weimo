@@ -1,0 +1,1783 @@
+use anyhow::Result;
+use std::collections::{HashMap, VecDeque};
+
+use crate::api::ApiClient;
+use crate::config;
+use crate::domain::memo;
+use crate::model::{Memo, MemoCreate, MemoId};
+use crate::persist::FsSessionStore;
+use ratatui_vi::ViEditor;
+
+#[cfg(test)]
+use crate::application::ports::InMemorySessionStore;
+
+pub(crate) mod command;
+mod layout;
+mod main_focus;
+pub(crate) mod overlay;
+pub(crate) mod palette;
+mod preview;
+mod screens;
+mod util;
+
+pub use crate::application::{
+    Action, ApiPort, AppState, EditorViewMode, Effect, MarkdownHighlighter, MemoListEntry,
+    SaveOnSuccess, Session, SessionStore,
+};
+pub(crate) use overlay::Overlay;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Screen {
+    Login,
+    Register,
+    Main,
+    Editor,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Focus {
+    Tags,
+    Memos,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EditKind {
+    Create,
+    Update(MemoId),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Confirm {
+    DeleteMemo { id: MemoId },
+    DiscardEditor,
+}
+
+pub struct App {
+    pub api: Box<dyn ApiPort>,
+    pub session_store: Box<dyn SessionStore>,
+    pub config: config::AppConfig,
+    pub state: AppState,
+    pub(crate) ui: crate::ui::state::UiState,
+    effects: VecDeque<Effect>,
+    pub(crate) layout: layout::LayoutCache,
+}
+
+impl App {
+    pub fn new() -> Result<Self> {
+        let config = config::load_or_init_config()?;
+        let base_url = config::resolved_base_url(&config)?;
+        let base_url_str = base_url.to_string();
+
+        let mut app = Self {
+            api: Box::new(ApiClient::new(base_url)?),
+            session_store: Box::new(FsSessionStore),
+            config,
+            state: AppState::default(),
+            ui: crate::ui::state::UiState::default(),
+            effects: VecDeque::new(),
+            layout: layout::LayoutCache::default(),
+        };
+
+        match app.session_store.load() {
+            Ok(Some(session)) if session.version == 1 && session.base_url == base_url_str => {
+                app.state.login.username = session.username;
+                app.api.set_refresh_token(Some(session.refresh_token));
+                app.state.global.status = "自动登录中...".to_string();
+                app.enqueue(Effect::AutoLogin);
+            }
+            Ok(_) => {}
+            Err(e) => {
+                app.set_status_err("读取本地登录信息失败", e);
+            }
+        }
+
+        Ok(app)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn new_for_test<A: ApiPort + 'static>(
+        api: A,
+        config: config::AppConfig,
+        state: AppState,
+    ) -> Self {
+        Self {
+            api: Box::new(api),
+            session_store: Box::new(InMemorySessionStore::default()),
+            config,
+            state,
+            ui: crate::ui::state::UiState::default(),
+            effects: VecDeque::new(),
+            layout: layout::LayoutCache::default(),
+        }
+    }
+
+    pub fn on_key(&mut self, key: crossterm::event::KeyEvent) -> Result<()> {
+        crate::ui::controller::handle_key(self, key)
+    }
+
+    pub(crate) fn palette_commands(&self) -> Vec<ratatui_command_palette::Command> {
+        command::all_commands()
+            .iter()
+            .filter(|cmd| command::command_available(cmd.id, &self.state))
+            .map(|cmd| {
+                let shortcut = command::shortcuts_text_for_command(cmd.id, &self.config.keymap);
+                let shortcut_static: &'static str = Box::leak(shortcut.into_boxed_str());
+                ratatui_command_palette::Command {
+                    id: cmd.id,
+                    name: cmd.name,
+                    description: cmd.description,
+                    category: cmd.category,
+                    shortcut: Some(shortcut_static),
+                }
+            })
+            .collect()
+    }
+
+    fn run_palette_item(&mut self, item: &str) -> Vec<Action> {
+        command::run_command(item, &self.state)
+    }
+
+    fn close_memo_preview_overlay(&mut self) {
+        self.state.global.overlays.close_memo_preview();
+        self.state.main.pending_open_overlay_preview = None;
+        self.state.main.pending_open_overlay_preview_after_page_load = None;
+    }
+
+    fn should_close_preview_after_palette_accept(&self, cmd: &str) -> bool {
+        matches!(cmd, "focus_tags" | "focus_memos")
+    }
+
+    pub fn dispatch<I: IntoIterator<Item = Action>>(&mut self, actions: I) -> Result<()> {
+        for action in actions {
+            self.dispatch_one(action)?;
+        }
+        Ok(())
+    }
+
+    fn open_memo_preview_overlay(&mut self, id: MemoId) {
+        self.state.global.overlays.close_memo_preview();
+        self.state.global.overlays.open_memo_preview(id);
+        self.state.main.pending_open_overlay_preview_after_page_load = None;
+
+        if self.state.main.memo_cache.contains_key(&id) {
+            self.state.main.pending_open_overlay_preview = None;
+            self.state.global.status = "已打开预览".to_string();
+        } else {
+            self.state.main.pending_open_overlay_preview = Some(id);
+            self.state.global.status = "加载中...".to_string();
+            self.enqueue(Effect::LoadMemo { id });
+        }
+    }
+
+    fn memo_preview_jump_by(&mut self, delta: i32) {
+        let cur_id = match self.state.global.overlays.top() {
+            Some(Overlay::MemoPreview(p)) => p.memo_id,
+            _ => return,
+        };
+        let total = self.state.main.memo_ids_all.len();
+        if total == 0 {
+            return;
+        }
+
+        let cur_idx = self
+            .state
+            .main
+            .memo_ids_all
+            .iter()
+            .position(|&id| id == cur_id)
+            .or_else(|| self.state.main.memos.iter().position(|m| m.id == cur_id))
+            .or(self.state.main.selected_memo_row)
+            .unwrap_or(0)
+            .min(total.saturating_sub(1));
+
+        let desired_idx = if delta < 0 {
+            cur_idx.saturating_sub(1)
+        } else {
+            (cur_idx + 1).min(total.saturating_sub(1))
+        };
+        if desired_idx == cur_idx {
+            return;
+        }
+
+        if desired_idx < self.state.main.memos.len() {
+            let _ = self.select_loaded_memo_row(desired_idx);
+            let id = self.state.main.memo_ids_all[desired_idx];
+            self.open_memo_preview_overlay(id);
+            return;
+        }
+
+        let Some(id) = self.state.main.memo_ids_all.get(desired_idx).copied() else {
+            return;
+        };
+        self.state.main.pending_open_overlay_preview_after_page_load = Some(id);
+        self.state.global.status = "加载中...".to_string();
+        self.enqueue(Effect::LoadNextPage {
+            desired_select: desired_idx,
+        });
+    }
+
+    fn dispatch_one(&mut self, action: Action) -> Result<()> {
+        match action {
+            Action::ToggleHelp => {
+                self.state.global.overlays.toggle_help();
+            }
+            Action::CloseHelp => {
+                self.state.global.overlays.close_help();
+            }
+            Action::HelpScrollBy(delta) => {
+                if let Some(h) = self.state.global.overlays.help_mut() {
+                    let max = if h.max_scroll == 0 {
+                        u16::MAX
+                    } else {
+                        h.max_scroll
+                    } as i32;
+                    let cur = h.scroll as i32;
+                    let next = (cur + delta).clamp(0, max);
+                    h.scroll = next as u16;
+                }
+            }
+            Action::HelpScrollTop => {
+                if let Some(h) = self.state.global.overlays.help_mut() {
+                    h.scroll = 0;
+                }
+            }
+            Action::HelpScrollBottom => {
+                if let Some(h) = self.state.global.overlays.help_mut() {
+                    h.scroll = if h.max_scroll == 0 {
+                        u16::MAX
+                    } else {
+                        h.max_scroll
+                    };
+                }
+            }
+            Action::ConfirmYes => {
+                let Some(confirm) = self.state.global.overlays.take_confirm() else {
+                    return Ok(());
+                };
+                match confirm {
+                    Confirm::DeleteMemo { id } => self.delete_memo_by_id(id)?,
+                    Confirm::DiscardEditor => {
+                        self.state.global.screen = Screen::Main;
+                        self.state.editor.vim = ViEditor::default();
+                        self.state.global.status = "已取消".to_string();
+                    }
+                }
+            }
+            Action::ConfirmNo => {
+                self.state.global.overlays.clear_confirm();
+                self.state.global.status = "已取消".to_string();
+            }
+            Action::OpenPalette => {
+                if !self.state.global.overlays.has_palette() {
+                    let commands = self.palette_commands();
+                    let p = palette::PaletteState::new(commands);
+                    self.state.global.overlays.open_palette(p);
+                }
+            }
+            Action::PaletteHandle(key) => {
+                if let Some(p) = self.state.global.overlays.palette_mut() {
+                    match p.handle_event(&key) {
+                        None => {}
+                        Some("") => {
+                            self.state.global.overlays.close_palette();
+                        }
+                        Some(selected_id) => {
+                            let should_close_preview =
+                                if self.state.global.overlays.has_memo_preview() {
+                                    self.should_close_preview_after_palette_accept(selected_id)
+                                } else {
+                                    false
+                                };
+                            self.state.global.overlays.close_palette();
+                            let actions = self.run_palette_item(selected_id);
+                            self.dispatch(actions)?;
+                            if should_close_preview && self.state.global.overlays.has_memo_preview()
+                            {
+                                self.close_memo_preview_overlay();
+                            }
+                        }
+                    }
+                }
+            }
+            Action::OpenMemoPreview(id) => {
+                self.clear_pending_g();
+                self.open_memo_preview_overlay(id);
+            }
+            Action::CloseMemoPreview => {
+                self.clear_pending_g();
+                self.close_memo_preview_overlay();
+            }
+            Action::ToggleMemoPreviewFullscreen => {
+                self.clear_pending_g();
+                if let Some(p) = self.state.global.overlays.memo_preview_mut() {
+                    p.fullscreen = !p.fullscreen;
+                }
+            }
+            Action::MemoPreviewScrollBy(delta) => {
+                self.clear_pending_g();
+                if let Some(p) = self.state.global.overlays.memo_preview_mut() {
+                    let max = if p.max_scroll == 0 {
+                        u16::MAX
+                    } else {
+                        p.max_scroll
+                    } as i32;
+                    let cur = p.scroll as i32;
+                    let next = (cur + delta).clamp(0, max);
+                    p.scroll = next as u16;
+                }
+            }
+            Action::MemoPreviewScrollTop => {
+                self.clear_pending_g();
+                if let Some(p) = self.state.global.overlays.memo_preview_mut() {
+                    p.scroll = 0;
+                }
+            }
+            Action::MemoPreviewScrollBottom => {
+                self.clear_pending_g();
+                if let Some(p) = self.state.global.overlays.memo_preview_mut() {
+                    p.scroll = if p.max_scroll == 0 {
+                        u16::MAX
+                    } else {
+                        p.max_scroll
+                    };
+                }
+            }
+            Action::MemoPreviewGPressed(now) => {
+                if !self.state.global.overlays.has_memo_preview() {
+                    return Ok(());
+                }
+                use std::time::Duration;
+
+                self.handle_double_g(now, Duration::from_millis(400), |app| {
+                    let Some(id) = app.select_loaded_memo_row(0) else {
+                        return;
+                    };
+                    app.open_memo_preview_overlay(id);
+                });
+            }
+            Action::MemoPreviewPrevMemo => {
+                self.clear_pending_g();
+                self.memo_preview_jump_by(-1);
+            }
+            Action::MemoPreviewNextMemo => {
+                self.clear_pending_g();
+                self.memo_preview_jump_by(1);
+            }
+            Action::MemoPreviewJumpLastLoaded => {
+                if !self.state.global.overlays.has_memo_preview() {
+                    return Ok(());
+                }
+                self.clear_pending_g();
+                let len = self.state.main.memos.len();
+                if len == 0 {
+                    return Ok(());
+                }
+                let Some(id) = self.select_loaded_memo_row(len - 1) else {
+                    return Ok(());
+                };
+                self.open_memo_preview_overlay(id);
+            }
+            Action::Quit => {
+                self.state.global.should_quit = true;
+            }
+            Action::RefreshAll => {
+                self.clear_pending_g();
+                self.state.global.overlays.close_memo_preview();
+                self.state.main.pending_open_overlay_preview = None;
+                self.state.main.pending_open_overlay_preview_after_page_load = None;
+                self.refresh_all()?;
+            }
+            Action::Logout => {
+                self.clear_pending_g();
+                self.state.global.overlays.close_memo_preview();
+                self.state.main.pending_open_overlay_preview = None;
+                self.state.main.pending_open_overlay_preview_after_page_load = None;
+                self.logout();
+            }
+            Action::SetFocus(focus) => {
+                self.state.main.focus = focus;
+            }
+            Action::StartCreateMemo => {
+                self.clear_pending_g();
+                self.state.global.overlays.close_memo_preview();
+                self.state.main.pending_open_overlay_preview = None;
+                self.state.main.pending_open_overlay_preview_after_page_load = None;
+                self.start_create_memo();
+            }
+            Action::StartEditMemo => {
+                self.clear_pending_g();
+                self.state.global.overlays.close_memo_preview();
+                self.state.main.pending_open_overlay_preview = None;
+                self.state.main.pending_open_overlay_preview_after_page_load = None;
+                self.start_edit_memo();
+            }
+            Action::PromptDeleteSelected => {
+                self.clear_pending_g();
+                self.state.global.overlays.close_memo_preview();
+                self.state.main.pending_open_overlay_preview = None;
+                self.state.main.pending_open_overlay_preview_after_page_load = None;
+                self.prompt_delete_selected();
+            }
+            Action::ScreenKey(key) => match self.state.global.screen {
+                Screen::Login => screens::login::on_key(self, key)?,
+                Screen::Register => screens::register::on_key(self, key)?,
+                Screen::Main => screens::main::on_key(self, key)?,
+                Screen::Editor => screens::editor::on_key(self, key)?,
+            },
+        }
+        Ok(())
+    }
+
+    pub fn run_pending(&mut self) -> Result<()> {
+        while let Some(effect) = self.effects.pop_front() {
+            self.run_effect(effect)?;
+        }
+        Ok(())
+    }
+
+    fn enqueue(&mut self, effect: Effect) {
+        self.effects.push_back(effect);
+    }
+
+    fn run_effect(&mut self, effect: Effect) -> Result<()> {
+        match effect {
+            Effect::AutoLogin => match self.api.refresh() {
+                Ok(_) => {
+                    self.state.global.status = "自动登录成功".to_string();
+                    self.enter_main();
+                }
+                Err(e) => {
+                    self.enqueue(Effect::ClearSession);
+                    self.api.set_refresh_token(None);
+                    self.set_status_err("自动登录失败", e);
+                }
+            },
+            Effect::Login(info) => {
+                self.state.global.status = "登录中...".to_string();
+                match self.api.login(info) {
+                    Ok(_) => {
+                        self.state.global.status = "登录成功".to_string();
+                        let base_url = self.api.base_url_string();
+                        if !base_url.is_empty()
+                            && let Some(refresh_token) = self.api.refresh_token()
+                        {
+                            let _ = self.session_store.save(&Session {
+                                version: 1,
+                                base_url,
+                                username: self.state.login.username.trim().to_string(),
+                                refresh_token: refresh_token.to_string(),
+                            });
+                        }
+                        self.state.login.password.clear();
+                        self.enter_main();
+                    }
+                    Err(e) => {
+                        self.set_status_err("登录失败", e);
+                    }
+                }
+            }
+            Effect::Register(info) => {
+                self.state.global.status = "注册中...".to_string();
+                match self.api.register(info) {
+                    Ok(_) => {
+                        self.state.global.status = "注册成功，返回登录".to_string();
+                        self.state.global.screen = Screen::Login;
+                    }
+                    Err(e) => {
+                        self.set_status_err("注册失败", e);
+                    }
+                }
+            }
+            Effect::RefreshAll => {
+                self.run_refresh_all()?;
+            }
+            Effect::LoadMemoIds { tag } => {
+                let q = tag.as_deref();
+                let ids = self.api.get_memo_ids(q).unwrap_or_default();
+                self.reset_memos(ids);
+                let _ = self.run_load_next_page(0)?;
+                self.sync_selected_memo_with_selected_row();
+                self.state.global.status = "已切换标签".to_string();
+            }
+            Effect::LoadNextPage { desired_select } => {
+                let loaded = self.run_load_next_page(desired_select)?;
+                if !loaded {
+                    let next = desired_select.saturating_sub(1);
+                    self.state.main.selected_memo_row = Some(next);
+                    self.ui.main.memos_state.select(Some(next));
+                }
+                self.sync_selected_memo_with_selected_row();
+                if self.state.global.overlays.has_memo_preview() {
+                    if let Some(id) = self
+                        .state
+                        .main
+                        .pending_open_overlay_preview_after_page_load
+                        .take()
+                    {
+                        self.open_memo_preview_overlay(id);
+                    }
+                } else {
+                    self.state.main.pending_open_overlay_preview_after_page_load = None;
+                }
+            }
+            Effect::LoadMemo { id } => match self.api.get_memo(id) {
+                Ok(m) => {
+                    self.state.main.memo_cache.insert(id, m.clone());
+                    if self.selected_memo_id() == Some(id) {
+                        self.state.main.memo = Some(m);
+                    }
+                    if self.state.main.pending_open_overlay_preview == Some(id) {
+                        self.state.main.pending_open_overlay_preview = None;
+                        self.state.global.status = "已打开预览".to_string();
+                    }
+                }
+                Err(e) => {
+                    self.set_status_err("加载失败", e);
+                    if self.selected_memo_id() == Some(id) {
+                        self.state.main.memo = None;
+                    }
+                    if self.state.main.pending_open_overlay_preview == Some(id) {
+                        self.state.main.pending_open_overlay_preview = None;
+                    }
+                }
+            },
+            Effect::CreateMemo(info) => match self.api.create_memo(info) {
+                Ok(id) => {
+                    self.state.global.status = format!("已创建笔记 {}", id);
+                    self.state.editor.vim.clear_dirty();
+                    match self.state.editor.save_on_success {
+                        SaveOnSuccess::Stay => {
+                            self.state.editor.edit_kind = EditKind::Update(id);
+                        }
+                        SaveOnSuccess::Exit => {
+                            self.state.global.screen = Screen::Main;
+                            self.enqueue(Effect::RefreshAll);
+                            self.enqueue(Effect::LoadMemo { id });
+                        }
+                    }
+                    self.state.editor.save_on_success = SaveOnSuccess::Stay;
+                }
+                Err(e) => {
+                    self.set_status_err("创建失败", e);
+                }
+            },
+            Effect::UpdateMemo { id, info } => {
+                let info_for_local = info.clone();
+                match self.api.update_memo(id, info) {
+                    Ok(_) => {
+                        self.apply_saved_memo_to_local_state(id, &info_for_local);
+                        self.state.global.status = format!("已更新笔记 {}", id);
+                        self.state.editor.vim.clear_dirty();
+                        if self.state.editor.save_on_success == SaveOnSuccess::Exit {
+                            self.state.global.screen = Screen::Main;
+                            self.enqueue(Effect::RefreshAll);
+                            self.enqueue(Effect::LoadMemo { id });
+                        }
+                        self.state.editor.save_on_success = SaveOnSuccess::Stay;
+                    }
+                    Err(e) => {
+                        self.set_status_err("更新失败", e);
+                    }
+                }
+            }
+            Effect::DeleteMemo { id } => match self.api.delete_memo(id) {
+                Ok(_) => {
+                    if self.state.main.memo.as_ref().is_some_and(|m| m.id == id) {
+                        self.state.main.memo = None;
+                    }
+                    self.enqueue(Effect::RefreshAll);
+                    self.state.global.status = format!("已删除笔记 {}", id);
+                }
+                Err(e) => {
+                    self.set_status_err("删除失败", e);
+                }
+            },
+            Effect::ClearSession => {
+                let _ = self.session_store.clear();
+            }
+        }
+        Ok(())
+    }
+
+    pub fn refresh_all(&mut self) -> Result<()> {
+        self.enqueue(Effect::RefreshAll);
+        Ok(())
+    }
+
+    fn run_refresh_all(&mut self) -> Result<()> {
+        self.state.global.status = "刷新中...".to_string();
+        let keep_selected = self.selected_tag_in_list();
+        self.state.global.me = self.api.get_me().ok();
+        self.state.main.stats = self.api.get_stats().ok();
+        self.state.main.tag_meta = self.api.get_tag_meta().ok();
+        self.rebuild_tag_tree(keep_selected);
+
+        let tag = if self.state.main.selected_tag.is_empty() {
+            None
+        } else {
+            Some(self.state.main.selected_tag.as_str())
+        };
+        let ids = self.api.get_memo_ids(tag).unwrap_or_default();
+        self.reset_memos(ids);
+        let _ = self.run_load_next_page(0)?;
+        self.sync_selected_memo_with_selected_row();
+        self.state.global.status = "已刷新".to_string();
+        Ok(())
+    }
+
+    fn enter_main(&mut self) {
+        self.state.global.screen = Screen::Main;
+        self.state.main.focus = Focus::Memos;
+        self.enqueue(Effect::RefreshAll);
+        self.state.global.status = "已进入主界面".to_string();
+    }
+
+    fn logout(&mut self) {
+        self.enqueue(Effect::ClearSession);
+        self.api.set_access_token(None);
+        self.api.set_refresh_token(None);
+        self.state.global.screen = Screen::Login;
+        self.state.global.overlays = Default::default();
+        self.state.global.status = "已退出登录".to_string();
+
+        self.state.global.me = None;
+        self.state.main.stats = None;
+        self.state.main.tag_meta = None;
+        self.state.main.selected_tag.clear();
+        self.ui.main.tag_tree = None;
+        self.ui.main.tag_state = ratatui_tree::TreeWidget::default();
+
+        self.state.main.memos.clear();
+        self.state.main.selected_memo_row = None;
+        self.ui.main.memos_state.select(None);
+        self.state.main.memo_cache.clear();
+        self.state.main.memo = None;
+        self.state.main.memo_ids_all.clear();
+        self.state.main.memos_loaded = 0;
+
+        self.state.editor.edit_kind = EditKind::Create;
+        self.state.editor.save_on_success = SaveOnSuccess::Stay;
+        self.state.editor.vim = ViEditor::default();
+        self.state.login.password.clear();
+    }
+
+    fn select_tag(&mut self) -> Result<()> {
+        let Some(tag) = self.ui.main.tag_state.selected_id().cloned() else {
+            return Ok(());
+        };
+        self.state.main.selected_tag = tag;
+        let q = if self.state.main.selected_tag.is_empty() {
+            None
+        } else {
+            Some(self.state.main.selected_tag.to_string())
+        };
+        self.state.global.status = "切换标签中...".to_string();
+        self.enqueue(Effect::LoadMemoIds { tag: q });
+        Ok(())
+    }
+
+    fn selected_tag_in_list(&self) -> Option<String> {
+        crate::ui::adapter::tag_tree::selected_tag_id(&self.ui)
+    }
+
+    fn rebuild_tag_tree(&mut self, keep_selected: Option<String>) {
+        crate::ui::adapter::tag_tree::rebuild_from_meta(
+            &mut self.ui,
+            self.state.main.tag_meta.as_ref(),
+            keep_selected,
+        );
+    }
+
+    fn reset_memos(&mut self, ids: Vec<MemoId>) {
+        self.state.main.memo_ids_all = ids;
+        self.state.main.memos_loaded = 0;
+        self.state.main.memos.clear();
+        self.state.main.selected_memo_row = None;
+        self.ui.main.memos_state.select(None);
+        self.state.main.memo_cache.clear();
+        self.state.main.memo = None;
+    }
+
+    fn run_load_next_page(&mut self, desired_select: usize) -> Result<bool> {
+        let page_size = util::memo_page_size(self.layout.main.memo_list_visible_rows);
+        let total = self.state.main.memo_ids_all.len();
+        let Some(range) = util::next_page_range(self.state.main.memos_loaded, total, page_size)
+        else {
+            return Ok(false);
+        };
+        let ids = &self.state.main.memo_ids_all[range.clone()];
+        let memos = self.api.get_memos_batch(ids)?;
+        let entries = build_memo_list_entries(ids, &memos);
+        for m in memos {
+            self.state.main.memo_cache.insert(m.id, m);
+        }
+        let prev_len = self.state.main.memos.len();
+        self.state.main.memos.extend(entries);
+        self.state.main.memos_loaded = range.end;
+
+        if self.state.main.memos.is_empty() {
+            self.state.main.selected_memo_row = None;
+            self.ui.main.memos_state.select(None);
+        } else if desired_select < self.state.main.memos.len() {
+            self.state.main.selected_memo_row = Some(desired_select);
+            self.ui.main.memos_state.select(Some(desired_select));
+        } else if prev_len == 0 {
+            self.state.main.selected_memo_row = Some(0);
+            self.ui.main.memos_state.select(Some(0));
+        }
+
+        Ok(true)
+    }
+
+    fn memos_prev(&mut self) {
+        let len = self.state.main.memos.len();
+        if len == 0 {
+            return;
+        }
+        let next = match self.state.main.selected_memo_row {
+            Some(i) if i > 0 => i - 1,
+            Some(_) => 0,
+            None => 0,
+        };
+        self.state.main.selected_memo_row = Some(next);
+        self.ui.main.memos_state.select(Some(next));
+        self.sync_selected_memo_with_selected_row();
+    }
+
+    fn memos_next(&mut self) {
+        let len = self.state.main.memos.len();
+        if len == 0 {
+            return;
+        }
+        let cur = self.state.main.selected_memo_row.unwrap_or(0);
+        if cur + 1 < len {
+            self.state.main.selected_memo_row = Some(cur + 1);
+            self.ui.main.memos_state.select(Some(cur + 1));
+            self.sync_selected_memo_with_selected_row();
+            return;
+        }
+
+        if self.state.main.memos_loaded < self.state.main.memo_ids_all.len() {
+            self.enqueue(Effect::LoadNextPage {
+                desired_select: cur + 1,
+            });
+        } else {
+            self.state.main.selected_memo_row = Some(cur);
+            self.ui.main.memos_state.select(Some(cur));
+        }
+    }
+
+    fn open_selected_memo(&mut self) -> Result<()> {
+        self.sync_selected_memo_with_selected_row();
+        if self.state.main.memo.is_some() {
+            self.state.global.status = "已加载笔记".to_string();
+        } else {
+            let has_selection = self.state.main.selected_memo_row.is_some();
+            self.state.global.status = if has_selection {
+                "加载中...".to_string()
+            } else {
+                "未选中笔记".to_string()
+            };
+        }
+        Ok(())
+    }
+
+    fn start_create_memo(&mut self) {
+        self.state.editor.edit_kind = EditKind::Create;
+        self.state.editor.view_mode = EditorViewMode::Edit;
+        self.state.editor.preview_scroll = 0;
+        self.state.editor.preview_max_scroll = 0;
+        let initial = if self.state.main.selected_tag.is_empty() {
+            "".to_string()
+        } else {
+            format!("\n\n#{}", self.state.main.selected_tag)
+        };
+        self.state.editor.vim = ViEditor::from_text(&initial).with_format_hook(ratatui_md::format);
+        self.state.editor.markdown_highlighter.borrow_mut().reset();
+        self.state.global.screen = Screen::Editor;
+        self.state.global.status = "新建笔记".to_string();
+    }
+
+    fn start_edit_memo(&mut self) {
+        let Some(memo) = self.state.main.memo.as_ref() else {
+            self.state.global.status = "未选中笔记".to_string();
+            return;
+        };
+        self.state.editor.edit_kind = EditKind::Update(memo.id);
+        self.state.editor.view_mode = EditorViewMode::Edit;
+        self.state.editor.preview_scroll = 0;
+        self.state.editor.preview_max_scroll = 0;
+        let tags = if memo.tags.is_empty() {
+            "".to_string()
+        } else {
+            memo.tags
+                .iter()
+                .map(|t| format!("#{}", t))
+                .collect::<Vec<_>>()
+                .join(" ")
+        };
+        let content = memo.content.trim().to_string();
+        let text = if tags.is_empty() {
+            content
+        } else {
+            format!("{}\n\n{}", content, tags)
+        };
+        self.state.editor.vim = ViEditor::from_text(&text).with_format_hook(ratatui_md::format);
+        self.state.editor.markdown_highlighter.borrow_mut().reset();
+        self.state.global.screen = Screen::Editor;
+        self.state.global.status = format!("编辑笔记 {}", memo.id);
+    }
+
+    fn save_editor(&mut self) -> Result<()> {
+        let text = self.state.editor.vim.buffer().text();
+        let info = memo::parse_content_with_tags(&text);
+        self.state.global.status = "保存中...".to_string();
+        match self.state.editor.edit_kind {
+            EditKind::Create => {
+                self.enqueue(Effect::CreateMemo(info));
+            }
+            EditKind::Update(id) => {
+                self.enqueue(Effect::UpdateMemo { id, info });
+            }
+        }
+        Ok(())
+    }
+
+    fn prompt_delete_selected(&mut self) {
+        let id = self.state.main.memo.as_ref().map(|m| m.id).or_else(|| {
+            self.state
+                .main
+                .selected_memo_row
+                .and_then(|i| self.state.main.memos.get(i).map(|m| m.id))
+        });
+        let Some(id) = id else {
+            self.state.global.status = "未选中笔记".to_string();
+            return;
+        };
+        self.state
+            .global
+            .overlays
+            .push_confirm(Confirm::DeleteMemo { id });
+    }
+
+    fn delete_memo_by_id(&mut self, id: MemoId) -> Result<()> {
+        self.state.global.status = format!("删除笔记 {}...", id);
+        self.enqueue(Effect::DeleteMemo { id });
+        Ok(())
+    }
+
+    fn set_status_err<E: std::fmt::Display>(&mut self, ctx: &str, e: E) {
+        self.state.global.status = format!("{}: {}", ctx, e);
+    }
+
+    fn apply_saved_memo_to_local_state(&mut self, id: MemoId, info: &MemoCreate) {
+        if let Some(m) = self.state.main.memo_cache.get_mut(&id) {
+            m.content = info.content.clone();
+            m.tags = info.tags.clone();
+        }
+        if let Some(m) = self.state.main.memo.as_mut().filter(|m| m.id == id) {
+            m.content = info.content.clone();
+            m.tags = info.tags.clone();
+        }
+        if let Some(e) = self.state.main.memos.iter_mut().find(|e| e.id == id) {
+            e.preview = memo::memo_preview(&info.content);
+        }
+    }
+}
+
+fn build_memo_list_entries(ids: &[MemoId], memos: &[Memo]) -> Vec<MemoListEntry> {
+    let map: HashMap<MemoId, &Memo> = memos.iter().map(|m| (m.id, m)).collect();
+    ids.iter()
+        .map(|id| {
+            let m = map.get(id).copied();
+            let date = m.map(|m| memo::memo_date(&m.mt)).unwrap_or_default();
+            let preview = m
+                .map(|m| memo::memo_preview(&m.content))
+                .unwrap_or_default();
+            MemoListEntry {
+                id: *id,
+                date,
+                preview,
+            }
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyEventState, KeyModifiers};
+    use url::Url;
+
+    use crate::model::TreeMeta;
+
+    use super::*;
+
+    fn app_for_test() -> App {
+        let api = ApiClient::new(Url::parse("http://localhost:8000/").unwrap()).unwrap();
+        App::new_for_test(
+            api,
+            crate::config::AppConfig::default(),
+            AppState::default(),
+        )
+    }
+
+    fn key(code: KeyCode) -> KeyEvent {
+        KeyEvent {
+            code,
+            modifiers: KeyModifiers::empty(),
+            kind: KeyEventKind::Press,
+            state: KeyEventState::empty(),
+        }
+    }
+
+    fn key_mod(code: KeyCode, modifiers: KeyModifiers) -> KeyEvent {
+        KeyEvent {
+            code,
+            modifiers,
+            kind: KeyEventKind::Press,
+            state: KeyEventState::empty(),
+        }
+    }
+
+    #[test]
+    fn apply_saved_memo_to_local_state_updates_cache_memo_and_list_preview() {
+        let mut app = app_for_test();
+        app.state.main.memo_cache.insert(
+            1,
+            Memo {
+                id: 1,
+                ct: "ct".to_string(),
+                mt: "mt".to_string(),
+                tags: vec!["old".to_string()],
+                content: "old content".to_string(),
+            },
+        );
+        app.state.main.memo = Some(Memo {
+            id: 1,
+            ct: "ct".to_string(),
+            mt: "mt".to_string(),
+            tags: vec!["old".to_string()],
+            content: "old content".to_string(),
+        });
+        app.state.main.memos = vec![MemoListEntry {
+            id: 1,
+            date: "2026-01-01".to_string(),
+            preview: "old".to_string(),
+        }];
+
+        let info = MemoCreate {
+            content: "new content".to_string(),
+            tags: vec!["new".to_string()],
+        };
+        app.apply_saved_memo_to_local_state(1, &info);
+
+        let cached = app.state.main.memo_cache.get(&1).unwrap();
+        assert_eq!(cached.content, "new content");
+        assert_eq!(cached.tags, vec!["new".to_string()]);
+        let selected = app.state.main.memo.as_ref().unwrap();
+        assert_eq!(selected.content, "new content");
+        assert_eq!(selected.tags, vec!["new".to_string()]);
+        assert_eq!(
+            app.state.main.memos[0].preview,
+            memo::memo_preview("new content")
+        );
+    }
+
+    #[test]
+    fn help_key_matches_question_mark_and_f1() {
+        let cfg = crate::config::AppConfig::default();
+        assert!(
+            cfg.keymap
+                .global
+                .toggle_help
+                .matches_any_chord(key(KeyCode::Char('?')))
+        );
+        assert!(
+            cfg.keymap
+                .global
+                .toggle_help
+                .matches_any_chord(key(KeyCode::F(1)))
+        );
+        assert!(
+            !cfg.keymap
+                .global
+                .toggle_help
+                .matches_any_chord(key(KeyCode::Char('h')))
+        );
+    }
+
+    #[test]
+    fn preview_markdown_source_contains_id_tags_and_content() {
+        let m = Memo {
+            id: 42,
+            ct: "2026-01-01".to_string(),
+            mt: "2026-01-02".to_string(),
+            tags: vec!["a".to_string(), "b".to_string()],
+            content: "hello".to_string(),
+        };
+        let s = App::preview_markdown_source(&m);
+        assert!(s.contains("#42"));
+        assert!(s.contains("标签: a b"));
+        assert!(s.contains("hello"));
+    }
+
+    #[test]
+    fn open_memo_preview_pushes_overlay_and_toggles_fullscreen() {
+        let mut app = app_for_test();
+        app.state.main.memo_cache.insert(
+            1,
+            Memo {
+                id: 1,
+                ct: "ct".to_string(),
+                mt: "mt".to_string(),
+                tags: vec![],
+                content: "hello".to_string(),
+            },
+        );
+
+        app.dispatch([Action::OpenMemoPreview(1)]).unwrap();
+        let (memo_id, fullscreen) = {
+            let p = app.state.global.overlays.memo_preview_mut().unwrap();
+            (p.memo_id, p.fullscreen)
+        };
+        assert_eq!(memo_id, 1);
+        assert!(!fullscreen);
+
+        app.dispatch([Action::ToggleMemoPreviewFullscreen]).unwrap();
+        let fullscreen = {
+            let p = app.state.global.overlays.memo_preview_mut().unwrap();
+            p.fullscreen
+        };
+        assert!(fullscreen);
+    }
+
+    #[test]
+    fn memo_preview_overlay_ctrl_p_opens_palette() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Main;
+        app.state.main.memo_cache.insert(
+            1,
+            Memo {
+                id: 1,
+                ct: "ct".to_string(),
+                mt: "mt".to_string(),
+                tags: vec![],
+                content: "hello".to_string(),
+            },
+        );
+        app.dispatch([Action::OpenMemoPreview(1)]).unwrap();
+        assert!(app.state.global.overlays.has_memo_preview());
+
+        app.on_key(key_mod(KeyCode::Char('p'), KeyModifiers::CONTROL))
+            .unwrap();
+        assert!(app.state.global.overlays.has_palette());
+        assert!(app.state.global.overlays.has_memo_preview());
+    }
+
+    #[test]
+    fn palette_focus_tags_closes_memo_preview_overlay() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Main;
+        app.state.main.memo_cache.insert(
+            1,
+            Memo {
+                id: 1,
+                ct: "ct".to_string(),
+                mt: "mt".to_string(),
+                tags: vec![],
+                content: "hello".to_string(),
+            },
+        );
+        app.dispatch([Action::OpenMemoPreview(1)]).unwrap();
+        assert!(app.state.global.overlays.has_memo_preview());
+
+        app.dispatch([Action::OpenPalette]).unwrap();
+        for _ in 0..8 {
+            app.dispatch([Action::PaletteHandle(key(KeyCode::Down))])
+                .unwrap();
+        }
+        app.dispatch([Action::PaletteHandle(key(KeyCode::Enter))])
+            .unwrap();
+
+        assert_eq!(app.state.main.focus, Focus::Tags);
+        assert!(!app.state.global.overlays.has_palette());
+        assert!(!app.state.global.overlays.has_memo_preview());
+    }
+
+    #[test]
+    fn memo_preview_overlay_h_l_jumps_and_syncs_selection() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Main;
+        app.state.main.memo_ids_all = vec![1, 2, 3];
+        app.state.main.memos_loaded = 3;
+        app.state.main.memos = vec![
+            MemoListEntry {
+                id: 1,
+                date: "ct".to_string(),
+                preview: "p1".to_string(),
+            },
+            MemoListEntry {
+                id: 2,
+                date: "ct".to_string(),
+                preview: "p2".to_string(),
+            },
+            MemoListEntry {
+                id: 3,
+                date: "ct".to_string(),
+                preview: "p3".to_string(),
+            },
+        ];
+        for id in [1, 2, 3] {
+            app.state.main.memo_cache.insert(
+                id,
+                Memo {
+                    id,
+                    ct: "ct".to_string(),
+                    mt: "mt".to_string(),
+                    tags: vec![],
+                    content: format!("memo {}", id),
+                },
+            );
+        }
+
+        app.state.main.selected_memo_row = Some(0);
+        app.ui.main.memos_state.select(Some(0));
+        app.dispatch([Action::OpenMemoPreview(1)]).unwrap();
+
+        app.on_key(key(KeyCode::Char('l'))).unwrap();
+        assert_eq!(app.state.main.selected_memo_row, Some(1));
+        assert_eq!(
+            app.state
+                .global
+                .overlays
+                .memo_preview_mut()
+                .unwrap()
+                .memo_id,
+            2
+        );
+        assert_eq!(app.state.main.memo.as_ref().map(|m| m.id), Some(2));
+
+        app.on_key(key(KeyCode::Char('h'))).unwrap();
+        assert_eq!(app.state.main.selected_memo_row, Some(0));
+        assert_eq!(
+            app.state
+                .global
+                .overlays
+                .memo_preview_mut()
+                .unwrap()
+                .memo_id,
+            1
+        );
+        assert_eq!(app.state.main.memo.as_ref().map(|m| m.id), Some(1));
+    }
+
+    #[test]
+    fn memo_preview_overlay_l_enqueues_load_next_page_when_not_loaded() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Main;
+        app.state.main.memo_ids_all = vec![1, 2];
+        app.state.main.memos_loaded = 1;
+        app.state.main.memos = vec![MemoListEntry {
+            id: 1,
+            date: "ct".to_string(),
+            preview: "p1".to_string(),
+        }];
+        app.state.main.memo_cache.insert(
+            1,
+            Memo {
+                id: 1,
+                ct: "ct".to_string(),
+                mt: "mt".to_string(),
+                tags: vec![],
+                content: "memo 1".to_string(),
+            },
+        );
+        app.state.main.selected_memo_row = Some(0);
+        app.ui.main.memos_state.select(Some(0));
+        app.dispatch([Action::OpenMemoPreview(1)]).unwrap();
+
+        app.on_key(key(KeyCode::Char('l'))).unwrap();
+        assert_eq!(
+            app.state.main.pending_open_overlay_preview_after_page_load,
+            Some(2)
+        );
+        match app.effects.pop_front() {
+            Some(Effect::LoadNextPage { desired_select }) => assert_eq!(desired_select, 1),
+            other => panic!("unexpected cmd: {:?}", other),
+        }
+    }
+
+    #[test]
+    fn memo_preview_overlay_e_enters_editor_and_closes_overlay() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Main;
+        let memo = Memo {
+            id: 1,
+            ct: "ct".to_string(),
+            mt: "mt".to_string(),
+            tags: vec![],
+            content: "hello".to_string(),
+        };
+        app.state.main.memo = Some(memo.clone());
+        app.state.main.memo_cache.insert(1, memo);
+        app.dispatch([Action::OpenMemoPreview(1)]).unwrap();
+        assert!(app.state.global.overlays.has_memo_preview());
+
+        app.on_key(key(KeyCode::Char('e'))).unwrap();
+        assert_eq!(app.state.global.screen, Screen::Editor);
+        assert!(!app.state.global.overlays.has_memo_preview());
+    }
+
+    #[test]
+    fn memo_preview_overlay_d_prompts_delete_and_closes_overlay() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Main;
+        let memo = Memo {
+            id: 1,
+            ct: "ct".to_string(),
+            mt: "mt".to_string(),
+            tags: vec![],
+            content: "hello".to_string(),
+        };
+        app.state.main.memo = Some(memo.clone());
+        app.state.main.memo_cache.insert(1, memo);
+        app.dispatch([Action::OpenMemoPreview(1)]).unwrap();
+        assert!(app.state.global.overlays.has_memo_preview());
+
+        app.on_key(key(KeyCode::Char('d'))).unwrap();
+        assert!(!app.state.global.overlays.has_memo_preview());
+        assert!(app.state.global.overlays.has_confirm());
+    }
+
+    #[test]
+    fn start_edit_memo_closes_memo_preview_overlay() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Main;
+        let memo = Memo {
+            id: 1,
+            ct: "ct".to_string(),
+            mt: "mt".to_string(),
+            tags: vec![],
+            content: "hello".to_string(),
+        };
+        app.state.main.memo = Some(memo.clone());
+        app.state.main.memo_cache.insert(1, memo);
+        app.dispatch([Action::OpenMemoPreview(1)]).unwrap();
+        assert!(app.state.global.overlays.has_memo_preview());
+
+        app.dispatch([Action::StartEditMemo]).unwrap();
+        assert_eq!(app.state.global.screen, Screen::Editor);
+        assert!(!app.state.global.overlays.has_memo_preview());
+    }
+
+    #[test]
+    fn refresh_all_closes_memo_preview_overlay_and_enqueues_cmd() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Main;
+        app.state.main.memo_cache.insert(
+            1,
+            Memo {
+                id: 1,
+                ct: "ct".to_string(),
+                mt: "mt".to_string(),
+                tags: vec![],
+                content: "hello".to_string(),
+            },
+        );
+        app.dispatch([Action::OpenMemoPreview(1)]).unwrap();
+        assert!(app.state.global.overlays.has_memo_preview());
+
+        app.dispatch([Action::RefreshAll]).unwrap();
+        assert!(!app.state.global.overlays.has_memo_preview());
+        match app.effects.pop_front() {
+            Some(Effect::RefreshAll) => {}
+            other => panic!("unexpected cmd: {:?}", other),
+        }
+    }
+
+    #[test]
+    fn logout_closes_memo_preview_overlay() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Main;
+        app.state.main.memo_cache.insert(
+            1,
+            Memo {
+                id: 1,
+                ct: "ct".to_string(),
+                mt: "mt".to_string(),
+                tags: vec![],
+                content: "hello".to_string(),
+            },
+        );
+        app.dispatch([Action::OpenMemoPreview(1)]).unwrap();
+        assert!(app.state.global.overlays.has_memo_preview());
+
+        app.dispatch([Action::Logout]).unwrap();
+        assert!(!app.state.global.overlays.has_memo_preview());
+        assert_eq!(app.state.global.screen, Screen::Login);
+    }
+
+    #[test]
+    fn editor_f2_toggles_preview_mode_and_scrolls() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Editor;
+        app.state.editor.vim = ViEditor::from_text("hello");
+
+        assert_eq!(app.state.editor.view_mode, EditorViewMode::Edit);
+        app.on_key(key(KeyCode::F(2))).unwrap();
+        assert_eq!(app.state.editor.view_mode, EditorViewMode::Preview);
+        app.state.editor.preview_max_scroll = 2;
+
+        app.on_key(key(KeyCode::Char('j'))).unwrap();
+        assert_eq!(app.state.editor.preview_scroll, 1);
+        app.on_key(key(KeyCode::Char('G'))).unwrap();
+        assert_eq!(app.state.editor.preview_scroll, 2);
+
+        app.on_key(key(KeyCode::F(2))).unwrap();
+        assert_eq!(app.state.editor.view_mode, EditorViewMode::Edit);
+    }
+
+    #[test]
+    fn build_memo_list_entries_matches_by_id_and_fills_missing_as_empty() {
+        let ids = vec![2, 1];
+        let memos = vec![Memo {
+            id: 1,
+            ct: "2026-01-20".to_string(),
+            mt: "2026-01-20 12:34".to_string(),
+            tags: vec![],
+            content: "hello".to_string(),
+        }];
+        let out = build_memo_list_entries(&ids, &memos);
+        assert_eq!(out.len(), 2);
+        assert_eq!(out[0].id, 2);
+        assert_eq!(out[0].date, "");
+        assert_eq!(out[0].preview, "");
+        assert_eq!(out[1].id, 1);
+        assert_eq!(out[1].date, "2026-01-20");
+        assert_eq!(out[1].preview, "hello");
+    }
+
+    fn setup_simple_tag_tree(app: &mut App) {
+        let meta = TreeMeta {
+            label: "A".to_string(),
+            tag: "a".to_string(),
+            item_count: 1,
+            children: vec![TreeMeta {
+                label: "B".to_string(),
+                tag: "b".to_string(),
+                item_count: 1,
+                children: vec![],
+            }],
+        };
+        app.state.main.tag_meta = Some(meta);
+        app.rebuild_tag_tree(Some("a".to_string()));
+    }
+
+    #[test]
+    fn tags_left_collapses_when_expanded() {
+        let mut app = app_for_test();
+        setup_simple_tag_tree(&mut app);
+
+        app.ui.main.tag_state.left();
+
+        assert!(!app.ui.main.tag_state.is_expanded(&"a".to_string()));
+        assert_eq!(app.ui.main.tag_state.rows_count(), 1);
+        assert_eq!(app.selected_tag_in_list().as_deref(), Some("a"));
+    }
+
+    #[test]
+    fn tags_left_selects_parent_when_not_collapsing() {
+        let mut app = app_for_test();
+        setup_simple_tag_tree(&mut app);
+        app.ui.main.tag_state.right();
+
+        app.ui.main.tag_state.left();
+
+        assert_eq!(app.selected_tag_in_list().as_deref(), Some("a"));
+    }
+
+    #[test]
+    fn tags_right_expands_when_collapsed() {
+        let mut app = app_for_test();
+        setup_simple_tag_tree(&mut app);
+        app.ui.main.tag_state.left();
+
+        app.ui.main.tag_state.right();
+
+        assert!(app.ui.main.tag_state.is_expanded(&"a".to_string()));
+        assert_eq!(app.ui.main.tag_state.rows_count(), 2);
+        assert_eq!(app.selected_tag_in_list().as_deref(), Some("a"));
+    }
+
+    #[test]
+    fn tags_right_selects_first_child_when_already_expanded() {
+        let mut app = app_for_test();
+        setup_simple_tag_tree(&mut app);
+
+        app.ui.main.tag_state.right();
+
+        assert_eq!(app.selected_tag_in_list().as_deref(), Some("b"));
+    }
+
+    #[test]
+    fn memos_next_enqueues_load_next_page_when_more_ids_exist() {
+        let mut app = app_for_test();
+        app.state.main.memo_ids_all = vec![10, 9];
+        app.state.main.memos_loaded = 1;
+        app.state.main.memos = vec![MemoListEntry {
+            id: 10,
+            date: "2026-01-20".to_string(),
+            preview: "p".to_string(),
+        }];
+        app.state.main.selected_memo_row = Some(0);
+        app.ui.main.memos_state.select(Some(0));
+
+        app.memos_next();
+
+        let effect = app.effects.pop_front().unwrap();
+        match effect {
+            Effect::LoadNextPage { desired_select } => assert_eq!(desired_select, 1),
+            other => panic!("unexpected cmd: {:?}", other),
+        }
+    }
+
+    fn fill_loaded_memos(app: &mut App, ids: &[MemoId]) {
+        app.state.main.memo_ids_all = ids.to_vec();
+        app.state.main.memos = ids
+            .iter()
+            .map(|&id| MemoListEntry {
+                id,
+                date: String::new(),
+                preview: String::new(),
+            })
+            .collect();
+        app.state.main.selected_memo_row = Some(0);
+        app.ui.main.memos_state.select(Some(0));
+    }
+
+    #[test]
+    fn memo_preview_gg_jumps_to_first_loaded_memo() {
+        use std::time::{Duration, Instant};
+
+        let mut app = app_for_test();
+        fill_loaded_memos(&mut app, &[1, 2, 3, 4, 5]);
+        app.state.main.selected_memo_row = Some(3);
+        app.ui.main.memos_state.select(Some(3));
+        app.state.global.overlays.open_memo_preview(4);
+
+        let t0 = Instant::now();
+        app.dispatch([Action::MemoPreviewGPressed(t0)]).unwrap();
+        assert_eq!(app.state.main.selected_memo_row, Some(3));
+
+        app.dispatch([Action::MemoPreviewGPressed(t0 + Duration::from_millis(100))])
+            .unwrap();
+        assert_eq!(app.state.main.selected_memo_row, Some(0));
+        assert!(app.state.main.pending_g_at.is_none());
+        match app.state.global.overlays.top() {
+            Some(Overlay::MemoPreview(p)) => assert_eq!(p.memo_id, 1),
+            other => panic!("expected memo preview overlay, got: {:?}", other),
+        }
+    }
+
+    #[test]
+    fn memo_preview_g_jumps_to_last_loaded_memo() {
+        let mut app = app_for_test();
+        fill_loaded_memos(&mut app, &[10, 9, 8]);
+        app.state.global.overlays.open_memo_preview(10);
+
+        app.dispatch([Action::MemoPreviewJumpLastLoaded]).unwrap();
+
+        assert_eq!(app.state.main.selected_memo_row, Some(2));
+        match app.state.global.overlays.top() {
+            Some(Overlay::MemoPreview(p)) => assert_eq!(p.memo_id, 8),
+            other => panic!("expected memo preview overlay, got: {:?}", other),
+        }
+    }
+
+    #[test]
+    fn memo_preview_pending_g_is_cleared_by_other_preview_actions() {
+        use std::time::Instant;
+
+        let mut app = app_for_test();
+        fill_loaded_memos(&mut app, &[1, 2, 3]);
+        app.state.global.overlays.open_memo_preview(2);
+
+        app.dispatch([Action::MemoPreviewGPressed(Instant::now())])
+            .unwrap();
+        assert!(app.state.main.pending_g_at.is_some());
+
+        app.dispatch([Action::MemoPreviewScrollBy(1)]).unwrap();
+        assert!(app.state.main.pending_g_at.is_none());
+    }
+
+    #[test]
+    fn start_create_memo_includes_selected_tag() {
+        let mut app = app_for_test();
+        app.state.main.selected_tag = "t".to_string();
+
+        app.start_create_memo();
+
+        assert_eq!(app.state.global.screen, Screen::Editor);
+        assert!(app.state.editor.vim.buffer().text().contains("#t"));
+        assert!(!app.state.editor.vim.dirty());
+        match app.state.editor.edit_kind {
+            EditKind::Create => {}
+            _ => panic!("unexpected edit_kind"),
+        }
+    }
+
+    #[test]
+    fn start_edit_memo_appends_tags_on_last_paragraph() {
+        let mut app = app_for_test();
+        app.state.main.memo = Some(Memo {
+            id: 7,
+            ct: "ct".to_string(),
+            mt: "mt".to_string(),
+            tags: vec!["a".to_string(), "b".to_string()],
+            content: "hello".to_string(),
+        });
+
+        app.start_edit_memo();
+
+        assert_eq!(app.state.global.screen, Screen::Editor);
+        assert!(app.state.editor.vim.buffer().text().contains("\n\n#a #b"));
+        match app.state.editor.edit_kind {
+            EditKind::Update(7) => {}
+            _ => panic!("unexpected edit_kind"),
+        }
+    }
+
+    #[test]
+    fn editor_esc_does_not_exit_only_switches_mode() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Editor;
+        app.state.editor.vim = ViEditor::from_text("a");
+        app.on_key(key(KeyCode::Char('i'))).unwrap();
+        app.on_key(key(KeyCode::Char('x'))).unwrap();
+
+        app.on_key(key(KeyCode::Esc)).unwrap();
+
+        assert_eq!(app.state.global.screen, Screen::Editor);
+        assert_eq!(app.state.editor.vim.mode(), ratatui_vi::ViMode::Normal);
+        assert!(!app.state.global.overlays.has_confirm());
+    }
+
+    #[test]
+    fn editor_esc_exits_in_normal_when_not_dirty() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Editor;
+        app.state.editor.vim = ViEditor::from_text("hello");
+
+        app.on_key(key(KeyCode::Esc)).unwrap();
+
+        assert_eq!(app.state.global.screen, Screen::Main);
+    }
+
+    #[test]
+    fn editor_esc_in_normal_opens_discard_confirm_when_dirty() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Editor;
+        app.state.editor.vim = ViEditor::from_text("a");
+
+        app.on_key(key(KeyCode::Char('i'))).unwrap();
+        app.on_key(key(KeyCode::Char('x'))).unwrap();
+        app.on_key(key(KeyCode::Esc)).unwrap();
+        assert!(app.state.editor.vim.dirty());
+        assert_eq!(app.state.editor.vim.mode(), ratatui_vi::ViMode::Normal);
+
+        app.on_key(key(KeyCode::Esc)).unwrap();
+
+        assert_eq!(app.state.global.screen, Screen::Editor);
+        assert!(matches!(
+            app.state.global.overlays.top(),
+            Some(Overlay::Confirm(Confirm::DiscardEditor))
+        ));
+    }
+
+    #[test]
+    fn editor_dd_deletes_current_line_and_sets_dirty() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Editor;
+        app.state.editor.vim = ViEditor::from_text("a\nb\nc");
+        app.state.editor.vim.buffer_mut().set_cursor(1, 0);
+
+        app.on_key(key(KeyCode::Char('d'))).unwrap();
+        app.on_key(key(KeyCode::Char('d'))).unwrap();
+
+        assert_eq!(app.state.editor.vim.buffer().text(), "a\nc");
+        assert!(app.state.editor.vim.dirty());
+    }
+
+    #[test]
+    fn editor_gg_and_g_jump_to_first_and_last_line() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Editor;
+        app.state.editor.vim = ViEditor::from_text("a\nb\nc");
+        app.state.editor.vim.buffer_mut().set_cursor(2, 0);
+
+        app.on_key(key(KeyCode::Char('g'))).unwrap();
+        app.on_key(key(KeyCode::Char('g'))).unwrap();
+        assert_eq!(app.state.editor.vim.buffer().cursor().0, 0);
+
+        app.on_key(key(KeyCode::Char('G'))).unwrap();
+        assert_eq!(app.state.editor.vim.buffer().cursor().0, 2);
+    }
+
+    #[test]
+    fn editor_o_inserts_line_below_and_enters_insert() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Editor;
+        app.state.editor.vim = ViEditor::from_text("a\nc");
+        app.state.editor.vim.buffer_mut().set_cursor(0, 0);
+
+        app.on_key(key(KeyCode::Char('o'))).unwrap();
+
+        assert_eq!(app.state.editor.vim.buffer().text(), "a\n\nc");
+        assert_eq!(app.state.editor.vim.buffer().cursor(), (1, 0));
+        assert_eq!(app.state.editor.vim.mode(), ratatui_vi::ViMode::Insert);
+        assert!(app.state.editor.vim.dirty());
+    }
+
+    #[test]
+    fn editor_cmdline_q_exits_when_not_dirty() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Editor;
+        app.state.editor.vim = ViEditor::from_text("hello");
+
+        app.on_key(key(KeyCode::Char(':'))).unwrap();
+        app.on_key(key(KeyCode::Char('q'))).unwrap();
+        app.on_key(key(KeyCode::Enter)).unwrap();
+
+        assert_eq!(app.state.global.screen, Screen::Main);
+    }
+
+    #[test]
+    fn editor_cmdline_wq_enqueues_save() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Editor;
+        app.state.editor.edit_kind = EditKind::Create;
+        app.state.editor.vim = ViEditor::from_text("hello");
+
+        app.on_key(key(KeyCode::Char(':'))).unwrap();
+        app.on_key(key(KeyCode::Char('w'))).unwrap();
+        app.on_key(key(KeyCode::Char('q'))).unwrap();
+        app.on_key(key(KeyCode::Enter)).unwrap();
+
+        assert_eq!(app.state.editor.save_on_success, SaveOnSuccess::Exit);
+
+        let effect = app.effects.pop_front().unwrap();
+        match effect {
+            Effect::CreateMemo(info) => {
+                assert_eq!(info.content, "hello");
+            }
+            other => panic!("unexpected cmd: {:?}", other),
+        }
+    }
+
+    #[test]
+    fn editor_cmdline_w_enqueues_save_without_exit_intent() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Editor;
+        app.state.editor.edit_kind = EditKind::Create;
+        app.state.editor.vim = ViEditor::from_text("hello");
+
+        app.on_key(key(KeyCode::Char(':'))).unwrap();
+        app.on_key(key(KeyCode::Char('w'))).unwrap();
+        app.on_key(key(KeyCode::Enter)).unwrap();
+
+        assert_eq!(app.state.editor.save_on_success, SaveOnSuccess::Stay);
+
+        let effect = app.effects.pop_front().unwrap();
+        match effect {
+            Effect::CreateMemo(info) => {
+                assert_eq!(info.content, "hello");
+            }
+            other => panic!("unexpected cmd: {:?}", other),
+        }
+    }
+
+    #[test]
+    fn editor_command_save_from_insert_does_not_insert_cmdline() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Editor;
+        app.state.editor.edit_kind = EditKind::Create;
+        app.state.editor.vim = ViEditor::from_text("hello");
+
+        app.on_key(key(KeyCode::Char('i'))).unwrap();
+        assert_eq!(app.state.editor.vim.mode(), ratatui_vi::ViMode::Insert);
+        assert!(!app.state.editor.vim.dirty());
+
+        let actions = crate::app::command::run_command("editor_save", &app.state);
+        app.dispatch(actions).unwrap();
+
+        assert_eq!(app.state.editor.vim.buffer().text(), "hello");
+
+        let effect = app.effects.pop_front().unwrap();
+        match effect {
+            Effect::CreateMemo(info) => {
+                assert_eq!(info.content, "hello");
+            }
+            other => panic!("unexpected cmd: {:?}", other),
+        }
+    }
+
+    #[test]
+    fn editor_command_save_quit_from_insert_does_not_insert_cmdline() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Editor;
+        app.state.editor.edit_kind = EditKind::Create;
+        app.state.editor.vim = ViEditor::from_text("hello");
+
+        app.on_key(key(KeyCode::Char('i'))).unwrap();
+        assert_eq!(app.state.editor.vim.mode(), ratatui_vi::ViMode::Insert);
+        assert!(!app.state.editor.vim.dirty());
+
+        let actions = crate::app::command::run_command("editor_save_quit", &app.state);
+        app.dispatch(actions).unwrap();
+
+        assert_eq!(app.state.editor.vim.buffer().text(), "hello");
+        assert_eq!(app.state.editor.save_on_success, SaveOnSuccess::Exit);
+
+        let effect = app.effects.pop_front().unwrap();
+        match effect {
+            Effect::CreateMemo(info) => {
+                assert_eq!(info.content, "hello");
+            }
+            other => panic!("unexpected cmd: {:?}", other),
+        }
+    }
+
+    #[test]
+    fn editor_command_quit_from_insert_exits_when_not_dirty() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Editor;
+        app.state.editor.vim = ViEditor::from_text("hello");
+
+        app.on_key(key(KeyCode::Char('i'))).unwrap();
+        assert_eq!(app.state.editor.vim.mode(), ratatui_vi::ViMode::Insert);
+        assert!(!app.state.editor.vim.dirty());
+
+        let actions = crate::app::command::run_command("editor_quit", &app.state);
+        app.dispatch(actions).unwrap();
+
+        assert_eq!(app.state.editor.vim.buffer().text(), "hello");
+        assert_eq!(app.state.global.screen, Screen::Main);
+    }
+
+    #[test]
+    fn editor_word_motions_w_and_e_move_within_line() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Editor;
+        app.state.editor.vim = ViEditor::from_text("hi there you");
+        app.state.editor.vim.buffer_mut().set_cursor(0, 0);
+
+        app.on_key(key(KeyCode::Char('w'))).unwrap();
+        assert_eq!(app.state.editor.vim.buffer().cursor(), (0, 3));
+
+        app.on_key(key(KeyCode::Char('e'))).unwrap();
+        assert_eq!(app.state.editor.vim.buffer().cursor(), (0, 7));
+
+        app.on_key(key(KeyCode::Char('e'))).unwrap();
+        assert_eq!(app.state.editor.vim.buffer().cursor(), (0, 11));
+    }
+}

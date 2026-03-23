@@ -1,0 +1,6 @@
+[editor.shortcuts]
+save = { default = "<C-s>", macos = "<D-s>" }
+format = { default = "<C-f>" }
+
+[tui]
+cursor_blink_ms = 1000

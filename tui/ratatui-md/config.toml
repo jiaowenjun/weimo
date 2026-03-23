@@ -1,0 +1,194 @@
+# ratatui-md 示例配置文件
+#
+# 说明：
+# - 这是一个“可复制的模板”，所有字段都是可选的；删掉任意 section/key 都会回退到内置默认值。
+# - 配置文件会按顺序查找并加载（找到第一个可用的为准）：
+#   1) $XDG_CONFIG_HOME/ratatui-md/config.toml
+#   2) ~/.config/ratatui-md/config.toml
+#   3) 当前工作目录下的 ./config.toml
+# - 文件不存在会继续尝试下一个路径；读取失败或 TOML 解析失败会回退默认值（并在 tracing 里输出 warn）。
+#
+# 注意：
+# - TOML 的注释以 # 开头。
+# - 下面各 section 默认值、约束与回退逻辑以当前代码实现为准。
+
+[style]
+# 样式覆盖（可选）
+#
+# 用法：`样式名 = { fg/bg/modifiers/remove_modifiers }`
+# - fg/bg：前景色/背景色。支持：
+#   - 命名色：black/red/green/.../white（大小写不敏感，grey/gray 都可）
+#   - 24-bit：#RRGGBB
+#   - 索引色：indexed(n)（n 为 0..255）
+#   - RGB：rgb(r,g,b)（r/g/b 为 0..255）
+# - modifiers/remove_modifiers：修饰符列表。支持：
+#   bold dim italic underlined/underline slow_blink rapid_blink reversed/reverse hidden
+#   crossed_out/crossedout/strike/strikethrough
+#
+# 合并规则（很关键）：
+# - fg/bg 无法解析时会被忽略，等价于“不改颜色”。
+# - 只要出现 `modifiers` 字段（哪怕是空数组 []），就会进入“替换模式”：
+#   该样式的基础 modifiers 会被整体替换为你给的集合；空数组等价于“清空 modifiers”。
+
+# Heading（标题）
+heading_1 = { bg = "blue", modifiers = ["bold", "underlined"] }
+heading_2 = { fg = "light_blue", modifiers = ["bold"] }
+heading_3 = { fg = "#7aa2f7", modifiers = ["bold", "italic"] }
+heading_4 = { fg = "light_cyan", modifiers = ["italic"] }
+heading_5 = { fg = "light_cyan", modifiers = ["italic"] }
+heading_other = { fg = "light_cyan", modifiers = ["italic"] }
+
+# Code（代码：inline/code block/fence 分离）
+inline_code = { modifiers = ["underlined"] }
+code_block = { modifiers = [] }              # 空数组：替换模式 + 清空基础样式 modifiers
+code_fence = { fg = "dark_gray" }
+
+# Inline / block
+link = { fg = "light_magenta", modifiers = ["underlined"] }
+tag = { fg = "light_cyan", modifiers = ["underlined"] }
+blockquote = { fg = "light_green", modifiers = ["italic"] }
+metadata_block = { fg = "light_yellow" }
+list_marker = { fg = "light_blue" }
+emphasis = { modifiers = ["italic"] }
+strong = { modifiers = ["bold"] }
+strikethrough = { modifiers = ["crossed_out"] }
+sub_sup = { modifiers = ["dim", "italic"] }
+definition_list_term = { modifiers = ["bold"] }
+footnote_reference = { modifiers = ["dim", "italic"] }
+footnote_label = { modifiers = ["dim"] }
+html_inline = { modifiers = ["dim"] }
+html_block = { modifiers = ["dim"] }
+
+[render.link]
+# 链接 / 图片的渲染（可选）
+#
+# - append_url：是否在链接文本后追加 URL（例如：`Rust (https://www.rust-lang.org)`）。
+# - url_format：追加 URL 的格式字符串，必须包含 `{url}` 占位符；否则会回退默认。
+append_url = true
+url_format = " ({url})"
+
+[render.heading]
+# 标题渲染（可选）
+# - show_prefix：是否显示标题前缀（如 `#` 的等效标记/层级提示）。
+show_prefix = true
+
+[render.task_list]
+# 任务列表渲染（可选）
+# - marker_style：勾选框样式，仅支持：
+#   - "unicode"：☐ / ☑
+#   - "ascii"：  [ ] / [x]
+# - replace_bullet：当列表项是 task list 时，是否用 checkbox 替换 bullet。
+marker_style = "unicode"
+replace_bullet = true
+
+[render.blockquote]
+# 引用块渲染（可选）
+# - prefix：blockquote 每行左侧前缀。空字符串会被视为无效并回退默认值。
+prefix = ">"
+
+[render.rule]
+# 分割线渲染（可选）
+# - text：水平分割线输出的文本。空字符串会回退默认值。
+text = "---"
+
+[render.metadata]
+# YAML metadata block（可选）
+# - fence：围栏行文本（常见为 `---`）。空字符串会回退默认值。
+# - blank_line_after_open：开围栏后是否插入空行（便于视觉分隔）。
+fence = "---"
+blank_line_after_open = true
+
+[render.code]
+# 代码块渲染（可选）
+# - fence：代码围栏行文本（常见为 ```）。空字符串会回退默认值。
+# - show_language：是否在围栏行显示语言（例如 ```rust）。
+fence = "```"
+show_language = true
+
+[render.list]
+# 列表渲染（可选）
+# - indent_width：每一层嵌套增加的缩进宽度（空格数）。
+# - bullet：无序列表默认 bullet 字符串（preserve_input_marker=false 时使用）。空字符串会回退默认值。
+# - preserve_input_marker：true 时尽量使用输入里的 marker（-/*/+ 等）；false 时统一使用 bullet。
+indent_width = 4
+bullet = "•"
+preserve_input_marker = false
+
+[render.table]
+# 表格渲染（可选）
+# - charset：表格边框字符集：
+#   - "ascii"：使用 +-| 等 ASCII 边框
+#   - "box_drawing"：使用 box drawing（默认）
+#   - "rounded"：圆角外框（四角为 ╭╮╰╯）
+#   - 其它任意值：回退到 "box_drawing"
+# - cell_padding：单元格左右 padding（字符数）。
+charset = "box_drawing"
+cell_padding = 1
+
+[render.footnote]
+# 脚注渲染（可选）
+# - reference_format：脚注引用的格式字符串，必须包含 `{label}`，否则回退默认。
+# - definition_format：脚注定义行开头格式，必须包含 `{label}`，否则回退默认。
+# - indent：脚注定义内容块的缩进前缀；空字符串会回退默认值。
+reference_format = "[^{label}]"
+definition_format = "[^{label}]: "
+indent = "   "
+
+[render.definition_list]
+# Definition list 渲染（可选）
+# - indent：定义内容块的缩进前缀；空字符串会回退默认值。
+indent = "   "
+
+[parse]
+# Markdown 解析开关（可选）
+#
+# enable/disable 会在“默认启用的一组解析特性”基础上做增删：
+# - 处理顺序：先 disable，再 enable（同名时 enable 会最终生效）。
+# - 名称会被归一化：去两端空白、转小写、并把 '-' 当作 '_'。
+#
+# 支持的名称（可写这些；其它会被忽略）：
+# - strikethrough
+# - tasklists / task_list
+# - tables
+# - yaml_metadata / yaml_style_metadata_blocks
+# - superscript
+# - subscript
+# - footnotes
+# - definition_list / definition_lists
+# - math
+enable = [
+  "strikethrough",
+  "tasklists",
+  "tables",
+  "yaml_metadata",
+  "superscript",
+  "subscript",
+  "footnotes",
+  "definition_list",
+  "math",
+]
+disable = []
+
+[diagnostics]
+# 诊断（可选）
+#
+# - collect：是否收集诊断（配合 render_with_diagnostics 输出）。
+# - emit：即时输出策略（大小写不敏感；未知值会被忽略）：
+#   - "off"：关闭输出
+#   - "tracing_warn"：用 tracing::warn 输出
+collect = false
+emit = "tracing_warn"
+
+[fenced-code-highlight]
+# 围栏代码块语法高亮（可选；仅在启用 `fenced-code-highlight` feature 时生效）
+# 仅影响 Markdown 围栏代码块（```lang）内部的语法着色；不影响 Markdown 本身的解析/渲染样式。
+#
+# - theme：首选主题名（来自 syntect 的默认主题集）。
+# - theme_fallback：候选主题列表（按顺序尝试）；找不到会继续回退到任意可用主题/默认主题。
+# - language_alias：语言别名映射；用于把代码围栏语言（```rs）映射到 syntect 的语言名（rust）。
+#
+# 说明：
+# - 内置别名包含：rs/py/js/ts/sh/zsh/yml/c++ 等；你在这里配置的会覆盖/追加这些默认映射。
+theme = "base16-ocean.dark"
+theme_fallback = ["InspiredGitHub"]
+language_alias = { rs = "rust", py = "python", js = "javascript", ts = "typescript", sh = "bash", zsh = "bash", yml = "yaml", "c++" = "cpp" }

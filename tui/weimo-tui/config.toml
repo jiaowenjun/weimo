@@ -1,0 +1,186 @@
+# weimo-tui 配置文件
+# - 本文件是“默认配置模板”，程序首次启动时会写入用户配置目录（通常为 ~/.config/weimo-tui/config.toml）
+# - 之后修改用户配置目录下的文件即可生效（重启 TUI）
+# - 仅使用 TOML 注释语法：以 # 开头
+
+[api]
+# API 服务地址（可选）。不填则使用程序内置默认值。
+# 示例：
+# base_url = "http://localhost:8000/"
+
+[ui.main]
+# 主界面布局
+sidebar_width = 34
+current_tag_panel_height = 5
+stats_panel_height = 5
+
+[ui.login]
+# 登录页布局
+title_height = 3
+form_height = 9
+
+[ui.register]
+# 注册页布局
+title_height = 3
+form_height = 11
+
+[ui.status_bar]
+# 底部状态栏：左右区域占比（百分比相加为 100）
+left_percent = 85
+right_percent = 15
+
+[ui.overlay.help]
+# 帮助浮层：宽高占屏比例（percent_x/percent_y），以及双栏展示阈值
+percent_x = 78
+percent_y = 78
+two_column_min_width = 80
+two_column_min_height = 8
+column_gap_width = 3
+
+[ui.overlay.confirm]
+# 确认对话框：宽高占屏比例（percent_x/percent_y）与按钮行布局
+percent_x = 62
+percent_y = 28
+button_row_height = 3
+button_left_percent = 48
+button_gap_percent = 4
+button_right_percent = 48
+
+[ui.overlay.palette]
+# 命令面板（Ctrl+P）：宽高占屏比例
+width = 78
+height = 58
+
+[ui.overlay.expanded_clear]
+# Overlay 背景清理扩展边距（用于减少残影/重绘瑕疵）
+top = 1
+right = 1
+bottom = 2
+left = 2
+
+[ui.memo_preview.centered]
+# 预览浮层（非全屏）：最大宽度 + 高度占屏比例 + 最大高度限制
+max_width = 80
+height_percent = 92
+max_height = 30
+
+[ui.memo_preview.centered.max_width_ratio]
+num = 2
+den = 3
+
+[ui.memo_preview.centered.max_height_ratio]
+num = 2
+den = 3
+
+[ui.markdown_preview]
+# Markdown 渲染：内容内边距（字符单元）
+padding = 1
+
+# 快捷键（keymap）
+# - 统一写法：table（必须有 default，可选按 OS 覆盖）
+#   - 示例：open_palette = { macos = "Cmd+P", default = "Ctrl+P" }
+#   - 多键绑定：toggle_help = { default = ["?", "F1"] }
+#   - 序列键（空格分隔）：jump_top = { default = ["g g", "Home"] }
+# - 可用 OS key：macos/mac、windows/win、linux、unix
+# - 匹配规则：无修饰键的绑定会忽略 Shift（便于 "?" 这类键）；带修饰键的绑定要求该修饰键存在
+[keymap.global]
+# 全局（任意界面生效）
+quit = { default = "Ctrl+C" }
+open_palette = { default = "Ctrl+P" }
+toggle_help = { default = "?" }
+
+[keymap.overlay.confirm]
+# 确认弹窗
+yes = { default = ["y", "Y", "Enter"] }
+no = { default = ["n", "N", "Esc"] }
+
+[keymap.overlay.help]
+# 帮助浮层
+close = { default = "Esc" }
+scroll_up = { default = ["Up", "k"] }
+scroll_down = { default = ["Down", "j"] }
+page_up = { default = "PageUp" }
+page_down = { default = "PageDown" }
+scroll_top = { default = ["g", "Home"] }
+scroll_bottom = { default = ["G", "End"] }
+
+[keymap.overlay.palette]
+# 命令面板（候选列表/输入）
+close = { default = "Esc" }
+accept = { default = "Enter" }
+up = { default = ["Up", "BackTab"] }
+down = { default = ["Down", "Tab"] }
+backspace = { default = "Backspace" }
+
+[keymap.overlay.memo_preview]
+# 笔记预览浮层
+close = { default = "Esc" }
+fullscreen = { default = "f" }
+new_memo = { default = "n" }
+edit_memo = { default = "e" }
+delete_memo = { default = "d" }
+refresh = { default = "r" }
+logout = { default = "L" }
+prev_memo = { default = "h" }
+next_memo = { default = "l" }
+scroll_up = { default = ["Up", "k"] }
+scroll_down = { default = ["Down", "j"] }
+page_up = { default = "PageUp" }
+page_down = { default = "PageDown" }
+scroll_top = { default = "Home" }
+scroll_bottom = { default = "End" }
+jump_top = { default = ["g g"] }
+jump_last_loaded = { default = "G" }
+
+[keymap.screen.login]
+# 登录页
+quit = { default = "q" }
+focus_next = { default = "Tab" }
+focus_prev = { default = "BackTab" }
+submit = { default = "Enter" }
+clear_inputs = { default = "Ctrl+R" }
+clear_session = { default = "Ctrl+D" }
+go_register = { default = "Ctrl+G" }
+
+[keymap.screen.register]
+# 注册页
+back_to_login = { default = "Esc" }
+focus_next = { default = "Tab" }
+focus_prev = { default = "BackTab" }
+submit = { default = "Enter" }
+
+[keymap.screen.main]
+# 主界面（非 overlay）
+quit = { default = "q" }
+focus_tags = { default = "t" }
+focus_memos = { default = "m" }
+toggle_focus = { default = "Tab" }
+toggle_focus_back = { default = "BackTab" }
+refresh = { default = "r" }
+new_memo = { default = "n" }
+edit_memo = { default = "e" }
+delete_memo = { default = "d" }
+logout = { default = "L" }
+
+[keymap.screen.editor]
+# 编辑器（本段仅覆盖程序显式处理的快捷键，例如预览切换/预览滚动；Vim 操作键由编辑器内部处理）
+toggle_preview = { default = "Ctrl+E" }
+exit_editor_normal = { default = "Esc" }
+preview_exit = { default = "Esc" }
+preview_scroll_up = { default = ["Up", "k"] }
+preview_scroll_down = { default = ["Down", "j"] }
+preview_page_up = { default = "PageUp" }
+preview_page_down = { default = "PageDown" }
+preview_scroll_top = { default = "g" }
+preview_scroll_bottom = { default = "G" }
+
+[keymap.main.memos]
+# 主界面 - 笔记焦点
+jump_top = { default = ["g g", "Home"] }
+jump_bottom = { default = ["G", "End"] }
+page_up = { default = "PageUp" }
+page_down = { default = "PageDown" }
+up = { default = ["Up", "k"] }
+down = { default = ["Down", "j"] }
+open_preview = { default = ["Space", "Enter"] }
+focus_tags = { default = "Esc" }

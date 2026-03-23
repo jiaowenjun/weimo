@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import UiSkeleton from '@/components/ui/UiSkeleton.vue'
 
 const props = defineProps<{
   title: string
@@ -24,7 +23,7 @@ const caption = computed(() => {
       <h1 class="page-header__title">{{ title }}</h1>
       <template v-if="loading">
         <div class="page-header__caption-skel" aria-hidden="true">
-          <UiSkeleton variant="line" class="page-header__sk" :skeleton-style="{ width: '9rem' }" />
+          <NSkeleton class="page-header__sk" height="0.875rem" width="9rem" round />
         </div>
       </template>
       <p v-else class="page-header__caption">{{ caption }}</p>

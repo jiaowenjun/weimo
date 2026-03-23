@@ -66,7 +66,6 @@ html.dark {
   --color-danger-bg-soft: hsl(0 28% 16%);
 }
 
-@import './popper.css';
 @import './button.css';
 
 *,
@@ -307,79 +306,4 @@ body {
     white-space: nowrap;
   }
 
-  /* —— Skeleton —— */
-  @keyframes ui-skeleton-shimmer {
-    0% {
-      background-position: 100% 0;
-    }
-    100% {
-      background-position: -100% 0;
-    }
-  }
-
-  .ui-skeleton {
-    display: block;
-    width: 100%;
-    border-radius: var(--radius-app-md);
-    background: linear-gradient(
-      90deg,
-      var(--color-bg-panel) 0%,
-      var(--color-bg-tag-hover) 50%,
-      var(--color-bg-panel) 100%
-    );
-    background-size: 200% 100%;
-    animation: ui-skeleton-shimmer 1.2s var(--ease-app) infinite;
-  }
-
-  .ui-skeleton--line {
-    height: 0.875rem;
-  }
-
-  .ui-skeleton--block {
-    min-height: 4.5rem;
-    border-radius: var(--radius-app-xl);
-  }
-
-  .ui-skeleton--circle {
-    width: 2rem;
-    height: 2rem;
-    border-radius: 9999px;
-    flex-shrink: 0;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .ui-skeleton {
-      animation: none;
-      background: var(--color-bg-tag-hover);
-    }
-  }
-
-  /* —— Empty state 容器（与 UiEmptyState 配套） —— */
-  .ui-empty-state {
-    text-align: center;
-    padding: 2.25rem 1.25rem;
-    border: 1px dashed var(--color-border-panel);
-    border-radius: var(--radius-app-xl);
-    background: var(--color-bg-panel);
-    box-shadow: var(--shadow-panel-sm);
-  }
-
-  .ui-empty-state__icon {
-    margin: 0 auto 0.75rem;
-    color: var(--color-text-label);
-    opacity: 0.85;
-  }
-
-  .ui-empty-state__title {
-    font-size: var(--text-section);
-    font-weight: 600;
-    color: var(--color-text);
-    margin-bottom: 0.35rem;
-  }
-
-  .ui-empty-state__desc {
-    font-size: var(--text-caption);
-    line-height: 1.55;
-    color: var(--color-text-label);
-  }
 }

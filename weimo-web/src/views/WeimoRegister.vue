@@ -1,56 +1,51 @@
 <template>
   <AuthPageShell title="注册" subtitle="创建账号后将自动登录">
-    <form class="auth-form" @submit.prevent="handleRegister">
-      <div class="field">
-        <label for="reg-username">用户名</label>
-        <input
+    <NForm
+      class="auth-form"
+      :model="formData"
+      :show-require-mark="false"
+      @submit.prevent="handleRegister"
+    >
+      <NFormItem label="用户名" :validation-status="fieldError ? 'error' : undefined">
+        <NInput
           id="reg-username"
-          v-model="formData.username"
-          class="input"
-          type="text"
-          name="username"
-          autocomplete="username"
+          v-model:value="formData.username"
           placeholder="用户名"
-          required
-          minlength="1"
-          :aria-invalid="fieldError ? 'true' : 'false'"
+          autocomplete="username"
+          :input-props="{ name: 'username', 'aria-invalid': fieldError ? 'true' : 'false' }"
         />
-      </div>
-      <div class="field">
-        <label for="reg-nickname">昵称（可选）</label>
-        <input
+      </NFormItem>
+      <NFormItem label="昵称（可选）">
+        <NInput
           id="reg-nickname"
-          v-model="nickname"
-          class="input"
-          type="text"
-          name="nickname"
-          autocomplete="nickname"
+          v-model:value="formData.nickname"
           placeholder="默认与用户名相同"
+          autocomplete="nickname"
+          :input-props="{ name: 'nickname' }"
         />
-      </div>
-      <div class="field">
-        <label for="reg-password">密码</label>
-        <input
+      </NFormItem>
+      <NFormItem label="密码" :validation-status="fieldError ? 'error' : undefined">
+        <NInput
           id="reg-password"
-          v-model="formData.password"
-          class="input"
+          v-model:value="formData.password"
           type="password"
-          name="new-password"
-          autocomplete="new-password"
+          show-password-on="click"
           placeholder="密码"
-          required
-          minlength="1"
+          autocomplete="new-password"
+          :input-props="{ name: 'new-password', 'aria-invalid': fieldError ? 'true' : 'false' }"
         />
-      </div>
-      <p v-if="fieldError" class="field-error" role="alert">{{ fieldError }}</p>
-      <button type="submit" class="btn btn-primary btn-block" :disabled="isLoading">
+      </NFormItem>
+      <NAlert v-if="fieldError" type="error" role="alert" :show-icon="false" class="auth-alert">
+        {{ fieldError }}
+      </NAlert>
+      <NButton type="primary" block attr-type="submit" :loading="isLoading" :disabled="isLoading">
         {{ isLoading ? '提交中…' : '注册并登录' }}
-      </button>
+      </NButton>
       <p class="footer-link">
         已有账号？
         <RouterLink to="/login">登录</RouterLink>
       </p>
-    </form>
+    </NForm>
   </AuthPageShell>
 </template>
 
@@ -71,17 +66,21 @@ const { isLoading, withLoading } = useLoading()
 const formData = reactive({
   username: '',
   password: '',
+  nickname: '',
 })
 
-const nickname = ref('')
 const fieldError = ref('')
 
 const handleRegister = async () => {
   fieldError.value = ''
+  if (!formData.username.trim() || !formData.password) {
+    fieldError.value = '请填写用户名和密码'
+    return
+  }
   const payload = {
     username: formData.username.trim(),
     password: formData.password,
-    nickname: nickname.value.trim() || undefined,
+    nickname: formData.nickname.trim() || undefined,
   }
   try {
     await withLoading(async () => {
@@ -105,7 +104,11 @@ const handleRegister = async () => {
 .auth-form {
   display: flex;
   flex-direction: column;
-  gap: 0.875rem;
+  gap: 0.75rem;
+}
+
+.auth-alert {
+  margin-top: -0.15rem;
 }
 
 .footer-link {

@@ -1,22 +1,24 @@
 <template>
-  <!-- 有笔记时显示带 tooltip 的 cell -->
-  <Tooltip v-if="data.count > 0 || isToday">
-    <div
-      class="heatmap-cell show-tooltip"
-      :style="{ backgroundColor: colorScale(data.count) }"
-      :class="{ today: isToday }"
-    ></div>
+  <NTooltip v-if="data.count > 0 || isToday" trigger="hover" placement="top">
+    <template #trigger>
+      <div
+        class="heatmap-cell show-tooltip"
+        :style="{ backgroundColor: colorScale(data.count) }"
+        :class="{ today: isToday }"
+      ></div>
+    </template>
+    {{ data.count }} 条笔记于 {{ data.date }}
+  </NTooltip>
 
-    <template #popper>{{ data.count }} 条笔记于 {{ data.date }}</template>
-  </Tooltip>
-
-  <!-- 无笔记时直接显示 cell，不带 tooltip -->
-  <div v-else class="heatmap-cell" :style="{ backgroundColor: colorScale(data.count) }"></div>
+  <div
+    v-else
+    class="heatmap-cell"
+    :style="{ backgroundColor: colorScale(data.count) }"
+  ></div>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Tooltip } from 'floating-vue'
 import dayjs from 'dayjs'
 
 export interface CellData {
@@ -31,7 +33,6 @@ const props = defineProps({
   },
 })
 
-// 热度颜色映射
 const colorScale = (count: number) => {
   if (count === 0) return 'var(--color-heat0)'
   if (count === 1) return 'var(--color-heat1)'
@@ -42,7 +43,6 @@ const colorScale = (count: number) => {
   return 'var(--color-heat6)'
 }
 
-// 判断是否为今天
 const isToday = computed(() => {
   return dayjs(props.data.date).isSame(dayjs(), 'day')
 })

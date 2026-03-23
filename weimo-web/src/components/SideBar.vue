@@ -5,11 +5,11 @@
       <template #fallback>
         <div class="stats-fallback surface-card surface-card--chrome" aria-busy="true">
           <div class="stats-fallback-dash">
-            <UiSkeleton variant="line" :skeleton-style="{ width: '28%' }" />
-            <UiSkeleton variant="line" :skeleton-style="{ width: '28%' }" />
-            <UiSkeleton variant="line" :skeleton-style="{ width: '28%' }" />
+            <NSkeleton height="0.875rem" width="28%" round />
+            <NSkeleton height="0.875rem" width="28%" round />
+            <NSkeleton height="0.875rem" width="28%" round />
           </div>
-          <UiSkeleton variant="block" :skeleton-style="{ minHeight: '5.5rem' }" />
+          <NSkeleton height="5.5rem" round class="stats-fallback-heat" />
         </div>
       </template>
     </Suspense>
@@ -20,7 +20,6 @@
 <script setup lang="ts">
 import { defineAsyncComponent } from 'vue'
 import TagTree from '@/components/tagtree/TagTree.vue'
-import UiSkeleton from '@/components/ui/UiSkeleton.vue'
 
 const UserStats = defineAsyncComponent(() => import('@/components/stats/UserStats.vue'))
 </script>

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { RouterView } from 'vue-router'
-import ToastHost from '@/components/ui/ToastHost.vue'
+import AppNaiveProvider from '@/components/app/AppNaiveProvider.vue'
 </script>
 
 <template>
-  <RouterView />
-  <ToastHost />
+  <AppNaiveProvider>
+    <RouterView />
+  </AppNaiveProvider>
 </template>

@@ -3,7 +3,6 @@ import { onMounted, ref, watch } from 'vue'
 
 import TreeNode from './TreeNode.vue'
 import TreeHead from './TreeHead.vue'
-import UiSkeleton from '@/components/ui/UiSkeleton.vue'
 
 import useTagTree from '@/composables/useTag'
 import useTreeStore from '@/stores/tree'
@@ -40,7 +39,7 @@ watch([() => memoCreateEventStore.event, () => memoDeleteEventStore.event], asyn
   <div class="tag-tree surface-card surface-card--chrome">
     <TreeHead />
     <div v-if="isLoading" class="tag-tree-skeleton" aria-busy="true">
-      <UiSkeleton v-for="n in 6" :key="n" variant="line" class="sk-row" />
+      <NSkeleton v-for="n in 6" :key="n" class="sk-row" height="0.875rem" round />
     </div>
     <div v-else class="nodes">
       <TreeNode v-for="node in tagTree?.children" :key="node.tag" :node="node" />

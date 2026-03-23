@@ -24,31 +24,13 @@
         >
           编辑
         </button>
-        <Menu>
-          <button type="button" class="btn btn-ghost btn-icon menu-trigger">
+        <NDropdown trigger="click" :options="moreMenuOptions" @select="onMoreSelect">
+          <button type="button" class="btn btn-ghost btn-icon menu-trigger" aria-label="更多操作">
             <MoreVertical :size="14" />
           </button>
-          <template #popper>
-            <button type="button" class="menu-item" @click="onEdit">
-              <PencilLine :size="12" />
-              <span>编辑</span>
-            </button>
-            <button type="button" class="menu-item" @click="requestDelete">
-              <Trash2 :size="12" />
-              <span>删除</span>
-            </button>
-          </template>
-        </Menu>
+        </NDropdown>
       </span>
     </div>
-    <ConfirmDialog
-      v-model="deleteDialogOpen"
-      title="删除笔记"
-      message="确定删除这条笔记？此操作无法撤销。"
-      confirm-label="删除"
-      cancel-label="取消"
-      @confirm="confirmDelete"
-    />
   </div>
   <div v-if="isEdit" class="memo-edit surface-card">
     <MdEditor
@@ -62,12 +44,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { Menu } from 'floating-vue'
+import { computed, h, onMounted, ref } from 'vue'
+import { useDialog } from 'naive-ui'
 
 import MdPreview from '@/components/md/MdPreview.vue'
 import MdEditor from '../md/MdEditor.vue'
-import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 
 import { MoreVertical, PencilLine, Trash2 } from 'lucide-vue-next'
 
@@ -87,6 +68,20 @@ const props = defineProps<{
 
 const memo = ref<Memo | null>(null)
 const toast = useToast()
+const dialog = useDialog()
+
+const moreMenuOptions = [
+  {
+    label: '编辑',
+    key: 'edit',
+    icon: () => h(PencilLine, { size: 12, strokeWidth: 2 }),
+  },
+  {
+    label: '删除',
+    key: 'delete',
+    icon: () => h(Trash2, { size: 12, strokeWidth: 2 }),
+  },
+]
 
 const refreshMemo = async () => {
   try {
@@ -101,7 +96,6 @@ onMounted(async () => {
 })
 
 const isEdit = ref(false)
-const deleteDialogOpen = ref(false)
 const saving = ref(false)
 
 const memoDeleteEventStore = useMemoDeleteEventStore()
@@ -127,19 +121,29 @@ const onEdit = () => {
   devDebug(`[MemoView] 笔记 ${props.id} 处于编辑状态`)
 }
 
-const requestDelete = () => {
-  deleteDialogOpen.value = true
+const onMoreSelect = (key: string | number) => {
+  if (key === 'edit') onEdit()
+  else if (key === 'delete') requestDelete()
 }
 
-const confirmDelete = async () => {
-  try {
-    const id = await deleteMemo(props.id)
-    devDebug(`[MemoView] 笔记 ${id} 已删除`)
-    memoDeleteEventStore.trigger(id)
-    toast.success('已删除')
-  } catch (e) {
-    toast.error(toUserMessage(e, '删除失败'))
-  }
+const requestDelete = () => {
+  dialog.warning({
+    title: '删除笔记',
+    content: '确定删除这条笔记？此操作无法撤销。',
+    positiveText: '删除',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      try {
+        const id = await deleteMemo(props.id)
+        devDebug(`[MemoView] 笔记 ${id} 已删除`)
+        memoDeleteEventStore.trigger(id)
+        toast.success('已删除')
+      } catch (e) {
+        toast.error(toUserMessage(e, '删除失败'))
+        return false
+      }
+    },
+  })
 }
 
 const onSave = async (content: string) => {
@@ -161,26 +165,6 @@ const onSave = async (content: string) => {
 </script>
 
 <style scoped lang="scss">
-button.menu-item {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: 100%;
-  padding: 0.5rem 0.65rem;
-  border-radius: var(--radius-app-sm);
-  font-size: 0.8rem;
-  background-color: var(--color-bg-menu);
-  border: none;
-  cursor: pointer;
-  text-align: left;
-  color: var(--color-text);
-  transition: background-color var(--duration-app) var(--ease-app);
-
-  &:hover {
-    background-color: var(--color-bg-menu-hover);
-  }
-}
-
 .memo-view {
   padding: 1rem 1rem 0.65rem;
   display: flex;

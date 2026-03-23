@@ -2,23 +2,26 @@
 <template>
   <div class="memo-list">
     <div v-if="listLoading" class="list-loading" aria-busy="true">
-      <UiSkeleton v-for="n in 3" :key="n" variant="block" class="list-sk-block" />
+      <NSkeleton v-for="n in 3" :key="n" class="list-sk-block" height="4.5rem" round />
     </div>
     <template v-else>
-      <UiEmptyState v-if="isEmpty" title="暂无笔记" :icon="NotebookPen">
-        <p class="empty-desc">
-          点击「开始书写」聚焦上方编辑器，或使用侧栏标签筛选。聚焦后可使用底部工具栏与 ⌘S / Ctrl+S 保存。
-        </p>
-        <button type="button" class="btn btn-primary btn-sm empty-focus-btn" @click="emit('focus-creator')">
-          开始书写
-        </button>
-      </UiEmptyState>
+      <NEmpty v-if="isEmpty" description="暂无笔记" size="large" class="memo-list-empty">
+        <template #icon>
+          <NotebookPen :size="40" stroke-width="1.5" class="memo-list-empty__icon" />
+        </template>
+        <template #extra>
+          <p class="empty-desc">
+            点击「开始书写」聚焦上方编辑器，或使用侧栏标签筛选。聚焦后可使用底部工具栏与 ⌘S / Ctrl+S 保存。
+          </p>
+          <NButton type="primary" size="small" class="empty-focus-btn" @click="emit('focus-creator')">
+            开始书写
+          </NButton>
+        </template>
+      </NEmpty>
       <template v-else>
         <MemoView v-for="id in idsSoFar" :key="id" :id="id" />
         <div class="footer">
-          <button v-if="hasMore" type="button" class="btn btn-secondary btn-sm load-more" @click="emit('load-more')">
-            加载更多
-          </button>
+          <NButton v-if="hasMore" size="small" @click="emit('load-more')">加载更多</NButton>
           <span v-else class="end-of-list">— 已加载全部 —</span>
         </div>
       </template>
@@ -30,8 +33,6 @@
 import { NotebookPen } from 'lucide-vue-next'
 
 import MemoView from './MemoView.vue'
-import UiSkeleton from '@/components/ui/UiSkeleton.vue'
-import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 
 import type { MemoID } from '@/types/memo'
 
@@ -65,8 +66,18 @@ const emit = defineEmits<{
     padding: 0.35rem 0;
   }
 
-  .list-sk-block {
-    min-height: 4.5rem;
+  .memo-list-empty {
+    width: 100%;
+    padding: 2.25rem 1.25rem;
+    border: 1px dashed var(--color-border-panel);
+    border-radius: var(--radius-app-xl);
+    background: var(--color-bg-panel);
+    box-shadow: var(--shadow-panel-sm);
+  }
+
+  .memo-list-empty__icon {
+    color: var(--color-text-label);
+    opacity: 0.85;
   }
 
   .empty-desc {

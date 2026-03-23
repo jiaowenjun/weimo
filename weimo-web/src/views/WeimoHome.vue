@@ -4,11 +4,11 @@
       <h1 class="home-title">Weimo</h1>
       <p class="home-desc">轻量笔记与标签，专注记录与回顾。</p>
       <div v-if="loggedIn" class="home-actions">
-        <RouterLink class="btn btn-primary" to="/me">进入应用</RouterLink>
+        <NButton type="primary" @click="router.push('/me')">进入应用</NButton>
       </div>
       <div v-else class="home-actions">
-        <RouterLink class="btn btn-primary" to="/login">登录</RouterLink>
-        <RouterLink class="btn btn-secondary" to="/register">注册</RouterLink>
+        <NButton type="primary" @click="router.push('/login')">登录</NButton>
+        <NButton @click="router.push('/register')">注册</NButton>
       </div>
     </div>
   </div>
@@ -16,8 +16,10 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useRouter } from 'vue-router'
 import { accessToken } from '@/utils/token'
 
+const router = useRouter()
 const loggedIn = computed(() => accessToken.exists())
 </script>
 
@@ -38,24 +40,25 @@ const loggedIn = computed(() => accessToken.exists())
 }
 
 .home-title {
-  font-size: 2rem;
+  font-size: 1.85rem;
   font-weight: 700;
   letter-spacing: -0.03em;
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.55rem;
   color: var(--color-text);
+  line-height: 1.2;
 }
 
 .home-desc {
-  font-size: 1rem;
-  line-height: 1.6;
+  font-size: 0.9375rem;
+  line-height: 1.55;
   color: var(--color-text-label);
-  margin-bottom: 1.75rem;
+  margin-bottom: 1.5rem;
 }
 
 .home-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: 0.65rem;
   justify-content: center;
 }
 </style>

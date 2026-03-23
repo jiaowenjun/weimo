@@ -1,43 +1,42 @@
 <template>
   <AuthPageShell title="登录" subtitle="使用已有账号进入笔记">
-    <form class="auth-form" @submit.prevent="handleLogin">
-      <div class="field">
-        <label for="username">用户名</label>
-        <input
+    <NForm
+      class="auth-form"
+      :model="formData"
+      :show-require-mark="false"
+      @submit.prevent="handleLogin"
+    >
+      <NFormItem label="用户名" :validation-status="fieldError ? 'error' : undefined">
+        <NInput
           id="username"
-          v-model="formData.username"
-          class="input"
-          type="text"
-          name="username"
-          autocomplete="username"
+          v-model:value="formData.username"
           placeholder="用户名"
-          required
-          :aria-invalid="fieldError ? 'true' : 'false'"
+          autocomplete="username"
+          :input-props="{ name: 'username', 'aria-invalid': fieldError ? 'true' : 'false' }"
         />
-      </div>
-      <div class="field">
-        <label for="password">密码</label>
-        <input
+      </NFormItem>
+      <NFormItem label="密码" :validation-status="fieldError ? 'error' : undefined">
+        <NInput
           id="password"
-          v-model="formData.password"
-          class="input"
+          v-model:value="formData.password"
           type="password"
-          name="password"
-          autocomplete="current-password"
+          show-password-on="click"
           placeholder="密码"
-          required
-          :aria-invalid="fieldError ? 'true' : 'false'"
+          autocomplete="current-password"
+          :input-props="{ name: 'password', 'aria-invalid': fieldError ? 'true' : 'false' }"
         />
-      </div>
-      <p v-if="fieldError" class="field-error" role="alert">{{ fieldError }}</p>
-      <button type="submit" class="btn btn-primary btn-block" :disabled="isLoading">
+      </NFormItem>
+      <NAlert v-if="fieldError" type="error" role="alert" :show-icon="false" class="auth-alert">
+        {{ fieldError }}
+      </NAlert>
+      <NButton type="primary" block attr-type="submit" :loading="isLoading" :disabled="isLoading">
         {{ isLoading ? '登录中…' : '登录' }}
-      </button>
+      </NButton>
       <p class="footer-link">
         没有账号？
         <RouterLink to="/register">注册</RouterLink>
       </p>
-    </form>
+    </NForm>
   </AuthPageShell>
 </template>
 
@@ -64,6 +63,10 @@ const { isLoading, login } = useLogin()
 
 const handleLogin = async () => {
   fieldError.value = ''
+  if (!formData.username.trim() || !formData.password) {
+    fieldError.value = '请填写用户名和密码'
+    return
+  }
   const result = await login(formData)
   if (result.ok) {
     toast.success('登录成功')
@@ -79,7 +82,11 @@ const handleLogin = async () => {
 .auth-form {
   display: flex;
   flex-direction: column;
-  gap: 0.875rem;
+  gap: 0.75rem;
+}
+
+.auth-alert {
+  margin-top: -0.15rem;
 }
 
 .footer-link {

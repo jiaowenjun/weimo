@@ -2,38 +2,46 @@
   <div class="header surface-card surface-card--chrome">
     <div class="header-main">
       <div class="header-left">
-        <button
+        <NButton
           v-if="showNavToggle"
-          type="button"
-          class="btn btn-ghost btn-icon nav-toggle"
+          quaternary
+          circle
+          size="small"
+          class="nav-toggle"
           aria-label="打开标签侧栏"
           @click="emit('toggle-nav')"
         >
-          <Menu :size="18" />
-        </button>
+          <template #icon>
+            <Menu :size="18" />
+          </template>
+        </NButton>
         <RouterLink to="/me" class="brand" title="Weimo">Weimo</RouterLink>
         <span class="filter-pill" :title="filterTitle">{{ filterLabel }}</span>
       </div>
       <div class="header-right">
-        <button
-          type="button"
-          class="btn btn-ghost btn-icon theme-toggle"
+        <NButton
+          quaternary
+          circle
+          size="small"
+          class="theme-toggle"
           :aria-label="isDark ? '切换为浅色' : '切换为深色'"
           :title="isDark ? '浅色' : '深色'"
           @click="toggleTheme"
         >
-          <Sun v-if="isDark" :size="18" />
-          <Moon v-else :size="18" />
-        </button>
+          <template #icon>
+            <Sun v-if="isDark" :size="18" />
+            <Moon v-else :size="18" />
+          </template>
+        </NButton>
         <template v-if="isLoading">
           <div class="header-skeleton">
-            <UiSkeleton variant="line" class="sk-nick" :skeleton-style="{ width: '7rem' }" />
+            <NSkeleton class="sk-nick" height="0.875rem" width="7rem" round />
           </div>
         </template>
         <div v-else class="avatar">
           <span class="nickname">{{ me?.nickname }}</span>
         </div>
-        <button v-if="!isLoading" type="button" class="btn btn-ghost btn-sm" @click="handleLogout">登出</button>
+        <NButton v-if="!isLoading" quaternary size="small" @click="handleLogout">登出</NButton>
       </div>
     </div>
   </div>
@@ -48,7 +56,6 @@ import router from '@/router'
 import useMe from '@/composables/useMe'
 import useLogin from '@/composables/useLogin'
 import { isDark } from '@/composables/useDarkMode'
-import UiSkeleton from '@/components/ui/UiSkeleton.vue'
 import useTreeStore from '@/stores/tree'
 
 import type { User } from '@/types/user'

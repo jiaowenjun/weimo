@@ -23,33 +23,34 @@ defineProps<{
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: 2.5rem 1rem;
+  padding: 2.25rem 1rem;
 }
 
 .auth-card {
   width: min(100%, 24rem);
-  padding: 2rem 1.75rem;
+  padding: 1.65rem 1.5rem;
   box-shadow: var(--shadow-panel-md);
 }
 
 .auth-title {
-  font-size: 1.35rem;
+  font-size: var(--text-page-title);
   font-weight: 600;
   letter-spacing: -0.02em;
-  margin-bottom: 0.35rem;
+  margin-bottom: 0.3rem;
+  line-height: 1.25;
   color: var(--color-text);
 }
 
 .auth-subtitle {
-  font-size: 0.875rem;
+  font-size: var(--text-caption);
   color: var(--color-text-label);
-  margin-bottom: 1.35rem;
-  line-height: 1.5;
+  margin-bottom: 1rem;
+  line-height: 1.45;
 }
 
 .auth-body {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 0.75rem;
 }
 </style>

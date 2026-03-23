@@ -3,11 +3,11 @@
     <div class="stats-wrapper">
       <template v-if="isLoading">
         <div class="stats-skeleton-dash">
-          <UiSkeleton variant="line" :skeleton-style="{ width: '28%' }" />
-          <UiSkeleton variant="line" :skeleton-style="{ width: '28%' }" />
-          <UiSkeleton variant="line" :skeleton-style="{ width: '28%' }" />
+          <NSkeleton height="0.875rem" width="28%" round />
+          <NSkeleton height="0.875rem" width="28%" round />
+          <NSkeleton height="0.875rem" width="28%" round />
         </div>
-        <UiSkeleton variant="block" class="stats-skeleton-heat" :skeleton-style="{ minHeight: '5.5rem' }" />
+        <NSkeleton class="stats-skeleton-heat" height="5.5rem" round />
       </template>
       <template v-else>
         <StatsDash v-if="stats" :stats="stats" />
@@ -22,7 +22,6 @@ import { onMounted, ref, watch } from 'vue'
 
 import StatsDash from './StatsDash.vue'
 import HeatMap from './HeatMap.vue'
-import UiSkeleton from '@/components/ui/UiSkeleton.vue'
 
 import useStats from '@/composables/useStats'
 import useMemoCreateEventStore from '@/stores/saveEvent'

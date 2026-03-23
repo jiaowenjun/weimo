@@ -6,7 +6,7 @@ license = "MIT"
 description = "A small ratatui widget wrapper that clears an expanded/clamped area before rendering the inner widget."
 
 [dependencies]
-ratatui = "0.30.0"
+ratatui = { workspace = true }
 
 [dev-dependencies]
-crossterm = "0.29.0"
+crossterm = { workspace = true }

@@ -10,3 +10,47 @@ members = [
   "tui/ratatui-vi",
 ]
 resolver = "2"
+
+[workspace.dependencies]
+anyhow = "1.0.100"
+ansi-to-tui = "8.0.1"
+async-trait = "0.1.89"
+axum = { version = "0.8.8", features = ["json"] }
+axum-extra = { version = "0.12.5", features = ["typed-header"] }
+bcrypt = "0.18.0"
+chrono = "0.4.43"
+clap = { version = "4.5.54", features = ["derive"] }
+crossterm = "0.29.0"
+http = "1.4.0"
+itertools = "0.14.0"
+jsonwebtoken = { version = "10.2.0", features = ["rust_crypto"] }
+pulldown-cmark = "0.13.0"
+pinyin = { version = "0.11.0", default-features = false, features = ["plain"] }
+ratatui = { version = "0.30.0", features = ["crossterm_0_29"] }
+ratatui-crossterm = "0.1.0"
+regex = "1.12.2"
+reqwest = { version = "0.13.1", features = ["blocking", "cookies", "json"] }
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.149"
+serial_test = "3.3.1"
+shellexpand = "3.1.1"
+syntect = "5.3.0"
+tempfile = "3.24.0"
+thiserror = "2.0.18"
+time = { version = "0.3.45", features = ["local-offset", "serde-well-known"] }
+tokio = { version = "1.49.0", features = ["full"] }
+toml = "0.9.8"
+tower-cookies = "0.11.0"
+tower-http = { version = "0.6.8", features = ["cors"] }
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.22", features = ["env-filter"] }
+unicode-width = "0.2.2"
+url = "2.5.8"
+uuid = { version = "1.19.0", features = ["serde", "v4"] }
+
+ratatui-command-palette = { path = "tui/ratatui-command-palette" }
+ratatui-expanded-clear = { path = "tui/ratatui-expanded-clear" }
+ratatui-md = { path = "tui/ratatui-md" }
+ratatui-tree = { path = "tui/ratatui-tree" }
+ratatui-vi = { path = "tui/ratatui-vi" }
+treebag = { path = "treebag" }

@@ -4,27 +4,27 @@ version = "0.1.6"
 edition = "2024"
 
 [dependencies]
-tracing = "0.1.44"
-anyhow = "1.0.100"
-chrono = "0.4.43"
-clap = { version = "4.5", features = ["derive"] }
-crossterm = "0.29.0"
-ratatui = "0.30.0"
-ratatui-command-palette = { path = "../ratatui-command-palette" }
-ratatui-expanded-clear = { path = "../ratatui-expanded-clear" }
-ratatui-md = { path = "../ratatui-md" }
-ratatui-tree = { path = "../ratatui-tree" }
-ratatui-vi = { path = "../ratatui-vi" }
-reqwest = { version = "0.13.1", features = ["blocking", "cookies", "json"] }
-serde = { version = "1.0.228", features = ["derive"] }
-serde_json = "1.0.149"
-toml = "0.9.8"
-unicode-width = "0.2.2"
-url = "2.5.8"
+anyhow = { workspace = true }
+chrono = { workspace = true }
+clap = { workspace = true }
+crossterm = { workspace = true }
+ratatui = { workspace = true }
+ratatui-command-palette = { workspace = true }
+ratatui-expanded-clear = { workspace = true }
+ratatui-md = { workspace = true }
+ratatui-tree = { workspace = true }
+ratatui-vi = { workspace = true }
+reqwest = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+toml = { workspace = true }
+tracing = { workspace = true }
+unicode-width = { workspace = true }
+url = { workspace = true }
 
 [features]
 default = []
 
 [dev-dependencies]
-serial_test = "3.3.1"
-tempfile = "3.24.0"
+serial_test = { workspace = true }
+tempfile = { workspace = true }

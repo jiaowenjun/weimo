@@ -14,7 +14,7 @@ use routers::{AppState, auth_router, cors, me_router, memo_router, tag_router};
 #[command(author, version, about, long_about = None)]
 struct Args {
     /// Storage directory path
-    #[arg(long, default_value = "~/workspace/weimo/memos")]
+    #[arg(long, default_value = "~/workspace/memos")]
     storage: String,
 }
 

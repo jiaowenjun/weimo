@@ -8,6 +8,7 @@ use ratatui::{
     },
 };
 
+use crate::layout::palette_rect;
 use crate::state::{Command, PaletteState};
 
 pub struct CommandPalette;
@@ -16,7 +17,7 @@ impl StatefulWidget for CommandPalette {
     type State = PaletteState;
 
     fn render(self, area: Rect, buf: &mut Buffer, state: &mut Self::State) {
-        let area = centered_rect(70, 30, area);
+        let area = palette_rect(area);
         let block = Block::default()
             .borders(Borders::ALL)
             .border_type(BorderType::Rounded)
@@ -128,20 +129,4 @@ fn format_command(cmd: &Command) -> String {
         "{}{}{}{}",
         cat_prefix, cmd.name, desc_suffix, shortcut_suffix
     )
-}
-
-fn centered_rect(percent_x: u16, percent_y: u16, r: Rect) -> Rect {
-    let popup = Layout::vertical([
-        Constraint::Percentage((100 - percent_y) / 2),
-        Constraint::Percentage(percent_y),
-        Constraint::Percentage((100 - percent_y) / 2),
-    ])
-    .split(r)[1];
-
-    Layout::horizontal([
-        Constraint::Percentage((100 - percent_x) / 2),
-        Constraint::Percentage(percent_x),
-        Constraint::Percentage((100 - percent_x) / 2),
-    ])
-    .split(popup)[1]
 }

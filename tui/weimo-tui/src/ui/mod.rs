@@ -5,7 +5,7 @@ use ratatui::{
     widgets::{Clear, StatefulWidget},
 };
 
-use ratatui_command_palette::CommandPalette;
+use ratatui_command_palette::{palette_rect, CommandPalette};
 use ratatui_expanded_clear::ExpandedClear;
 
 use crate::app::{App, Screen};
@@ -156,7 +156,16 @@ pub fn draw(f: &mut Frame<'_>, app: &mut App) -> UiMeasurements {
     if app.state.global.overlays.has_palette()
         && let Some(p) = app.state.global.overlays.palette_mut()
     {
-        CommandPalette.render(f.area(), f.buffer_mut(), p);
+        let bounds = f.area();
+        let palette_area = palette_rect(bounds);
+        let ec = &app.config.ui.overlay.expanded_clear;
+        f.render_widget(
+            ExpandedClear::new(Clear)
+                .bounds(bounds)
+                .expand(ec.top, ec.right, ec.bottom, ec.left),
+            palette_area,
+        );
+        CommandPalette.render(bounds, f.buffer_mut(), p);
     }
 
     for overlay in app.state.global.overlays.iter() {

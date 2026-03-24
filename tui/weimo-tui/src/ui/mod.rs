@@ -20,6 +20,7 @@ mod vm;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct MainLayoutMeasurements {
     pub memo_list_visible_rows: u16,
+    pub sidebar_allowed_by_width: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -34,8 +35,10 @@ pub(crate) fn measure_main_layout(
     ui: &crate::config::UiConfig,
 ) -> MainLayoutMeasurements {
     let memo_list_visible_rows = components::main::memo_list_visible_rows(content_area, ui);
+    let sidebar_allowed_by_width = components::main::sidebar_allowed_by_width(content_area.width);
     MainLayoutMeasurements {
         memo_list_visible_rows,
+        sidebar_allowed_by_width,
     }
 }
 
@@ -77,6 +80,9 @@ pub fn draw(f: &mut Frame<'_>, app: &mut App) -> UiMeasurements {
                 memo_list_visible_rows: components::main::memo_list_visible_rows(
                     content_area,
                     &app.config.ui,
+                ),
+                sidebar_allowed_by_width: components::main::sidebar_allowed_by_width(
+                    content_area.width,
                 ),
             });
             let preview_focused = matches!(

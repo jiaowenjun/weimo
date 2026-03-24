@@ -29,7 +29,7 @@ pub(crate) fn on_key(app: &mut App, key: KeyEvent) -> Result<()> {
         app.state.main.focus = Focus::Memos;
     } else if km.toggle_focus.matches_any_chord(key) || km.toggle_focus_back.matches_any_chord(key)
     {
-        if app.state.main.sidebar_visible {
+        if app.state.main.sidebar_visible && app.layout.main.sidebar_allowed_by_width {
             app.state.main.focus = match app.state.main.focus {
                 Focus::Tags => Focus::Memos,
                 Focus::Memos => Focus::Tags,
@@ -161,6 +161,19 @@ mod tests {
     fn t_opens_tag_picker_when_sidebar_is_hidden() {
         let mut app = app_for_test();
         app.state.main.sidebar_visible = false;
+        app.state.main.focus = Focus::Memos;
+
+        on_key(&mut app, key(KeyCode::Char('t'))).unwrap();
+
+        assert_eq!(app.state.main.focus, Focus::Memos);
+        assert!(app.state.global.overlays.has_tag_picker());
+    }
+
+    #[test]
+    fn t_opens_tag_picker_when_sidebar_is_auto_hidden_by_width() {
+        let mut app = app_for_test();
+        app.layout.main.sidebar_allowed_by_width = false;
+        app.state.main.sidebar_visible = true;
         app.state.main.focus = Focus::Memos;
 
         on_key(&mut app, key(KeyCode::Char('t'))).unwrap();

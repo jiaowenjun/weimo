@@ -20,8 +20,14 @@ pub(crate) struct DrawCtx<'a> {
     pub suppress_focus_highlight: bool,
 }
 
-fn sidebar_width(vm: &MainVm<'_>, ui: &UiConfig) -> u16 {
-    if vm.sidebar_visible {
+pub(crate) const MIN_SCREEN_WIDTH_FOR_SIDEBAR: u16 = 80;
+
+pub(crate) fn sidebar_allowed_by_width(width: u16) -> bool {
+    width >= MIN_SCREEN_WIDTH_FOR_SIDEBAR
+}
+
+fn sidebar_width(vm: &MainVm<'_>, ui: &UiConfig, area_width: u16) -> u16 {
+    if vm.sidebar_visible && sidebar_allowed_by_width(area_width) {
         ui.main.sidebar_width
     } else {
         0
@@ -46,13 +52,13 @@ pub(crate) fn draw(
     memos_state: &mut ListState,
     ctx: DrawCtx<'_>,
 ) {
-    let sidebar_width = sidebar_width(&vm, ctx.ui);
+    let sidebar_width = sidebar_width(&vm, ctx.ui, ctx.area.width);
     let body = Layout::default()
         .direction(Direction::Horizontal)
         .constraints([Constraint::Length(sidebar_width), Constraint::Min(0)])
         .split(ctx.area);
 
-    if vm.sidebar_visible {
+    if sidebar_width > 0 {
         draw_sidebar(
             f,
             &vm,
@@ -168,7 +174,7 @@ fn stats_text(stats: Option<&Stats>) -> Text<'static> {
 
 #[cfg(test)]
 mod tests {
-    use super::{memo_list_title, sidebar_width, stats_text};
+    use super::{memo_list_title, sidebar_allowed_by_width, sidebar_width, stats_text};
     use crate::app::Focus;
     use crate::config::UiConfig;
     use crate::model::Stats;
@@ -222,7 +228,24 @@ mod tests {
             memo_total: 0,
         };
 
-        assert_eq!(sidebar_width(&vm, &ui), 0);
+        assert_eq!(sidebar_width(&vm, &ui, 100), 0);
+    }
+
+    #[test]
+    fn sidebar_width_is_zero_when_screen_is_too_narrow() {
+        let ui = UiConfig::default();
+        let vm = MainVm {
+            stats: None,
+            focus: Focus::Memos,
+            sidebar_visible: true,
+            selected_tag: "",
+            memos: &[],
+            memos_loaded: 0,
+            memo_total: 0,
+        };
+
+        assert!(!sidebar_allowed_by_width(79));
+        assert_eq!(sidebar_width(&vm, &ui, 79), 0);
     }
 
     #[test]

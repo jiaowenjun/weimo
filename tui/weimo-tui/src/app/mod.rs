@@ -151,22 +151,29 @@ impl App {
         }
     }
 
+    fn sidebar_effective_visible(&self) -> bool {
+        self.state.main.sidebar_visible && self.layout.main.sidebar_allowed_by_width
+    }
+
     fn toggle_sidebar(&mut self) {
         self.state.main.sidebar_visible = !self.state.main.sidebar_visible;
-        if self.state.main.sidebar_visible {
+        if self.sidebar_effective_visible() {
             self.state.main.focus = Focus::Tags;
         } else if self.state.main.focus == Focus::Tags {
             self.state.main.focus = Focus::Memos;
         }
-        self.state.global.status = if self.state.main.sidebar_visible {
-            "已显示左侧边栏".to_string()
-        } else {
-            "已隐藏左侧边栏".to_string()
-        };
+        self.state.global.status =
+            if self.state.main.sidebar_visible && !self.layout.main.sidebar_allowed_by_width {
+                "屏幕过窄，已自动隐藏左侧边栏".to_string()
+            } else if self.state.main.sidebar_visible {
+                "已显示左侧边栏".to_string()
+            } else {
+                "已隐藏左侧边栏".to_string()
+            };
     }
 
     fn set_main_focus(&mut self, focus: Focus) {
-        if focus == Focus::Tags && !self.state.main.sidebar_visible {
+        if focus == Focus::Tags && !self.sidebar_effective_visible() {
             return;
         }
         self.state.main.focus = focus;
@@ -261,7 +268,7 @@ impl App {
             }
             Action::SelectTag => {
                 self.clear_pending_g();
-                if self.state.main.sidebar_visible {
+                if self.sidebar_effective_visible() {
                     self.state.global.overlays.close_tag_picker();
                     self.set_main_focus(Focus::Tags);
                 } else {

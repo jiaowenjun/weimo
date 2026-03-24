@@ -51,6 +51,10 @@ fn main() -> Result<()> {
         .split(area);
     let m = ui::measure_main_layout(chunks[0], &app.config.ui);
     app.layout.main.memo_list_visible_rows = m.memo_list_visible_rows;
+    app.layout.main.sidebar_allowed_by_width = m.sidebar_allowed_by_width;
+    if !app.layout.main.sidebar_allowed_by_width && app.state.main.focus == app::Focus::Tags {
+        app.state.main.focus = app::Focus::Memos;
+    }
     app.run_pending()?;
 
     let res = run_app(&mut terminal, &mut app);
@@ -90,6 +94,11 @@ fn run_app(terminal: &mut Terminal<CrosstermBackend<io::Stdout>>, app: &mut App)
         })?;
         if let Some(m) = measurements.main {
             app.layout.main.memo_list_visible_rows = m.memo_list_visible_rows;
+            app.layout.main.sidebar_allowed_by_width = m.sidebar_allowed_by_width;
+            if !app.layout.main.sidebar_allowed_by_width && app.state.main.focus == app::Focus::Tags
+            {
+                app.state.main.focus = app::Focus::Memos;
+            }
         }
         if let Some(max_scroll) = measurements.help_max_scroll
             && let Some(h) = app.state.global.overlays.help_mut()

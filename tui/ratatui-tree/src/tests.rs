@@ -1,5 +1,7 @@
 use std::collections::HashSet;
 
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+
 use crate::model::{TreeIndex, flatten_visible};
 use crate::{TreeNode, TreeState};
 
@@ -25,6 +27,17 @@ fn siblings_tree() -> TreeNode<&'static str, ()> {
         TreeNode::new("b", "B", ()),
         TreeNode::new("c", "C", ()),
     ])
+}
+
+fn chinese_tree() -> TreeNode<&'static str, ()> {
+    TreeNode::new("root", "全部", ()).children(vec![
+        TreeNode::new("refresh", "刷新", ()),
+        TreeNode::new("docs", "文档", ()).children(vec![TreeNode::new("search", "全文搜索", ())]),
+    ])
+}
+
+fn key(code: KeyCode, modifiers: KeyModifiers) -> KeyEvent {
+    KeyEvent::new(code, modifiers)
 }
 
 #[test]
@@ -268,8 +281,6 @@ fn sibling_navigation_stops_at_edges_and_root() {
 
 #[test]
 fn handle_default_key_supports_uppercase_sibling_navigation() {
-    use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-
     let tree = siblings_tree();
     let mut state = TreeState::new(tree);
     state.expand(&"root");
@@ -289,4 +300,84 @@ fn handle_default_key_supports_uppercase_sibling_navigation() {
         Some(crate::TreeEvent::SelectionChanged { id: "a2" })
     ));
     assert_eq!(state.selected_id(), Some(&"a2"));
+}
+
+#[test]
+fn ctrl_f_enters_search_mode() {
+    let tree = siblings_tree();
+    let mut state = TreeState::new(tree);
+
+    assert!(!state.is_search_active());
+    assert_eq!(state.search_results_count(), 0);
+
+    let event = state.handle_default_key(key(KeyCode::Char('f'), KeyModifiers::CONTROL));
+    assert!(event.is_none());
+    assert!(state.is_search_active());
+    assert_eq!(state.search_query(), "");
+}
+
+#[test]
+fn search_matches_chinese_full_pinyin_and_initials() {
+    let tree = chinese_tree();
+    let mut state = TreeState::new(tree);
+
+    state.open_search();
+    for ch in "刷新".chars() {
+        state.search_input_char(ch);
+    }
+    assert_eq!(state.search_results_count(), 1);
+    state.cancel_search();
+
+    state.open_search();
+    for ch in "shuaxin".chars() {
+        state.search_input_char(ch);
+    }
+    assert_eq!(state.search_results_count(), 1);
+    state.cancel_search();
+
+    state.open_search();
+    for ch in "sx".chars() {
+        state.search_input_char(ch);
+    }
+    assert_eq!(state.search_results_count(), 1);
+}
+
+#[test]
+fn accepting_search_expands_path_selects_node_and_activates_it() {
+    let tree = chinese_tree();
+    let mut state = TreeState::new(tree);
+
+    state.open_search();
+    for ch in "qwss".chars() {
+        state.search_input_char(ch);
+    }
+
+    let event = state.accept_search();
+
+    assert!(matches!(
+        event,
+        Some(crate::TreeEvent::Activated { id: "search" })
+    ));
+    assert_eq!(state.selected_id(), Some(&"search"));
+    assert!(state.is_expanded(&"root"));
+    assert!(state.is_expanded(&"docs"));
+    assert!(!state.is_search_active());
+}
+
+#[test]
+fn canceling_search_keeps_original_selection() {
+    let tree = chinese_tree();
+    let mut state = TreeState::new(tree);
+    state.expand(&"root");
+    state.select_id(&"refresh");
+
+    state.open_search();
+    for ch in "qwss".chars() {
+        state.search_input_char(ch);
+    }
+    let event = state.handle_default_key(key(KeyCode::Esc, KeyModifiers::NONE));
+
+    assert!(event.is_none());
+    assert_eq!(state.selected_id(), Some(&"refresh"));
+    assert!(!state.is_search_active());
 }

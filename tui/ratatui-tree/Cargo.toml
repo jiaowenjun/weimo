@@ -5,4 +5,5 @@ edition = "2024"
 
 [dependencies]
 crossterm = { workspace = true }
+pinyin = { workspace = true }
 ratatui = { workspace = true }

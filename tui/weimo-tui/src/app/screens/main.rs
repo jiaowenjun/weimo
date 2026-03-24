@@ -18,6 +18,11 @@ pub(crate) fn on_key(app: &mut App, key: KeyEvent) -> Result<()> {
             app.state.main.pending_g_at = None;
         }
     }
+
+    if app.state.main.focus == Focus::Tags && app.ui.main.tag_state.is_search_active() {
+        return app.on_key_tags(key);
+    }
+
     let km = &app.config.keymap.screen.main;
     if km.quit.matches_any_chord(key) {
         app.state.global.should_quit = true;
@@ -65,6 +70,7 @@ mod tests {
     use crate::api::ApiClient;
     use crate::app::Effect;
     use crate::config;
+    use crate::model::TreeMeta;
 
     use super::*;
 
@@ -78,12 +84,49 @@ mod tests {
     }
 
     fn key(code: KeyCode) -> KeyEvent {
+        key_with_modifiers(code, KeyModifiers::empty())
+    }
+
+    fn key_with_modifiers(code: KeyCode, modifiers: KeyModifiers) -> KeyEvent {
         KeyEvent {
             code,
-            modifiers: KeyModifiers::empty(),
+            modifiers,
             kind: KeyEventKind::Press,
             state: KeyEventState::empty(),
         }
+    }
+
+    fn setup_tag_tree(app: &mut App) {
+        app.state.main.tag_meta = Some(TreeMeta {
+            label: "全部".to_string(),
+            tag: "".to_string(),
+            item_count: 3,
+            children: vec![
+                TreeMeta {
+                    label: "刷新".to_string(),
+                    tag: "refresh".to_string(),
+                    item_count: 1,
+                    children: vec![],
+                },
+                TreeMeta {
+                    label: "文档".to_string(),
+                    tag: "docs".to_string(),
+                    item_count: 1,
+                    children: vec![TreeMeta {
+                        label: "全文搜索".to_string(),
+                        tag: "docs/search".to_string(),
+                        item_count: 1,
+                        children: vec![],
+                    }],
+                },
+            ],
+        });
+        crate::ui::adapter::tag_tree::rebuild_from_meta(
+            &mut app.ui,
+            app.state.main.tag_meta.as_ref(),
+            Some("refresh".to_string()),
+        );
+        app.state.main.focus = Focus::Tags;
     }
 
     #[test]
@@ -118,6 +161,49 @@ mod tests {
         on_key(&mut app, key(KeyCode::Char('L'))).unwrap();
         assert_eq!(app.state.global.screen, crate::app::Screen::Login);
         assert!(app.state.global.status.contains("退出"));
+    }
+
+    #[test]
+    fn tag_search_mode_swallows_main_screen_single_key_shortcuts() {
+        let mut app = app_for_test();
+        setup_tag_tree(&mut app);
+
+        on_key(
+            &mut app,
+            key_with_modifiers(KeyCode::Char('f'), KeyModifiers::CONTROL),
+        )
+        .unwrap();
+        assert!(app.ui.main.tag_state.is_search_active());
+
+        on_key(&mut app, key(KeyCode::Char('r'))).unwrap();
+
+        assert_eq!(app.ui.main.tag_state.search_query(), "r");
+        assert!(app.effects.is_empty());
+    }
+
+    #[test]
+    fn tag_search_enter_selects_tag_and_moves_focus_to_memos() {
+        let mut app = app_for_test();
+        setup_tag_tree(&mut app);
+
+        on_key(
+            &mut app,
+            key_with_modifiers(KeyCode::Char('f'), KeyModifiers::CONTROL),
+        )
+        .unwrap();
+        for ch in "qwss".chars() {
+            on_key(&mut app, key(KeyCode::Char(ch))).unwrap();
+        }
+
+        on_key(&mut app, key(KeyCode::Enter)).unwrap();
+
+        assert_eq!(app.state.main.selected_tag, "docs/search");
+        assert_eq!(app.state.main.focus, Focus::Memos);
+        let effect = app.effects.pop_front().unwrap();
+        match effect {
+            Effect::LoadMemoIds { tag } => assert_eq!(tag.as_deref(), Some("docs/search")),
+            other => panic!("unexpected effect: {:?}", other),
+        }
     }
 
     #[test]

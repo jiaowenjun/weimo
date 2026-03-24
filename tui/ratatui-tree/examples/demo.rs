@@ -110,8 +110,15 @@ impl App {
     }
 
     fn handle_key(&mut self, key: KeyEvent) {
+        if self.tree_state.is_search_active() {
+            if let Some(ev) = self.tree_state.handle_default_key(key) {
+                self.handle_tree_event(ev);
+            }
+            return;
+        }
+
         let tree_event = match key.code {
-            KeyCode::Char('q') | KeyCode::Char('Q') | KeyCode::Esc => {
+            KeyCode::Char('q') | KeyCode::Char('Q') => {
                 self.should_quit = true;
                 return;
             }
@@ -206,6 +213,15 @@ impl App {
         }
 
         lines.push(Line::from(""));
+        if self.tree_state.is_search_active() {
+            lines.push(Line::from(format!(
+                "search: {} ({} results)",
+                self.tree_state.search_query(),
+                self.tree_state.search_results_count()
+            )));
+            lines.push(Line::from(""));
+        }
+
         lines.push(Line::from("events:"));
         for msg in self.events.iter().rev().take(12) {
             lines.push(Line::from(format!("- {}", msg)));
@@ -215,7 +231,7 @@ impl App {
     }
 
     fn help_text(&self) -> Text<'static> {
-        let line = "Up/Down/Left/Right 或 hjkl | Space: toggle | Enter: activate | g: goto root | G: goto last | z: toggle all | q: quit";
+        let line = "Ctrl+F: search | Up/Down/Left/Right 或 hjkl | Space: toggle | Enter: activate/select | g: goto root | G: goto last | z: toggle all | q: quit";
         Text::from(Line::from(line))
     }
 }

@@ -24,6 +24,17 @@
 - `Enter`: 激活当前节点
 - `g` / `G`: 跳到首个 / 最后一个可见节点
 - `z`: 全部展开/折叠切换
+- `Ctrl+F`: 进入搜索模式
+
+### 搜索模式
+
+- 支持直接用中文标签搜索
+- 支持拼音全拼搜索，例如 `shuaxin`
+- 支持拼音首字母搜索，例如 `sx`
+- `Enter`: 选中并确认当前搜索结果
+- `Esc`: 退出搜索模式
+- `Up` / `Down` / `Tab` / `BackTab`: 在搜索结果之间切换
+- `Backspace`: 删除一个字符
 
 ## 主要类型
 
@@ -46,6 +57,9 @@
   - `selected_label()`
   - `selected_depth()`
   - `selected_has_children()`
+  - `is_search_active()`
+  - `open_search()` / `cancel_search()`
+  - `search_query()` / `search_results_count()`
   - `get_path(...)`
   - `expand(...)` / `collapse(...)`
   - `toggle_expand(...)`
@@ -78,6 +92,7 @@
 - `TreeState::new(tree)` 会把根节点放进状态中，但默认不会自动展开整棵树
 - 如果你希望初始就看到所有子节点，可以在创建后调用 `expand_all()`
 - `TreeWidget` 不保存状态，所有交互都应通过 `TreeState` 驱动
+- 搜索模式不会直接打乱当前树的展开状态；只有在确认搜索结果后，才会展开到目标节点并选中它
 
 ## 安装
 

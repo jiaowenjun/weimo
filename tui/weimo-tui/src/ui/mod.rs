@@ -114,7 +114,6 @@ pub fn draw(f: &mut Frame<'_>, app: &mut App) -> UiMeasurements {
                 sidebar_visible: app.state.main.sidebar_visible,
                 selected_tag: &app.state.main.selected_tag,
                 memos: &app.state.main.memos,
-                memos_loaded: app.state.main.memos_loaded,
                 memo_total: app.state.main.memo_ids_all.len(),
             };
             components::main::draw(
@@ -149,6 +148,7 @@ pub fn draw(f: &mut Frame<'_>, app: &mut App) -> UiMeasurements {
         components::status_bar::StatusBarProps {
             user_display: &user_display,
             status: &app.state.global.status,
+            tag_search_active: app.ui.main.tag_state.is_search_active(),
         },
     );
 

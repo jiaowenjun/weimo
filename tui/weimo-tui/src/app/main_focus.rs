@@ -5,6 +5,17 @@ use super::{Action, App, Focus};
 
 impl App {
     pub(crate) fn on_key_tags(&mut self, key: KeyEvent) -> Result<()> {
+        if self.ui.main.tag_state.is_search_active() {
+            let Some(ev) = self.ui.main.tag_state.handle_default_key(key) else {
+                return Ok(());
+            };
+            if matches!(ev, ratatui_tree::TreeEvent::Activated { .. }) {
+                self.select_tag()?;
+                self.state.main.focus = Focus::Memos;
+            }
+            return Ok(());
+        }
+
         let km = &self.config.keymap.screen.main;
         if km.focus_memos.matches_any_chord(key) {
             self.state.main.focus = Focus::Memos;

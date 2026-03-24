@@ -1,4 +1,5 @@
 mod model;
+mod search;
 mod state;
 
 pub use model::TreeNode;

@@ -15,6 +15,7 @@ use crate::config::UiConfig;
 pub(crate) struct StatusBarProps<'a> {
     pub user_display: &'a str,
     pub status: &'a str,
+    pub tag_search_active: bool,
 }
 
 pub(crate) fn draw(
@@ -26,7 +27,7 @@ pub(crate) fn draw(
     props: StatusBarProps<'_>,
 ) {
     let title = status_title(state);
-    let help_hint = help_hint(state, keymap);
+    let help_hint = help_hint(state, keymap, props.tag_search_active);
     let style = Style::default().fg(Color::Black).bg(Color::LightCyan);
 
     let chunks = Layout::default()
@@ -112,7 +113,7 @@ pub(crate) fn draw(
     );
 }
 
-fn help_hint(state: &AppState, keymap: &KeymapConfig) -> String {
+fn help_hint(state: &AppState, keymap: &KeymapConfig, tag_search_active: bool) -> String {
     if let Some(overlay) = state.global.overlays.top() {
         return match overlay {
             Overlay::Confirm(_) => {
@@ -120,7 +121,13 @@ fn help_hint(state: &AppState, keymap: &KeymapConfig) -> String {
                 let no = keymap.overlay.confirm.no.display();
                 format!("{yes} 确认 · {no} 取消")
             }
-            Overlay::TagPicker(_) => "Enter 选择 · Esc 关闭".to_string(),
+            Overlay::TagPicker(_) => {
+                if tag_search_active {
+                    "Enter 选中 · Esc 取消搜索 · ↑↓ 切换".to_string()
+                } else {
+                    "Ctrl+F 搜索 · Enter 选择 · Esc 关闭".to_string()
+                }
+            }
             Overlay::MemoPreview(_) => {
                 let km = &keymap.overlay.memo_preview;
                 let fullscreen = km.fullscreen.display();
@@ -158,6 +165,12 @@ fn help_hint(state: &AppState, keymap: &KeymapConfig) -> String {
 
     let cmd = keymap.global.open_palette.display();
     let help = keymap.global.toggle_help.display();
+    if state.global.screen == Screen::Main && state.main.focus == Focus::Tags {
+        if tag_search_active {
+            return "Enter 选中 · Esc 取消搜索 · ↑↓ 切换".to_string();
+        }
+        return format!("Ctrl+F 搜索 | {cmd} 命令 | {help} 帮助");
+    }
     format!("{cmd} 命令 | {help} 帮助")
 }
 
@@ -209,7 +222,7 @@ mod tests {
         keymap.global.open_palette = "Alt+P".parse().unwrap();
         keymap.global.toggle_help = "Ctrl+H".parse().unwrap();
 
-        let hint = help_hint(&state, &keymap);
+        let hint = help_hint(&state, &keymap, false);
         let open_palette = keymap.global.open_palette.display();
         let toggle_help = keymap.global.toggle_help.display();
         assert!(hint.contains(&open_palette));
@@ -224,7 +237,7 @@ mod tests {
         keymap.overlay.confirm.yes = "Ctrl+Y".parse().unwrap();
         keymap.overlay.confirm.no = "Ctrl+N".parse().unwrap();
 
-        let hint = help_hint(&state, &keymap);
+        let hint = help_hint(&state, &keymap, false);
         let yes = keymap.overlay.confirm.yes.display();
         let no = keymap.overlay.confirm.no.display();
         assert!(hint.contains(&yes));
@@ -245,7 +258,7 @@ mod tests {
         let mut keymap = KeymapConfig::default();
         keymap.global.open_palette = "Ctrl+P".parse().unwrap();
         keymap.global.toggle_help = "F1".parse().unwrap();
-        let hint = help_hint(&state, &keymap);
+        let hint = help_hint(&state, &keymap, false);
         assert!(hint.contains(&keymap.global.open_palette.display()));
         assert!(hint.contains(&keymap.global.toggle_help.display()));
         assert!(!hint.contains("预览"));
@@ -258,8 +271,20 @@ mod tests {
 
         assert_eq!(status_title(&state), "选择标签");
         assert_eq!(
-            help_hint(&state, &KeymapConfig::default()),
-            "Enter 选择 · Esc 关闭"
+            help_hint(&state, &KeymapConfig::default(), false),
+            "Ctrl+F 搜索 · Enter 选择 · Esc 关闭"
+        );
+    }
+
+    #[test]
+    fn status_bar_hint_switches_when_tag_search_is_active() {
+        let mut state = AppState::default();
+        state.global.screen = Screen::Main;
+        state.main.focus = Focus::Tags;
+
+        assert_eq!(
+            help_hint(&state, &KeymapConfig::default(), true),
+            "Enter 选中 · Esc 取消搜索 · ↑↓ 切换"
         );
     }
 }

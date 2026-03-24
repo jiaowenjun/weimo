@@ -76,7 +76,9 @@ fn handle_tag_picker_key(app: &mut App, key: KeyEvent) -> anyhow::Result<()> {
         return app.dispatch([Action::ToggleHelp]);
     }
 
-    if matches!(key.code, crossterm::event::KeyCode::Esc) {
+    if matches!(key.code, crossterm::event::KeyCode::Esc)
+        && !app.ui.main.tag_state.is_search_active()
+    {
         return app.dispatch([Action::CloseTagPicker]);
     }
 

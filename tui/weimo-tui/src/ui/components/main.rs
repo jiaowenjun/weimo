@@ -2,14 +2,14 @@ use ratatui::{
     layout::{Constraint, Direction, Layout, Rect},
     prelude::Frame,
     style::{Color, Modifier, Style},
-    text::{Line, Text},
+    text::{Line, Span, Text},
     widgets::{Block, BorderType, Borders, List, ListItem, Paragraph},
 };
 
 use ratatui::widgets::ListState;
 use ratatui_tree::{TreeState, TreeWidget};
 
-use crate::app::Focus;
+use crate::app::{Focus, MemoListEntry};
 use crate::config::UiConfig;
 use crate::model::Stats;
 use crate::ui::vm::MainVm;
@@ -104,7 +104,11 @@ fn draw_sidebar(
         .borders(Borders::ALL)
         .border_type(BorderType::Rounded)
         .border_style(border_style)
-        .title(" 标签 ");
+        .title(if tag_state.is_search_active() {
+            " 标签 · 搜索 "
+        } else {
+            " 标签 "
+        });
     let inner = tag_block.inner(chunks[1]);
     f.render_widget(tag_block, chunks[1]);
 
@@ -118,11 +122,7 @@ fn draw_content(
     area: Rect,
     suppress_focus_highlight: bool,
 ) {
-    let memo_items: Vec<ListItem> = vm
-        .memos
-        .iter()
-        .map(|m| ListItem::new(format!("{}  {}", m.date, m.preview)))
-        .collect();
+    let memo_items: Vec<ListItem> = vm.memos.iter().map(memo_list_item).collect();
 
     let memos_border_style = if !suppress_focus_highlight && vm.focus == Focus::Memos {
         Style::default().fg(Color::Yellow)
@@ -130,11 +130,7 @@ fn draw_content(
         Style::default()
     };
 
-    let memo_title = memo_list_title(
-        vm.selected_tag,
-        vm.memos_loaded.min(vm.memo_total),
-        vm.memo_total,
-    );
+    let memo_title = memo_list_title(vm.selected_tag, memos_state.selected(), vm.memo_total);
     let memo_list = List::new(memo_items)
         .block(
             Block::default()
@@ -151,13 +147,27 @@ fn draw_content(
     f.render_stateful_widget(memo_list, area, memos_state);
 }
 
-fn memo_list_title(selected_tag: &str, loaded: usize, total: usize) -> String {
+fn memo_list_item(entry: &MemoListEntry) -> ListItem<'static> {
+    ListItem::new(memo_list_line(entry))
+}
+
+fn memo_list_line(entry: &MemoListEntry) -> Line<'static> {
+    let date_style = Style::default().fg(Color::DarkGray);
+    Line::from(vec![
+        Span::styled(entry.date.clone(), date_style),
+        Span::styled("  ", date_style),
+        Span::raw(entry.preview.clone()),
+    ])
+}
+
+fn memo_list_title(selected_tag: &str, selected_row: Option<usize>, total: usize) -> String {
     let tag_text = if selected_tag.trim().is_empty() {
         "全部".to_string()
     } else {
         format!("#{}", selected_tag.trim())
     };
-    format!(" 笔记列表 · {} ({}/{}) ", tag_text, loaded, total)
+    let current = selected_row.map_or(0, |row| row.saturating_add(1).min(total));
+    format!(" 笔记列表 · {} ({}/{}) ", tag_text, current, total)
 }
 
 fn stats_text(stats: Option<&Stats>) -> Text<'static> {
@@ -173,12 +183,18 @@ fn stats_text(stats: Option<&Stats>) -> Text<'static> {
 
 #[cfg(test)]
 mod tests {
-    use super::{memo_list_title, sidebar_allowed_by_width, sidebar_width, stats_text};
-    use crate::app::Focus;
+    use super::{
+        memo_list_line, memo_list_title, sidebar_allowed_by_width, sidebar_width, stats_text,
+    };
+    use crate::app::{Focus, MemoListEntry};
     use crate::config::UiConfig;
     use crate::model::Stats;
     use crate::ui::vm::MainVm;
-    use ratatui::{layout::Rect, text::Line};
+    use ratatui::{
+        layout::Rect,
+        style::{Color, Style},
+        text::{Line, Span},
+    };
 
     #[test]
     fn stats_panel_shows_note_tag_and_word_count_on_separate_lines() {
@@ -223,7 +239,6 @@ mod tests {
             sidebar_visible: false,
             selected_tag: "",
             memos: &[],
-            memos_loaded: 0,
             memo_total: 0,
         };
 
@@ -239,7 +254,6 @@ mod tests {
             sidebar_visible: true,
             selected_tag: "",
             memos: &[],
-            memos_loaded: 0,
             memo_total: 0,
         };
 
@@ -248,11 +262,30 @@ mod tests {
     }
 
     #[test]
-    fn memo_list_title_shows_current_selected_tag() {
-        assert_eq!(memo_list_title("", 3, 10), " 笔记列表 · 全部 (3/10) ");
+    fn memo_list_title_shows_current_selected_tag_and_selection() {
+        assert_eq!(memo_list_title("", Some(2), 10), " 笔记列表 · 全部 (3/10) ");
         assert_eq!(
-            memo_list_title("work/rust", 2, 5),
+            memo_list_title("work/rust", Some(1), 5),
             " 笔记列表 · #work/rust (2/5) "
+        );
+        assert_eq!(memo_list_title("", None, 0), " 笔记列表 · 全部 (0/0) ");
+    }
+
+    #[test]
+    fn memo_list_line_dims_date_prefix() {
+        let entry = MemoListEntry {
+            id: 7,
+            date: "2026-01-20".to_string(),
+            preview: "整理测试结果".to_string(),
+        };
+
+        assert_eq!(
+            memo_list_line(&entry),
+            Line::from(vec![
+                Span::styled("2026-01-20", Style::default().fg(Color::DarkGray)),
+                Span::styled("  ", Style::default().fg(Color::DarkGray)),
+                Span::raw("整理测试结果"),
+            ])
         );
     }
 }

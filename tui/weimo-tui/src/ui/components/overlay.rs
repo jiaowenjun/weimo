@@ -172,6 +172,10 @@ pub(crate) fn draw_help(
                         keys: "Enter".to_string(),
                         desc_lines: help_desc_lines_from_raw("切换到该标签并切到笔记焦点"),
                     },
+                    HelpItem {
+                        keys: "Ctrl+F".to_string(),
+                        desc_lines: help_desc_lines_from_raw("搜索标签（支持中文、全拼、首字母）"),
+                    },
                 ],
             },
             HelpSection {
@@ -570,7 +574,11 @@ pub(crate) fn draw_tag_picker(
         .borders(Borders::ALL)
         .border_type(BorderType::Rounded)
         .padding(Padding::uniform(1))
-        .title(" 选择标签 ");
+        .title(if tag_state.is_search_active() {
+            " 选择标签 · 搜索 "
+        } else {
+            " 选择标签 "
+        });
     let inner = block.inner(area);
     f.render_widget(block, area);
 
@@ -582,7 +590,11 @@ pub(crate) fn draw_tag_picker(
     f.render_stateful_widget(ratatui_tree::TreeWidget::default(), chunks[0], tag_state);
     f.render_widget(
         Paragraph::new(Line::from(Span::styled(
-            "Enter 选择 · Esc 关闭",
+            if tag_state.is_search_active() {
+                "Enter 选中 · Esc 取消搜索"
+            } else {
+                "Ctrl+F 搜索 · Enter 选择 · Esc 关闭"
+            },
             footer_style,
         )))
         .alignment(Alignment::Left),

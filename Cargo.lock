@@ -2591,6 +2591,7 @@ name = "ratatui-tree"
 version = "0.1.5"
 dependencies = [
  "crossterm",
+ "pinyin",
  "ratatui",
 ]
 

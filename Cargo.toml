@@ -11,6 +11,9 @@ members = [
 ]
 resolver = "2"
 
+[workspace.package]
+version = "0.1.6"
+
 [workspace.dependencies]
 anyhow = "1.0.100"
 ansi-to-tui = "8.0.1"

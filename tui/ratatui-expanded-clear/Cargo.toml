@@ -1,6 +1,6 @@
 [package]
 name = "ratatui-expanded-clear"
-version = "0.1.0"
+version.workspace = true
 edition = "2024"
 license = "MIT"
 description = "A small ratatui widget wrapper that clears an expanded/clamped area before rendering the inner widget."

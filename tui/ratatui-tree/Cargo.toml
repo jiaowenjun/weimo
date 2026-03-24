@@ -1,6 +1,6 @@
 [package]
 name = "ratatui-tree"
-version = "0.1.5"
+version.workspace = true
 edition = "2024"
 
 [dependencies]

@@ -1,8 +1,8 @@
 use regex::Regex;
 
 use crate::command::{CmdlineAction, CmdlineKind};
-use crate::search::{search, SearchState};
-use crate::substitute::{parse_substitute_command, transform_substitute_replace, SubstituteRange};
+use crate::search::{SearchState, search};
+use crate::substitute::{SubstituteRange, parse_substitute_command, transform_substitute_replace};
 
 use super::{ViEditor, ViEffect, ViMode};
 
@@ -145,7 +145,8 @@ impl ViEditor {
 
             total += count;
             if let Some(replaced) = replaced
-                && replaced != self.buffer.lines[row] {
+                && replaced != self.buffer.lines[row]
+            {
                 if snapshot.is_none() {
                     snapshot = Some(self.buffer.clone());
                 }

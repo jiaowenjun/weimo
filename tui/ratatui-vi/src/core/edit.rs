@@ -4,7 +4,7 @@ use crate::util::utf8::{
 };
 
 use super::{
-    is_word_char_big, is_word_char_small, normalize_charwise_range, EditInput, TextBuffer,
+    EditInput, TextBuffer, is_word_char_big, is_word_char_small, normalize_charwise_range,
 };
 
 impl TextBuffer {
@@ -102,7 +102,9 @@ impl TextBuffer {
         self.cursor_row = row;
         self.cursor_col_byte = saved_col.min(self.lines[row].len());
         self.cursor_col_byte = clamp_to_char_boundary(&self.lines[row], self.cursor_col_byte);
-        self.cursor_col_char = self.lines[self.cursor_row][..self.cursor_col_byte].chars().count();
+        self.cursor_col_char = self.lines[self.cursor_row][..self.cursor_col_byte]
+            .chars()
+            .count();
         self.bump_revision();
         true
     }
@@ -422,7 +424,9 @@ impl TextBuffer {
 
         self.cursor_row = row_a;
         self.cursor_col_byte = clamp_to_char_boundary(&self.lines[self.cursor_row], col_a);
-        self.cursor_col_char = self.lines[self.cursor_row][..self.cursor_col_byte].chars().count();
+        self.cursor_col_char = self.lines[self.cursor_row][..self.cursor_col_byte]
+            .chars()
+            .count();
         changed
     }
 
@@ -462,7 +466,9 @@ impl TextBuffer {
             self.cursor_col_byte = prev_len;
             self.cursor_col_byte =
                 clamp_to_char_boundary(&self.lines[self.cursor_row], self.cursor_col_byte);
-            self.cursor_col_char = self.lines[self.cursor_row][..self.cursor_col_byte].chars().count();
+            self.cursor_col_char = self.lines[self.cursor_row][..self.cursor_col_byte]
+                .chars()
+                .count();
             return true;
         }
 
@@ -486,7 +492,9 @@ impl TextBuffer {
             self.current_line_mut().push_str(&next);
             self.cursor_col_byte =
                 clamp_to_char_boundary(&self.lines[self.cursor_row], self.cursor_col_byte);
-            self.cursor_col_char = self.lines[self.cursor_row][..self.cursor_col_byte].chars().count();
+            self.cursor_col_char = self.lines[self.cursor_row][..self.cursor_col_byte]
+                .chars()
+                .count();
             return true;
         }
 

@@ -6,12 +6,12 @@ use crossterm::{
     cursor::SetCursorStyle,
     event::{self, DisableMouseCapture, EnableMouseCapture, Event},
     execute,
-    terminal::{disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen},
+    terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode},
 };
 use ratatui::{
+    Terminal,
     backend::CrosstermBackend,
     layout::{Constraint, Direction, Layout},
-    Terminal,
 };
 use ratatui_vi::ViMode;
 
@@ -92,12 +92,14 @@ fn run_app(terminal: &mut Terminal<CrosstermBackend<io::Stdout>>, app: &mut App)
             app.layout.main.memo_list_visible_rows = m.memo_list_visible_rows;
         }
         if let Some(max_scroll) = measurements.help_max_scroll
-            && let Some(h) = app.state.global.overlays.help_mut() {
+            && let Some(h) = app.state.global.overlays.help_mut()
+        {
             h.max_scroll = max_scroll;
             h.scroll = h.scroll.min(max_scroll);
         }
         if let Some(max_scroll) = measurements.memo_preview_max_scroll
-            && let Some(p) = app.state.global.overlays.memo_preview_mut() {
+            && let Some(p) = app.state.global.overlays.memo_preview_mut()
+        {
             p.max_scroll = max_scroll;
             p.scroll = p.scroll.min(max_scroll);
         }
@@ -110,7 +112,8 @@ fn run_app(terminal: &mut Terminal<CrosstermBackend<io::Stdout>>, app: &mut App)
         }
 
         if event::poll(std::time::Duration::from_millis(50))?
-            && let Event::Key(key) = event::read()? {
+            && let Event::Key(key) = event::read()?
+        {
             app.on_key(key)?;
             app.run_pending()?;
         }

@@ -6,15 +6,15 @@ use std::{
 use crossterm::{
     event::{self, Event, KeyCode},
     execute,
-    terminal::{disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen},
+    terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode},
 };
 use ratatui::{
+    Frame, Terminal,
     backend::CrosstermBackend,
     buffer::Buffer,
     layout::Rect,
     style::{Color, Style},
     widgets::{Block, Borders, Clear, Widget},
-    Frame, Terminal,
 };
 use ratatui_expanded_clear::ExpandedClear;
 
@@ -86,7 +86,9 @@ impl Widget for Background {
                     .wrapping_add(self.tick / 4)) as usize
                     % colors.len();
                 let ch = (b'a' + (idx as u8)) as char;
-                buf[(gx, gy)].set_char(ch).set_style(Style::default().fg(colors[idx]));
+                buf[(gx, gy)]
+                    .set_char(ch)
+                    .set_style(Style::default().fg(colors[idx]));
             }
         }
     }
@@ -178,13 +180,11 @@ fn ui(f: &mut Frame<'_>, app: &mut App, tick: u64) {
     };
 
     f.render_widget(
-        Block::default()
-            .borders(Borders::NONE)
-            .title(format!(
-                "m:mode({})  []:expand({})  arrows:move  q/esc:quit",
-                app.mode.label(),
-                app.expand
-            )),
+        Block::default().borders(Borders::NONE).title(format!(
+            "m:mode({})  []:expand({})  arrows:move  q/esc:quit",
+            app.mode.label(),
+            app.expand
+        )),
         status_area,
     );
 

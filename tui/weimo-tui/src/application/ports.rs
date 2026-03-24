@@ -3,9 +3,7 @@ use std::cell::RefCell;
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
 
-use crate::model::{
-    Memo, MemoCreate, MemoId, Stats, Token, TreeMeta, User, UserCreate, UserLogin,
-};
+use crate::model::{Memo, MemoCreate, MemoId, Stats, Token, TreeMeta, User, UserCreate, UserLogin};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Session {
@@ -18,7 +16,6 @@ pub struct Session {
 pub trait ApiPort {
     fn base_url_string(&self) -> String;
     fn set_access_token(&mut self, token: Option<String>);
-    fn access_token(&self) -> Option<&str>;
     fn set_refresh_token(&mut self, token: Option<String>);
     fn refresh_token(&self) -> Option<&str>;
     fn login(&mut self, info: UserLogin) -> Result<Token>;

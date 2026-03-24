@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
 use crate::model::{TreeIndex, flatten_visible};
-use crate::{TreeWidget, TreeNode};
+use crate::{TreeNode, TreeWidget};
 
 fn collect_ids(state: &TreeWidget<&'static str, ()>) -> Vec<&'static str> {
     let mut ids = Vec::new();
@@ -15,6 +15,18 @@ fn simple_tree() -> TreeNode<&'static str, ()> {
     ])
 }
 
+fn siblings_tree() -> TreeNode<&'static str, ()> {
+    TreeNode::new("root", "Root", ()).children(vec![
+        TreeNode::new("a", "A", ()).children(vec![
+            TreeNode::new("a1", "A1", ()),
+            TreeNode::new("a2", "A2", ()),
+            TreeNode::new("a3", "A3", ()),
+        ]),
+        TreeNode::new("b", "B", ()),
+        TreeNode::new("c", "C", ()),
+    ])
+}
+
 #[test]
 fn index_build_sets_parent_and_children() {
     let tree = simple_tree();
@@ -24,6 +36,20 @@ fn index_build_sets_parent_and_children() {
     assert_eq!(index.parent_of(&"c"), Some("b"));
     assert_eq!(index.first_child_of(&"a"), Some("b"));
     assert_eq!(index.first_child_of(&"b"), Some("c"));
+}
+
+#[test]
+fn index_build_sets_sibling_links() {
+    let tree = siblings_tree();
+    let index = TreeIndex::build(&tree);
+
+    assert_eq!(index.prev_sibling_of(&"b"), Some("a"));
+    assert_eq!(index.next_sibling_of(&"b"), Some("c"));
+    assert_eq!(index.prev_sibling_of(&"a2"), Some("a1"));
+    assert_eq!(index.next_sibling_of(&"a2"), Some("a3"));
+    assert_eq!(index.prev_sibling_of(&"a"), None);
+    assert_eq!(index.next_sibling_of(&"c"), None);
+    assert_eq!(index.next_sibling_of(&"root"), None);
 }
 
 #[test]
@@ -156,4 +182,84 @@ fn select_id_works() {
     assert_eq!(state.selected_id(), Some(&"b"));
 
     assert!(!state.select_id(&"nonexistent"));
+}
+
+#[test]
+fn next_sibling_moves_within_same_parent() {
+    let tree = siblings_tree();
+    let mut state = TreeWidget::new(tree);
+    state.expand(&"root");
+    state.expand(&"a");
+    state.select_id(&"a2");
+
+    let event = state.next_sibling();
+
+    assert_eq!(state.selected_id(), Some(&"a3"));
+    assert!(matches!(
+        event,
+        Some(crate::TreeEvent::SelectionChanged { id: "a3" })
+    ));
+}
+
+#[test]
+fn prev_sibling_moves_within_same_parent() {
+    let tree = siblings_tree();
+    let mut state = TreeWidget::new(tree);
+    state.expand(&"root");
+    state.expand(&"a");
+    state.select_id(&"a2");
+
+    let event = state.prev_sibling();
+
+    assert_eq!(state.selected_id(), Some(&"a1"));
+    assert!(matches!(
+        event,
+        Some(crate::TreeEvent::SelectionChanged { id: "a1" })
+    ));
+}
+
+#[test]
+fn sibling_navigation_stops_at_edges_and_root() {
+    let tree = siblings_tree();
+    let mut state = TreeWidget::new(tree);
+    state.expand(&"root");
+    state.expand(&"a");
+
+    state.select_id(&"a1");
+    assert_eq!(state.prev_sibling(), None);
+    assert_eq!(state.selected_id(), Some(&"a1"));
+
+    state.select_id(&"c");
+    assert_eq!(state.next_sibling(), None);
+    assert_eq!(state.selected_id(), Some(&"c"));
+
+    state.select_id(&"root");
+    assert_eq!(state.prev_sibling(), None);
+    assert_eq!(state.next_sibling(), None);
+    assert_eq!(state.selected_id(), Some(&"root"));
+}
+
+#[test]
+fn handle_default_key_supports_uppercase_sibling_navigation() {
+    use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+
+    let tree = siblings_tree();
+    let mut state = TreeWidget::new(tree);
+    state.expand(&"root");
+    state.expand(&"a");
+    state.select_id(&"a2");
+
+    let event = state.handle_default_key(KeyEvent::new(KeyCode::Char('J'), KeyModifiers::NONE));
+    assert!(matches!(
+        event,
+        Some(crate::TreeEvent::SelectionChanged { id: "a3" })
+    ));
+    assert_eq!(state.selected_id(), Some(&"a3"));
+
+    let event = state.handle_default_key(KeyEvent::new(KeyCode::Char('K'), KeyModifiers::NONE));
+    assert!(matches!(
+        event,
+        Some(crate::TreeEvent::SelectionChanged { id: "a2" })
+    ));
+    assert_eq!(state.selected_id(), Some(&"a2"));
 }

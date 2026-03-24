@@ -81,8 +81,8 @@ impl App {
             m.tags.join(" ")
         };
         format!(
-            "#{}  ct:{}  mt:{}\n\n标签: {}\n\n{}",
-            m.id, m.ct, m.mt, tags, m.content
+            "ct:{}  mt:{}\n\n标签: {}\n\n{}",
+            m.ct, m.mt, tags, m.content
         )
     }
 }

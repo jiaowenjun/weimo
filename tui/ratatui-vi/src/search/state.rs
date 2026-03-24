@@ -15,4 +15,3 @@ impl SearchState {
         Self { dir, pattern }
     }
 }
-

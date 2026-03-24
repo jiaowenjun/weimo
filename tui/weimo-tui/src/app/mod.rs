@@ -543,7 +543,7 @@ impl App {
             },
             Effect::CreateMemo(info) => match self.api.create_memo(info) {
                 Ok(id) => {
-                    self.state.global.status = format!("已创建笔记 {}", id);
+                    self.state.global.status = "已创建笔记".to_string();
                     self.state.editor.vim.clear_dirty();
                     match self.state.editor.save_on_success {
                         SaveOnSuccess::Stay => {
@@ -566,7 +566,7 @@ impl App {
                 match self.api.update_memo(id, info) {
                     Ok(_) => {
                         self.apply_saved_memo_to_local_state(id, &info_for_local);
-                        self.state.global.status = format!("已更新笔记 {}", id);
+                        self.state.global.status = "已更新笔记".to_string();
                         self.state.editor.vim.clear_dirty();
                         if self.state.editor.save_on_success == SaveOnSuccess::Exit {
                             self.state.global.screen = Screen::Main;
@@ -586,7 +586,7 @@ impl App {
                         self.state.main.memo = None;
                     }
                     self.enqueue(Effect::RefreshAll);
-                    self.state.global.status = format!("已删除笔记 {}", id);
+                    self.state.global.status = "已删除笔记".to_string();
                 }
                 Err(e) => {
                     self.set_status_err("删除失败", e);
@@ -825,7 +825,7 @@ impl App {
         self.state.editor.vim = ViEditor::from_text(&text).with_format_hook(ratatui_md::format);
         self.state.editor.markdown_highlighter.borrow_mut().reset();
         self.state.global.screen = Screen::Editor;
-        self.state.global.status = format!("编辑笔记 {}", memo.id);
+        self.state.global.status = "编辑笔记".to_string();
     }
 
     fn save_editor(&mut self) -> Result<()> {
@@ -861,7 +861,7 @@ impl App {
     }
 
     fn delete_memo_by_id(&mut self, id: MemoId) -> Result<()> {
-        self.state.global.status = format!("删除笔记 {}...", id);
+        self.state.global.status = "删除笔记...".to_string();
         self.enqueue(Effect::DeleteMemo { id });
         Ok(())
     }
@@ -905,15 +905,100 @@ fn build_memo_list_entries(ids: &[MemoId], memos: &[Memo]) -> Vec<MemoListEntry>
 
 #[cfg(test)]
 mod tests {
+    use anyhow::bail;
     use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyEventState, KeyModifiers};
     use url::Url;
 
+    use crate::application::ApiPort;
     use crate::model::TreeMeta;
 
     use super::*;
 
+    #[derive(Default)]
+    struct StubApi {
+        create_memo_result: Option<MemoId>,
+        update_memo_result: Option<MemoId>,
+        delete_memo_result: Option<MemoId>,
+    }
+
+    impl ApiPort for StubApi {
+        fn base_url_string(&self) -> String {
+            String::new()
+        }
+
+        fn set_access_token(&mut self, _token: Option<String>) {}
+
+        fn set_refresh_token(&mut self, _token: Option<String>) {}
+
+        fn refresh_token(&self) -> Option<&str> {
+            None
+        }
+
+        fn login(&mut self, _info: crate::model::UserLogin) -> anyhow::Result<crate::model::Token> {
+            bail!("unused in test")
+        }
+
+        fn register(
+            &mut self,
+            _info: crate::model::UserCreate,
+        ) -> anyhow::Result<crate::model::User> {
+            bail!("unused in test")
+        }
+
+        fn refresh(&mut self) -> anyhow::Result<crate::model::Token> {
+            bail!("unused in test")
+        }
+
+        fn get_me(&mut self) -> anyhow::Result<crate::model::User> {
+            bail!("unused in test")
+        }
+
+        fn get_stats(&mut self) -> anyhow::Result<crate::model::Stats> {
+            bail!("unused in test")
+        }
+
+        fn get_tag_meta(&mut self) -> anyhow::Result<TreeMeta> {
+            bail!("unused in test")
+        }
+
+        fn get_memo_ids(&mut self, _tag: Option<&str>) -> anyhow::Result<Vec<MemoId>> {
+            bail!("unused in test")
+        }
+
+        fn get_memo(&mut self, _id: MemoId) -> anyhow::Result<Memo> {
+            bail!("unused in test")
+        }
+
+        fn get_memos_batch(&mut self, _ids: &[MemoId]) -> anyhow::Result<Vec<Memo>> {
+            bail!("unused in test")
+        }
+
+        fn create_memo(&mut self, _info: MemoCreate) -> anyhow::Result<MemoId> {
+            self.create_memo_result
+                .ok_or_else(|| anyhow::anyhow!("unused in test"))
+        }
+
+        fn update_memo(&mut self, _id: MemoId, _info: MemoCreate) -> anyhow::Result<MemoId> {
+            self.update_memo_result
+                .ok_or_else(|| anyhow::anyhow!("unused in test"))
+        }
+
+        fn delete_memo(&mut self, _id: MemoId) -> anyhow::Result<MemoId> {
+            self.delete_memo_result
+                .ok_or_else(|| anyhow::anyhow!("unused in test"))
+        }
+    }
+
     fn app_for_test() -> App {
         let api = ApiClient::new(Url::parse("http://localhost:8000/").unwrap()).unwrap();
+        App::new_for_test(
+            api,
+            crate::config::AppConfig::default(),
+            AppState::default(),
+        )
+    }
+
+    fn app_for_stub_api(api: StubApi) -> App {
         App::new_for_test(
             api,
             crate::config::AppConfig::default(),
@@ -1007,7 +1092,7 @@ mod tests {
     }
 
     #[test]
-    fn preview_markdown_source_contains_id_tags_and_content() {
+    fn preview_markdown_source_omits_id_and_keeps_tags_and_content() {
         let m = Memo {
             id: 42,
             ct: "2026-01-01".to_string(),
@@ -1016,9 +1101,40 @@ mod tests {
             content: "hello".to_string(),
         };
         let s = App::preview_markdown_source(&m);
-        assert!(s.contains("#42"));
+        assert!(!s.contains("42"));
+        assert!(s.contains("ct:2026-01-01"));
+        assert!(s.contains("mt:2026-01-02"));
         assert!(s.contains("标签: a b"));
         assert!(s.contains("hello"));
+    }
+
+    #[test]
+    fn run_effect_create_update_delete_statuses_omit_id() {
+        let mut app = app_for_stub_api(StubApi {
+            create_memo_result: Some(42),
+            update_memo_result: Some(42),
+            delete_memo_result: Some(42),
+        });
+
+        app.run_effect(Effect::CreateMemo(MemoCreate {
+            content: "hello".to_string(),
+            tags: vec![],
+        }))
+        .unwrap();
+        assert_eq!(app.state.global.status, "已创建笔记");
+
+        app.run_effect(Effect::UpdateMemo {
+            id: 42,
+            info: MemoCreate {
+                content: "world".to_string(),
+                tags: vec![],
+            },
+        })
+        .unwrap();
+        assert_eq!(app.state.global.status, "已更新笔记");
+
+        app.run_effect(Effect::DeleteMemo { id: 42 }).unwrap();
+        assert_eq!(app.state.global.status, "已删除笔记");
     }
 
     #[test]
@@ -1540,11 +1656,21 @@ mod tests {
         app.start_edit_memo();
 
         assert_eq!(app.state.global.screen, Screen::Editor);
+        assert_eq!(app.state.global.status, "编辑笔记");
         assert!(app.state.editor.vim.buffer().text().contains("\n\n#a #b"));
         match app.state.editor.edit_kind {
             EditKind::Update(7) => {}
             _ => panic!("unexpected edit_kind"),
         }
+    }
+
+    #[test]
+    fn delete_memo_by_id_status_omits_id() {
+        let mut app = app_for_test();
+
+        app.delete_memo_by_id(42).unwrap();
+
+        assert_eq!(app.state.global.status, "删除笔记...");
     }
 
     #[test]

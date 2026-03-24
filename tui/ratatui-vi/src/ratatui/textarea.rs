@@ -2,10 +2,10 @@ use std::borrow::Cow;
 use std::time::{Duration, Instant};
 
 use super::overlay::{
-    apply_find_to_segment, apply_ranges_to_segment, apply_spans_to_segment, patch_cell, StylePatch,
+    StylePatch, apply_find_to_segment, apply_ranges_to_segment, apply_spans_to_segment, patch_cell,
 };
 use super::{
-    find_highlight_matches, HighlightPattern, HighlightPerLine, HighlightQuery, HighlightScope,
+    HighlightPattern, HighlightPerLine, HighlightQuery, HighlightScope, find_highlight_matches,
 };
 use crate::selection::Selection;
 use crate::util::utf8::byte_index_at_char;
@@ -426,7 +426,8 @@ impl<V: TextView + ?Sized> Widget for Textarea<'_, V> {
             }
 
             if let Some(target) = find_target
-                && vrow.line_idx == cursor_row {
+                && vrow.line_idx == cursor_row
+            {
                 apply_find_to_segment(
                     buf,
                     inner.x + layout.gutter_width,
@@ -621,7 +622,8 @@ impl<V: TextView + ?Sized> StatefulWidget for Textarea<'_, V> {
             }
 
             if let Some(target) = find_target
-                && vrow.line_idx == cursor_row {
+                && vrow.line_idx == cursor_row
+            {
                 apply_find_to_segment(
                     buf,
                     inner.x + layout.gutter_width,
@@ -678,7 +680,7 @@ impl TextareaCache {
         if let Some(entry) = self.highlight_regex_cache.as_ref() {
             match entry {
                 RegexCacheEntry::Valid { pattern: p, re } if p == pattern => {
-                    return Some(re.clone())
+                    return Some(re.clone());
                 }
                 RegexCacheEntry::Invalid { pattern: p } if p == pattern => return None,
                 _ => {}
@@ -1041,5 +1043,4 @@ mod tests {
         let cell = buf.cell((0, 1)).unwrap();
         assert!(!cell.style().add_modifier.contains(Modifier::UNDERLINED));
     }
-
 }

@@ -78,7 +78,7 @@ impl<W: Widget> Widget for ExpandedClear<W> {
 
 #[cfg(test)]
 mod tests {
-    use super::{expand_rect, ExpandedClear};
+    use super::{ExpandedClear, expand_rect};
     use ratatui::{
         buffer::Buffer,
         layout::Rect,

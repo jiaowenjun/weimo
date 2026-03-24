@@ -78,4 +78,3 @@ pub fn find_highlight_matches(
         }
     }
 }
-

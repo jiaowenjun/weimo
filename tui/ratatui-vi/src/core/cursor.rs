@@ -2,7 +2,7 @@ use crate::util::utf8::{
     byte_index_at_char, char_at, clamp_to_char_boundary, next_char_boundary, prev_char_boundary,
 };
 
-use super::{is_word_char_big, is_word_char_small, TextBuffer};
+use super::{TextBuffer, is_word_char_big, is_word_char_small};
 
 impl TextBuffer {
     pub fn move_to_first_line_keep_col(&mut self) {

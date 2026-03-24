@@ -4,7 +4,7 @@ use std::time::Duration;
 use crossterm::{
     event::{self, Event, KeyCode, KeyEventKind, KeyModifiers},
     execute,
-    terminal::{disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen},
+    terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode},
 };
 use ratatui::{
     backend::CrosstermBackend,
@@ -187,9 +187,14 @@ fn draw_main(f: &mut Frame<'_>, last_selected: Option<&'static str>) {
     ])
     .split(inner);
 
-    let title_style = Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD);
+    let title_style = Style::default()
+        .fg(Color::Cyan)
+        .add_modifier(Modifier::BOLD);
     f.render_widget(
-        Paragraph::new(Line::from(Span::styled("Command Palette Demo", title_style))),
+        Paragraph::new(Line::from(Span::styled(
+            "Command Palette Demo",
+            title_style,
+        ))),
         chunks[0],
     );
 

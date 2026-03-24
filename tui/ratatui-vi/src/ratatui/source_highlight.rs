@@ -94,7 +94,7 @@ mod tests {
         text::{Line, Span, Text},
     };
 
-    use super::{spans_from_text, SourceHighlightHook};
+    use super::{SourceHighlightHook, spans_from_text};
     use crate::ratatui::{StylePatch, StyledSpan};
 
     #[test]

@@ -1,6 +1,6 @@
 use crate::command::Command;
 use crate::operator::Operator;
-use crate::range::{resolve_range, RangeSpec};
+use crate::range::{RangeSpec, resolve_range};
 
 use super::super::session::{ChangeRecord, InsertRecordingStart};
 use super::super::{ViEditor, ViEffect};

@@ -10,4 +10,3 @@ pub(super) fn heading_level(level: HeadingLevel) -> u8 {
         HeadingLevel::H6 => 6,
     }
 }
-

@@ -14,8 +14,6 @@ use crate::config::UiConfig;
 
 pub(crate) struct StatusBarProps<'a> {
     pub user_display: &'a str,
-    pub selected_tag: &'a str,
-    pub token_ok: bool,
     pub status: &'a str,
 }
 
@@ -61,20 +59,7 @@ pub(crate) fn draw(
 
     let left_line = match state.global.screen {
         Screen::Main => {
-            let tag = if props.selected_tag.is_empty() {
-                "(全部)"
-            } else {
-                props.selected_tag
-            };
-            let token = if props.token_ok {
-                "token:ok"
-            } else {
-                "token:none"
-            };
-            let ctx = format!(
-                "{} | tag={tag} | {token} | {}",
-                props.user_display, props.status
-            );
+            let ctx = format!("{} | {}", props.user_display, props.status);
             Line::from(vec![
                 Span::styled(title, Style::default().add_modifier(Modifier::BOLD)),
                 Span::raw(" | "),
@@ -82,11 +67,6 @@ pub(crate) fn draw(
             ])
         }
         Screen::Editor => {
-            let token = if props.token_ok {
-                "token:ok"
-            } else {
-                "token:none"
-            };
             let (row, col) = state.editor.vim.buffer().cursor();
             let mode = match state.editor.vim.mode() {
                 ViMode::Insert => "-- INSERT --",
@@ -103,8 +83,6 @@ pub(crate) fn draw(
                 Span::styled(title, Style::default().add_modifier(Modifier::BOLD)),
                 Span::raw(" | "),
                 Span::raw(props.user_display),
-                Span::raw(" | "),
-                Span::raw(token),
                 Span::raw(" | "),
                 Span::raw(format!("Ln {} Col {}", row + 1, col + 1)),
                 Span::raw(" | "),

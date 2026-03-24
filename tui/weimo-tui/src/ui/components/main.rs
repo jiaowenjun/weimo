@@ -2,7 +2,7 @@ use ratatui::{
     layout::{Constraint, Direction, Layout, Rect},
     prelude::Frame,
     style::{Color, Modifier, Style},
-    text::{Line, Text},
+    text::Line,
     widgets::{Block, BorderType, Borders, List, ListItem, Paragraph},
 };
 
@@ -11,6 +11,7 @@ use ratatui_tree::TreeWidget;
 
 use crate::app::Focus;
 use crate::config::UiConfig;
+use crate::model::Stats;
 use crate::ui::vm::MainVm;
 
 pub(crate) struct DrawCtx<'a> {
@@ -87,16 +88,7 @@ fn draw_sidebar(
         ])
         .split(area);
 
-    let stats = if let Some(s) = vm.stats {
-        vec![
-            Line::from(format!("笔记: {}", s.note_count)),
-            Line::from(format!("标签: {}", s.tag_count)),
-            Line::from(format!("字数: {}", s.word_count)),
-        ]
-    } else {
-        vec![Line::from("(无统计数据)")]
-    };
-    let stats_block = Paragraph::new(Text::from(stats)).block(
+    let stats_block = Paragraph::new(Line::from(stats_text(vm.stats))).block(
         Block::default()
             .borders(Borders::ALL)
             .border_type(BorderType::Rounded)
@@ -182,4 +174,49 @@ fn draw_content(
                 .bg(Color::Blue),
         );
     f.render_stateful_widget(memo_list, chunks[1], memos_state);
+}
+
+fn stats_text(stats: Option<&Stats>) -> String {
+    match stats {
+        Some(stats) => format!("笔记: {}  字数: {}", stats.note_count, stats.word_count),
+        None => "(无统计数据)".to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::stats_text;
+    use crate::config::UiConfig;
+    use crate::model::Stats;
+    use ratatui::layout::Rect;
+
+    #[test]
+    fn stats_panel_only_shows_note_count_and_word_count_in_one_line() {
+        let stats = Stats {
+            note_count: 12,
+            tag_count: 7,
+            word_count: 3456,
+            daily_note_count: Vec::new(),
+        };
+
+        let text = stats_text(Some(&stats));
+
+        assert_eq!(text, "笔记: 12  字数: 3456");
+        assert!(!text.contains("标签"));
+    }
+
+    #[test]
+    fn stats_panel_empty_state_stays_single_line() {
+        assert_eq!(stats_text(None), "(无统计数据)");
+    }
+
+    #[test]
+    fn memo_list_rows_expand_with_single_line_panels() {
+        let area = Rect::new(0, 0, 100, 20);
+        let ui = UiConfig::default();
+
+        assert_eq!(ui.main.current_tag_panel_height, 3);
+        assert_eq!(ui.main.stats_panel_height, 3);
+        assert_eq!(super::memo_list_visible_rows(area, &ui), 15);
+    }
 }

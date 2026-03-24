@@ -11,4 +11,3 @@ pub(super) fn strip_html_tags(s: &str) -> String {
     }
     out
 }
-

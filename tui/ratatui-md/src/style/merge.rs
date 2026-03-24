@@ -39,4 +39,3 @@ pub(crate) fn apply_style_delta(
 
     base
 }
-

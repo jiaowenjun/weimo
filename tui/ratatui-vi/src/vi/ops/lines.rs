@@ -2,8 +2,8 @@ use crate::command::Command;
 use crate::range::RangeSpec;
 use crate::selection::Selection;
 
-use super::super::session::{ChangeRecord, InsertRecordingStart};
 use super::super::ViEditor;
+use super::super::session::{ChangeRecord, InsertRecordingStart};
 
 impl ViEditor {
     pub(in crate::vi) fn delete_lines(&mut self, count: u16, record_change: bool) {
@@ -26,7 +26,8 @@ impl ViEditor {
         if changed {
             self.commit_snapshot(snapshot);
             if record_change {
-                self.session.last_change = Some(ChangeRecord::Simple(Command::DeleteLines { count }));
+                self.session.last_change =
+                    Some(ChangeRecord::Simple(Command::DeleteLines { count }));
             }
         }
     }

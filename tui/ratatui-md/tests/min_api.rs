@@ -34,12 +34,16 @@ fn render_code_blocks_are_boxed() {
         .collect();
     assert!(bottom_borders.len() >= 2);
 
-    assert!(lines
-        .iter()
-        .any(|l| l.starts_with('│') && l.ends_with('│') && l.contains("let x = 1;")));
-    assert!(lines
-        .iter()
-        .any(|l| l.starts_with('│') && l.ends_with('│') && l.contains("indented")));
+    assert!(
+        lines
+            .iter()
+            .any(|l| l.starts_with('│') && l.ends_with('│') && l.contains("let x = 1;"))
+    );
+    assert!(
+        lines
+            .iter()
+            .any(|l| l.starts_with('│') && l.ends_with('│') && l.contains("indented"))
+    );
 }
 
 #[test]

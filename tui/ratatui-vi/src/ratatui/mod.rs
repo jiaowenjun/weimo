@@ -5,8 +5,8 @@ mod source_highlight;
 mod textarea;
 
 pub use highlight::{
-    find_highlight_matches, HighlightPattern, HighlightPerLine, HighlightQuery, HighlightScope,
+    HighlightPattern, HighlightPerLine, HighlightQuery, HighlightScope, find_highlight_matches,
 };
 pub use overlay::{StylePatch, StyledSpan};
-pub use source_highlight::{spans_from_text, SourceHighlightHook};
+pub use source_highlight::{SourceHighlightHook, spans_from_text};
 pub use textarea::{CursorBlink, TextView, Textarea, TextareaCache};

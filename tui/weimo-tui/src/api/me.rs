@@ -17,4 +17,3 @@ impl ApiClient {
         Self::parse_json(res)
     }
 }
-

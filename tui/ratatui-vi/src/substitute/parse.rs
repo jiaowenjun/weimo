@@ -169,4 +169,3 @@ mod tests {
         assert!(parse_substitute_command_partial("%wq").is_none());
     }
 }
-

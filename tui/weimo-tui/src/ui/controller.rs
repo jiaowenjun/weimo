@@ -131,7 +131,8 @@ fn actions_for_memo_preview_key(app: &App, key: KeyEvent) -> Vec<Action> {
         return vec![Action::MemoPreviewJumpLastLoaded];
     }
     if let Some(ch) = km.jump_top.repeated_double_press_chord()
-        && ch.matches(key) {
+        && ch.matches(key)
+    {
         use std::time::Instant;
         return vec![Action::MemoPreviewGPressed(Instant::now())];
     }

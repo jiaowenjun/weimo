@@ -65,10 +65,9 @@ fn render_inline<'a, S, Sink>(
     match inline {
         Inline::Text(s) => sink.render_text_with_style(s, current_style),
         Inline::Tag { raw, .. } => match policy.tag {
-            InlineStyleMode::Styled => sink.push_span(Span::styled(
-                raw.clone(),
-                current_style.patch(styles.tag()),
-            )),
+            InlineStyleMode::Styled => {
+                sink.push_span(Span::styled(raw.clone(), current_style.patch(styles.tag())))
+            }
             InlineStyleMode::Raw => sink.push_span(Span::raw(raw.clone())),
         },
         Inline::Code(s) => match policy.code {

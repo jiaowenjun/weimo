@@ -2,7 +2,7 @@ use crate::register::RegisterKind;
 use crate::selection::{CursorPos, Selection};
 use crate::util::utf8::{byte_index_at_char, clamp_to_char_boundary, next_char_boundary};
 
-use super::{is_word_char_big, is_word_char_small, normalize_charwise_range, TextBuffer};
+use super::{TextBuffer, is_word_char_big, is_word_char_small, normalize_charwise_range};
 
 impl TextBuffer {
     pub fn yank_selection(&self, selection: Selection) -> (String, RegisterKind) {

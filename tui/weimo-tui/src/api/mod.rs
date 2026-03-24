@@ -6,4 +6,3 @@ mod memo;
 mod tag;
 
 pub use client::ApiClient;
-

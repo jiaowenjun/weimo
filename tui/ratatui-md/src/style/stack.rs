@@ -19,4 +19,3 @@ pub(crate) fn with_patched<T>(
     pop(stack);
     out
 }
-

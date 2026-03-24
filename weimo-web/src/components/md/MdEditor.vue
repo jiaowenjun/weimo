@@ -262,14 +262,24 @@ const emitCancelEvent = () => {
     pointer-events: none;
     transition: opacity var(--duration-app-slow) var(--ease-app);
 
+    .toolbar-left,
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+    }
+
     .icon-btn {
       margin-left: 0.25rem;
 
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      width: 1.75rem;
+      height: 1.75rem;
       padding: 0.25rem;
       border-radius: var(--radius-app-sm);
+      line-height: 1;
+      vertical-align: middle;
 
       color: var(--color-text-toolbar);
       transition: background-color var(--duration-app) var(--ease-app);

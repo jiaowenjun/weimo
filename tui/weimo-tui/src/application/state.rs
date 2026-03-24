@@ -6,7 +6,7 @@ use crate::model::{Memo, MemoId, Stats, TreeMeta, User};
 use ratatui::text::Text;
 use ratatui_vi::{SourceHighlightHook, ViEditor};
 
-use crate::app::{overlay::OverlayStack, EditKind, Focus, Screen};
+use crate::app::{EditKind, Focus, Screen, overlay::OverlayStack};
 
 pub type MarkdownHighlighter = SourceHighlightHook<for<'a> fn(&'a str) -> Text<'a>>;
 

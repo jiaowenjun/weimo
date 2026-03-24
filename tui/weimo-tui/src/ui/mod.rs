@@ -5,7 +5,7 @@ use ratatui::{
     widgets::{Clear, StatefulWidget},
 };
 
-use ratatui_command_palette::{palette_rect, CommandPalette};
+use ratatui_command_palette::{CommandPalette, palette_rect};
 use ratatui_expanded_clear::ExpandedClear;
 
 use crate::app::{App, Screen};
@@ -56,8 +56,6 @@ pub fn draw(f: &mut Frame<'_>, app: &mut App) -> UiMeasurements {
         .as_ref()
         .map(|u| format!("{} ({})", u.nickname, u.username))
         .unwrap_or_else(|| "(未登录)".to_string());
-    let token_ok = app.api.access_token().is_some();
-
     let mut measurements = UiMeasurements::default();
 
     match app.state.global.screen {
@@ -146,8 +144,6 @@ pub fn draw(f: &mut Frame<'_>, app: &mut App) -> UiMeasurements {
         &app.config.keymap,
         components::status_bar::StatusBarProps {
             user_display: &user_display,
-            selected_tag: &app.state.main.selected_tag,
-            token_ok,
             status: &app.state.global.status,
         },
     );
@@ -251,16 +247,7 @@ pub fn draw(f: &mut Frame<'_>, app: &mut App) -> UiMeasurements {
                     (false, true) => Some(format!(" {} 下一篇 ", next_key)),
                     (false, false) => None,
                 };
-                let title_prefix = if let Some(position_text) = position_text {
-                    format!("预览 {} #{}", position_text, p.memo_id)
-                } else {
-                    format!("预览 #{}", p.memo_id)
-                };
-                let title = if p.fullscreen {
-                    format!(" {}（全屏） ", title_prefix)
-                } else {
-                    format!(" {} ", title_prefix)
-                };
+                let title = memo_preview_title(position_text.as_deref(), p.fullscreen);
                 let scroll = p.scroll.min(max_scroll);
                 let border_style = if matches!(
                     app.state.global.overlays.top(),
@@ -287,6 +274,18 @@ pub fn draw(f: &mut Frame<'_>, app: &mut App) -> UiMeasurements {
         }
     }
     measurements
+}
+
+fn memo_preview_title(position_text: Option<&str>, fullscreen: bool) -> String {
+    let title_prefix = match position_text {
+        Some(position_text) => format!("预览 {}", position_text),
+        None => "预览".to_string(),
+    };
+    if fullscreen {
+        format!(" {}（全屏） ", title_prefix)
+    } else {
+        format!(" {} ", title_prefix)
+    }
 }
 
 fn centered_rect_max_width(cfg: &UiCenteredRectMaxWidthConfig, bounds: Rect) -> Rect {
@@ -319,6 +318,16 @@ fn centered_rect_max_width(cfg: &UiCenteredRectMaxWidthConfig, bounds: Rect) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn memo_preview_title_omits_memo_id() {
+        assert_eq!(memo_preview_title(Some("2/10"), false), " 预览 2/10 ");
+        assert_eq!(
+            memo_preview_title(Some("2/10"), true),
+            " 预览 2/10（全屏） "
+        );
+        assert_eq!(memo_preview_title(None, false), " 预览 ");
+    }
 
     #[test]
     fn centered_rect_max_width_caps_height_to_two_thirds() {

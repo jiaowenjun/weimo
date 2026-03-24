@@ -120,14 +120,12 @@ pub fn shortcuts_for_command(id: &str, keymap: &KeymapConfig) -> Vec<String> {
         "logout" => combos(&keymap.screen.main.logout),
         "focus_tags" => combos(&keymap.screen.main.focus_tags),
         "focus_memos" => combos(&keymap.screen.main.focus_memos),
-        "editor_save" | "editor_save_quit" | "editor_quit" => {
-            ALL_COMMANDS
-                .iter()
-                .find(|c| c.id == id)
-                .and_then(|c| c.shortcut)
-                .map(|s| s.split(" / ").map(|p| p.to_string()).collect())
-                .unwrap_or_default()
-        }
+        "editor_save" | "editor_save_quit" | "editor_quit" => ALL_COMMANDS
+            .iter()
+            .find(|c| c.id == id)
+            .and_then(|c| c.shortcut)
+            .map(|s| s.split(" / ").map(|p| p.to_string()).collect())
+            .unwrap_or_default(),
         _ => Vec::new(),
     }
 }
@@ -143,12 +141,7 @@ pub fn is_global_command(id: &str) -> bool {
 pub fn command_available_on(id: &str, screen: Screen) -> bool {
     match id {
         "quit" | "open_palette" | "toggle_help" => true,
-        "refresh_all"
-        | "new_memo"
-        | "edit_memo"
-        | "delete_memo"
-        | "logout"
-        | "focus_tags"
+        "refresh_all" | "new_memo" | "edit_memo" | "delete_memo" | "logout" | "focus_tags"
         | "focus_memos" => screen == Screen::Main,
         "editor_save" | "editor_save_quit" | "editor_quit" => screen == Screen::Editor,
         _ => false,
@@ -251,7 +244,10 @@ mod tests {
     fn run_command_returns_correct_actions() {
         let state = AppState::default();
         assert_eq!(run_command("quit", &state), vec![Action::Quit]);
-        assert_eq!(run_command("open_palette", &state), vec![Action::OpenPalette]);
+        assert_eq!(
+            run_command("open_palette", &state),
+            vec![Action::OpenPalette]
+        );
         assert_eq!(run_command("refresh_all", &state), vec![Action::RefreshAll]);
     }
 

@@ -19,11 +19,7 @@ pub(super) fn normalize_charwise_range(
 ) -> ((usize, usize), (usize, usize)) {
     let a = (start.row, start.col_byte);
     let b = (end.row, end.col_byte);
-    if a <= b {
-        (a, b)
-    } else {
-        (b, a)
-    }
+    if a <= b { (a, b) } else { (b, a) }
 }
 
 #[cfg(test)]

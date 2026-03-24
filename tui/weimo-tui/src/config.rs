@@ -50,7 +50,7 @@ impl Default for UiMainConfig {
         Self {
             sidebar_width: 34,
             current_tag_panel_height: 3,
-            stats_panel_height: 6,
+            stats_panel_height: 3,
         }
     }
 }
@@ -778,6 +778,8 @@ mod tests {
         assert!(path.exists());
         assert_eq!(std::fs::read_to_string(&path).unwrap(), DEFAULT_CONFIG_TOML);
         assert_eq!(cfg.ui.main.sidebar_width, 34);
+        assert_eq!(cfg.ui.main.current_tag_panel_height, 3);
+        assert_eq!(cfg.ui.main.stats_panel_height, 3);
         assert_eq!(cfg.ui.memo_preview.centered.max_height, 30);
         assert_eq!(cfg.ui.markdown_preview.padding, 1);
 
@@ -801,6 +803,8 @@ mod tests {
         );
         let cfg2: AppConfig = toml::from_str(&text).unwrap();
         assert_eq!(cfg2.ui.main.sidebar_width, 34);
+        assert_eq!(cfg2.ui.main.current_tag_panel_height, 3);
+        assert_eq!(cfg2.ui.main.stats_panel_height, 3);
 
         restore_env("XDG_CONFIG_HOME", prev_xdg);
         restore_env("HOME", prev_home);
@@ -827,6 +831,7 @@ sidebar_width = 40
         let cfg = load_or_init_config().unwrap();
         assert_eq!(cfg.ui.main.sidebar_width, 40);
         assert_eq!(cfg.ui.main.current_tag_panel_height, 3);
+        assert_eq!(cfg.ui.main.stats_panel_height, 3);
         assert_eq!(cfg.ui.login.form_height, 9);
 
         restore_env("XDG_CONFIG_HOME", prev_xdg);

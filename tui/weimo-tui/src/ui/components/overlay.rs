@@ -146,6 +146,27 @@ pub(crate) fn draw_help(
         }),
         Screen::Main => sections.extend([
             HelpSection {
+                title: "标签焦点",
+                items: vec![
+                    HelpItem {
+                        keys: "j / k".to_string(),
+                        desc_lines: help_desc_lines_from_raw("上下移动"),
+                    },
+                    HelpItem {
+                        keys: "J / K".to_string(),
+                        desc_lines: help_desc_lines_from_raw("下一个/上一个同级节点"),
+                    },
+                    HelpItem {
+                        keys: "h / l".to_string(),
+                        desc_lines: help_desc_lines_from_raw("折叠/展开"),
+                    },
+                    HelpItem {
+                        keys: "Enter".to_string(),
+                        desc_lines: help_desc_lines_from_raw("切换到该标签并切到笔记焦点"),
+                    },
+                ],
+            },
+            HelpSection {
                 title: "笔记焦点",
                 items: vec![
                     HelpItem {
@@ -442,15 +463,7 @@ pub(crate) fn draw_confirm(f: &mut Frame<'_>, vm: ConfirmVm, keymap: &KeymapConf
     );
 
     let (title, body, primary_label) = match vm.confirm {
-        Confirm::DeleteMemo { id } => (
-            " 确认删除 ",
-            vec![
-                Line::from(format!("将删除笔记 #{}。", id)),
-                Line::from("此操作不可撤销。"),
-                Line::from(""),
-            ],
-            "确认删除",
-        ),
+        Confirm::DeleteMemo { .. } => (" 确认删除 ", delete_memo_confirm_body(), "确认删除"),
         Confirm::DiscardEditor => (
             " 丢弃更改 ",
             vec![
@@ -531,6 +544,14 @@ pub(crate) fn draw_confirm(f: &mut Frame<'_>, vm: ConfirmVm, keymap: &KeymapConf
             .style(secondary_style),
     );
     f.render_widget(cancel, btn_chunks[2]);
+}
+
+fn delete_memo_confirm_body() -> Vec<Line<'static>> {
+    vec![
+        Line::from("将删除当前笔记。"),
+        Line::from("此操作不可撤销。"),
+        Line::from(""),
+    ]
 }
 
 fn centered_rect(percent_x: u16, percent_y: u16, r: Rect) -> Rect {
@@ -669,5 +690,22 @@ fn help_screen_label(screen: Screen) -> &'static str {
         Screen::Register => "注册",
         Screen::Main => "主界面",
         Screen::Editor => "编辑器",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn delete_memo_confirm_body_omits_memo_id() {
+        let body = delete_memo_confirm_body();
+        let text = body
+            .iter()
+            .flat_map(|line| line.spans.iter().map(|span| span.content.as_ref()))
+            .collect::<String>();
+
+        assert!(text.contains("将删除当前笔记。"));
+        assert!(!text.contains('#'));
     }
 }

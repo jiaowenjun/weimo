@@ -53,4 +53,3 @@ pub(super) fn detect_unordered_list_marker(source: &str, event_start: usize) -> 
 
     Some(marker as char)
 }
-

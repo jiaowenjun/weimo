@@ -1,6 +1,6 @@
 use crate::command::Command;
 use crate::motion::Motion;
-use crate::range::{resolve_range, RangeSpec};
+use crate::range::{RangeSpec, resolve_range};
 use crate::register::RegisterKind;
 
 use super::super::session::{ChangeRecord, InsertRecordingStart};

@@ -1,6 +1,6 @@
 use crate::model::MemoId;
 
-use super::{palette::PaletteState, Confirm};
+use super::{Confirm, palette::PaletteState};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MemoPreviewOverlay {
@@ -99,7 +99,11 @@ impl OverlayStack {
     }
 
     pub fn toggle_help(&mut self) {
-        if let Some(pos) = self.stack.iter().rposition(|o| matches!(o, Overlay::Help(_))) {
+        if let Some(pos) = self
+            .stack
+            .iter()
+            .rposition(|o| matches!(o, Overlay::Help(_)))
+        {
             self.stack.remove(pos);
         } else {
             self.push_help();
@@ -107,7 +111,11 @@ impl OverlayStack {
     }
 
     pub fn close_help(&mut self) {
-        if let Some(pos) = self.stack.iter().rposition(|o| matches!(o, Overlay::Help(_))) {
+        if let Some(pos) = self
+            .stack
+            .iter()
+            .rposition(|o| matches!(o, Overlay::Help(_)))
+        {
             self.stack.remove(pos);
         }
     }

@@ -102,4 +102,3 @@ mod tests {
         assert_eq!(memo_preview(&long).chars().count(), 50);
     }
 }
-

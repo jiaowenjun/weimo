@@ -25,15 +25,15 @@ mod real {
             KeyEventKind, KeyModifiers,
         },
         execute,
-        terminal::{disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen},
+        terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode},
     };
     use ratatui::{
+        Frame, Terminal,
         backend::CrosstermBackend,
         layout::{Constraint, Direction, Layout, Rect},
         style::{Color, Style},
         text::{Line, Text},
         widgets::{Block, Clear, Paragraph},
-        Frame, Terminal,
     };
     use ratatui_md::{format, render_source};
     use ratatui_vi::{

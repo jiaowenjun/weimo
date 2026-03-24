@@ -7,8 +7,8 @@ use unicode_width::UnicodeWidthStr;
 use crate::highlight::code::CodeHighlighter;
 
 use super::inline_renderer::{
-    render_inlines as render_inline_inlines, InlineBreakMode, InlineRenderPolicy, InlineSink,
-    InlineStyleMode, TableCellSink,
+    InlineBreakMode, InlineRenderPolicy, InlineSink, InlineStyleMode, TableCellSink,
+    render_inlines as render_inline_inlines,
 };
 use crate::core::ir::{Block, DefinitionListItem, Document, Inline, TableRow as IrTableRow};
 use crate::options::RenderOptions;
@@ -249,29 +249,28 @@ impl<'a, S: RenderStyleSheet> RatatuiRenderer<'a, S> {
             self.push_span(span);
             task_marker_as_prefix = marker_is_task;
         }
-        if !task_marker_as_prefix
-            && let Some(checked) = item.task_checked {
-                let marker = match self.render.task_list.marker_style {
-                    TaskListMarkerStyle::Unicode => {
-                        if checked {
-                            "☑"
-                        } else {
-                            "☐"
-                        }
+        if !task_marker_as_prefix && let Some(checked) = item.task_checked {
+            let marker = match self.render.task_list.marker_style {
+                TaskListMarkerStyle::Unicode => {
+                    if checked {
+                        "☑"
+                    } else {
+                        "☐"
                     }
-                    TaskListMarkerStyle::Ascii => {
-                        if checked {
-                            "[x]"
-                        } else {
-                            "[ ]"
-                        }
+                }
+                TaskListMarkerStyle::Ascii => {
+                    if checked {
+                        "[x]"
+                    } else {
+                        "[ ]"
                     }
-                };
-                self.push_span(Span::styled(
-                    format!("{marker} "),
-                    self.styles.task_list_marker(checked),
-                ));
-            }
+                }
+            };
+            self.push_span(Span::styled(
+                format!("{marker} "),
+                self.styles.task_list_marker(checked),
+            ));
+        }
         self.needs_newline = false;
 
         self.render_inlines(&item.leading, false);

@@ -116,6 +116,7 @@ mod tests {
     use crate::app::{App, MemoListEntry, Overlay};
     use crate::config;
     use crate::keymap::KeyBindings;
+    use crate::model::TreeMeta;
 
     use super::*;
 
@@ -147,6 +148,39 @@ mod tests {
             .collect();
         app.state.main.selected_memo_row = Some(0);
         app.ui.main.memos_state.select(Some(0));
+    }
+
+    fn setup_tag_tree_with_siblings(app: &mut App) {
+        app.state.main.tag_meta = Some(TreeMeta {
+            label: "Root".to_string(),
+            tag: "root".to_string(),
+            item_count: 3,
+            children: vec![
+                TreeMeta {
+                    label: "A".to_string(),
+                    tag: "a".to_string(),
+                    item_count: 1,
+                    children: vec![],
+                },
+                TreeMeta {
+                    label: "B".to_string(),
+                    tag: "b".to_string(),
+                    item_count: 1,
+                    children: vec![],
+                },
+                TreeMeta {
+                    label: "C".to_string(),
+                    tag: "c".to_string(),
+                    item_count: 1,
+                    children: vec![],
+                },
+            ],
+        });
+        crate::ui::adapter::tag_tree::rebuild_from_meta(
+            &mut app.ui,
+            app.state.main.tag_meta.as_ref(),
+            Some("b".to_string()),
+        );
     }
 
     #[test]
@@ -245,5 +279,17 @@ mod tests {
             panic!("expected memo preview overlay");
         };
         assert_eq!(p.memo_id, 42);
+    }
+
+    #[test]
+    fn tags_uppercase_j_k_move_between_siblings() {
+        let mut app = app_for_test();
+        setup_tag_tree_with_siblings(&mut app);
+
+        app.on_key_tags(key(KeyCode::Char('J'))).unwrap();
+        assert_eq!(app.ui.main.tag_state.selected_id(), Some(&"c".to_string()));
+
+        app.on_key_tags(key(KeyCode::Char('K'))).unwrap();
+        assert_eq!(app.ui.main.tag_state.selected_id(), Some(&"b".to_string()));
     }
 }

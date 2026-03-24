@@ -1,6 +1,6 @@
-use anyhow::{anyhow, Context, Result};
-use reqwest::blocking::{Client, Response};
+use anyhow::{Context, Result, anyhow};
 use reqwest::StatusCode;
+use reqwest::blocking::{Client, Response};
 use url::Url;
 
 use crate::application::ApiPort;
@@ -30,10 +30,6 @@ impl ApiClient {
 
     pub fn set_access_token(&mut self, token: Option<String>) {
         self.access_token = token;
-    }
-
-    pub fn access_token(&self) -> Option<&str> {
-        self.access_token.as_deref()
     }
 
     pub fn set_refresh_token(&mut self, token: Option<String>) {
@@ -94,10 +90,6 @@ impl ApiPort for ApiClient {
 
     fn set_access_token(&mut self, token: Option<String>) {
         ApiClient::set_access_token(self, token);
-    }
-
-    fn access_token(&self) -> Option<&str> {
-        ApiClient::access_token(self)
     }
 
     fn set_refresh_token(&mut self, token: Option<String>) {

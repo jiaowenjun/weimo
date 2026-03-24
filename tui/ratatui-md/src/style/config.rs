@@ -1,7 +1,7 @@
 use ratatui::style::{Color, Modifier, Style};
 use serde::Deserialize;
 
-use crate::style::merge::{apply_style_delta, ModifierMergeMode};
+use crate::style::merge::{ModifierMergeMode, apply_style_delta};
 
 #[derive(Debug, Clone, Default, Deserialize)]
 pub(crate) struct StyleOverride {
@@ -50,12 +50,13 @@ impl StyleOverride {
 fn parse_color(raw: &str) -> Option<Color> {
     let s = raw.trim();
     if let Some(hex) = s.strip_prefix('#')
-        && hex.len() == 6 {
-            let r = u8::from_str_radix(&hex[0..2], 16).ok()?;
-            let g = u8::from_str_radix(&hex[2..4], 16).ok()?;
-            let b = u8::from_str_radix(&hex[4..6], 16).ok()?;
-            return Some(Color::Rgb(r, g, b));
-        }
+        && hex.len() == 6
+    {
+        let r = u8::from_str_radix(&hex[0..2], 16).ok()?;
+        let g = u8::from_str_radix(&hex[2..4], 16).ok()?;
+        let b = u8::from_str_radix(&hex[4..6], 16).ok()?;
+        return Some(Color::Rgb(r, g, b));
+    }
 
     let s = s.to_ascii_lowercase();
     match s.as_str() {

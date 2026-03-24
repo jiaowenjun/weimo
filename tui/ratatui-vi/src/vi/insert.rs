@@ -95,7 +95,8 @@ impl ViEditor {
         self.session.cmdline.clear();
 
         if let Some(snapshot) = self.session.pending_insert_snapshot.take()
-            && self.session.insert_changed {
+            && self.session.insert_changed
+        {
             self.session.undo_stack.push(snapshot);
             self.session.redo_stack.clear();
         }

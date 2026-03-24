@@ -77,18 +77,12 @@ fn format_formats_task_list_spacing() {
 fn format_formats_indented_table() {
     let md = "  |a|b|\n  |--|--|\n  |1|22|\n";
     let formatted = ratatui_md::format(md);
-    assert_eq!(
-        formatted,
-        "  | a | b  |\n  | --- | --- |\n  | 1 | 22 |\n"
-    );
+    assert_eq!(formatted, "  | a | b  |\n  | --- | --- |\n  | 1 | 22 |\n");
 }
 
 #[test]
 fn format_formats_blockquoted_table() {
     let md = "> |a|b|\n> |--|--|\n> |1|22|\n";
     let formatted = ratatui_md::format(md);
-    assert_eq!(
-        formatted,
-        "> | a | b  |\n> | --- | --- |\n> | 1 | 22 |\n"
-    );
+    assert_eq!(formatted, "> | a | b  |\n> | --- | --- |\n> | 1 | 22 |\n");
 }

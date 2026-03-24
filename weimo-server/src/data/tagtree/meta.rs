@@ -15,11 +15,7 @@ impl From<TreeView> for TreeMeta {
             label: view.name,
             tag: view.path,
             item_count: view.item_count,
-            children: view
-                .children
-                .into_iter()
-                .map(Self::from)
-                .collect(),
+            children: view.children.into_iter().map(Self::from).collect(),
         }
     }
 }

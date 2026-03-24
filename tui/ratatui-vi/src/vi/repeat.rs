@@ -1,8 +1,8 @@
 use crate::command::Command;
 use crate::operator::Operator;
 
-use super::session::ChangeRecord;
 use super::ViEditor;
+use super::session::ChangeRecord;
 
 impl ViEditor {
     pub(in crate::vi) fn repeat_last_change(&mut self, count: u16) {

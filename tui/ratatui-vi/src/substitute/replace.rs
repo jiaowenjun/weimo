@@ -36,4 +36,3 @@ pub(crate) fn transform_substitute_replace(input: &str) -> String {
     }
     out
 }
-

@@ -70,6 +70,21 @@ impl<Id: Eq + Hash + Clone> TreeIndex<Id> {
             .get(id)
             .and_then(|children| children.first().cloned())
     }
+
+    pub fn next_sibling_of(&self, id: &Id) -> Option<Id> {
+        let parent = self.parent.get(id)?.as_ref()?;
+        let siblings = self.children.get(parent)?;
+        let idx = siblings.iter().position(|sibling| sibling == id)?;
+        siblings.get(idx + 1).cloned()
+    }
+
+    pub fn prev_sibling_of(&self, id: &Id) -> Option<Id> {
+        let parent = self.parent.get(id)?.as_ref()?;
+        let siblings = self.children.get(parent)?;
+        let idx = siblings.iter().position(|sibling| sibling == id)?;
+        idx.checked_sub(1)
+            .and_then(|prev| siblings.get(prev).cloned())
+    }
 }
 
 fn build_index_walk<Id: Eq + Hash + Clone, T>(

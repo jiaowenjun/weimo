@@ -106,13 +106,15 @@ pub(crate) fn render_options_from_config(cfg: &crate::config::toml::ConfigToml) 
     let mut render = RenderOptions::default();
 
     if let Some(link) = cfg.render.link.as_ref()
-        && let Some(append_url) = link.append_url {
-            render.link.append_url = append_url;
-        }
+        && let Some(append_url) = link.append_url
+    {
+        render.link.append_url = append_url;
+    }
     if let Some(heading) = cfg.render.heading.as_ref()
-        && let Some(show_prefix) = heading.show_prefix {
-            render.heading.show_prefix = show_prefix;
-        }
+        && let Some(show_prefix) = heading.show_prefix
+    {
+        render.heading.show_prefix = show_prefix;
+    }
     if let Some(task_list) = cfg.render.task_list.as_ref() {
         if let Some(replace_bullet) = task_list.replace_bullet {
             render.task_list.replace_bullet = replace_bullet;

@@ -70,7 +70,9 @@ impl ViEditor {
             Command::DeleteToLineEnd => self.delete_to_line_end(record_change),
             Command::ChangeToLineEnd => self.change_to_line_end(record_change),
             Command::ReplaceChar { ch, count } => self.replace_char(ch, count, record_change),
-            Command::DeleteChars { before, count } => self.delete_chars(before, count, record_change),
+            Command::DeleteChars { before, count } => {
+                self.delete_chars(before, count, record_change)
+            }
             Command::JoinLines { count } => self.join_lines(count, record_change),
             Command::Paste { before, count } => self.paste(before, count, record_change),
             Command::Substitute { count } => self.substitute(count, record_change),

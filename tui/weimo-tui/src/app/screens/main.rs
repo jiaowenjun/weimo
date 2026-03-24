@@ -66,7 +66,11 @@ mod tests {
 
     fn app_for_test() -> App {
         let api = ApiClient::new(Url::parse("http://localhost:8000/").unwrap()).unwrap();
-        App::new_for_test(api, config::AppConfig::default(), crate::app::AppState::default())
+        App::new_for_test(
+            api,
+            config::AppConfig::default(),
+            crate::app::AppState::default(),
+        )
     }
 
     fn key(code: KeyCode) -> KeyEvent {

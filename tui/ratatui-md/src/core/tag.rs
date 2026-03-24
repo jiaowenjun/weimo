@@ -3,11 +3,7 @@ pub(crate) fn is_valid_tag_boundary(text: &str, hash_byte_index: usize) -> bool 
         return true;
     }
     let prev = text[..hash_byte_index].chars().last().unwrap_or(' ');
-    prev.is_whitespace()
-        || matches!(
-            prev,
-            '(' | '[' | '{' | '<' | '"' | '\'' | '“' | '‘' | '《'
-        )
+    prev.is_whitespace() || matches!(prev, '(' | '[' | '{' | '<' | '"' | '\'' | '“' | '‘' | '《')
 }
 
 pub(crate) fn is_tag_char(c: char) -> bool {

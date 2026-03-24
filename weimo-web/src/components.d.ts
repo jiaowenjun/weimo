@@ -31,6 +31,7 @@ declare module 'vue' {
     NInput: typeof import('naive-ui')['NInput']
     NSkeleton: typeof import('naive-ui')['NSkeleton']
     NTooltip: typeof import('naive-ui')['NTooltip']
+    NTree: typeof import('naive-ui')['NTree']
     PageHeader: typeof import('./components/PageHeader.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']

@@ -70,4 +70,3 @@ pub struct TreeMeta {
     pub item_count: usize,
     pub children: Vec<TreeMeta>,
 }
-

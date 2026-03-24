@@ -156,4 +156,3 @@ mod tests {
         assert_eq!(b.cursor(), (0, 0));
     }
 }
-

@@ -269,10 +269,6 @@ pub(crate) fn draw_help(
                     desc_lines: help_desc_lines_from_raw("退出（若有修改将提示确认）"),
                 },
                 HelpItem {
-                    keys: keymap.screen.editor.toggle_preview.display(),
-                    desc_lines: help_desc_lines_from_raw("切换预览模式/编辑模式"),
-                },
-                HelpItem {
                     keys: "Esc".to_string(),
                     desc_lines: help_desc_lines_from_raw("退出插入 | 取消命令行"),
                 },

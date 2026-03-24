@@ -6,4 +6,4 @@ pub mod state;
 pub use action::Action;
 pub use effect::Effect;
 pub use ports::{ApiPort, Session, SessionStore};
-pub use state::{AppState, EditorViewMode, MarkdownHighlighter, MemoListEntry, SaveOnSuccess};
+pub use state::{AppState, MarkdownHighlighter, MemoListEntry, SaveOnSuccess};

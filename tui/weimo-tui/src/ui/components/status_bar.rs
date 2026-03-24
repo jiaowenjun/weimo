@@ -6,7 +6,7 @@ use ratatui::{
     widgets::Paragraph,
 };
 
-use crate::app::{AppState, EditorViewMode, Focus, Screen};
+use crate::app::{AppState, Focus, Screen};
 use crate::config::KeymapConfig;
 use ratatui_vi::ViMode;
 
@@ -144,33 +144,14 @@ fn help_hint(state: &AppState, keymap: &KeymapConfig) -> String {
         return format!("{close} 关闭帮助");
     }
 
-    if state.global.screen == Screen::Editor && state.editor.view_mode == EditorViewMode::Preview {
-        let km = &keymap.screen.editor;
-        let back = format!(
-            "{}/{}",
-            km.toggle_preview.display(),
-            km.preview_exit.display()
-        );
-        let scroll_up = km.preview_scroll_up.display();
-        let scroll_down = km.preview_scroll_down.display();
-        let page_up = km.preview_page_up.display();
-        let page_down = km.preview_page_down.display();
-        let cmd = keymap.global.open_palette.display();
-        let help = keymap.global.toggle_help.display();
-        return format!(
-            "{back} 返回编辑 · ({scroll_up})/({scroll_down}) 滚动 · ({page_up})/({page_down}) 翻页 · {cmd} 命令 | {help} 帮助"
-        );
-    }
-
-    if state.global.screen == Screen::Editor && state.editor.view_mode == EditorViewMode::Edit {
-        let preview = keymap.screen.editor.toggle_preview.display();
+    if state.global.screen == Screen::Editor {
         let cmd = keymap.global.open_palette.display();
         let help = keymap.global.toggle_help.display();
         if state.editor.vim.mode() == ViMode::Normal {
             let exit = keymap.screen.editor.exit_editor_normal.display();
-            return format!("{preview} 预览 | {exit} 退出编辑 | {cmd} 命令 | {help} 帮助");
+            return format!("{exit} 退出编辑 | {cmd} 命令 | {help} 帮助");
         }
-        return format!("{preview} 预览 | {cmd} 命令 | {help} 帮助");
+        return format!("{cmd} 命令 | {help} 帮助");
     }
 
     let cmd = keymap.global.open_palette.display();
@@ -211,10 +192,7 @@ fn status_title(state: &AppState) -> String {
             Focus::Tags => "主界面·标签".to_string(),
             Focus::Memos => "主界面·笔记".to_string(),
         },
-        Screen::Editor => match state.editor.view_mode {
-            EditorViewMode::Edit => "编辑器".to_string(),
-            EditorViewMode::Preview => "预览".to_string(),
-        },
+        Screen::Editor => "编辑器".to_string(),
     }
 }
 
@@ -255,7 +233,7 @@ mod tests {
     }
 
     #[test]
-    fn status_bar_hint_in_editor_insert_mode_contains_preview_shortcut() {
+    fn status_bar_hint_in_editor_insert_mode_uses_global_shortcuts_only() {
         let mut state = AppState::default();
         state.global.screen = Screen::Editor;
         state.editor.vim = ViEditor::from_text("a");
@@ -266,8 +244,11 @@ mod tests {
         assert_eq!(state.editor.vim.mode(), ViMode::Insert);
 
         let mut keymap = KeymapConfig::default();
-        keymap.screen.editor.toggle_preview = "Alt+V".parse().unwrap();
+        keymap.global.open_palette = "Ctrl+P".parse().unwrap();
+        keymap.global.toggle_help = "F1".parse().unwrap();
         let hint = help_hint(&state, &keymap);
-        assert!(hint.contains(&keymap.screen.editor.toggle_preview.display()));
+        assert!(hint.contains(&keymap.global.open_palette.display()));
+        assert!(hint.contains(&keymap.global.toggle_help.display()));
+        assert!(!hint.contains("预览"));
     }
 }

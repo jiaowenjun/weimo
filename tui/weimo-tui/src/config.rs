@@ -515,35 +515,13 @@ impl Default for KeymapScreenMain {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct KeymapScreenEditor {
-    pub toggle_preview: KeyBindings,
     pub exit_editor_normal: KeyBindings,
-    pub preview_exit: KeyBindings,
-    pub preview_scroll_up: KeyBindings,
-    pub preview_scroll_down: KeyBindings,
-    pub preview_page_up: KeyBindings,
-    pub preview_page_down: KeyBindings,
-    pub preview_scroll_top: KeyBindings,
-    pub preview_scroll_bottom: KeyBindings,
 }
 
 impl Default for KeymapScreenEditor {
     fn default() -> Self {
         Self {
-            toggle_preview: keys([chord(KeyCode::F(2), KeyModifiers::empty())]),
             exit_editor_normal: keys([chord(KeyCode::Esc, KeyModifiers::empty())]),
-            preview_exit: keys([chord(KeyCode::Esc, KeyModifiers::empty())]),
-            preview_scroll_up: keys([
-                chord(KeyCode::Up, KeyModifiers::empty()),
-                chord(KeyCode::Char('k'), KeyModifiers::empty()),
-            ]),
-            preview_scroll_down: keys([
-                chord(KeyCode::Down, KeyModifiers::empty()),
-                chord(KeyCode::Char('j'), KeyModifiers::empty()),
-            ]),
-            preview_page_up: keys([chord(KeyCode::PageUp, KeyModifiers::empty())]),
-            preview_page_down: keys([chord(KeyCode::PageDown, KeyModifiers::empty())]),
-            preview_scroll_top: keys([chord(KeyCode::Char('g'), KeyModifiers::empty())]),
-            preview_scroll_bottom: keys([chord(KeyCode::Char('G'), KeyModifiers::empty())]),
         }
     }
 }

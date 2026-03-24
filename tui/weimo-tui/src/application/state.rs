@@ -16,12 +16,6 @@ pub enum SaveOnSuccess {
     Exit,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum EditorViewMode {
-    Edit,
-    Preview,
-}
-
 #[derive(Debug, Clone)]
 pub struct MemoListEntry {
     pub id: MemoId,
@@ -79,9 +73,6 @@ pub struct EditorState {
     pub edit_kind: EditKind,
     pub save_on_success: SaveOnSuccess,
     pub vim: ViEditor,
-    pub view_mode: EditorViewMode,
-    pub preview_scroll: u16,
-    pub preview_max_scroll: u16,
     pub markdown_highlighter: RefCell<MarkdownHighlighter>,
 }
 
@@ -126,9 +117,6 @@ impl Default for AppState {
                 edit_kind: EditKind::Create,
                 save_on_success: SaveOnSuccess::Stay,
                 vim: ViEditor::default(),
-                view_mode: EditorViewMode::Edit,
-                preview_scroll: 0,
-                preview_max_scroll: 0,
                 markdown_highlighter: RefCell::new(SourceHighlightHook::new(
                     ratatui_md::render_source,
                 )),

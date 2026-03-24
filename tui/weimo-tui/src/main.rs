@@ -103,10 +103,6 @@ fn run_app(terminal: &mut Terminal<CrosstermBackend<io::Stdout>>, app: &mut App)
             p.max_scroll = max_scroll;
             p.scroll = p.scroll.min(max_scroll);
         }
-        if let Some(max_scroll) = measurements.editor_preview_max_scroll {
-            app.state.editor.preview_max_scroll = max_scroll;
-            app.state.editor.preview_scroll = app.state.editor.preview_scroll.min(max_scroll);
-        }
         if app.state.global.should_quit {
             return Ok(());
         }

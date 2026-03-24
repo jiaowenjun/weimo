@@ -7,10 +7,8 @@ use ratatui::{
     widgets::{Block, BorderType, Borders},
 };
 
-use crate::app::{EditorViewMode, MarkdownHighlighter};
+use crate::app::MarkdownHighlighter;
 use crate::config::{KeymapConfig, UiConfig};
-use crate::domain::memo;
-use crate::ui::components::markdown_preview;
 use crate::ui::vm::EditorVm;
 use ratatui_vi::{TextView, Textarea, ViMode};
 
@@ -57,42 +55,14 @@ impl TextView for MarkdownHighlightedView<'_> {
     }
 }
 
-fn preview_title(keymap: &KeymapConfig) -> String {
-    let toggle_preview = keymap.screen.editor.toggle_preview.display();
-    let preview_exit = keymap.screen.editor.preview_exit.display();
-    format!(" 预览（{toggle_preview}/{preview_exit} 返回编辑） ")
-}
-
 pub(crate) fn draw(
     f: &mut Frame<'_>,
     vm: EditorVm<'_>,
     overlay_active: bool,
     area: Rect,
-    ui: &UiConfig,
-    keymap: &KeymapConfig,
+    _ui: &UiConfig,
+    _keymap: &KeymapConfig,
 ) {
-    if vm.view_mode == EditorViewMode::Preview {
-        let title = preview_title(keymap);
-        let text = vm.vim.buffer().text();
-        let info = memo::parse_content_with_tags(&text);
-        let tags = info.tags.join(" ");
-        let markdown = format!("{}\n\n---\n标签: {}", info.content, tags);
-        markdown_preview::draw(
-            f,
-            area,
-            markdown_preview::DrawArgs {
-                title: &title,
-                footer: None,
-                border_style: Style::default(),
-                markdown: Some(&markdown),
-                empty_hint: "暂无内容",
-                scroll: vm.preview_scroll,
-                padding: ui.markdown_preview.padding,
-            },
-        );
-        return;
-    }
-
     let cursor_style = if vm.vim.mode() == ViMode::Insert {
         Style::default()
     } else {
@@ -122,20 +92,5 @@ pub(crate) fn draw(
     f.render_widget(textarea, area);
     if let Some((x, y)) = cursor_pos {
         f.set_cursor_position((x, y));
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn preview_title_follows_keymap() {
-        let mut keymap = KeymapConfig::default();
-        keymap.screen.editor.toggle_preview = "Alt+V".parse().unwrap();
-        keymap.screen.editor.preview_exit = "Ctrl+W".parse().unwrap();
-        let title = preview_title(&keymap);
-        assert!(title.contains(&keymap.screen.editor.toggle_preview.display()));
-        assert!(title.contains(&keymap.screen.editor.preview_exit.display()));
     }
 }

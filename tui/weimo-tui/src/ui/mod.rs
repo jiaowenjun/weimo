@@ -27,7 +27,6 @@ pub(crate) struct UiMeasurements {
     pub main: Option<MainLayoutMeasurements>,
     pub help_max_scroll: Option<u16>,
     pub memo_preview_max_scroll: Option<u16>,
-    pub editor_preview_max_scroll: Option<u16>,
 }
 
 pub(crate) fn measure_main_layout(
@@ -119,21 +118,6 @@ pub fn draw(f: &mut Frame<'_>, app: &mut App) -> UiMeasurements {
             &app.config.ui,
             &app.config.keymap,
         ),
-    }
-
-    if app.state.global.screen == Screen::Editor
-        && app.state.editor.view_mode == crate::app::EditorViewMode::Preview
-    {
-        let text = app.state.editor.vim.buffer().text();
-        let info = crate::domain::memo::parse_content_with_tags(&text);
-        let tags = info.tags.join(" ");
-        let markdown = format!("{}\n\n---\n标签: {}", info.content, tags);
-        let padding = app.config.ui.markdown_preview.padding;
-        let metrics =
-            components::markdown_preview::measure(content_area, padding, Some(&markdown), "");
-        let visible = components::markdown_preview::visible_rows(content_area, padding);
-        let max_scroll = metrics.total_rows.saturating_sub(visible);
-        measurements.editor_preview_max_scroll = Some(max_scroll);
     }
 
     components::status_bar::draw(

@@ -21,8 +21,8 @@ mod screens;
 mod util;
 
 pub use crate::application::{
-    Action, ApiPort, AppState, EditorViewMode, Effect, MarkdownHighlighter, MemoListEntry,
-    SaveOnSuccess, Session, SessionStore,
+    Action, ApiPort, AppState, Effect, MarkdownHighlighter, MemoListEntry, SaveOnSuccess, Session,
+    SessionStore,
 };
 pub(crate) use overlay::Overlay;
 
@@ -813,9 +813,6 @@ impl App {
 
     fn start_create_memo(&mut self) {
         self.state.editor.edit_kind = EditKind::Create;
-        self.state.editor.view_mode = EditorViewMode::Edit;
-        self.state.editor.preview_scroll = 0;
-        self.state.editor.preview_max_scroll = 0;
         let initial = if self.state.main.selected_tag.is_empty() {
             "".to_string()
         } else {
@@ -833,9 +830,6 @@ impl App {
             return;
         };
         self.state.editor.edit_kind = EditKind::Update(memo.id);
-        self.state.editor.view_mode = EditorViewMode::Edit;
-        self.state.editor.preview_scroll = 0;
-        self.state.editor.preview_max_scroll = 0;
         let tags = memo::tags_line(&memo.tags);
         let content = memo.content.trim().to_string();
         let text = if tags.is_empty() {
@@ -1560,26 +1554,6 @@ mod tests {
         app.dispatch([Action::Logout]).unwrap();
         assert!(!app.state.global.overlays.has_memo_preview());
         assert_eq!(app.state.global.screen, Screen::Login);
-    }
-
-    #[test]
-    fn editor_f2_toggles_preview_mode_and_scrolls() {
-        let mut app = app_for_test();
-        app.state.global.screen = Screen::Editor;
-        app.state.editor.vim = ViEditor::from_text("hello");
-
-        assert_eq!(app.state.editor.view_mode, EditorViewMode::Edit);
-        app.on_key(key(KeyCode::F(2))).unwrap();
-        assert_eq!(app.state.editor.view_mode, EditorViewMode::Preview);
-        app.state.editor.preview_max_scroll = 2;
-
-        app.on_key(key(KeyCode::Char('j'))).unwrap();
-        assert_eq!(app.state.editor.preview_scroll, 1);
-        app.on_key(key(KeyCode::Char('G'))).unwrap();
-        assert_eq!(app.state.editor.preview_scroll, 2);
-
-        app.on_key(key(KeyCode::F(2))).unwrap();
-        assert_eq!(app.state.editor.view_mode, EditorViewMode::Edit);
     }
 
     #[test]

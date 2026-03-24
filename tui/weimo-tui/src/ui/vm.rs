@@ -1,9 +1,7 @@
 use std::cell::RefCell;
 use std::time::Instant;
 
-use crate::app::{
-    AppState, Confirm, EditorViewMode, Focus, MarkdownHighlighter, MemoListEntry, Screen,
-};
+use crate::app::{AppState, Confirm, Focus, MarkdownHighlighter, MemoListEntry, Screen};
 use crate::model::Stats;
 use ratatui_vi::{CursorBlink, ViEditor};
 
@@ -57,8 +55,6 @@ pub struct MainVm<'a> {
 pub struct EditorVm<'a> {
     pub vim: &'a ViEditor,
     pub cursor_visible: bool,
-    pub view_mode: EditorViewMode,
-    pub preview_scroll: u16,
     pub markdown_highlighter: &'a RefCell<MarkdownHighlighter>,
 }
 
@@ -69,8 +65,7 @@ impl<'a> EditorVm<'a> {
 
     fn new_at(state: &'a AppState, now: Instant) -> Self {
         let overlay_active = state.global.overlays.is_active();
-        let cursor_visible = if overlay_active || state.editor.view_mode == EditorViewMode::Preview
-        {
+        let cursor_visible = if overlay_active {
             false
         } else {
             CursorBlink::default().visible(state.editor.vim.last_input_at(), now)
@@ -78,8 +73,6 @@ impl<'a> EditorVm<'a> {
         Self {
             vim: &state.editor.vim,
             cursor_visible,
-            view_mode: state.editor.view_mode,
-            preview_scroll: state.editor.preview_scroll,
             markdown_highlighter: &state.editor.markdown_highlighter,
         }
     }

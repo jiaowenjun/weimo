@@ -163,16 +163,8 @@ delete_memo = { default = "d" }
 logout = { default = "L" }
 
 [keymap.screen.editor]
-# 编辑器（本段仅覆盖程序显式处理的快捷键，例如预览切换/预览滚动；Vim 操作键由编辑器内部处理）
-toggle_preview = { default = "Ctrl+E" }
+# 编辑器（本段仅覆盖程序显式处理的快捷键；Vim 操作键由编辑器内部处理）
 exit_editor_normal = { default = "Esc" }
-preview_exit = { default = "Esc" }
-preview_scroll_up = { default = ["Up", "k"] }
-preview_scroll_down = { default = ["Down", "j"] }
-preview_page_up = { default = "PageUp" }
-preview_page_down = { default = "PageDown" }
-preview_scroll_top = { default = "g" }
-preview_scroll_bottom = { default = "G" }
 
 [keymap.main.memos]
 # 主界面 - 笔记焦点

@@ -68,7 +68,7 @@ pub fn draw(f: &mut Frame<'_>, app: &mut App) -> UiMeasurements {
         .global
         .me
         .as_ref()
-        .map(|u| format!("{} ({})", u.nickname, u.username))
+        .map(|u| u.nickname.clone())
         .unwrap_or_else(|| "(未登录)".to_string());
     let mut measurements = UiMeasurements::default();
 

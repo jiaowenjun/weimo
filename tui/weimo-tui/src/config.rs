@@ -501,7 +501,6 @@ pub struct KeymapScreenMain {
     pub quit: KeyBindings,
     pub toggle_sidebar: KeyBindings,
     pub select_tag: KeyBindings,
-    pub focus_tags: KeyBindings,
     pub focus_memos: KeyBindings,
     pub toggle_focus: KeyBindings,
     pub toggle_focus_back: KeyBindings,
@@ -516,9 +515,8 @@ impl Default for KeymapScreenMain {
     fn default() -> Self {
         Self {
             quit: keys([chord(KeyCode::Char('q'), KeyModifiers::empty())]),
-            toggle_sidebar: keys([chord(KeyCode::Char('t'), KeyModifiers::CONTROL)]),
-            select_tag: keys([chord(KeyCode::Char('g'), KeyModifiers::CONTROL)]),
-            focus_tags: keys([chord(KeyCode::Char('t'), KeyModifiers::empty())]),
+            toggle_sidebar: keys([chord(KeyCode::Char('p'), KeyModifiers::empty())]),
+            select_tag: keys([chord(KeyCode::Char('t'), KeyModifiers::empty())]),
             focus_memos: keys([chord(KeyCode::Char('m'), KeyModifiers::empty())]),
             toggle_focus: keys([chord(KeyCode::Tab, KeyModifiers::empty())]),
             toggle_focus_back: keys([chord(KeyCode::BackTab, KeyModifiers::empty())]),
@@ -802,7 +800,11 @@ mod tests {
         );
         assert_eq!(
             v["keymap"]["screen"]["main"]["select_tag"]["default"].as_str(),
-            Some("Ctrl+G")
+            Some("t")
+        );
+        assert_eq!(
+            v["keymap"]["screen"]["main"]["toggle_sidebar"]["default"].as_str(),
+            Some("p")
         );
         assert_eq!(
             v["ui"]["memo_preview"]["centered"]["max_width_ratio"]["num"].as_integer(),

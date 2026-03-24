@@ -94,6 +94,7 @@ pub fn draw(f: &mut Frame<'_>, app: &mut App) -> UiMeasurements {
                 stats: app.state.main.stats.as_ref(),
                 focus: app.state.main.focus,
                 sidebar_visible: app.state.main.sidebar_visible,
+                selected_tag: &app.state.main.selected_tag,
                 memos: &app.state.main.memos,
                 memos_loaded: app.state.main.memos_loaded,
                 memo_total: app.state.main.memo_ids_all.len(),

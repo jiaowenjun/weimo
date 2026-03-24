@@ -125,10 +125,10 @@ fn draw_content(
         Style::default()
     };
 
-    let memo_title = format!(
-        " 笔记列表 ({}/{}) ",
+    let memo_title = memo_list_title(
+        vm.selected_tag,
         vm.memos_loaded.min(vm.memo_total),
-        vm.memo_total
+        vm.memo_total,
     );
     let memo_list = List::new(memo_items)
         .block(
@@ -146,6 +146,15 @@ fn draw_content(
     f.render_stateful_widget(memo_list, area, memos_state);
 }
 
+fn memo_list_title(selected_tag: &str, loaded: usize, total: usize) -> String {
+    let tag_text = if selected_tag.trim().is_empty() {
+        "全部".to_string()
+    } else {
+        format!("#{}", selected_tag.trim())
+    };
+    format!(" 笔记列表 · {} ({}/{}) ", tag_text, loaded, total)
+}
+
 fn stats_text(stats: Option<&Stats>) -> Text<'static> {
     match stats {
         Some(stats) => Text::from(vec![
@@ -159,7 +168,7 @@ fn stats_text(stats: Option<&Stats>) -> Text<'static> {
 
 #[cfg(test)]
 mod tests {
-    use super::{sidebar_width, stats_text};
+    use super::{memo_list_title, sidebar_width, stats_text};
     use crate::app::Focus;
     use crate::config::UiConfig;
     use crate::model::Stats;
@@ -207,11 +216,21 @@ mod tests {
             stats: None,
             focus: Focus::Memos,
             sidebar_visible: false,
+            selected_tag: "",
             memos: &[],
             memos_loaded: 0,
             memo_total: 0,
         };
 
         assert_eq!(sidebar_width(&vm, &ui), 0);
+    }
+
+    #[test]
+    fn memo_list_title_shows_current_selected_tag() {
+        assert_eq!(memo_list_title("", 3, 10), " 笔记列表 · 全部 (3/10) ");
+        assert_eq!(
+            memo_list_title("work/rust", 2, 5),
+            " 笔记列表 · #work/rust (2/5) "
+        );
     }
 }

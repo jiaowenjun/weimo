@@ -64,25 +64,18 @@ pub const ALL_COMMANDS: &[Command] = &[
         shortcut: Some("L"),
     },
     Command {
-        id: "focus_tags",
-        name: "聚焦标签",
-        description: Some("切换到标签面板"),
-        category: Some("焦点"),
-        shortcut: Some("t"),
-    },
-    Command {
         id: "select_tag",
         name: "选择标签",
         description: Some("选择标签；隐藏侧栏时弹出标签浮层"),
         category: Some("焦点"),
-        shortcut: Some("Ctrl+G"),
+        shortcut: Some("t"),
     },
     Command {
         id: "toggle_sidebar",
         name: "显示/隐藏左侧边栏",
         description: Some("显示或隐藏左侧边栏（统计面板 + 标签树）"),
         category: Some("布局"),
-        shortcut: Some("Ctrl+T"),
+        shortcut: Some("p"),
     },
     Command {
         id: "focus_memos",
@@ -133,7 +126,6 @@ pub fn shortcuts_for_command(id: &str, keymap: &KeymapConfig) -> Vec<String> {
         "delete_memo" => combos(&keymap.screen.main.delete_memo),
         "logout" => combos(&keymap.screen.main.logout),
         "toggle_sidebar" => combos(&keymap.screen.main.toggle_sidebar),
-        "focus_tags" => combos(&keymap.screen.main.focus_tags),
         "select_tag" => combos(&keymap.screen.main.select_tag),
         "focus_memos" => combos(&keymap.screen.main.focus_memos),
         "editor_save" | "editor_save_quit" | "editor_quit" => ALL_COMMANDS
@@ -158,7 +150,7 @@ pub fn command_available_on(id: &str, screen: Screen) -> bool {
     match id {
         "quit" | "open_palette" | "toggle_help" => true,
         "refresh_all" | "new_memo" | "edit_memo" | "delete_memo" | "logout" | "toggle_sidebar"
-        | "focus_tags" | "select_tag" | "focus_memos" => screen == Screen::Main,
+        | "select_tag" | "focus_memos" => screen == Screen::Main,
         "editor_save" | "editor_save_quit" | "editor_quit" => screen == Screen::Editor,
         _ => false,
     }
@@ -187,7 +179,6 @@ pub fn run_command(id: &str, state: &AppState) -> Vec<Action> {
         "delete_memo" => vec![Action::PromptDeleteSelected],
         "logout" => vec![Action::Logout],
         "toggle_sidebar" => vec![Action::ToggleSidebar],
-        "focus_tags" => vec![Action::SetFocus(super::Focus::Tags)],
         "select_tag" => vec![Action::SelectTag],
         "focus_memos" => vec![Action::SetFocus(super::Focus::Memos)],
         "editor_save" => {
@@ -243,9 +234,9 @@ mod tests {
         let got = shortcuts_for_command("toggle_help", &cfg.keymap);
         assert_eq!(got, vec!["?".to_string(), "F1".to_string()]);
         let got = shortcuts_for_command("toggle_sidebar", &cfg.keymap);
-        assert_eq!(got, vec!["Ctrl+t".to_string()]);
+        assert_eq!(got, vec!["p".to_string()]);
         let got = shortcuts_for_command("select_tag", &cfg.keymap);
-        assert_eq!(got, vec!["Ctrl+g".to_string()]);
+        assert_eq!(got, vec!["t".to_string()]);
     }
 
     #[test]

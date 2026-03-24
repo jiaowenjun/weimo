@@ -156,9 +156,8 @@ submit = { default = "Enter" }
 [keymap.screen.main]
 # 主界面（非 overlay）
 quit = { default = "q" }
-toggle_sidebar = { default = "Ctrl+T" }
-select_tag = { default = "Ctrl+G" }
-focus_tags = { default = "t" }
+toggle_sidebar = { default = "p" }
+select_tag = { default = "t" }
 focus_memos = { default = "m" }
 toggle_focus = { default = "Tab" }
 toggle_focus_back = { default = "BackTab" }

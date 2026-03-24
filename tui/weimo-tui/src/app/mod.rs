@@ -145,7 +145,6 @@ impl App {
 
     fn should_close_preview_after_palette_accept(&self, cmd: &str) -> bool {
         match cmd {
-            "focus_tags" => self.state.main.sidebar_visible,
             "select_tag" => true,
             "focus_memos" => true,
             _ => false,
@@ -1309,67 +1308,6 @@ mod tests {
     }
 
     #[test]
-    fn palette_focus_tags_closes_memo_preview_overlay() {
-        let mut app = app_for_test();
-        app.state.global.screen = Screen::Main;
-        app.state.main.memo_cache.insert(
-            1,
-            Memo {
-                id: 1,
-                ct: "ct".to_string(),
-                mt: "mt".to_string(),
-                tags: vec![],
-                content: "hello".to_string(),
-            },
-        );
-        app.dispatch([Action::OpenMemoPreview(1)]).unwrap();
-        assert!(app.state.global.overlays.has_memo_preview());
-
-        app.dispatch([Action::OpenPalette]).unwrap();
-        for _ in 0..8 {
-            app.dispatch([Action::PaletteHandle(key(KeyCode::Down))])
-                .unwrap();
-        }
-        app.dispatch([Action::PaletteHandle(key(KeyCode::Enter))])
-            .unwrap();
-
-        assert_eq!(app.state.main.focus, Focus::Tags);
-        assert!(!app.state.global.overlays.has_palette());
-        assert!(!app.state.global.overlays.has_memo_preview());
-    }
-
-    #[test]
-    fn palette_focus_tags_does_not_close_preview_when_sidebar_is_hidden() {
-        let mut app = app_for_test();
-        app.state.global.screen = Screen::Main;
-        app.state.main.sidebar_visible = false;
-        app.state.main.memo_cache.insert(
-            1,
-            Memo {
-                id: 1,
-                ct: "ct".to_string(),
-                mt: "mt".to_string(),
-                tags: vec![],
-                content: "hello".to_string(),
-            },
-        );
-        app.dispatch([Action::OpenMemoPreview(1)]).unwrap();
-        assert!(app.state.global.overlays.has_memo_preview());
-
-        app.dispatch([Action::OpenPalette]).unwrap();
-        for _ in 0..8 {
-            app.dispatch([Action::PaletteHandle(key(KeyCode::Down))])
-                .unwrap();
-        }
-        app.dispatch([Action::PaletteHandle(key(KeyCode::Enter))])
-            .unwrap();
-
-        assert_eq!(app.state.main.focus, Focus::Memos);
-        assert!(!app.state.global.overlays.has_palette());
-        assert!(app.state.global.overlays.has_memo_preview());
-    }
-
-    #[test]
     fn select_tag_focuses_tags_when_sidebar_is_visible() {
         let mut app = app_for_test();
         app.state.main.focus = Focus::Memos;
@@ -1429,7 +1367,7 @@ mod tests {
         assert!(app.state.global.overlays.has_memo_preview());
 
         app.dispatch([Action::OpenPalette]).unwrap();
-        for _ in 0..9 {
+        for _ in 0..8 {
             app.dispatch([Action::PaletteHandle(key(KeyCode::Down))])
                 .unwrap();
         }
@@ -1461,7 +1399,7 @@ mod tests {
         assert!(app.state.global.overlays.has_memo_preview());
 
         app.dispatch([Action::OpenPalette]).unwrap();
-        for _ in 0..9 {
+        for _ in 0..8 {
             app.dispatch([Action::PaletteHandle(key(KeyCode::Down))])
                 .unwrap();
         }

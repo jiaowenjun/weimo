@@ -1,32 +1,79 @@
 # Weimo Workspace
 
-Weimo 是一个 Rust workspace，包含 HTTP API 服务、TUI 客户端，以及一组可复用的终端 UI 组件库。
+Weimo 仓库同时维护后端服务、两个 Web 客户端、一个 TUI 客户端，以及一组围绕 `ratatui` 的可复用组件库。
 
-## 子项目
+## 仓库结构
 
-- `weimo-server`：后端服务（crate 名 `server`），提供认证、用户、笔记、标签 API。
-- `treebag`：通用分层路径与多标签数据结构库。
-- `tui/weimo-tui`：面向终端的 Weimo 客户端。
-- `tui/ratatui-command-palette`：命令面板组件。
-- `tui/ratatui-expanded-clear`：清屏扩边渲染组件。
-- `tui/ratatui-md`：Markdown 渲染与源码高亮组件。
-- `tui/ratatui-tree`：交互式树组件。
-- `tui/ratatui-vi`：Vi 风格编辑核心与可选 TUI 组件。
+| 路径 | 类型 | 说明 |
+| --- | --- | --- |
+| `weimo-server` | Rust / Axum | HTTP API 服务，默认监听 `http://localhost:8000` |
+| `weimo-web` | Vue 3 / Vite | 当前 Vue Web 客户端 |
+| `weimo-react` | Next.js / React | React 重写版 Web 客户端 |
+| `tui/weimo-tui` | Rust / ratatui | 终端客户端 |
+| `treebag` | Rust library | 分层路径与多标签数据结构库 |
+| `tui/ratatui-command-palette` | Rust library | 命令面板组件 |
+| `tui/ratatui-expanded-clear` | Rust library | Overlay 清屏包装组件 |
+| `tui/ratatui-md` | Rust library | Markdown 渲染与源码高亮 |
+| `tui/ratatui-tree` | Rust library | 交互式树组件 |
+| `tui/ratatui-vi` | Rust library | Vi 风格编辑核心与可选 TUI 组件 |
 
-## 构建与运行
+`Cargo.toml` 里的 workspace 只管理 Rust crates；`weimo-web` 和 `weimo-react` 需要分别安装前端依赖。
+
+## 快速启动
+
+### 1. 启动后端
 
 ```bash
-# 构建全部成员
-cargo build
-
-# 运行后端（监听 0.0.0.0:8000）
 cargo run -p server
+```
 
-# 运行 TUI 客户端
+默认服务地址是 `http://localhost:8000`。存储目录、JWT secret 和 API 细节见 [`weimo-server/README.md`](./weimo-server/README.md)。
+
+### 2. 选择一个客户端
+
+Vue 客户端：
+
+```bash
+pnpm --dir weimo-web install
+pnpm --dir weimo-web dev
+```
+
+React 客户端：
+
+```bash
+pnpm --dir weimo-react install
+pnpm --dir weimo-react dev
+```
+
+TUI 客户端：
+
+```bash
 cargo run -p weimo-tui
 ```
 
-## API 文档
+## 常用命令
 
-- 服务端公开 API 说明见：`weimo-server/README.md`
-- 默认服务地址：`http://localhost:8000`
+```bash
+# Rust workspace
+cargo build
+cargo test
+
+# 应用
+cargo run -p server
+cargo run -p weimo-tui
+pnpm --dir weimo-web build
+pnpm --dir weimo-react build
+```
+
+## 文档索引
+
+- [`weimo-server`](./weimo-server/README.md)
+- [`weimo-web`](./weimo-web/README.md)
+- [`weimo-react`](./weimo-react/README.md)
+- [`tui/weimo-tui`](./tui/weimo-tui/README.md)
+- [`treebag`](./treebag/README.md)
+- [`tui/ratatui-command-palette`](./tui/ratatui-command-palette/README.md)
+- [`tui/ratatui-expanded-clear`](./tui/ratatui-expanded-clear/README.md)
+- [`tui/ratatui-md`](./tui/ratatui-md/README.md)
+- [`tui/ratatui-tree`](./tui/ratatui-tree/README.md)
+- [`tui/ratatui-vi`](./tui/ratatui-vi/README.md)

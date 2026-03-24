@@ -1,16 +1,16 @@
 # weimo-tui
 
-`weimo-tui` 是 Weimo 的终端客户端，通过 HTTP 调用 `weimo-server`，提供登录、注册、标签浏览、笔记预览和 Vim 风格编辑。
+`weimo-tui` 是 Weimo 的终端客户端，通过 HTTP 调用 [`weimo-server`](../../weimo-server/README.md)，提供登录、注册、标签浏览、笔记预览和 Vim 风格编辑。
 
 ## 当前能力
 
 - 登录 / 注册界面
 - 主界面：统计面板、标签树、笔记列表
-- 左侧边栏显示/隐藏
-- 标签选择浮层
-- Markdown 笔记预览浮层
-- Vim 风格笔记编辑
-- 命令面板与应用内帮助
+- 左侧边栏显示 / 隐藏
+- 标签选择浮层、帮助浮层、确认对话框
+- Markdown 笔记预览浮层与全屏预览
+- Vim 风格笔记编辑（基于 `ratatui-vi`）
+- 命令面板（`Ctrl+P`，支持中文 / 拼音 / 分类过滤）
 - 本地会话保存与自动登录恢复
 
 ## 运行
@@ -34,13 +34,17 @@ cargo run
 
 ## CLI
 
-当前公开命令行参数：
+当前公开命令行参数只有：
 
-- `-v, --version`：显示版本信息并退出
+- `-v`, `--version`：显示版本信息并退出
 
-## 环境变量
+## 后端地址
 
-- `WEIMO_API_BASE_URL`：后端 API 基础地址，例如 `http://localhost:8000`
+后端 API 地址的优先级如下：
+
+1. 环境变量 `WEIMO_API_BASE_URL`
+2. 配置文件 `api.base_url`
+3. 程序默认值 `http://localhost:8000/`
 
 示例：
 
@@ -54,6 +58,8 @@ WEIMO_API_BASE_URL="http://localhost:8000" cargo run -p weimo-tui
 
 - `$XDG_CONFIG_HOME/weimo-tui/config.toml`
 - 或 `~/.config/weimo-tui/config.toml`
+
+本地会话保存在同目录下的 `session.json`。
 
 常用配置项：
 
@@ -71,11 +77,14 @@ select_tag = { default = "t" }
 focus_memos = { default = "m" }
 ```
 
-优先级：
-
-`WEIMO_API_BASE_URL` > 配置文件 > 程序默认值
-
 除 API 地址外，界面布局和快捷键也都可以在配置文件中调整。完整默认模板见 [`config.toml`](./config.toml)。
+
+## 快捷键配置说明
+
+- 支持 OS 覆盖：`macos` / `windows` / `linux` / `unix`
+- 支持一个动作绑定多个快捷键
+- 支持序列键，例如 `g g`
+- 实际生效的键位以你的本地配置和应用内帮助为准
 
 ## 交互概览
 
@@ -141,7 +150,6 @@ focus_memos = { default = "m" }
 
 ## 本地会话
 
-- 客户端会在配置目录保存 `session.json`
 - 如果 refresh token 仍有效，启动时会尝试自动登录
 - 退出登录后会清理本地会话信息
 

@@ -7,17 +7,19 @@
 - 编辑核心：`ViEditor`、`ViEffect`、`ViMode`
 - 输入事件：`ViKey`、`ViKeyCode`、`Modifiers`
 - 缓冲与编辑：`TextBuffer`、`EditInput`
-- 命令与动作：`Command`、`CmdlineAction`、`CmdlineKind`、`InsertStart`
-- 光标/选择：`CursorPos`、`Selection`、`Count`
-- 查找与移动：`Motion`、`MotionFlags`、`FindDir`、`SearchDir`、`SearchState`
-- 文本对象：`TextObject`
+- 命令与动作：`Command`、`CmdlineAction`、`CmdlineKind`、`InsertStart`、`Operator`、`RangeSpec`
+- 光标/选择：`CursorPos`、`Selection`、`Count`、`compute_selection`
+- 查找与移动：`Motion`、`MotionFlags`、`WordKind`、`FindDir`、`SearchDir`、`SearchState`、`search`、`search_next`
+- 文本对象：`TextObject`、`compute_text_object_selection`
 - 寄存器：`RegisterId`、`RegisterKind`
+- 配置：`Config`、`EditorConfig`、`EditorShortcuts`、`TuiConfig`、`KeyChord`、`KeyChordByPlatform`
 
 启用 `tui` feature 时还会导出：
 
 - `Textarea`、`TextView`、`TextareaCache`
 - `CursorBlink`
 - 高亮相关类型：`HighlightQuery`、`HighlightPattern`、`HighlightScope`、`HighlightPerLine`、`SourceHighlightHook`
+- 叠加渲染辅助：`StylePatch`、`StyledSpan`、`spans_from_text`
 
 ## Features
 

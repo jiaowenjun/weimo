@@ -994,6 +994,7 @@ impl App {
             format!("\n\n#{}", self.state.main.selected_tag)
         };
         self.state.editor.vim = ViEditor::from_text(&initial).with_format_hook(ratatui_md::format);
+        self.state.editor.vim.buffer_mut().set_cursor(0, 0);
         self.reset_editor_render_cache();
         self.state.editor.markdown_highlighter.borrow_mut().reset();
         self.state.global.screen = Screen::Editor;
@@ -1964,6 +1965,7 @@ mod tests {
 
         assert_eq!(app.state.global.screen, Screen::Editor);
         assert!(app.state.editor.vim.buffer().text().contains("#t"));
+        assert_eq!(app.state.editor.vim.buffer().cursor(), (0, 0));
         assert!(!app.state.editor.vim.dirty());
         match app.state.editor.edit_kind {
             EditKind::Create => {}

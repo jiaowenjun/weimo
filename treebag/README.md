@@ -1,12 +1,14 @@
 # treebag
 
-`treebag` 是一个通用 Rust 库，用于管理“分层路径 -> 数据项”的映射关系，适合标签与分类场景。
+`treebag` 是一个通用 Rust 库，用于管理“分层路径 -> 数据项”的映射关系，适合标签、分类和多路径归档场景。
 
-## 核心概念
+## 核心语义
 
-- **路径**：使用 `/` 分隔，例如 `work/project`。
-- **bag**：节点直接挂载的数据项集合。
-- **item**：被放入 bag 的业务对象（如任务 ID、笔记 ID）。
+- 路径使用 `/` 分隔，例如 `work/project`
+- 空路径 `""` 表示根节点；根节点展示名由 `Tree::new(root_name)` 决定
+- 每个节点都维护一个 `bag`，其中的 item 采用集合语义去重
+- 同一个 item 可以同时挂到多个路径
+- `move_path` 会执行“移动 / 合并子树”，而不是简单替换路径字符串
 
 ## 公开 API
 
@@ -17,7 +19,7 @@
 - `TreeResult<T>`：`Result<T, TreeError>` 类型别名。
 - `TreeError`：错误类型（如路径不存在、非法合并等）。
 
-### 方法
+### `Tree<T>` 常用方法
 
 - `Tree::new(root_name: &str) -> Self`
 - `Tree::default() -> Self`
@@ -32,11 +34,27 @@
 - `view(&self) -> TreeView`
 - `print(&self)`
 
+### `TreeView`
+
+`TreeView` 是树的只读结构化视图，公开字段包括：
+
+- `name`
+- `path`
+- `item_count`
+- `children`
+
+常用方法：
+
+- `TreeView::print()`
+- `TreeView::write(&mut impl Write)`
+
 ## 语义说明
 
 - `get_items(path)`：返回该节点及其子树所有 item 的并集。
 - `get_bag(path)`：只返回该节点自身 bag 中的 item，不包含子节点。
+- `get_item_paths(item)`：返回该 item 所在的全部路径，并按字典序排序。
 - `list_paths()`：只列出“自身 bag 非空”的路径；不会因为子节点非空而包含父路径。
+- `TreeView.item_count`：统计的是“该节点及子树中的去重 item 数量”。
 
 ## 快速示例
 
@@ -73,7 +91,3 @@ treebag = { path = "../treebag" }
 ```bash
 cargo test -p treebag
 ```
-
-## 许可证
-
-MIT

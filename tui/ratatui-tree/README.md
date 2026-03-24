@@ -2,6 +2,12 @@
 
 `ratatui-tree` 提供一个可交互的树组件，公开 API 以 `TreeNode`、`TreeState`、`TreeWidget`、`TreeEvent` 为核心。
 
+当前设计是“数据模型 + 交互状态 + 纯渲染组件”三段式：
+
+- `TreeNode`：树数据
+- `TreeState`：展开状态、选中项、默认交互
+- `TreeWidget`：只负责渲染
+
 ## 公开导出
 
 - `TreeNode<Id, T>`
@@ -34,21 +40,44 @@
 - 公开构造与状态方法（节选）：
   - `TreeState::new(tree)`
   - `set_tree(...)`
+  - `refresh()`
+  - `select_id(...)`
   - `selected_id()`
+  - `selected_label()`
+  - `selected_depth()`
+  - `selected_has_children()`
+  - `get_path(...)`
   - `expand(...)` / `collapse(...)`
+  - `toggle_expand(...)`
   - `expand_all()` / `collapse_all()`
+  - `toggle_all_expand()`
+  - `move_up()` / `move_down()`
+  - `left()` / `right()`
+  - `prev_sibling()` / `next_sibling()`
+  - `goto_root()` / `goto_last()`
+  - `activate()`
   - `handle_default_key(...) -> Option<TreeEvent<Id>>`
 
 ### `TreeWidget<Id, T>`
 
 - 纯渲染组件。
 - 该类型实现 `StatefulWidget`，与 `TreeState<Id, T>` 配合在 `ratatui` 中渲染。
+- 常用构造：
+  - `TreeWidget::new()`
+  - `TreeWidget::default()`
+  - `.highlight_style(style)`
 
 ### `TreeEvent<Id>`
 
 - `SelectionChanged { id }`
 - `Activated { id }`
 - `ExpandedChanged { id, expanded }`
+
+## 行为说明
+
+- `TreeState::new(tree)` 会把根节点放进状态中，但默认不会自动展开整棵树
+- 如果你希望初始就看到所有子节点，可以在创建后调用 `expand_all()`
+- `TreeWidget` 不保存状态，所有交互都应通过 `TreeState` 驱动
 
 ## 安装
 
@@ -67,7 +96,10 @@ fn init() -> TreeState<&'static str, ()> {
         TreeNode::new("a", "Node A", ()),
         TreeNode::new("b", "Node B", ()),
     ]);
+    let mut state = TreeState::new(tree);
+    state.expand_all();
+
     let _widget: TreeWidget<&'static str, ()> = TreeWidget::default();
-    TreeState::new(tree)
+    state
 }
 ```

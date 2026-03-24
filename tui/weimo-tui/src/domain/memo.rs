@@ -20,6 +20,17 @@ pub fn memo_preview(content: &str) -> String {
     single_line.chars().take(50).collect()
 }
 
+pub fn tags_line(tags: &[String]) -> String {
+    if tags.is_empty() {
+        return String::new();
+    }
+
+    tags.iter()
+        .map(|tag| format!("#{}", tag))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 pub fn parse_content_with_tags(input: &str) -> MemoCreate {
     let mut lines: Vec<&str> = input.trim().split('\n').collect();
     let last = lines.last().copied().unwrap_or("");
@@ -100,5 +111,16 @@ mod tests {
 
         let long = "a".repeat(200);
         assert_eq!(memo_preview(&long).chars().count(), 50);
+    }
+
+    #[test]
+    fn tags_line_uses_editor_style() {
+        let out = tags_line(&["a".to_string(), "tag/name".to_string()]);
+        assert_eq!(out, "#a #tag/name");
+    }
+
+    #[test]
+    fn tags_line_is_empty_when_no_tags() {
+        assert_eq!(tags_line(&[]), "");
     }
 }

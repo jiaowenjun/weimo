@@ -41,7 +41,6 @@ pub struct UiConfig {
 #[serde(default)]
 pub struct UiMainConfig {
     pub sidebar_width: u16,
-    pub current_tag_panel_height: u16,
     pub stats_panel_height: u16,
 }
 
@@ -49,7 +48,6 @@ impl Default for UiMainConfig {
     fn default() -> Self {
         Self {
             sidebar_width: 34,
-            current_tag_panel_height: 3,
             stats_panel_height: 3,
         }
     }
@@ -622,11 +620,14 @@ pub fn load_or_init_config() -> Result<AppConfig> {
         Ok(v) => v,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             write_default_config_file(&path, DEFAULT_CONFIG_TOML)?;
-            return toml::from_str(DEFAULT_CONFIG_TOML).context("解析默认配置模板失败");
+            return toml::from_str(DEFAULT_CONFIG_TOML)
+                .map(normalize_legacy_stats_panel_height)
+                .context("解析默认配置模板失败");
         }
         Err(e) => return Err(e).with_context(|| format!("读取配置文件失败: {}", path.display())),
     };
     toml::from_str::<AppConfig>(&data)
+        .map(normalize_legacy_stats_panel_height)
         .with_context(|| format!("解析配置文件失败: {}", path.display()))
 }
 
@@ -672,6 +673,13 @@ fn normalize_base_url(raw: &str) -> Result<Url> {
         base_url = Url::parse(&format!("{}/", base_url)).context("无法标准化 base url")?;
     }
     Ok(base_url)
+}
+
+fn normalize_legacy_stats_panel_height(mut cfg: AppConfig) -> AppConfig {
+    if cfg.ui.main.stats_panel_height == 5 {
+        cfg.ui.main.stats_panel_height = 3;
+    }
+    cfg
 }
 
 fn config_file() -> Result<PathBuf> {
@@ -778,7 +786,6 @@ mod tests {
         assert!(path.exists());
         assert_eq!(std::fs::read_to_string(&path).unwrap(), DEFAULT_CONFIG_TOML);
         assert_eq!(cfg.ui.main.sidebar_width, 34);
-        assert_eq!(cfg.ui.main.current_tag_panel_height, 3);
         assert_eq!(cfg.ui.main.stats_panel_height, 3);
         assert_eq!(cfg.ui.memo_preview.centered.max_height, 30);
         assert_eq!(cfg.ui.markdown_preview.padding, 1);
@@ -803,7 +810,6 @@ mod tests {
         );
         let cfg2: AppConfig = toml::from_str(&text).unwrap();
         assert_eq!(cfg2.ui.main.sidebar_width, 34);
-        assert_eq!(cfg2.ui.main.current_tag_panel_height, 3);
         assert_eq!(cfg2.ui.main.stats_panel_height, 3);
 
         restore_env("XDG_CONFIG_HOME", prev_xdg);
@@ -830,9 +836,35 @@ sidebar_width = 40
 
         let cfg = load_or_init_config().unwrap();
         assert_eq!(cfg.ui.main.sidebar_width, 40);
-        assert_eq!(cfg.ui.main.current_tag_panel_height, 3);
         assert_eq!(cfg.ui.main.stats_panel_height, 3);
         assert_eq!(cfg.ui.login.form_height, 9);
+
+        restore_env("XDG_CONFIG_HOME", prev_xdg);
+        restore_env("HOME", prev_home);
+    }
+
+    #[test]
+    #[serial]
+    fn load_or_init_ignores_removed_current_tag_height_and_normalizes_legacy_stats_height() {
+        let xdg = tempdir().unwrap();
+        let prev_xdg = set_env("XDG_CONFIG_HOME", Some(xdg.path().to_str().unwrap()));
+        let prev_home = set_env("HOME", Some("/nope"));
+
+        let path = xdg.path().join("weimo-tui").join("config.toml");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(
+            &path,
+            r#"
+[ui.main]
+current_tag_panel_height = 5
+stats_panel_height = 5
+"#,
+        )
+        .unwrap();
+
+        let cfg = load_or_init_config().unwrap();
+        assert_eq!(cfg.ui.main.stats_panel_height, 3);
+        assert_eq!(cfg.ui.main.sidebar_width, 34);
 
         restore_env("XDG_CONFIG_HOME", prev_xdg);
         restore_env("HOME", prev_home);

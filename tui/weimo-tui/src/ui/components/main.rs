@@ -28,15 +28,7 @@ pub(crate) fn memo_list_visible_rows(area: Rect, ui: &UiConfig) -> u16 {
             Constraint::Min(0),
         ])
         .split(area);
-    let content = body[1];
-    let chunks = Layout::default()
-        .direction(Direction::Vertical)
-        .constraints([
-            Constraint::Length(ui.main.current_tag_panel_height),
-            Constraint::Min(0),
-        ])
-        .split(content);
-    chunks[1].height.saturating_sub(2)
+    body[1].height.saturating_sub(2)
 }
 
 pub(crate) fn draw(
@@ -62,14 +54,7 @@ pub(crate) fn draw(
         ctx.ui,
         ctx.suppress_focus_highlight,
     );
-    draw_content(
-        f,
-        &vm,
-        memos_state,
-        body[1],
-        ctx.ui,
-        ctx.suppress_focus_highlight,
-    );
+    draw_content(f, &vm, memos_state, body[1], ctx.suppress_focus_highlight);
 }
 
 fn draw_sidebar(
@@ -118,17 +103,8 @@ fn draw_content(
     vm: &MainVm<'_>,
     memos_state: &mut ListState,
     area: Rect,
-    ui: &UiConfig,
     suppress_focus_highlight: bool,
 ) {
-    let chunks = Layout::default()
-        .direction(Direction::Vertical)
-        .constraints([
-            Constraint::Length(ui.main.current_tag_panel_height),
-            Constraint::Min(0),
-        ])
-        .split(area);
-
     let memo_items: Vec<ListItem> = vm
         .memos
         .iter()
@@ -140,20 +116,6 @@ fn draw_content(
     } else {
         Style::default()
     };
-
-    let selected_tag = if vm.selected_tag.is_empty() {
-        "(全部)"
-    } else {
-        vm.selected_tag
-    };
-    let current_tag_panel = Paragraph::new(Line::from(format!("标签: {}", selected_tag))).block(
-        Block::default()
-            .borders(Borders::ALL)
-            .border_type(BorderType::Rounded)
-            .border_style(Style::default())
-            .title(" 当前标签 "),
-    );
-    f.render_widget(current_tag_panel, chunks[0]);
 
     let memo_title = format!(
         " 笔记列表 ({}/{}) ",
@@ -173,7 +135,7 @@ fn draw_content(
                 .add_modifier(Modifier::BOLD)
                 .bg(Color::Blue),
         );
-    f.render_stateful_widget(memo_list, chunks[1], memos_state);
+    f.render_stateful_widget(memo_list, area, memos_state);
 }
 
 fn stats_text(stats: Option<&Stats>) -> String {
@@ -211,12 +173,11 @@ mod tests {
     }
 
     #[test]
-    fn memo_list_rows_expand_with_single_line_panels() {
+    fn memo_list_rows_use_full_right_panel_height() {
         let area = Rect::new(0, 0, 100, 20);
         let ui = UiConfig::default();
 
-        assert_eq!(ui.main.current_tag_panel_height, 3);
         assert_eq!(ui.main.stats_panel_height, 3);
-        assert_eq!(super::memo_list_visible_rows(area, &ui), 15);
+        assert_eq!(super::memo_list_visible_rows(area, &ui), 18);
     }
 }

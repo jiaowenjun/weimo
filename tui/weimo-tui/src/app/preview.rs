@@ -1,6 +1,7 @@
 use std::time::{Duration, Instant};
 
 use crate::app::Effect;
+use crate::domain::memo;
 use crate::model::{Memo, MemoId};
 
 use super::App;
@@ -75,14 +76,15 @@ impl App {
     }
 
     pub(crate) fn preview_markdown_source(m: &Memo) -> String {
-        let tags = if m.tags.is_empty() {
-            "(无)".to_string()
-        } else {
-            m.tags.join(" ")
-        };
-        format!(
-            "ct:{}  mt:{}\n\n标签: {}\n\n{}",
-            m.ct, m.mt, tags, m.content
-        )
+        let mut sections = vec![format!("ct:{}  mt:{}", m.ct, m.mt)];
+        let content = m.content.trim();
+        if !content.is_empty() {
+            sections.push(content.to_string());
+        }
+        let tags = memo::tags_line(&m.tags);
+        if !tags.is_empty() {
+            sections.push(tags);
+        }
+        sections.join("\n\n")
     }
 }

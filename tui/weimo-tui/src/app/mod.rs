@@ -807,15 +807,7 @@ impl App {
         self.state.editor.view_mode = EditorViewMode::Edit;
         self.state.editor.preview_scroll = 0;
         self.state.editor.preview_max_scroll = 0;
-        let tags = if memo.tags.is_empty() {
-            "".to_string()
-        } else {
-            memo.tags
-                .iter()
-                .map(|t| format!("#{}", t))
-                .collect::<Vec<_>>()
-                .join(" ")
-        };
+        let tags = memo::tags_line(&memo.tags);
         let content = memo.content.trim().to_string();
         let text = if tags.is_empty() {
             content
@@ -1092,7 +1084,7 @@ mod tests {
     }
 
     #[test]
-    fn preview_markdown_source_omits_id_and_keeps_tags_and_content() {
+    fn preview_markdown_source_moves_tags_to_final_editor_style_line() {
         let m = Memo {
             id: 42,
             ct: "2026-01-01".to_string(),
@@ -1104,8 +1096,55 @@ mod tests {
         assert!(!s.contains("42"));
         assert!(s.contains("ct:2026-01-01"));
         assert!(s.contains("mt:2026-01-02"));
-        assert!(s.contains("标签: a b"));
         assert!(s.contains("hello"));
+        assert!(!s.contains("标签:"));
+        assert!(s.ends_with("#a #b"));
+    }
+
+    #[test]
+    fn preview_markdown_source_supports_slash_tags_and_omits_empty_tag_placeholder() {
+        let m = Memo {
+            id: 42,
+            ct: "2026-01-01".to_string(),
+            mt: "2026-01-02".to_string(),
+            tags: vec!["tag/name".to_string()],
+            content: "hello".to_string(),
+        };
+        let s = App::preview_markdown_source(&m);
+        assert!(s.ends_with("#tag/name"));
+        assert!(!s.contains("(无)"));
+        assert!(!s.contains("标签:"));
+    }
+
+    #[test]
+    fn preview_markdown_source_omits_tag_line_when_no_tags() {
+        let m = Memo {
+            id: 42,
+            ct: "2026-01-01".to_string(),
+            mt: "2026-01-02".to_string(),
+            tags: vec![],
+            content: "hello".to_string(),
+        };
+        let s = App::preview_markdown_source(&m);
+        assert!(s.contains("hello"));
+        assert!(!s.contains("(无)"));
+        assert!(!s.contains("标签:"));
+        assert!(!s.ends_with('#'));
+    }
+
+    #[test]
+    fn preview_markdown_source_keeps_final_tag_line_when_content_is_empty() {
+        let m = Memo {
+            id: 42,
+            ct: "2026-01-01".to_string(),
+            mt: "2026-01-02".to_string(),
+            tags: vec!["tag/name".to_string()],
+            content: "".to_string(),
+        };
+        let s = App::preview_markdown_source(&m);
+        assert!(s.contains("ct:2026-01-01"));
+        assert!(s.ends_with("#tag/name"));
+        assert!(!s.contains("标签:"));
     }
 
     #[test]

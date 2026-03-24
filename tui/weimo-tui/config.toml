@@ -11,7 +11,6 @@
 [ui.main]
 # 主界面布局
 sidebar_width = 34
-current_tag_panel_height = 3
 stats_panel_height = 3
 
 [ui.login]

@@ -863,6 +863,7 @@ impl App {
         self.state.editor.edit_kind = EditKind::Create;
         self.state.editor.save_on_success = SaveOnSuccess::Stay;
         self.state.editor.vim = ViEditor::default();
+        self.state.editor.tag_completion.reset();
         self.reset_editor_render_cache();
         self.state.login.password.clear();
     }
@@ -994,6 +995,7 @@ impl App {
             format!("\n\n#{}", self.state.main.selected_tag)
         };
         self.state.editor.vim = ViEditor::from_text(&initial).with_format_hook(ratatui_md::format);
+        self.state.editor.tag_completion.reset();
         self.state.editor.vim.buffer_mut().set_cursor(0, 0);
         self.reset_editor_render_cache();
         self.state.editor.markdown_highlighter.borrow_mut().reset();
@@ -1015,6 +1017,7 @@ impl App {
             format!("{}\n\n{}", content, tags)
         };
         self.state.editor.vim = ViEditor::from_text(&text).with_format_hook(ratatui_md::format);
+        self.state.editor.tag_completion.reset();
         self.reset_editor_render_cache();
         self.state.editor.markdown_highlighter.borrow_mut().reset();
         self.state.global.screen = Screen::Editor;

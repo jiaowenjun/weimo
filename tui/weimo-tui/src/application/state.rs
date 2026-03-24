@@ -74,6 +74,43 @@ pub struct EditorState {
     pub save_on_success: SaveOnSuccess,
     pub vim: ViEditor,
     pub markdown_highlighter: RefCell<MarkdownHighlighter>,
+    pub tag_completion: EditorTagCompletionState,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct EditorTagCompletionState {
+    selected: usize,
+}
+
+impl EditorTagCompletionState {
+    pub fn reset(&mut self) {
+        self.selected = 0;
+    }
+
+    pub fn selected(&self, len: usize) -> usize {
+        if len == 0 {
+            0
+        } else {
+            self.selected.min(len.saturating_sub(1))
+        }
+    }
+
+    pub fn select_next(&mut self, len: usize) {
+        if len == 0 {
+            self.selected = 0;
+            return;
+        }
+        self.selected = (self.selected(len).saturating_add(1)) % len;
+    }
+
+    pub fn select_prev(&mut self, len: usize) {
+        if len == 0 {
+            self.selected = 0;
+            return;
+        }
+        let current = self.selected(len);
+        self.selected = if current == 0 { len - 1 } else { current - 1 };
+    }
 }
 
 impl Default for AppState {
@@ -120,6 +157,7 @@ impl Default for AppState {
                 markdown_highlighter: RefCell::new(SourceHighlightHook::new(
                     ratatui_md::render_source,
                 )),
+                tag_completion: EditorTagCompletionState::default(),
             },
         }
     }

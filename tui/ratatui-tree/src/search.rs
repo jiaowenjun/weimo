@@ -73,18 +73,19 @@ fn build_index_walk<Id: Clone, T>(
     out: &mut Vec<SearchEntry<Id>>,
 ) {
     path_labels.push(node.label.clone());
-    let path = path_labels.join(" / ");
+    let full_path = path_labels.join(" / ");
+    let path = display_path(path_labels);
     let (label_pinyin, label_initials) = pinyin_forms(&node.label);
-    let (path_pinyin, path_initials) = pinyin_forms(&path);
+    let (path_pinyin, path_initials) = pinyin_forms(&full_path);
     out.push(SearchEntry {
         order: out.len(),
         id: node.id.clone(),
         label: node.label.clone(),
-        path: path.clone(),
+        path,
         label_lower: node.label.to_lowercase(),
         label_pinyin,
         label_initials,
-        path_lower: path.to_lowercase(),
+        path_lower: full_path.to_lowercase(),
         path_pinyin,
         path_initials,
     });
@@ -92,6 +93,14 @@ fn build_index_walk<Id: Clone, T>(
         build_index_walk(child, path_labels, out);
     }
     path_labels.pop();
+}
+
+fn display_path(path_labels: &[String]) -> String {
+    if path_labels.len() > 1 && path_labels.first().is_some_and(|label| label == "全部") {
+        path_labels[1..].join(" / ")
+    } else {
+        path_labels.join(" / ")
+    }
 }
 
 fn pinyin_forms(s: &str) -> (String, String) {
@@ -190,4 +199,27 @@ fn subseq_gap(needle: &str, haystack: &str) -> Option<usize> {
     }
 
     Some(last - first?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn display_path_omits_redundant_all_root_prefix() {
+        let path = display_path(&[
+            "全部".to_string(),
+            "文档".to_string(),
+            "全文搜索".to_string(),
+        ]);
+
+        assert_eq!(path, "文档 / 全文搜索");
+    }
+
+    #[test]
+    fn display_path_keeps_non_all_root_prefix() {
+        let path = display_path(&["Root".to_string(), "Docs".to_string()]);
+
+        assert_eq!(path, "Root / Docs");
+    }
 }

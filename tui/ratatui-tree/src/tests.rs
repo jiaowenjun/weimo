@@ -303,14 +303,14 @@ fn handle_default_key_supports_uppercase_sibling_navigation() {
 }
 
 #[test]
-fn ctrl_f_enters_search_mode() {
+fn slash_enters_search_mode() {
     let tree = siblings_tree();
     let mut state = TreeState::new(tree);
 
     assert!(!state.is_search_active());
     assert_eq!(state.search_results_count(), 0);
 
-    let event = state.handle_default_key(key(KeyCode::Char('f'), KeyModifiers::CONTROL));
+    let event = state.handle_default_key(key(KeyCode::Char('/'), KeyModifiers::NONE));
     assert!(event.is_none());
     assert!(state.is_search_active());
     assert_eq!(state.search_query(), "");

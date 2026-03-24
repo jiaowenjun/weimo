@@ -168,11 +168,7 @@ mod tests {
         let mut app = app_for_test();
         setup_tag_tree(&mut app);
 
-        on_key(
-            &mut app,
-            key_with_modifiers(KeyCode::Char('f'), KeyModifiers::CONTROL),
-        )
-        .unwrap();
+        on_key(&mut app, key(KeyCode::Char('/'))).unwrap();
         assert!(app.ui.main.tag_state.is_search_active());
 
         on_key(&mut app, key(KeyCode::Char('r'))).unwrap();
@@ -186,11 +182,7 @@ mod tests {
         let mut app = app_for_test();
         setup_tag_tree(&mut app);
 
-        on_key(
-            &mut app,
-            key_with_modifiers(KeyCode::Char('f'), KeyModifiers::CONTROL),
-        )
-        .unwrap();
+        on_key(&mut app, key(KeyCode::Char('/'))).unwrap();
         for ch in "qwss".chars() {
             on_key(&mut app, key(KeyCode::Char(ch))).unwrap();
         }

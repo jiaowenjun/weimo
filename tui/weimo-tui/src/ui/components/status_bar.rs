@@ -125,7 +125,7 @@ fn help_hint(state: &AppState, keymap: &KeymapConfig, tag_search_active: bool) -
                 if tag_search_active {
                     "Enter 选中 · Esc 取消搜索 · ↑↓ 切换".to_string()
                 } else {
-                    "Ctrl+F 搜索 · Enter 选择 · Esc 关闭".to_string()
+                    "/ 搜索 · Enter 选择 · Esc 关闭".to_string()
                 }
             }
             Overlay::MemoPreview(_) => {
@@ -169,7 +169,7 @@ fn help_hint(state: &AppState, keymap: &KeymapConfig, tag_search_active: bool) -
         if tag_search_active {
             return "Enter 选中 · Esc 取消搜索 · ↑↓ 切换".to_string();
         }
-        return format!("Ctrl+F 搜索 | {cmd} 命令 | {help} 帮助");
+        return format!("/ 搜索 | {cmd} 命令 | {help} 帮助");
     }
     format!("{cmd} 命令 | {help} 帮助")
 }
@@ -272,7 +272,7 @@ mod tests {
         assert_eq!(status_title(&state), "选择标签");
         assert_eq!(
             help_hint(&state, &KeymapConfig::default(), false),
-            "Ctrl+F 搜索 · Enter 选择 · Esc 关闭"
+            "/ 搜索 · Enter 选择 · Esc 关闭"
         );
     }
 

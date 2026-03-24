@@ -173,7 +173,7 @@ pub(crate) fn draw_help(
                         desc_lines: help_desc_lines_from_raw("切换到该标签并切到笔记焦点"),
                     },
                     HelpItem {
-                        keys: "Ctrl+F".to_string(),
+                        keys: "/".to_string(),
                         desc_lines: help_desc_lines_from_raw("搜索标签（支持中文、全拼、首字母）"),
                     },
                 ],
@@ -593,7 +593,7 @@ pub(crate) fn draw_tag_picker(
             if tag_state.is_search_active() {
                 "Enter 选中 · Esc 取消搜索"
             } else {
-                "Ctrl+F 搜索 · Enter 选择 · Esc 关闭"
+                "/ 搜索 · Enter 选择 · Esc 关闭"
             },
             footer_style,
         )))

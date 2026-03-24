@@ -490,7 +490,7 @@ impl<Id: Eq + Hash + Clone, T> TreeState<Id, T> {
     }
 
     pub fn handle_default_key(&mut self, key: KeyEvent) -> Option<TreeEvent<Id>> {
-        if key.code == KeyCode::Char('f') && key.modifiers.contains(KeyModifiers::CONTROL) {
+        if key.code == KeyCode::Char('/') && key.modifiers.is_empty() {
             self.open_search();
             return None;
         }
@@ -734,16 +734,11 @@ fn render_search<Id, T>(
     }
 
     let selected = state.search.selected_index().unwrap_or(0);
-    let item_height = 2usize;
-    let visible = (chunks[1].height as usize / item_height).max(1);
+    let visible = (chunks[1].height as usize).max(1);
     let start = selected
         .saturating_sub(visible / 2)
         .min(state.search.matches.len().saturating_sub(visible));
     let end = (start + visible).min(state.search.matches.len());
-
-    let path_style = Style::default()
-        .fg(Color::DarkGray)
-        .add_modifier(Modifier::DIM);
 
     let mut lines = Vec::new();
     for (index, matched) in state
@@ -756,19 +751,11 @@ fn render_search<Id, T>(
     {
         if index == selected {
             lines.push(Line::from(Span::styled(
-                format!("> {}", matched.label),
-                highlight_style,
-            )));
-            lines.push(Line::from(Span::styled(
-                format!("  {}", matched.path),
+                format!("> {}", matched.path),
                 highlight_style,
             )));
         } else {
-            lines.push(Line::from(Span::raw(format!("  {}", matched.label))));
-            lines.push(Line::from(Span::styled(
-                format!("  {}", matched.path),
-                path_style,
-            )));
+            lines.push(Line::from(Span::raw(format!("  {}", matched.path))));
         }
     }
 

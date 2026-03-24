@@ -231,7 +231,7 @@ impl App {
     }
 
     fn help_text(&self) -> Text<'static> {
-        let line = "Ctrl+F: search | Up/Down/Left/Right 或 hjkl | Space: toggle | Enter: activate/select | g: goto root | G: goto last | z: toggle all | q: quit";
+        let line = "/: search | Up/Down/Left/Right 或 hjkl | Space: toggle | Enter: activate/select | g: goto root | G: goto last | z: toggle all | q: quit";
         Text::from(Line::from(line))
     }
 }

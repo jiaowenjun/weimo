@@ -1,5 +1,0 @@
-/* 交互样式由 main.css 中 .btn* 提供；此处不做全局 hover，避免标签树/图标按钮误伤 */
-button {
-  cursor: pointer;
-  font: inherit;
-}

@@ -94,6 +94,7 @@ pub fn draw(f: &mut Frame<'_>, app: &mut App) -> UiMeasurements {
             let main_vm = vm::MainVm {
                 stats: app.state.main.stats.as_ref(),
                 focus: app.state.main.focus,
+                sidebar_visible: app.state.main.sidebar_visible,
                 memos: &app.state.main.memos,
                 memos_loaded: app.state.main.memos_loaded,
                 memo_total: app.state.main.memo_ids_all.len(),
@@ -246,7 +247,13 @@ pub fn draw(f: &mut Frame<'_>, app: &mut App) -> UiMeasurements {
                     (false, true) => Some(format!(" {} 下一篇 ", next_key)),
                     (false, false) => None,
                 };
-                let title = memo_preview_title(position_text.as_deref(), p.fullscreen);
+                let created_at = app
+                    .state
+                    .main
+                    .memo_cache
+                    .get(&p.memo_id)
+                    .map(|memo| memo.ct.as_str());
+                let title = memo_preview_title(position_text.as_deref(), created_at, p.fullscreen);
                 let scroll = p.scroll.min(max_scroll);
                 let border_style = if matches!(
                     app.state.global.overlays.top(),
@@ -275,15 +282,23 @@ pub fn draw(f: &mut Frame<'_>, app: &mut App) -> UiMeasurements {
     measurements
 }
 
-fn memo_preview_title(position_text: Option<&str>, fullscreen: bool) -> String {
+fn memo_preview_title(
+    position_text: Option<&str>,
+    created_at: Option<&str>,
+    fullscreen: bool,
+) -> String {
     let title_prefix = match position_text {
         Some(position_text) => format!("预览 {}", position_text),
         None => "预览".to_string(),
     };
-    if fullscreen {
-        format!(" {}（全屏） ", title_prefix)
+    let title_prefix = if fullscreen {
+        format!("{}（全屏）", title_prefix)
     } else {
-        format!(" {} ", title_prefix)
+        title_prefix
+    };
+    match created_at.filter(|created_at| !created_at.trim().is_empty()) {
+        Some(created_at) => format!(" {} · {} ", title_prefix, created_at),
+        None => format!(" {} ", title_prefix),
     }
 }
 
@@ -319,13 +334,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn memo_preview_title_omits_memo_id() {
-        assert_eq!(memo_preview_title(Some("2/10"), false), " 预览 2/10 ");
+    fn memo_preview_title_uses_created_time_in_top_border() {
         assert_eq!(
-            memo_preview_title(Some("2/10"), true),
-            " 预览 2/10（全屏） "
+            memo_preview_title(Some("2/10"), Some("2026-01-20"), false),
+            " 预览 2/10 · 2026-01-20 "
         );
-        assert_eq!(memo_preview_title(None, false), " 预览 ");
+        assert_eq!(
+            memo_preview_title(Some("2/10"), Some("2026-01-20"), true),
+            " 预览 2/10（全屏） · 2026-01-20 "
+        );
+        assert_eq!(memo_preview_title(None, Some(""), false), " 预览 ");
+        assert_eq!(memo_preview_title(None, None, false), " 预览 ");
     }
 
     #[test]

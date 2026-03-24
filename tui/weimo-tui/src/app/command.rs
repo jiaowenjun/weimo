@@ -71,6 +71,13 @@ pub const ALL_COMMANDS: &[Command] = &[
         shortcut: Some("t"),
     },
     Command {
+        id: "toggle_sidebar",
+        name: "显示/隐藏左侧边栏",
+        description: Some("显示或隐藏左侧边栏（统计面板 + 标签树）"),
+        category: Some("布局"),
+        shortcut: Some("Ctrl+T"),
+    },
+    Command {
         id: "focus_memos",
         name: "聚焦笔记",
         description: Some("切换到笔记列表"),
@@ -118,6 +125,7 @@ pub fn shortcuts_for_command(id: &str, keymap: &KeymapConfig) -> Vec<String> {
         "edit_memo" => combos(&keymap.screen.main.edit_memo),
         "delete_memo" => combos(&keymap.screen.main.delete_memo),
         "logout" => combos(&keymap.screen.main.logout),
+        "toggle_sidebar" => combos(&keymap.screen.main.toggle_sidebar),
         "focus_tags" => combos(&keymap.screen.main.focus_tags),
         "focus_memos" => combos(&keymap.screen.main.focus_memos),
         "editor_save" | "editor_save_quit" | "editor_quit" => ALL_COMMANDS
@@ -141,8 +149,8 @@ pub fn is_global_command(id: &str) -> bool {
 pub fn command_available_on(id: &str, screen: Screen) -> bool {
     match id {
         "quit" | "open_palette" | "toggle_help" => true,
-        "refresh_all" | "new_memo" | "edit_memo" | "delete_memo" | "logout" | "focus_tags"
-        | "focus_memos" => screen == Screen::Main,
+        "refresh_all" | "new_memo" | "edit_memo" | "delete_memo" | "logout" | "toggle_sidebar"
+        | "focus_tags" | "focus_memos" => screen == Screen::Main,
         "editor_save" | "editor_save_quit" | "editor_quit" => screen == Screen::Editor,
         _ => false,
     }
@@ -170,6 +178,7 @@ pub fn run_command(id: &str, state: &AppState) -> Vec<Action> {
         "edit_memo" => vec![Action::StartEditMemo],
         "delete_memo" => vec![Action::PromptDeleteSelected],
         "logout" => vec![Action::Logout],
+        "toggle_sidebar" => vec![Action::ToggleSidebar],
         "focus_tags" => vec![Action::SetFocus(super::Focus::Tags)],
         "focus_memos" => vec![Action::SetFocus(super::Focus::Memos)],
         "editor_save" => {
@@ -224,12 +233,15 @@ mod tests {
         let cfg = AppConfig::default();
         let got = shortcuts_for_command("toggle_help", &cfg.keymap);
         assert_eq!(got, vec!["?".to_string(), "F1".to_string()]);
+        let got = shortcuts_for_command("toggle_sidebar", &cfg.keymap);
+        assert_eq!(got, vec!["Ctrl+t".to_string()]);
     }
 
     #[test]
     fn command_available_on_main_screen() {
         assert!(command_available_on("quit", Screen::Main));
         assert!(command_available_on("new_memo", Screen::Main));
+        assert!(command_available_on("toggle_sidebar", Screen::Main));
         assert!(!command_available_on("editor_save", Screen::Main));
     }
 
@@ -249,6 +261,10 @@ mod tests {
             vec![Action::OpenPalette]
         );
         assert_eq!(run_command("refresh_all", &state), vec![Action::RefreshAll]);
+        assert_eq!(
+            run_command("toggle_sidebar", &state),
+            vec![Action::ToggleSidebar]
+        );
     }
 
     #[test]

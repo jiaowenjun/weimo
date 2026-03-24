@@ -48,7 +48,7 @@ impl Default for UiMainConfig {
     fn default() -> Self {
         Self {
             sidebar_width: 34,
-            stats_panel_height: 3,
+            stats_panel_height: 5,
         }
     }
 }
@@ -482,6 +482,7 @@ impl Default for KeymapScreenRegister {
 #[serde(default)]
 pub struct KeymapScreenMain {
     pub quit: KeyBindings,
+    pub toggle_sidebar: KeyBindings,
     pub focus_tags: KeyBindings,
     pub focus_memos: KeyBindings,
     pub toggle_focus: KeyBindings,
@@ -497,6 +498,7 @@ impl Default for KeymapScreenMain {
     fn default() -> Self {
         Self {
             quit: keys([chord(KeyCode::Char('q'), KeyModifiers::empty())]),
+            toggle_sidebar: keys([chord(KeyCode::Char('t'), KeyModifiers::CONTROL)]),
             focus_tags: keys([chord(KeyCode::Char('t'), KeyModifiers::empty())]),
             focus_memos: keys([chord(KeyCode::Char('m'), KeyModifiers::empty())]),
             toggle_focus: keys([chord(KeyCode::Tab, KeyModifiers::empty())]),
@@ -676,8 +678,8 @@ fn normalize_base_url(raw: &str) -> Result<Url> {
 }
 
 fn normalize_legacy_stats_panel_height(mut cfg: AppConfig) -> AppConfig {
-    if cfg.ui.main.stats_panel_height == 5 {
-        cfg.ui.main.stats_panel_height = 3;
+    if cfg.ui.main.stats_panel_height == 3 {
+        cfg.ui.main.stats_panel_height = 5;
     }
     cfg
 }
@@ -786,7 +788,7 @@ mod tests {
         assert!(path.exists());
         assert_eq!(std::fs::read_to_string(&path).unwrap(), DEFAULT_CONFIG_TOML);
         assert_eq!(cfg.ui.main.sidebar_width, 34);
-        assert_eq!(cfg.ui.main.stats_panel_height, 3);
+        assert_eq!(cfg.ui.main.stats_panel_height, 5);
         assert_eq!(cfg.ui.memo_preview.centered.max_height, 30);
         assert_eq!(cfg.ui.markdown_preview.padding, 1);
 
@@ -810,7 +812,7 @@ mod tests {
         );
         let cfg2: AppConfig = toml::from_str(&text).unwrap();
         assert_eq!(cfg2.ui.main.sidebar_width, 34);
-        assert_eq!(cfg2.ui.main.stats_panel_height, 3);
+        assert_eq!(cfg2.ui.main.stats_panel_height, 5);
 
         restore_env("XDG_CONFIG_HOME", prev_xdg);
         restore_env("HOME", prev_home);
@@ -836,7 +838,7 @@ sidebar_width = 40
 
         let cfg = load_or_init_config().unwrap();
         assert_eq!(cfg.ui.main.sidebar_width, 40);
-        assert_eq!(cfg.ui.main.stats_panel_height, 3);
+        assert_eq!(cfg.ui.main.stats_panel_height, 5);
         assert_eq!(cfg.ui.login.form_height, 9);
 
         restore_env("XDG_CONFIG_HOME", prev_xdg);
@@ -845,7 +847,7 @@ sidebar_width = 40
 
     #[test]
     #[serial]
-    fn load_or_init_ignores_removed_current_tag_height_and_normalizes_legacy_stats_height() {
+    fn load_or_init_ignores_removed_current_tag_height_and_normalizes_compact_stats_height() {
         let xdg = tempdir().unwrap();
         let prev_xdg = set_env("XDG_CONFIG_HOME", Some(xdg.path().to_str().unwrap()));
         let prev_home = set_env("HOME", Some("/nope"));
@@ -857,13 +859,13 @@ sidebar_width = 40
             r#"
 [ui.main]
 current_tag_panel_height = 5
-stats_panel_height = 5
+stats_panel_height = 3
 "#,
         )
         .unwrap();
 
         let cfg = load_or_init_config().unwrap();
-        assert_eq!(cfg.ui.main.stats_panel_height, 3);
+        assert_eq!(cfg.ui.main.stats_panel_height, 5);
         assert_eq!(cfg.ui.main.sidebar_width, 34);
 
         restore_env("XDG_CONFIG_HOME", prev_xdg);

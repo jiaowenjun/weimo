@@ -60,6 +60,7 @@ pub struct RegisterState {
 
 pub struct MainState {
     pub focus: Focus,
+    pub sidebar_visible: bool,
     pub stats: Option<Stats>,
     pub tag_meta: Option<TreeMeta>,
     pub selected_tag: String,
@@ -107,6 +108,7 @@ impl Default for AppState {
             },
             main: MainState {
                 focus: Focus::Memos,
+                sidebar_visible: true,
                 stats: None,
                 tag_meta: None,
                 selected_tag: String::new(),

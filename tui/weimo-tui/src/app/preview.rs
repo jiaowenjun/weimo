@@ -76,7 +76,7 @@ impl App {
     }
 
     pub(crate) fn preview_markdown_source(m: &Memo) -> String {
-        let mut sections = vec![format!("ct:{}  mt:{}", m.ct, m.mt)];
+        let mut sections = Vec::new();
         let content = m.content.trim();
         if !content.is_empty() {
             sections.push(content.to_string());

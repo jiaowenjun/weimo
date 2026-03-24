@@ -29,6 +29,7 @@ pub enum Action {
     Quit,
     RefreshAll,
     Logout,
+    ToggleSidebar,
     SetFocus(Focus),
     StartCreateMemo,
     StartEditMemo,

@@ -48,6 +48,7 @@ impl<'a> RegisterVm<'a> {
 pub struct MainVm<'a> {
     pub stats: Option<&'a Stats>,
     pub focus: Focus,
+    pub sidebar_visible: bool,
     pub memos: &'a [MemoListEntry],
     pub memos_loaded: usize,
     pub memo_total: usize,

@@ -11,7 +11,7 @@
 [ui.main]
 # 主界面布局
 sidebar_width = 34
-stats_panel_height = 3
+stats_panel_height = 5
 
 [ui.login]
 # 登录页布局
@@ -151,6 +151,7 @@ submit = { default = "Enter" }
 [keymap.screen.main]
 # 主界面（非 overlay）
 quit = { default = "q" }
+toggle_sidebar = { default = "Ctrl+T" }
 focus_tags = { default = "t" }
 focus_memos = { default = "m" }
 toggle_focus = { default = "Tab" }

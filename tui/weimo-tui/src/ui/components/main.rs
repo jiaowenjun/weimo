@@ -2,7 +2,7 @@ use ratatui::{
     layout::{Constraint, Direction, Layout, Rect},
     prelude::Frame,
     style::{Color, Modifier, Style},
-    text::Line,
+    text::{Line, Text},
     widgets::{Block, BorderType, Borders, List, ListItem, Paragraph},
 };
 
@@ -18,6 +18,14 @@ pub(crate) struct DrawCtx<'a> {
     pub area: Rect,
     pub ui: &'a UiConfig,
     pub suppress_focus_highlight: bool,
+}
+
+fn sidebar_width(vm: &MainVm<'_>, ui: &UiConfig) -> u16 {
+    if vm.sidebar_visible {
+        ui.main.sidebar_width
+    } else {
+        0
+    }
 }
 
 pub(crate) fn memo_list_visible_rows(area: Rect, ui: &UiConfig) -> u16 {
@@ -38,22 +46,22 @@ pub(crate) fn draw(
     memos_state: &mut ListState,
     ctx: DrawCtx<'_>,
 ) {
+    let sidebar_width = sidebar_width(&vm, ctx.ui);
     let body = Layout::default()
         .direction(Direction::Horizontal)
-        .constraints([
-            Constraint::Length(ctx.ui.main.sidebar_width),
-            Constraint::Min(0),
-        ])
+        .constraints([Constraint::Length(sidebar_width), Constraint::Min(0)])
         .split(ctx.area);
 
-    draw_sidebar(
-        f,
-        &vm,
-        tag_state,
-        body[0],
-        ctx.ui,
-        ctx.suppress_focus_highlight,
-    );
+    if vm.sidebar_visible {
+        draw_sidebar(
+            f,
+            &vm,
+            tag_state,
+            body[0],
+            ctx.ui,
+            ctx.suppress_focus_highlight,
+        );
+    }
     draw_content(f, &vm, memos_state, body[1], ctx.suppress_focus_highlight);
 }
 
@@ -73,7 +81,7 @@ fn draw_sidebar(
         ])
         .split(area);
 
-    let stats_block = Paragraph::new(Line::from(stats_text(vm.stats))).block(
+    let stats_block = Paragraph::new(stats_text(vm.stats)).block(
         Block::default()
             .borders(Borders::ALL)
             .border_type(BorderType::Rounded)
@@ -138,22 +146,28 @@ fn draw_content(
     f.render_stateful_widget(memo_list, area, memos_state);
 }
 
-fn stats_text(stats: Option<&Stats>) -> String {
+fn stats_text(stats: Option<&Stats>) -> Text<'static> {
     match stats {
-        Some(stats) => format!("笔记: {}  字数: {}", stats.note_count, stats.word_count),
-        None => "(无统计数据)".to_string(),
+        Some(stats) => Text::from(vec![
+            Line::from(format!("笔记: {}", stats.note_count)),
+            Line::from(format!("标签: {}", stats.tag_count)),
+            Line::from(format!("字数: {}", stats.word_count)),
+        ]),
+        None => Text::from(vec![Line::from("(无统计数据)")]),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::stats_text;
+    use super::{sidebar_width, stats_text};
+    use crate::app::Focus;
     use crate::config::UiConfig;
     use crate::model::Stats;
-    use ratatui::layout::Rect;
+    use crate::ui::vm::MainVm;
+    use ratatui::{layout::Rect, text::Line};
 
     #[test]
-    fn stats_panel_only_shows_note_count_and_word_count_in_one_line() {
+    fn stats_panel_shows_note_tag_and_word_count_on_separate_lines() {
         let stats = Stats {
             note_count: 12,
             tag_count: 7,
@@ -163,13 +177,18 @@ mod tests {
 
         let text = stats_text(Some(&stats));
 
-        assert_eq!(text, "笔记: 12  字数: 3456");
-        assert!(!text.contains("标签"));
+        assert_eq!(text.lines.len(), 3);
+        assert_eq!(text.lines[0], Line::from("笔记: 12"));
+        assert_eq!(text.lines[1], Line::from("标签: 7"));
+        assert_eq!(text.lines[2], Line::from("字数: 3456"));
     }
 
     #[test]
     fn stats_panel_empty_state_stays_single_line() {
-        assert_eq!(stats_text(None), "(无统计数据)");
+        let text = stats_text(None);
+
+        assert_eq!(text.lines.len(), 1);
+        assert_eq!(text.lines[0], Line::from("(无统计数据)"));
     }
 
     #[test]
@@ -177,7 +196,22 @@ mod tests {
         let area = Rect::new(0, 0, 100, 20);
         let ui = UiConfig::default();
 
-        assert_eq!(ui.main.stats_panel_height, 3);
+        assert_eq!(ui.main.stats_panel_height, 5);
         assert_eq!(super::memo_list_visible_rows(area, &ui), 18);
+    }
+
+    #[test]
+    fn sidebar_width_is_zero_when_hidden() {
+        let ui = UiConfig::default();
+        let vm = MainVm {
+            stats: None,
+            focus: Focus::Memos,
+            sidebar_visible: false,
+            memos: &[],
+            memos_loaded: 0,
+            memo_total: 0,
+        };
+
+        assert_eq!(sidebar_width(&vm, &ui), 0);
     }
 }

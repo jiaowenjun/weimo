@@ -21,16 +21,22 @@ pub(crate) fn on_key(app: &mut App, key: KeyEvent) -> Result<()> {
     let km = &app.config.keymap.screen.main;
     if km.quit.matches_any_chord(key) {
         app.state.global.should_quit = true;
+    } else if km.toggle_sidebar.matches_any_chord(key) {
+        app.dispatch([crate::app::Action::ToggleSidebar])?;
     } else if km.focus_tags.matches_any_chord(key) {
-        app.state.main.focus = Focus::Tags;
+        if app.state.main.sidebar_visible {
+            app.state.main.focus = Focus::Tags;
+        }
     } else if km.focus_memos.matches_any_chord(key) {
         app.state.main.focus = Focus::Memos;
     } else if km.toggle_focus.matches_any_chord(key) || km.toggle_focus_back.matches_any_chord(key)
     {
-        app.state.main.focus = match app.state.main.focus {
-            Focus::Tags => Focus::Memos,
-            Focus::Memos => Focus::Tags,
-        };
+        if app.state.main.sidebar_visible {
+            app.state.main.focus = match app.state.main.focus {
+                Focus::Tags => Focus::Memos,
+                Focus::Memos => Focus::Tags,
+            };
+        }
     } else if km.refresh.matches_any_chord(key) {
         app.refresh_all()?;
     } else if km.new_memo.matches_any_chord(key) {
@@ -114,5 +120,47 @@ mod tests {
         on_key(&mut app, key(KeyCode::Char('L'))).unwrap();
         assert_eq!(app.state.global.screen, crate::app::Screen::Login);
         assert!(app.state.global.status.contains("退出"));
+    }
+
+    #[test]
+    fn ctrl_t_toggles_sidebar_visibility() {
+        let mut app = app_for_test();
+
+        on_key(
+            &mut app,
+            KeyEvent {
+                code: KeyCode::Char('t'),
+                modifiers: KeyModifiers::CONTROL,
+                kind: KeyEventKind::Press,
+                state: KeyEventState::empty(),
+            },
+        )
+        .unwrap();
+        assert!(!app.state.main.sidebar_visible);
+
+        on_key(
+            &mut app,
+            KeyEvent {
+                code: KeyCode::Char('t'),
+                modifiers: KeyModifiers::CONTROL,
+                kind: KeyEventKind::Press,
+                state: KeyEventState::empty(),
+            },
+        )
+        .unwrap();
+        assert!(app.state.main.sidebar_visible);
+    }
+
+    #[test]
+    fn hidden_sidebar_ignores_focus_tags_and_tab_toggle() {
+        let mut app = app_for_test();
+        app.state.main.sidebar_visible = false;
+        app.state.main.focus = Focus::Memos;
+
+        on_key(&mut app, key(KeyCode::Char('t'))).unwrap();
+        assert_eq!(app.state.main.focus, Focus::Memos);
+
+        on_key(&mut app, key(KeyCode::Tab)).unwrap();
+        assert_eq!(app.state.main.focus, Focus::Memos);
     }
 }

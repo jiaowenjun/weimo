@@ -144,7 +144,30 @@ impl App {
     }
 
     fn should_close_preview_after_palette_accept(&self, cmd: &str) -> bool {
-        matches!(cmd, "focus_tags" | "focus_memos")
+        match cmd {
+            "focus_tags" => self.state.main.sidebar_visible,
+            "focus_memos" => true,
+            _ => false,
+        }
+    }
+
+    fn toggle_sidebar(&mut self) {
+        self.state.main.sidebar_visible = !self.state.main.sidebar_visible;
+        if !self.state.main.sidebar_visible && self.state.main.focus == Focus::Tags {
+            self.state.main.focus = Focus::Memos;
+        }
+        self.state.global.status = if self.state.main.sidebar_visible {
+            "已显示左侧边栏".to_string()
+        } else {
+            "已隐藏左侧边栏".to_string()
+        };
+    }
+
+    fn set_main_focus(&mut self, focus: Focus) {
+        if focus == Focus::Tags && !self.state.main.sidebar_visible {
+            return;
+        }
+        self.state.main.focus = focus;
     }
 
     pub fn dispatch<I: IntoIterator<Item = Action>>(&mut self, actions: I) -> Result<()> {
@@ -394,8 +417,12 @@ impl App {
                 self.state.main.pending_open_overlay_preview_after_page_load = None;
                 self.logout();
             }
+            Action::ToggleSidebar => {
+                self.clear_pending_g();
+                self.toggle_sidebar();
+            }
             Action::SetFocus(focus) => {
-                self.state.main.focus = focus;
+                self.set_main_focus(focus);
             }
             Action::StartCreateMemo => {
                 self.clear_pending_g();
@@ -1094,8 +1121,8 @@ mod tests {
         };
         let s = App::preview_markdown_source(&m);
         assert!(!s.contains("42"));
-        assert!(s.contains("ct:2026-01-01"));
-        assert!(s.contains("mt:2026-01-02"));
+        assert!(!s.contains("2026-01-01"));
+        assert!(!s.contains("2026-01-02"));
         assert!(s.contains("hello"));
         assert!(!s.contains("标签:"));
         assert!(s.ends_with("#a #b"));
@@ -1142,7 +1169,8 @@ mod tests {
             content: "".to_string(),
         };
         let s = App::preview_markdown_source(&m);
-        assert!(s.contains("ct:2026-01-01"));
+        assert!(!s.contains("2026-01-01"));
+        assert!(!s.contains("2026-01-02"));
         assert!(s.ends_with("#tag/name"));
         assert!(!s.contains("标签:"));
     }
@@ -1174,6 +1202,35 @@ mod tests {
 
         app.run_effect(Effect::DeleteMemo { id: 42 }).unwrap();
         assert_eq!(app.state.global.status, "已删除笔记");
+    }
+
+    #[test]
+    fn toggle_sidebar_hides_sidebar_and_returns_focus_to_memos() {
+        let mut app = app_for_test();
+        app.state.main.focus = Focus::Tags;
+
+        app.dispatch([Action::ToggleSidebar]).unwrap();
+
+        assert!(!app.state.main.sidebar_visible);
+        assert_eq!(app.state.main.focus, Focus::Memos);
+        assert_eq!(app.state.global.status, "已隐藏左侧边栏");
+
+        app.dispatch([Action::ToggleSidebar]).unwrap();
+
+        assert!(app.state.main.sidebar_visible);
+        assert_eq!(app.state.main.focus, Focus::Memos);
+        assert_eq!(app.state.global.status, "已显示左侧边栏");
+    }
+
+    #[test]
+    fn set_focus_tags_is_ignored_when_sidebar_is_hidden() {
+        let mut app = app_for_test();
+        app.state.main.sidebar_visible = false;
+        app.state.main.focus = Focus::Memos;
+
+        app.dispatch([Action::SetFocus(Focus::Tags)]).unwrap();
+
+        assert_eq!(app.state.main.focus, Focus::Memos);
     }
 
     #[test]
@@ -1257,6 +1314,37 @@ mod tests {
         assert_eq!(app.state.main.focus, Focus::Tags);
         assert!(!app.state.global.overlays.has_palette());
         assert!(!app.state.global.overlays.has_memo_preview());
+    }
+
+    #[test]
+    fn palette_focus_tags_does_not_close_preview_when_sidebar_is_hidden() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Main;
+        app.state.main.sidebar_visible = false;
+        app.state.main.memo_cache.insert(
+            1,
+            Memo {
+                id: 1,
+                ct: "ct".to_string(),
+                mt: "mt".to_string(),
+                tags: vec![],
+                content: "hello".to_string(),
+            },
+        );
+        app.dispatch([Action::OpenMemoPreview(1)]).unwrap();
+        assert!(app.state.global.overlays.has_memo_preview());
+
+        app.dispatch([Action::OpenPalette]).unwrap();
+        for _ in 0..8 {
+            app.dispatch([Action::PaletteHandle(key(KeyCode::Down))])
+                .unwrap();
+        }
+        app.dispatch([Action::PaletteHandle(key(KeyCode::Enter))])
+            .unwrap();
+
+        assert_eq!(app.state.main.focus, Focus::Memos);
+        assert!(!app.state.global.overlays.has_palette());
+        assert!(app.state.global.overlays.has_memo_preview());
     }
 
     #[test]

@@ -3,15 +3,19 @@ use crossterm::event::KeyEvent;
 use crate::app::{Action, App, Overlay};
 
 pub(crate) fn handle_key(app: &mut App, key: KeyEvent) -> anyhow::Result<()> {
+    if app.config.keymap.global.quit.matches_any_chord(key) {
+        return app.dispatch([Action::Quit]);
+    }
+
+    if matches!(app.state.global.overlays.top(), Some(Overlay::TagPicker(_))) {
+        return handle_tag_picker_key(app, key);
+    }
+
     let actions = actions_for_key(app, key);
     app.dispatch(actions)
 }
 
 fn actions_for_key(app: &App, key: KeyEvent) -> Vec<Action> {
-    if app.config.keymap.global.quit.matches_any_chord(key) {
-        return vec![Action::Quit];
-    }
-
     match app.state.global.overlays.top() {
         Some(Overlay::Confirm(_)) => return actions_for_confirm_key(app, key),
         Some(Overlay::Help(_)) => {
@@ -49,6 +53,7 @@ fn actions_for_key(app: &App, key: KeyEvent) -> Vec<Action> {
         Some(Overlay::MemoPreview(_)) => {
             return actions_for_memo_preview_key(app, key);
         }
+        Some(Overlay::TagPicker(_)) => return Vec::new(),
         None => {}
     }
 
@@ -61,6 +66,27 @@ fn actions_for_key(app: &App, key: KeyEvent) -> Vec<Action> {
     }
 
     vec![Action::ScreenKey(key)]
+}
+
+fn handle_tag_picker_key(app: &mut App, key: KeyEvent) -> anyhow::Result<()> {
+    if app.config.keymap.global.open_palette.matches_any_chord(key) {
+        return app.dispatch([Action::OpenPalette]);
+    }
+    if app.config.keymap.global.toggle_help.matches_any_chord(key) {
+        return app.dispatch([Action::ToggleHelp]);
+    }
+
+    if matches!(key.code, crossterm::event::KeyCode::Esc) {
+        return app.dispatch([Action::CloseTagPicker]);
+    }
+
+    let Some(ev) = app.ui.main.tag_state.handle_default_key(key) else {
+        return Ok(());
+    };
+    if matches!(ev, ratatui_tree::TreeEvent::Activated { .. }) {
+        app.dispatch([Action::ActivateSelectedTag])?;
+    }
+    Ok(())
 }
 
 fn actions_for_confirm_key(app: &App, key: KeyEvent) -> Vec<Action> {

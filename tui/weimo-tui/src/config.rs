@@ -105,6 +105,7 @@ impl Default for UiStatusBarConfig {
 #[serde(default)]
 pub struct UiOverlayConfig {
     pub help: UiHelpOverlayConfig,
+    pub tag_picker: UiTagPickerOverlayConfig,
     pub confirm: UiConfirmOverlayConfig,
     pub palette: UiPaletteOverlayConfig,
     pub expanded_clear: UiExpandedClearConfig,
@@ -128,6 +129,22 @@ impl Default for UiHelpOverlayConfig {
             two_column_min_width: 80,
             two_column_min_height: 8,
             column_gap_width: 3,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct UiTagPickerOverlayConfig {
+    pub percent_x: u16,
+    pub percent_y: u16,
+}
+
+impl Default for UiTagPickerOverlayConfig {
+    fn default() -> Self {
+        Self {
+            percent_x: 62,
+            percent_y: 78,
         }
     }
 }
@@ -483,6 +500,7 @@ impl Default for KeymapScreenRegister {
 pub struct KeymapScreenMain {
     pub quit: KeyBindings,
     pub toggle_sidebar: KeyBindings,
+    pub select_tag: KeyBindings,
     pub focus_tags: KeyBindings,
     pub focus_memos: KeyBindings,
     pub toggle_focus: KeyBindings,
@@ -499,6 +517,7 @@ impl Default for KeymapScreenMain {
         Self {
             quit: keys([chord(KeyCode::Char('q'), KeyModifiers::empty())]),
             toggle_sidebar: keys([chord(KeyCode::Char('t'), KeyModifiers::CONTROL)]),
+            select_tag: keys([chord(KeyCode::Char('g'), KeyModifiers::CONTROL)]),
             focus_tags: keys([chord(KeyCode::Char('t'), KeyModifiers::empty())]),
             focus_memos: keys([chord(KeyCode::Char('m'), KeyModifiers::empty())]),
             toggle_focus: keys([chord(KeyCode::Tab, KeyModifiers::empty())]),
@@ -767,11 +786,24 @@ mod tests {
         assert_eq!(std::fs::read_to_string(&path).unwrap(), DEFAULT_CONFIG_TOML);
         assert_eq!(cfg.ui.main.sidebar_width, 34);
         assert_eq!(cfg.ui.main.stats_panel_height, 5);
+        assert_eq!(cfg.ui.overlay.tag_picker.percent_x, 62);
         assert_eq!(cfg.ui.memo_preview.centered.max_height, 30);
         assert_eq!(cfg.ui.markdown_preview.padding, 1);
 
         let text = std::fs::read_to_string(&path).unwrap();
         let v: toml::Value = toml::from_str(&text).unwrap();
+        assert_eq!(
+            v["ui"]["overlay"]["tag_picker"]["percent_x"].as_integer(),
+            Some(62)
+        );
+        assert_eq!(
+            v["ui"]["overlay"]["tag_picker"]["percent_y"].as_integer(),
+            Some(78)
+        );
+        assert_eq!(
+            v["keymap"]["screen"]["main"]["select_tag"]["default"].as_str(),
+            Some("Ctrl+G")
+        );
         assert_eq!(
             v["ui"]["memo_preview"]["centered"]["max_width_ratio"]["num"].as_integer(),
             Some(2)

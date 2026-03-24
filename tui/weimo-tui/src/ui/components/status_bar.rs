@@ -6,7 +6,7 @@ use ratatui::{
     widgets::Paragraph,
 };
 
-use crate::app::{AppState, Focus, Screen};
+use crate::app::{AppState, Focus, Overlay, Screen};
 use crate::config::KeymapConfig;
 use ratatui_vi::ViMode;
 
@@ -113,35 +113,37 @@ pub(crate) fn draw(
 }
 
 fn help_hint(state: &AppState, keymap: &KeymapConfig) -> String {
-    if state.global.overlays.has_confirm() {
-        let yes = keymap.overlay.confirm.yes.display();
-        let no = keymap.overlay.confirm.no.display();
-        return format!("{yes} 确认 · {no} 取消");
-    }
-
-    if state.global.overlays.has_memo_preview() {
-        let km = &keymap.overlay.memo_preview;
-        let fullscreen = km.fullscreen.display();
-        let close = km.close.display();
-        let scroll_up = km.scroll_up.display();
-        let scroll_down = km.scroll_down.display();
-        let page_up = km.page_up.display();
-        let page_down = km.page_down.display();
-        let jump_top = km.jump_top.display();
-        let jump_last_loaded = km.jump_last_loaded.display();
-        return format!(
-            "{fullscreen} 全屏 · {close} 关闭 · ({scroll_up})/({scroll_down}) 滚动 · ({page_up})/({page_down}) 翻页 · ({jump_top})/({jump_last_loaded}) 顶/底"
-        );
-    }
-
-    if state.global.overlays.has_palette() {
-        let close = keymap.overlay.palette.close.display();
-        return format!("{close} 关闭命令");
-    }
-
-    if state.global.overlays.has_help() {
-        let close = keymap.overlay.help.close.display();
-        return format!("{close} 关闭帮助");
+    if let Some(overlay) = state.global.overlays.top() {
+        return match overlay {
+            Overlay::Confirm(_) => {
+                let yes = keymap.overlay.confirm.yes.display();
+                let no = keymap.overlay.confirm.no.display();
+                format!("{yes} 确认 · {no} 取消")
+            }
+            Overlay::TagPicker(_) => "Enter 选择 · Esc 关闭".to_string(),
+            Overlay::MemoPreview(_) => {
+                let km = &keymap.overlay.memo_preview;
+                let fullscreen = km.fullscreen.display();
+                let close = km.close.display();
+                let scroll_up = km.scroll_up.display();
+                let scroll_down = km.scroll_down.display();
+                let page_up = km.page_up.display();
+                let page_down = km.page_down.display();
+                let jump_top = km.jump_top.display();
+                let jump_last_loaded = km.jump_last_loaded.display();
+                format!(
+                    "{fullscreen} 全屏 · {close} 关闭 · ({scroll_up})/({scroll_down}) 滚动 · ({page_up})/({page_down}) 翻页 · ({jump_top})/({jump_last_loaded}) 顶/底"
+                )
+            }
+            Overlay::Palette(_) => {
+                let close = keymap.overlay.palette.close.display();
+                format!("{close} 关闭命令")
+            }
+            Overlay::Help(_) => {
+                let close = keymap.overlay.help.close.display();
+                format!("{close} 关闭帮助")
+            }
+        };
     }
 
     if state.global.screen == Screen::Editor {
@@ -160,17 +162,14 @@ fn help_hint(state: &AppState, keymap: &KeymapConfig) -> String {
 }
 
 fn status_title(state: &AppState) -> String {
-    if state.global.overlays.has_confirm() {
-        return "确认".to_string();
-    }
-    if state.global.overlays.has_memo_preview() {
-        return "预览".to_string();
-    }
-    if state.global.overlays.has_palette() {
-        return "命令".to_string();
-    }
-    if state.global.overlays.has_help() {
-        return "帮助".to_string();
+    if let Some(overlay) = state.global.overlays.top() {
+        return match overlay {
+            Overlay::Confirm(_) => "确认".to_string(),
+            Overlay::TagPicker(_) => "选择标签".to_string(),
+            Overlay::MemoPreview(_) => "预览".to_string(),
+            Overlay::Palette(_) => "命令".to_string(),
+            Overlay::Help(_) => "帮助".to_string(),
+        };
     }
     match state.global.screen {
         Screen::Login => {
@@ -250,5 +249,17 @@ mod tests {
         assert!(hint.contains(&keymap.global.open_palette.display()));
         assert!(hint.contains(&keymap.global.toggle_help.display()));
         assert!(!hint.contains("预览"));
+    }
+
+    #[test]
+    fn status_bar_uses_tag_picker_overlay_title_and_hint() {
+        let mut state = AppState::default();
+        state.global.overlays.open_tag_picker();
+
+        assert_eq!(status_title(&state), "选择标签");
+        assert_eq!(
+            help_hint(&state, &KeymapConfig::default()),
+            "Enter 选择 · Esc 关闭"
+        );
     }
 }

@@ -16,8 +16,12 @@ pub struct HelpOverlay {
     pub max_scroll: u16,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TagPickerOverlay;
+
 pub enum Overlay {
     Help(HelpOverlay),
+    TagPicker(TagPickerOverlay),
     Confirm(Confirm),
     Palette(PaletteState),
     MemoPreview(MemoPreviewOverlay),
@@ -27,6 +31,7 @@ impl std::fmt::Debug for Overlay {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Overlay::Help(h) => write!(f, "Overlay::Help({:?})", h),
+            Overlay::TagPicker(_) => write!(f, "Overlay::TagPicker"),
             Overlay::Confirm(c) => write!(f, "Overlay::Confirm({:?})", c),
             Overlay::Palette(_) => write!(f, "Overlay::Palette"),
             Overlay::MemoPreview(m) => write!(f, "Overlay::MemoPreview({:?})", m),
@@ -56,10 +61,13 @@ impl OverlayStack {
         self.stack.iter().any(|o| matches!(o, Overlay::Palette(_)))
     }
 
-    pub fn has_help(&self) -> bool {
-        self.stack.iter().any(|o| matches!(o, Overlay::Help(_)))
+    pub fn has_tag_picker(&self) -> bool {
+        self.stack
+            .iter()
+            .any(|o| matches!(o, Overlay::TagPicker(_)))
     }
 
+    #[cfg(test)]
     pub fn has_confirm(&self) -> bool {
         self.stack.iter().any(|o| matches!(o, Overlay::Confirm(_)))
     }
@@ -115,6 +123,24 @@ impl OverlayStack {
             .stack
             .iter()
             .rposition(|o| matches!(o, Overlay::Help(_)))
+        {
+            self.stack.remove(pos);
+        }
+    }
+
+    pub fn open_tag_picker(&mut self) {
+        self.close_help();
+        self.clear_confirm();
+        if !self.has_tag_picker() {
+            self.stack.push(Overlay::TagPicker(TagPickerOverlay));
+        }
+    }
+
+    pub fn close_tag_picker(&mut self) {
+        if let Some(pos) = self
+            .stack
+            .iter()
+            .rposition(|o| matches!(o, Overlay::TagPicker(_)))
         {
             self.stack.remove(pos);
         }

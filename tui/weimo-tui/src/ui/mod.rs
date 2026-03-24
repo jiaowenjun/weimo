@@ -160,6 +160,9 @@ pub fn draw(f: &mut Frame<'_>, app: &mut App) -> UiMeasurements {
                 );
                 measurements.help_max_scroll = Some(max_scroll);
             }
+            crate::app::Overlay::TagPicker(_) => {
+                components::overlay::draw_tag_picker(f, &mut app.ui.main.tag_state, &app.config.ui);
+            }
             crate::app::Overlay::Confirm(confirm) => {
                 components::overlay::draw_confirm(
                     f,

@@ -542,6 +542,47 @@ pub(crate) fn draw_confirm(f: &mut Frame<'_>, vm: ConfirmVm, keymap: &KeymapConf
     f.render_widget(cancel, btn_chunks[2]);
 }
 
+pub(crate) fn draw_tag_picker(
+    f: &mut Frame<'_>,
+    tag_state: &mut ratatui_tree::TreeWidget<String, ()>,
+    ui: &UiConfig,
+) {
+    let cfg = &ui.overlay.tag_picker;
+    let area = centered_rect(cfg.percent_x, cfg.percent_y, f.area());
+    let ec = &ui.overlay.expanded_clear;
+    f.render_widget(
+        ExpandedClear::new(Clear)
+            .bounds(f.area())
+            .expand(ec.top, ec.right, ec.bottom, ec.left),
+        area,
+    );
+
+    let footer_style = Style::default().fg(Color::DarkGray);
+    let block = Block::default()
+        .borders(Borders::ALL)
+        .border_type(BorderType::Rounded)
+        .padding(Padding::uniform(1))
+        .title(" 选择标签 ");
+    let inner = block.inner(area);
+    f.render_widget(block, area);
+
+    let chunks = Layout::default()
+        .direction(Direction::Vertical)
+        .constraints([Constraint::Min(0), Constraint::Length(1)])
+        .split(inner);
+
+    let widget = tag_state.clone();
+    f.render_stateful_widget(widget, chunks[0], tag_state);
+    f.render_widget(
+        Paragraph::new(Line::from(Span::styled(
+            "Enter 选择 · Esc 关闭",
+            footer_style,
+        )))
+        .alignment(Alignment::Left),
+        chunks[1],
+    );
+}
+
 fn delete_memo_confirm_body() -> Vec<Line<'static>> {
     vec![
         Line::from("将删除当前笔记。"),

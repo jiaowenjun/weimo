@@ -146,6 +146,7 @@ impl App {
     fn should_close_preview_after_palette_accept(&self, cmd: &str) -> bool {
         match cmd {
             "focus_tags" => self.state.main.sidebar_visible,
+            "select_tag" => true,
             "focus_memos" => true,
             _ => false,
         }
@@ -248,6 +249,31 @@ impl App {
             }
             Action::CloseHelp => {
                 self.state.global.overlays.close_help();
+            }
+            Action::OpenTagPicker => {
+                self.clear_pending_g();
+                self.state.global.overlays.open_tag_picker();
+                self.state.global.status = "选择标签".to_string();
+            }
+            Action::CloseTagPicker => {
+                self.clear_pending_g();
+                self.state.global.overlays.close_tag_picker();
+                self.state.global.status = "已取消".to_string();
+            }
+            Action::SelectTag => {
+                self.clear_pending_g();
+                if self.state.main.sidebar_visible {
+                    self.state.global.overlays.close_tag_picker();
+                    self.set_main_focus(Focus::Tags);
+                } else {
+                    self.dispatch([Action::OpenTagPicker])?;
+                }
+            }
+            Action::ActivateSelectedTag => {
+                self.clear_pending_g();
+                self.select_tag()?;
+                self.state.global.overlays.close_tag_picker();
+                self.state.main.focus = Focus::Memos;
             }
             Action::HelpScrollBy(delta) => {
                 if let Some(h) = self.state.global.overlays.help_mut() {
@@ -1341,6 +1367,111 @@ mod tests {
         assert_eq!(app.state.main.focus, Focus::Memos);
         assert!(!app.state.global.overlays.has_palette());
         assert!(app.state.global.overlays.has_memo_preview());
+    }
+
+    #[test]
+    fn select_tag_focuses_tags_when_sidebar_is_visible() {
+        let mut app = app_for_test();
+        app.state.main.focus = Focus::Memos;
+
+        app.dispatch([Action::SelectTag]).unwrap();
+
+        assert_eq!(app.state.main.focus, Focus::Tags);
+        assert!(!app.state.global.overlays.has_tag_picker());
+    }
+
+    #[test]
+    fn select_tag_opens_picker_when_sidebar_is_hidden() {
+        let mut app = app_for_test();
+        app.state.main.sidebar_visible = false;
+        app.state.main.focus = Focus::Memos;
+
+        app.dispatch([Action::SelectTag]).unwrap();
+
+        assert_eq!(app.state.main.focus, Focus::Memos);
+        assert!(app.state.global.overlays.has_tag_picker());
+        assert_eq!(app.state.global.status, "选择标签");
+    }
+
+    #[test]
+    fn activate_selected_tag_closes_picker_and_switches_to_memos() {
+        let mut app = app_for_test();
+        setup_simple_tag_tree(&mut app);
+        app.state.main.focus = Focus::Tags;
+        app.dispatch([Action::OpenTagPicker]).unwrap();
+
+        app.dispatch([Action::ActivateSelectedTag]).unwrap();
+
+        assert!(!app.state.global.overlays.has_tag_picker());
+        assert_eq!(app.state.main.focus, Focus::Memos);
+        assert_eq!(app.state.main.selected_tag, "a");
+        match app.effects.pop_front() {
+            Some(Effect::LoadMemoIds { tag }) => assert_eq!(tag.as_deref(), Some("a")),
+            other => panic!("unexpected cmd: {:?}", other),
+        }
+    }
+
+    #[test]
+    fn palette_select_tag_closes_preview_and_focuses_tags_when_sidebar_is_visible() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Main;
+        app.state.main.memo_cache.insert(
+            1,
+            Memo {
+                id: 1,
+                ct: "ct".to_string(),
+                mt: "mt".to_string(),
+                tags: vec![],
+                content: "hello".to_string(),
+            },
+        );
+        app.dispatch([Action::OpenMemoPreview(1)]).unwrap();
+        assert!(app.state.global.overlays.has_memo_preview());
+
+        app.dispatch([Action::OpenPalette]).unwrap();
+        for _ in 0..9 {
+            app.dispatch([Action::PaletteHandle(key(KeyCode::Down))])
+                .unwrap();
+        }
+        app.dispatch([Action::PaletteHandle(key(KeyCode::Enter))])
+            .unwrap();
+
+        assert_eq!(app.state.main.focus, Focus::Tags);
+        assert!(!app.state.global.overlays.has_palette());
+        assert!(!app.state.global.overlays.has_memo_preview());
+        assert!(!app.state.global.overlays.has_tag_picker());
+    }
+
+    #[test]
+    fn palette_select_tag_closes_preview_and_opens_picker_when_sidebar_is_hidden() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Main;
+        app.state.main.sidebar_visible = false;
+        app.state.main.memo_cache.insert(
+            1,
+            Memo {
+                id: 1,
+                ct: "ct".to_string(),
+                mt: "mt".to_string(),
+                tags: vec![],
+                content: "hello".to_string(),
+            },
+        );
+        app.dispatch([Action::OpenMemoPreview(1)]).unwrap();
+        assert!(app.state.global.overlays.has_memo_preview());
+
+        app.dispatch([Action::OpenPalette]).unwrap();
+        for _ in 0..9 {
+            app.dispatch([Action::PaletteHandle(key(KeyCode::Down))])
+                .unwrap();
+        }
+        app.dispatch([Action::PaletteHandle(key(KeyCode::Enter))])
+            .unwrap();
+
+        assert_eq!(app.state.main.focus, Focus::Memos);
+        assert!(!app.state.global.overlays.has_palette());
+        assert!(!app.state.global.overlays.has_memo_preview());
+        assert!(app.state.global.overlays.has_tag_picker());
     }
 
     #[test]

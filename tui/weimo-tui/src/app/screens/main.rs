@@ -23,6 +23,8 @@ pub(crate) fn on_key(app: &mut App, key: KeyEvent) -> Result<()> {
         app.state.global.should_quit = true;
     } else if km.toggle_sidebar.matches_any_chord(key) {
         app.dispatch([crate::app::Action::ToggleSidebar])?;
+    } else if km.select_tag.matches_any_chord(key) {
+        app.dispatch([crate::app::Action::SelectTag])?;
     } else if km.focus_tags.matches_any_chord(key) {
         if app.state.main.sidebar_visible {
             app.state.main.focus = Focus::Tags;
@@ -163,5 +165,46 @@ mod tests {
 
         on_key(&mut app, key(KeyCode::Tab)).unwrap();
         assert_eq!(app.state.main.focus, Focus::Memos);
+    }
+
+    #[test]
+    fn ctrl_g_focuses_tags_when_sidebar_is_visible() {
+        let mut app = app_for_test();
+        app.state.main.focus = Focus::Memos;
+
+        on_key(
+            &mut app,
+            KeyEvent {
+                code: KeyCode::Char('g'),
+                modifiers: KeyModifiers::CONTROL,
+                kind: KeyEventKind::Press,
+                state: KeyEventState::empty(),
+            },
+        )
+        .unwrap();
+
+        assert_eq!(app.state.main.focus, Focus::Tags);
+        assert!(!app.state.global.overlays.has_tag_picker());
+    }
+
+    #[test]
+    fn ctrl_g_opens_tag_picker_when_sidebar_is_hidden() {
+        let mut app = app_for_test();
+        app.state.main.sidebar_visible = false;
+        app.state.main.focus = Focus::Memos;
+
+        on_key(
+            &mut app,
+            KeyEvent {
+                code: KeyCode::Char('g'),
+                modifiers: KeyModifiers::CONTROL,
+                kind: KeyEventKind::Press,
+                state: KeyEventState::empty(),
+            },
+        )
+        .unwrap();
+
+        assert_eq!(app.state.main.focus, Focus::Memos);
+        assert!(app.state.global.overlays.has_tag_picker());
     }
 }

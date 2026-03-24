@@ -71,6 +71,13 @@ pub const ALL_COMMANDS: &[Command] = &[
         shortcut: Some("t"),
     },
     Command {
+        id: "select_tag",
+        name: "选择标签",
+        description: Some("选择标签；隐藏侧栏时弹出标签浮层"),
+        category: Some("焦点"),
+        shortcut: Some("Ctrl+G"),
+    },
+    Command {
         id: "toggle_sidebar",
         name: "显示/隐藏左侧边栏",
         description: Some("显示或隐藏左侧边栏（统计面板 + 标签树）"),
@@ -127,6 +134,7 @@ pub fn shortcuts_for_command(id: &str, keymap: &KeymapConfig) -> Vec<String> {
         "logout" => combos(&keymap.screen.main.logout),
         "toggle_sidebar" => combos(&keymap.screen.main.toggle_sidebar),
         "focus_tags" => combos(&keymap.screen.main.focus_tags),
+        "select_tag" => combos(&keymap.screen.main.select_tag),
         "focus_memos" => combos(&keymap.screen.main.focus_memos),
         "editor_save" | "editor_save_quit" | "editor_quit" => ALL_COMMANDS
             .iter()
@@ -150,7 +158,7 @@ pub fn command_available_on(id: &str, screen: Screen) -> bool {
     match id {
         "quit" | "open_palette" | "toggle_help" => true,
         "refresh_all" | "new_memo" | "edit_memo" | "delete_memo" | "logout" | "toggle_sidebar"
-        | "focus_tags" | "focus_memos" => screen == Screen::Main,
+        | "focus_tags" | "select_tag" | "focus_memos" => screen == Screen::Main,
         "editor_save" | "editor_save_quit" | "editor_quit" => screen == Screen::Editor,
         _ => false,
     }
@@ -180,6 +188,7 @@ pub fn run_command(id: &str, state: &AppState) -> Vec<Action> {
         "logout" => vec![Action::Logout],
         "toggle_sidebar" => vec![Action::ToggleSidebar],
         "focus_tags" => vec![Action::SetFocus(super::Focus::Tags)],
+        "select_tag" => vec![Action::SelectTag],
         "focus_memos" => vec![Action::SetFocus(super::Focus::Memos)],
         "editor_save" => {
             let mut actions = esc_if_needed();
@@ -235,6 +244,8 @@ mod tests {
         assert_eq!(got, vec!["?".to_string(), "F1".to_string()]);
         let got = shortcuts_for_command("toggle_sidebar", &cfg.keymap);
         assert_eq!(got, vec!["Ctrl+t".to_string()]);
+        let got = shortcuts_for_command("select_tag", &cfg.keymap);
+        assert_eq!(got, vec!["Ctrl+g".to_string()]);
     }
 
     #[test]
@@ -242,6 +253,7 @@ mod tests {
         assert!(command_available_on("quit", Screen::Main));
         assert!(command_available_on("new_memo", Screen::Main));
         assert!(command_available_on("toggle_sidebar", Screen::Main));
+        assert!(command_available_on("select_tag", Screen::Main));
         assert!(!command_available_on("editor_save", Screen::Main));
     }
 
@@ -265,6 +277,7 @@ mod tests {
             run_command("toggle_sidebar", &state),
             vec![Action::ToggleSidebar]
         );
+        assert_eq!(run_command("select_tag", &state), vec![Action::SelectTag]);
     }
 
     #[test]

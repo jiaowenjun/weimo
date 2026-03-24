@@ -36,6 +36,11 @@ two_column_min_width = 80
 two_column_min_height = 8
 column_gap_width = 3
 
+[ui.overlay.tag_picker]
+# 标签选择浮层：宽高占屏比例（percent_x/percent_y）
+percent_x = 62
+percent_y = 78
+
 [ui.overlay.confirm]
 # 确认对话框：宽高占屏比例（percent_x/percent_y）与按钮行布局
 percent_x = 62
@@ -152,6 +157,7 @@ submit = { default = "Enter" }
 # 主界面（非 overlay）
 quit = { default = "q" }
 toggle_sidebar = { default = "Ctrl+T" }
+select_tag = { default = "Ctrl+G" }
 focus_tags = { default = "t" }
 focus_memos = { default = "m" }
 toggle_focus = { default = "Tab" }

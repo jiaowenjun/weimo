@@ -36,6 +36,12 @@ fn chinese_tree() -> TreeNode<&'static str, ()> {
     ])
 }
 
+fn initials_path_tree() -> TreeNode<&'static str, ()> {
+    TreeNode::new("root", "全部", ()).children(vec![TreeNode::new("ji", "记", ()).children(vec![
+        TreeNode::new("wen", "文", ()).children(vec![TreeNode::new("ji2", "籍", ())]),
+    ])])
+}
+
 fn key(code: KeyCode, modifiers: KeyModifiers) -> KeyEvent {
     KeyEvent::new(code, modifiers)
 }
@@ -317,6 +323,24 @@ fn slash_enters_search_mode() {
 }
 
 #[test]
+fn slash_becomes_query_text_when_search_is_active() {
+    let tree = chinese_tree();
+    let mut state = TreeState::new(tree);
+
+    state.open_search();
+    for ch in "qwss".chars() {
+        state.search_input_char(ch);
+    }
+    assert_eq!(state.search_query(), "qwss");
+
+    let event = state.handle_default_key(key(KeyCode::Char('/'), KeyModifiers::NONE));
+
+    assert!(event.is_none());
+    assert!(state.is_search_active());
+    assert_eq!(state.search_query(), "qwss/");
+}
+
+#[test]
 fn search_matches_chinese_full_pinyin_and_initials() {
     let tree = chinese_tree();
     let mut state = TreeState::new(tree);
@@ -340,6 +364,31 @@ fn search_matches_chinese_full_pinyin_and_initials() {
         state.search_input_char(ch);
     }
     assert_eq!(state.search_results_count(), 1);
+    state.cancel_search();
+
+    state.open_search();
+    for ch in "s/x".chars() {
+        state.search_input_char(ch);
+    }
+    assert_eq!(state.search_results_count(), 1);
+}
+
+#[test]
+fn search_path_initials_with_separator_matches_compact_initials() {
+    let tree = initials_path_tree();
+    let mut state = TreeState::new(tree);
+
+    state.open_search();
+    for ch in "j/w/j".chars() {
+        state.search_input_char(ch);
+    }
+
+    assert_eq!(state.search_results_count(), 1);
+    let event = state.accept_search();
+    assert!(matches!(
+        event,
+        Some(crate::TreeEvent::Activated { id: "ji2" })
+    ));
 }
 
 #[test]

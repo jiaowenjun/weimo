@@ -42,9 +42,9 @@ pub(crate) fn search<Id: Clone>(index: &[SearchEntry<Id>], query: &str) -> Vec<S
 
     let terms = q
         .split_whitespace()
-        .map(str::to_string)
-        .collect::<Vec<String>>();
-    let want_pinyin = terms.iter().any(|term| needs_pinyin(term));
+        .map(SearchTerm::new)
+        .collect::<Vec<SearchTerm>>();
+    let want_pinyin = terms.iter().any(|term| needs_pinyin(&term.raw));
 
     let mut scored: Vec<(i32, usize)> = Vec::new();
     for entry in index {
@@ -110,8 +110,8 @@ fn pinyin_forms(s: &str) -> (String, String) {
     for ch in s.chars() {
         if ch.is_ascii() {
             let lc = ch.to_ascii_lowercase();
-            plain.push(lc);
             if lc.is_ascii_alphanumeric() {
+                plain.push(lc);
                 initials.push(lc);
             }
             continue;
@@ -133,26 +133,69 @@ fn needs_pinyin(term: &str) -> bool {
     term.is_ascii() && term.chars().any(|ch| ch.is_ascii_alphabetic())
 }
 
-fn score_entry<Id>(entry: &SearchEntry<Id>, terms: &[String], want_pinyin: bool) -> Option<i32> {
+fn score_entry<Id>(
+    entry: &SearchEntry<Id>,
+    terms: &[SearchTerm],
+    want_pinyin: bool,
+) -> Option<i32> {
     terms.iter().try_fold(0i32, |acc, term| {
         score_term(entry, term, want_pinyin).map(|score| acc + score)
     })
 }
 
-fn score_term<Id>(entry: &SearchEntry<Id>, term: &str, want_pinyin: bool) -> Option<i32> {
+fn score_term<Id>(entry: &SearchEntry<Id>, term: &SearchTerm, want_pinyin: bool) -> Option<i32> {
     let mut best: Option<i32> = None;
 
-    best = pick_min(best, score_field(&entry.label_lower, term, 0, true));
-    best = pick_min(best, score_field(&entry.path_lower, term, 60, true));
+    best = pick_min(best, score_field(&entry.label_lower, &term.raw, 0, true));
+    best = pick_min(best, score_field(&entry.path_lower, &term.raw, 60, true));
 
-    if want_pinyin {
-        best = pick_min(best, score_field(&entry.label_pinyin, term, 220, false));
-        best = pick_min(best, score_field(&entry.label_initials, term, 240, false));
-        best = pick_min(best, score_field(&entry.path_pinyin, term, 280, false));
-        best = pick_min(best, score_field(&entry.path_initials, term, 300, false));
+    if want_pinyin && !term.pinyin.is_empty() {
+        best = pick_min(
+            best,
+            score_field(&entry.label_pinyin, &term.pinyin, 220, false),
+        );
+        best = pick_min(
+            best,
+            score_field(&entry.label_initials, &term.pinyin, 240, false),
+        );
+        best = pick_min(
+            best,
+            score_field(&entry.path_pinyin, &term.pinyin, 280, false),
+        );
+        best = pick_min(
+            best,
+            score_field(&entry.path_initials, &term.pinyin, 300, false),
+        );
     }
 
     best
+}
+
+#[derive(Debug, Clone)]
+struct SearchTerm {
+    raw: String,
+    pinyin: String,
+}
+
+impl SearchTerm {
+    fn new(raw: &str) -> Self {
+        Self {
+            raw: raw.to_string(),
+            pinyin: normalize_pinyin_term(raw),
+        }
+    }
+}
+
+fn normalize_pinyin_term(term: &str) -> String {
+    term.chars()
+        .filter_map(|ch| {
+            if ch.is_ascii_alphanumeric() {
+                Some(ch.to_ascii_lowercase())
+            } else {
+                None
+            }
+        })
+        .collect()
 }
 
 fn pick_min(a: Option<i32>, b: Option<i32>) -> Option<i32> {
@@ -221,5 +264,11 @@ mod tests {
         let path = display_path(&["Root".to_string(), "Docs".to_string()]);
 
         assert_eq!(path, "Root / Docs");
+    }
+
+    #[test]
+    fn normalize_pinyin_term_ignores_visual_separators() {
+        assert_eq!(normalize_pinyin_term("j/w/j"), "jwj");
+        assert_eq!(normalize_pinyin_term("ji-wen_ji"), "jiwenji");
     }
 }

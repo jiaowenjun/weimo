@@ -195,8 +195,8 @@ fn pinyin_forms(s: &str) -> (String, String) {
     for ch in s.chars() {
         if ch.is_ascii() {
             let lc = ch.to_ascii_lowercase();
-            plain.push(lc);
             if lc.is_ascii_alphanumeric() {
+                plain.push(lc);
                 initials.push(lc);
             }
             continue;
@@ -219,8 +219,8 @@ fn search(index: &[IndexedCommand], query: &str) -> Vec<usize> {
     }
 
     let (cat_filter, terms) = parse_query(&q);
-    let want_pinyin = terms.iter().any(|t| needs_pinyin(t))
-        || cat_filter.as_ref().is_some_and(|f| needs_pinyin(f));
+    let want_pinyin = terms.iter().any(|t| needs_pinyin(&t.raw))
+        || cat_filter.as_ref().is_some_and(|f| needs_pinyin(&f.raw));
 
     let mut scored: Vec<(i32, usize)> = Vec::new();
     for (idx, cmd) in index.iter().enumerate() {
@@ -238,24 +238,24 @@ fn search(index: &[IndexedCommand], query: &str) -> Vec<usize> {
     scored.into_iter().map(|(_, i)| i).collect()
 }
 
-fn parse_query(q: &str) -> (Option<String>, Vec<String>) {
-    let mut cat_filter: Option<String> = None;
-    let mut terms: Vec<String> = Vec::new();
+fn parse_query(q: &str) -> (Option<SearchTerm>, Vec<SearchTerm>) {
+    let mut cat_filter: Option<SearchTerm> = None;
+    let mut terms: Vec<SearchTerm> = Vec::new();
 
     for tok in q.split_whitespace() {
         if let Some(rest) = tok.strip_prefix("cat:") {
-            cat_filter = Some(rest.to_string());
+            cat_filter = Some(SearchTerm::new(rest));
         } else if let Some(rest) = tok.strip_prefix("category:") {
-            cat_filter = Some(rest.to_string());
+            cat_filter = Some(SearchTerm::new(rest));
         } else if let Some(rest) = tok.strip_prefix('@') {
-            cat_filter = Some(rest.to_string());
+            cat_filter = Some(SearchTerm::new(rest));
         } else {
-            terms.push(tok.to_string());
+            terms.push(SearchTerm::new(tok));
         }
     }
 
     if terms.is_empty() && cat_filter.is_some() {
-        terms.push(String::new());
+        terms.push(SearchTerm::new(""));
     }
 
     (cat_filter, terms)
@@ -265,47 +265,93 @@ fn needs_pinyin(term: &str) -> bool {
     term.is_ascii() && term.chars().any(|c| c.is_ascii_alphabetic())
 }
 
-fn matches_category(idx: &IndexedCommand, filter: &str, want_pinyin: bool) -> bool {
-    idx.cat_lower.contains(filter)
+fn matches_category(idx: &IndexedCommand, filter: &SearchTerm, want_pinyin: bool) -> bool {
+    idx.cat_lower.contains(&filter.raw)
         || (want_pinyin
-            && needs_pinyin(filter)
-            && (idx.cat_pinyin.contains(filter) || idx.cat_initials.contains(filter)))
+            && !filter.pinyin.is_empty()
+            && (idx.cat_pinyin.contains(&filter.pinyin)
+                || idx.cat_initials.contains(&filter.pinyin)))
 }
 
-fn score_command(idx: &IndexedCommand, terms: &[String], want_pinyin: bool) -> Option<i32> {
+fn score_command(idx: &IndexedCommand, terms: &[SearchTerm], want_pinyin: bool) -> Option<i32> {
     terms.iter().try_fold(0i32, |acc, term| {
         score_term(idx, term, want_pinyin).map(|s| acc + s)
     })
 }
 
-fn score_term(idx: &IndexedCommand, term: &str, want_pinyin: bool) -> Option<i32> {
-    if term.is_empty() {
+fn score_term(idx: &IndexedCommand, term: &SearchTerm, want_pinyin: bool) -> Option<i32> {
+    if term.raw.is_empty() {
         return Some(0);
     }
 
     let mut best: Option<i32> = None;
 
-    best = pick_min(best, score_field(&idx.name_lower, term, 0, true));
-    if want_pinyin {
-        best = pick_min(best, score_field(&idx.name_pinyin, term, 220, false));
-        best = pick_min(best, score_field(&idx.name_initials, term, 240, false));
+    best = pick_min(best, score_field(&idx.name_lower, &term.raw, 0, true));
+    if want_pinyin && !term.pinyin.is_empty() {
+        best = pick_min(
+            best,
+            score_field(&idx.name_pinyin, &term.pinyin, 220, false),
+        );
+        best = pick_min(
+            best,
+            score_field(&idx.name_initials, &term.pinyin, 240, false),
+        );
     }
 
-    best = pick_min(best, score_field(&idx.desc_lower, term, 100, false));
-    if want_pinyin {
-        best = pick_min(best, score_field(&idx.desc_pinyin, term, 320, false));
-        best = pick_min(best, score_field(&idx.desc_initials, term, 340, false));
+    best = pick_min(best, score_field(&idx.desc_lower, &term.raw, 100, false));
+    if want_pinyin && !term.pinyin.is_empty() {
+        best = pick_min(
+            best,
+            score_field(&idx.desc_pinyin, &term.pinyin, 320, false),
+        );
+        best = pick_min(
+            best,
+            score_field(&idx.desc_initials, &term.pinyin, 340, false),
+        );
     }
 
-    best = pick_min(best, score_field(&idx.cat_lower, term, 50, false));
-    if want_pinyin {
-        best = pick_min(best, score_field(&idx.cat_pinyin, term, 280, false));
-        best = pick_min(best, score_field(&idx.cat_initials, term, 300, false));
+    best = pick_min(best, score_field(&idx.cat_lower, &term.raw, 50, false));
+    if want_pinyin && !term.pinyin.is_empty() {
+        best = pick_min(best, score_field(&idx.cat_pinyin, &term.pinyin, 280, false));
+        best = pick_min(
+            best,
+            score_field(&idx.cat_initials, &term.pinyin, 300, false),
+        );
     }
 
-    best = pick_min(best, idx.shortcut_lower.find(term).map(|p| 150 + p as i32));
+    best = pick_min(
+        best,
+        idx.shortcut_lower.find(&term.raw).map(|p| 150 + p as i32),
+    );
 
     best
+}
+
+#[derive(Debug, Clone)]
+struct SearchTerm {
+    raw: String,
+    pinyin: String,
+}
+
+impl SearchTerm {
+    fn new(raw: &str) -> Self {
+        Self {
+            raw: raw.to_string(),
+            pinyin: normalize_pinyin_term(raw),
+        }
+    }
+}
+
+fn normalize_pinyin_term(term: &str) -> String {
+    term.chars()
+        .filter_map(|ch| {
+            if ch.is_ascii_alphanumeric() {
+                Some(ch.to_ascii_lowercase())
+            } else {
+                None
+            }
+        })
+        .collect()
 }
 
 fn pick_min(a: Option<i32>, b: Option<i32>) -> Option<i32> {
@@ -389,6 +435,15 @@ mod tests {
         let commands = vec![cmd("refresh", "刷新"), cmd("help", "帮助")];
         let mut state = PaletteState::new(commands);
         state.query = "sx".to_string();
+        state.refresh();
+        assert_eq!(state.filtered_indices(), &[0]);
+    }
+
+    #[test]
+    fn test_search_by_initials_with_separator() {
+        let commands = vec![cmd("refresh", "刷新"), cmd("help", "帮助")];
+        let mut state = PaletteState::new(commands);
+        state.query = "s/x".to_string();
         state.refresh();
         assert_eq!(state.filtered_indices(), &[0]);
     }

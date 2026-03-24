@@ -490,7 +490,7 @@ impl<Id: Eq + Hash + Clone, T> TreeState<Id, T> {
     }
 
     pub fn handle_default_key(&mut self, key: KeyEvent) -> Option<TreeEvent<Id>> {
-        if key.code == KeyCode::Char('/') && key.modifiers.is_empty() {
+        if !self.search.active && is_search_trigger(key) {
             self.open_search();
             return None;
         }
@@ -633,6 +633,13 @@ fn is_search_printable(modifiers: KeyModifiers) -> bool {
     !modifiers.contains(KeyModifiers::CONTROL)
         && !modifiers.contains(KeyModifiers::ALT)
         && !modifiers.contains(KeyModifiers::META)
+}
+
+fn is_search_trigger(key: KeyEvent) -> bool {
+    key.code == KeyCode::Char('/')
+        && !key
+            .modifiers
+            .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT | KeyModifiers::META)
 }
 
 #[derive(Debug, Clone, Copy)]

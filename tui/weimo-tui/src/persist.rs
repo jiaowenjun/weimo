@@ -4,6 +4,7 @@ use std::path::PathBuf;
 
 use crate::application::{Session, SessionStore};
 use anyhow::{Context, Result};
+use async_trait::async_trait;
 
 pub struct FsSessionStore;
 
@@ -13,17 +14,19 @@ impl Default for FsSessionStore {
     }
 }
 
+#[async_trait]
 impl SessionStore for FsSessionStore {
-    fn load(&self) -> Result<Option<Session>> {
-        load_session()
+    async fn load(&self) -> Result<Option<Session>> {
+        tokio::task::spawn_blocking(load_session).await?
     }
 
-    fn save(&self, session: &Session) -> Result<()> {
-        save_session(session)
+    async fn save(&self, session: &Session) -> Result<()> {
+        let session = session.clone();
+        tokio::task::spawn_blocking(move || save_session(&session)).await?
     }
 
-    fn clear(&self) -> Result<()> {
-        clear_session()
+    async fn clear(&self) -> Result<()> {
+        tokio::task::spawn_blocking(clear_session).await?
     }
 }
 

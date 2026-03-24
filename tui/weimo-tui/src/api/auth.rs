@@ -6,37 +6,37 @@ use crate::model::{Token, User, UserCreate, UserLogin};
 use super::client::ApiClient;
 
 impl ApiClient {
-    pub fn register(&mut self, info: UserCreate) -> Result<User> {
+    pub async fn register(&mut self, info: UserCreate) -> Result<User> {
         let url = self.url("auth/register")?;
-        let res = self.http.post(url).json(&info).send()?;
-        Self::parse_json(res)
+        let res = self.http.post(url).json(&info).send().await?;
+        Self::parse_json(res).await
     }
 
-    pub fn login(&mut self, info: UserLogin) -> Result<Token> {
+    pub async fn login(&mut self, info: UserLogin) -> Result<Token> {
         let url = self.url("auth/login")?;
-        let res = self.http.post(url).json(&info).send()?;
+        let res = self.http.post(url).json(&info).send().await?;
         if let Some(t) = extract_refresh_token(&res) {
             self.refresh_token = Some(t);
         }
-        let token: Token = Self::parse_json(res)?;
+        let token: Token = Self::parse_json(res).await?;
         self.access_token = Some(token.token.clone());
         Ok(token)
     }
 
-    pub fn refresh(&mut self) -> Result<Token> {
+    pub async fn refresh(&mut self) -> Result<Token> {
         let url = self.url("auth/refresh")?;
         let mut req = self.http.post(url);
         if let Some(token) = self.refresh_token.as_deref() {
             req = req.header(COOKIE, format!("refresh_token={}", token));
         }
-        let res = req.send()?;
-        let token: Token = Self::parse_json(res)?;
+        let res = req.send().await?;
+        let token: Token = Self::parse_json(res).await?;
         self.access_token = Some(token.token.clone());
         Ok(token)
     }
 }
 
-fn extract_refresh_token(res: &reqwest::blocking::Response) -> Option<String> {
+fn extract_refresh_token(res: &reqwest::Response) -> Option<String> {
     extract_refresh_token_from_headers(res.headers())
 }
 

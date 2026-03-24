@@ -9,6 +9,7 @@ use ratatui_command_palette::{CommandPalette, palette_rect};
 use ratatui_expanded_clear::ExpandedClear;
 
 use crate::app::{App, Screen};
+use crate::application::RenderFeedback;
 use crate::config::UiCenteredRectMaxWidthConfig;
 
 pub(crate) mod adapter;
@@ -28,6 +29,17 @@ pub(crate) struct UiMeasurements {
     pub main: Option<MainLayoutMeasurements>,
     pub help_max_scroll: Option<u16>,
     pub memo_preview_max_scroll: Option<u16>,
+}
+
+impl From<UiMeasurements> for RenderFeedback {
+    fn from(value: UiMeasurements) -> Self {
+        Self {
+            memo_list_visible_rows: value.main.map(|m| m.memo_list_visible_rows),
+            sidebar_allowed_by_width: value.main.map(|m| m.sidebar_allowed_by_width),
+            help_max_scroll: value.help_max_scroll,
+            memo_preview_max_scroll: value.memo_preview_max_scroll,
+        }
+    }
 }
 
 pub(crate) fn measure_main_layout(

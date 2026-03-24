@@ -1,4 +1,5 @@
 use std::io;
+use std::time::Duration;
 
 use anyhow::Result;
 use clap::Parser;
@@ -14,6 +15,7 @@ use ratatui::{
     layout::{Constraint, Direction, Layout},
 };
 use ratatui_vi::ViMode;
+use tokio::sync::mpsc;
 
 mod api;
 mod app;
@@ -26,6 +28,7 @@ mod persist;
 mod ui;
 
 use app::{App, Screen};
+use application::{AppEvent, runtime::spawn_command_worker};
 
 #[derive(Parser)]
 #[command(version = env!("CARGO_PKG_VERSION"), long_version = None, about, long_about = None, disable_version_flag = true)]
@@ -34,7 +37,8 @@ struct Cli {
     version: (),
 }
 
-fn main() -> Result<()> {
+#[tokio::main]
+async fn main() -> Result<()> {
     Cli::parse();
     let mut stdout = io::stdout();
     enable_raw_mode()?;
@@ -42,7 +46,7 @@ fn main() -> Result<()> {
 
     let backend = CrosstermBackend::new(stdout);
     let mut terminal = Terminal::new(backend)?;
-    let mut app = App::new()?;
+    let (mut app, services) = App::new().await?;
     let size = terminal.size()?;
     let area = ratatui::layout::Rect::new(0, 0, size.width, size.height);
     let chunks = Layout::default()
@@ -50,14 +54,15 @@ fn main() -> Result<()> {
         .constraints([Constraint::Min(0), Constraint::Length(1)])
         .split(area);
     let m = ui::measure_main_layout(chunks[0], &app.config.ui);
-    app.layout.main.memo_list_visible_rows = m.memo_list_visible_rows;
-    app.layout.main.sidebar_allowed_by_width = m.sidebar_allowed_by_width;
-    if !app.layout.main.sidebar_allowed_by_width && app.state.main.focus == app::Focus::Tags {
-        app.state.main.focus = app::Focus::Memos;
-    }
-    app.run_pending()?;
+    app.handle_event(AppEvent::Rendered(
+        ui::UiMeasurements {
+            main: Some(m),
+            ..Default::default()
+        }
+        .into(),
+    ))?;
 
-    let res = run_app(&mut terminal, &mut app);
+    let res = run_app(&mut terminal, &mut app, services).await;
 
     disable_raw_mode()?;
     execute!(
@@ -83,45 +88,26 @@ fn apply_cursor_style(
     Ok(())
 }
 
-fn run_app(terminal: &mut Terminal<CrosstermBackend<io::Stdout>>, app: &mut App) -> Result<()> {
+async fn run_app(
+    terminal: &mut Terminal<CrosstermBackend<io::Stdout>>,
+    app: &mut App,
+    services: application::runtime::AppServices,
+) -> Result<()> {
     let mut last_in_editor = false;
     let mut last_editor_mode: Option<ViMode> = None;
+    let (event_tx, mut event_rx) = mpsc::unbounded_channel::<AppEvent>();
+    let (command_tx, _worker_handle) = spawn_command_worker(services, event_tx.clone());
+    spawn_input_reader(event_tx);
+    dispatch_pending_commands(app, &command_tx)?;
+    let mut tick = tokio::time::interval(Duration::from_millis(50));
 
     loop {
         let mut measurements = ui::UiMeasurements::default();
         terminal.draw(|f| {
             measurements = ui::draw(f, app);
         })?;
-        if let Some(m) = measurements.main {
-            app.layout.main.memo_list_visible_rows = m.memo_list_visible_rows;
-            app.layout.main.sidebar_allowed_by_width = m.sidebar_allowed_by_width;
-            if !app.layout.main.sidebar_allowed_by_width && app.state.main.focus == app::Focus::Tags
-            {
-                app.state.main.focus = app::Focus::Memos;
-            }
-        }
-        if let Some(max_scroll) = measurements.help_max_scroll
-            && let Some(h) = app.state.global.overlays.help_mut()
-        {
-            h.max_scroll = max_scroll;
-            h.scroll = h.scroll.min(max_scroll);
-        }
-        if let Some(max_scroll) = measurements.memo_preview_max_scroll
-            && let Some(p) = app.state.global.overlays.memo_preview_mut()
-        {
-            p.max_scroll = max_scroll;
-            p.scroll = p.scroll.min(max_scroll);
-        }
-        if app.state.global.should_quit {
-            return Ok(());
-        }
-
-        if event::poll(std::time::Duration::from_millis(50))?
-            && let Event::Key(key) = event::read()?
-        {
-            app.on_key(key)?;
-            app.run_pending()?;
-        }
+        app.handle_event(AppEvent::Rendered(measurements.into()))?;
+        dispatch_pending_commands(app, &command_tx)?;
 
         let in_editor = app.state.global.screen == Screen::Editor;
         if in_editor {
@@ -136,5 +122,50 @@ fn run_app(terminal: &mut Terminal<CrosstermBackend<io::Stdout>>, app: &mut App)
             last_in_editor = false;
             last_editor_mode = None;
         }
+
+        if app.state.global.should_quit {
+            return Ok(());
+        }
+
+        tokio::select! {
+            maybe_event = event_rx.recv() => {
+                let Some(event) = maybe_event else {
+                    return Ok(());
+                };
+                app.handle_event(event)?;
+                dispatch_pending_commands(app, &command_tx)?;
+            }
+            _ = tick.tick() => {
+                app.handle_event(AppEvent::Tick)?;
+            }
+        }
     }
+}
+
+fn dispatch_pending_commands(
+    app: &mut App,
+    command_tx: &mpsc::UnboundedSender<application::Command>,
+) -> Result<()> {
+    for command in app.drain_commands() {
+        command_tx
+            .send(command)
+            .map_err(|e| anyhow::anyhow!(e.to_string()))?;
+    }
+    Ok(())
+}
+
+fn spawn_input_reader(event_tx: mpsc::UnboundedSender<AppEvent>) {
+    std::thread::spawn(move || {
+        loop {
+            match event::read() {
+                Ok(Event::Key(key)) => {
+                    if event_tx.send(AppEvent::Key(key)).is_err() {
+                        break;
+                    }
+                }
+                Ok(_) => {}
+                Err(_) => break,
+            }
+        }
+    });
 }

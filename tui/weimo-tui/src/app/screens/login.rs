@@ -27,7 +27,6 @@ pub(crate) fn on_key(app: &mut App, key: KeyEvent) -> Result<()> {
         app.state.login.password.clear();
     } else if km.clear_session.matches_any_chord(key) {
         app.enqueue(Effect::ClearSession);
-        app.api.set_refresh_token(None);
         app.state.login.username.clear();
         app.state.login.password.clear();
         app.state.global.status = "已清除本地登录信息".to_string();
@@ -117,7 +116,6 @@ mod tests {
     #[test]
     fn ctrl_d_clears_local_session_and_inputs() {
         let mut app = app_for_test();
-        app.api.set_refresh_token(Some("rt".to_string()));
         app.state.login.username = "u".to_string();
         app.state.login.password = "p".to_string();
 
@@ -128,7 +126,6 @@ mod tests {
             Effect::ClearSession => {}
             other => panic!("unexpected cmd: {:?}", other),
         }
-        assert!(app.api.refresh_token().is_none());
         assert!(app.state.login.username.is_empty());
         assert!(app.state.login.password.is_empty());
         assert!(app.state.global.status.contains("已清除"));

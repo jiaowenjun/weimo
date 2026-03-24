@@ -1,6 +1,6 @@
 use anyhow::{Context, Result, anyhow};
 use reqwest::StatusCode;
-use reqwest::blocking::{Client, Response};
+use reqwest::{Client, Response};
 use url::Url;
 
 use crate::application::ApiPort;
@@ -46,16 +46,16 @@ impl ApiClient {
             .map_err(|e| anyhow!("URL 拼接失败: {}", e))
     }
 
-    pub(super) fn send_authed<F>(&mut self, build: F) -> Result<Response>
+    pub(super) async fn send_authed<F>(&mut self, build: F) -> Result<Response>
     where
-        F: Fn(&Client) -> reqwest::blocking::RequestBuilder,
+        F: Fn(&Client) -> reqwest::RequestBuilder,
     {
         let mut builder = build(&self.http);
         if let Some(token) = self.access_token.as_deref() {
             builder = builder.bearer_auth(token);
         }
 
-        let res = builder.send()?;
+        let res = builder.send().await?;
         if res.status() != StatusCode::UNAUTHORIZED {
             return Ok(res);
         }
@@ -64,25 +64,26 @@ impl ApiClient {
             return Ok(res);
         }
 
-        let _ = self.refresh();
+        let _ = self.refresh().await;
 
         let mut builder = build(&self.http);
         if let Some(token) = self.access_token.as_deref() {
             builder = builder.bearer_auth(token);
         }
-        Ok(builder.send()?)
+        Ok(builder.send().await?)
     }
 
-    pub(super) fn parse_json<T: serde::de::DeserializeOwned>(res: Response) -> Result<T> {
+    pub(super) async fn parse_json<T: serde::de::DeserializeOwned>(res: Response) -> Result<T> {
         if !res.status().is_success() {
             let status = res.status();
-            let text = res.text().unwrap_or_default();
+            let text = res.text().await.unwrap_or_default();
             return Err(anyhow!("HTTP {}: {}", status.as_u16(), text));
         }
-        res.json().context("解析 JSON 失败")
+        res.json().await.context("解析 JSON 失败")
     }
 }
 
+#[async_trait::async_trait]
 impl ApiPort for ApiClient {
     fn base_url_string(&self) -> String {
         ApiClient::base_url_string(self)
@@ -100,51 +101,51 @@ impl ApiPort for ApiClient {
         ApiClient::refresh_token(self)
     }
 
-    fn login(&mut self, info: UserLogin) -> Result<Token> {
-        ApiClient::login(self, info)
+    async fn login(&mut self, info: UserLogin) -> Result<Token> {
+        ApiClient::login(self, info).await
     }
 
-    fn register(&mut self, info: UserCreate) -> Result<User> {
-        ApiClient::register(self, info)
+    async fn register(&mut self, info: UserCreate) -> Result<User> {
+        ApiClient::register(self, info).await
     }
 
-    fn refresh(&mut self) -> Result<Token> {
-        ApiClient::refresh(self)
+    async fn refresh(&mut self) -> Result<Token> {
+        ApiClient::refresh(self).await
     }
 
-    fn get_me(&mut self) -> Result<User> {
-        ApiClient::get_me(self)
+    async fn get_me(&mut self) -> Result<User> {
+        ApiClient::get_me(self).await
     }
 
-    fn get_stats(&mut self) -> Result<Stats> {
-        ApiClient::get_stats(self)
+    async fn get_stats(&mut self) -> Result<Stats> {
+        ApiClient::get_stats(self).await
     }
 
-    fn get_tag_meta(&mut self) -> Result<TreeMeta> {
-        ApiClient::get_tag_meta(self)
+    async fn get_tag_meta(&mut self) -> Result<TreeMeta> {
+        ApiClient::get_tag_meta(self).await
     }
 
-    fn get_memo_ids(&mut self, tag: Option<&str>) -> Result<Vec<MemoId>> {
-        ApiClient::get_memo_ids(self, tag)
+    async fn get_memo_ids(&mut self, tag: Option<&str>) -> Result<Vec<MemoId>> {
+        ApiClient::get_memo_ids(self, tag).await
     }
 
-    fn get_memo(&mut self, id: MemoId) -> Result<Memo> {
-        ApiClient::get_memo(self, id)
+    async fn get_memo(&mut self, id: MemoId) -> Result<Memo> {
+        ApiClient::get_memo(self, id).await
     }
 
-    fn get_memos_batch(&mut self, ids: &[MemoId]) -> Result<Vec<Memo>> {
-        ApiClient::get_memos_batch(self, ids)
+    async fn get_memos_batch(&mut self, ids: &[MemoId]) -> Result<Vec<Memo>> {
+        ApiClient::get_memos_batch(self, ids).await
     }
 
-    fn create_memo(&mut self, info: MemoCreate) -> Result<MemoId> {
-        ApiClient::create_memo(self, info)
+    async fn create_memo(&mut self, info: MemoCreate) -> Result<MemoId> {
+        ApiClient::create_memo(self, info).await
     }
 
-    fn update_memo(&mut self, id: MemoId, info: MemoCreate) -> Result<MemoId> {
-        ApiClient::update_memo(self, id, info)
+    async fn update_memo(&mut self, id: MemoId, info: MemoCreate) -> Result<MemoId> {
+        ApiClient::update_memo(self, id, info).await
     }
 
-    fn delete_memo(&mut self, id: MemoId) -> Result<MemoId> {
-        ApiClient::delete_memo(self, id)
+    async fn delete_memo(&mut self, id: MemoId) -> Result<MemoId> {
+        ApiClient::delete_memo(self, id).await
     }
 }

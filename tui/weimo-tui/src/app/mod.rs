@@ -8,9 +8,6 @@ use crate::model::{Memo, MemoCreate, MemoId};
 use crate::persist::FsSessionStore;
 use ratatui_vi::ViEditor;
 
-#[cfg(test)]
-use crate::application::ports::InMemorySessionStore;
-
 pub(crate) mod command;
 mod layout;
 mod main_focus;
@@ -20,9 +17,10 @@ mod preview;
 mod screens;
 mod util;
 
+use crate::application::runtime::AppServices;
 pub use crate::application::{
-    Action, ApiPort, AppState, Effect, MarkdownHighlighter, MemoListEntry, SaveOnSuccess, Session,
-    SessionStore,
+    Action, AppEvent, AppState, Command, CommandResult, CommandToken, Effect, MarkdownHighlighter,
+    MemoListEntry, RenderFeedback, SaveOnSuccess,
 };
 pub(crate) use overlay::Overlay;
 
@@ -53,35 +51,38 @@ pub enum Confirm {
 }
 
 pub struct App {
-    pub api: Box<dyn ApiPort>,
-    pub session_store: Box<dyn SessionStore>,
     pub config: config::AppConfig,
     pub state: AppState,
     pub(crate) ui: crate::ui::state::UiState,
     effects: VecDeque<Effect>,
     pub(crate) layout: layout::LayoutCache,
+    next_request_id: u64,
+    command_epoch: u64,
 }
 
 impl App {
-    pub fn new() -> Result<Self> {
+    pub async fn new() -> Result<(Self, AppServices)> {
         let config = config::load_or_init_config()?;
         let base_url = config::resolved_base_url(&config)?;
         let base_url_str = base_url.to_string();
+        let mut api = ApiClient::new(base_url)?;
+        let session_store: Box<dyn crate::application::SessionStore + Send + Sync> =
+            Box::new(FsSessionStore);
 
         let mut app = Self {
-            api: Box::new(ApiClient::new(base_url)?),
-            session_store: Box::new(FsSessionStore),
             config,
             state: AppState::default(),
             ui: crate::ui::state::UiState::default(),
             effects: VecDeque::new(),
             layout: layout::LayoutCache::default(),
+            next_request_id: 1,
+            command_epoch: 0,
         };
 
-        match app.session_store.load() {
+        match session_store.load().await {
             Ok(Some(session)) if session.version == 1 && session.base_url == base_url_str => {
                 app.state.login.username = session.username;
-                app.api.set_refresh_token(Some(session.refresh_token));
+                api.set_refresh_token(Some(session.refresh_token));
                 app.state.global.status = "自动登录中...".to_string();
                 app.enqueue(Effect::AutoLogin);
             }
@@ -91,28 +92,139 @@ impl App {
             }
         }
 
-        Ok(app)
+        Ok((
+            app,
+            AppServices {
+                api: Box::new(api),
+                session_store,
+            },
+        ))
     }
 
     #[cfg(test)]
-    pub(crate) fn new_for_test<A: ApiPort + 'static>(
-        api: A,
-        config: config::AppConfig,
-        state: AppState,
-    ) -> Self {
+    pub(crate) fn new_for_test<A>(_api: A, config: config::AppConfig, state: AppState) -> Self {
         Self {
-            api: Box::new(api),
-            session_store: Box::new(InMemorySessionStore::default()),
             config,
             state,
             ui: crate::ui::state::UiState::default(),
             effects: VecDeque::new(),
             layout: layout::LayoutCache::default(),
+            next_request_id: 1,
+            command_epoch: 0,
         }
     }
 
     pub fn on_key(&mut self, key: crossterm::event::KeyEvent) -> Result<()> {
         crate::ui::controller::handle_key(self, key)
+    }
+
+    pub fn handle_event(&mut self, event: AppEvent) -> Result<()> {
+        match event {
+            AppEvent::Key(key) => self.on_key(key),
+            AppEvent::Tick => Ok(()),
+            AppEvent::Rendered(feedback) => self.apply_render_feedback(feedback),
+            AppEvent::CommandFinished(result) => self.apply_command_result(result),
+        }
+    }
+
+    pub fn drain_commands(&mut self) -> Vec<Command> {
+        let mut commands = Vec::new();
+        while let Some(effect) = self.effects.pop_front() {
+            if let Some(command) = self.command_from_effect(effect) {
+                commands.push(command);
+            }
+        }
+        commands
+    }
+
+    fn command_from_effect(&mut self, effect: Effect) -> Option<Command> {
+        let token = self.next_command_token();
+        match effect {
+            Effect::AutoLogin => Some(Command::AutoLogin { token }),
+            Effect::Login(info) => Some(Command::Login {
+                token,
+                username: info.username.clone(),
+                info,
+            }),
+            Effect::Register(info) => Some(Command::Register { token, info }),
+            Effect::RefreshAll => Some(Command::RefreshAll {
+                token,
+                keep_selected: self.selected_tag_in_list(),
+                selected_tag: self.selected_tag_query(),
+                page_size: self.memo_page_size(),
+            }),
+            Effect::LoadMemoIds { tag } => Some(Command::LoadMemoIds {
+                token,
+                tag,
+                page_size: self.memo_page_size(),
+            }),
+            Effect::LoadNextPage { desired_select } => {
+                let total = self.state.main.memo_ids_all.len();
+                let page_size = self.memo_page_size();
+                let range = util::next_page_range(self.state.main.memos_loaded, total, page_size)?;
+                let ids = self.state.main.memo_ids_all[range].to_vec();
+                Some(Command::LoadNextPage {
+                    token,
+                    ids,
+                    desired_select,
+                })
+            }
+            Effect::LoadMemo { id } => Some(Command::LoadMemo { token, id }),
+            Effect::CreateMemo(info) => Some(Command::CreateMemo { token, info }),
+            Effect::UpdateMemo { id, info } => Some(Command::UpdateMemo { token, id, info }),
+            Effect::DeleteMemo { id } => Some(Command::DeleteMemo { token, id }),
+            Effect::ClearSession => Some(Command::ClearSession { token }),
+        }
+    }
+
+    fn next_command_token(&mut self) -> CommandToken {
+        let token = CommandToken {
+            epoch: self.command_epoch,
+            request_id: self.next_request_id,
+        };
+        self.next_request_id = self.next_request_id.wrapping_add(1);
+        token
+    }
+
+    fn bump_command_epoch(&mut self) {
+        self.command_epoch = self.command_epoch.wrapping_add(1);
+    }
+
+    fn memo_page_size(&self) -> usize {
+        util::memo_page_size(self.layout.main.memo_list_visible_rows)
+    }
+
+    fn selected_tag_query(&self) -> Option<String> {
+        if self.state.main.selected_tag.is_empty() {
+            None
+        } else {
+            Some(self.state.main.selected_tag.clone())
+        }
+    }
+
+    fn apply_render_feedback(&mut self, feedback: RenderFeedback) -> Result<()> {
+        if let Some(visible_rows) = feedback.memo_list_visible_rows {
+            self.layout.main.memo_list_visible_rows = visible_rows;
+        }
+        if let Some(sidebar_allowed) = feedback.sidebar_allowed_by_width {
+            self.layout.main.sidebar_allowed_by_width = sidebar_allowed;
+            if !sidebar_allowed && self.state.main.focus == Focus::Tags {
+                self.state.main.focus = Focus::Memos;
+            }
+        }
+        if let Some(max_scroll) = feedback.help_max_scroll
+            && let Some(h) = self.state.global.overlays.help_mut()
+        {
+            h.max_scroll = max_scroll;
+            h.scroll = h.scroll.min(max_scroll);
+        }
+        if let Some(max_scroll) = feedback.memo_preview_max_scroll
+            && let Some(p) = self.state.global.overlays.memo_preview_mut()
+        {
+            p.max_scroll = max_scroll;
+            p.scroll = p.scroll.min(max_scroll);
+        }
+        Ok(())
     }
 
     pub(crate) fn palette_commands(&self) -> Vec<ratatui_command_palette::Command> {
@@ -489,103 +601,111 @@ impl App {
         Ok(())
     }
 
-    pub fn run_pending(&mut self) -> Result<()> {
-        while let Some(effect) = self.effects.pop_front() {
-            self.run_effect(effect)?;
-        }
-        Ok(())
-    }
-
     fn enqueue(&mut self, effect: Effect) {
         self.effects.push_back(effect);
     }
 
-    fn run_effect(&mut self, effect: Effect) -> Result<()> {
-        match effect {
-            Effect::AutoLogin => match self.api.refresh() {
-                Ok(_) => {
+    fn apply_command_result(&mut self, result: CommandResult) -> Result<()> {
+        if result.token().epoch != self.command_epoch {
+            return Ok(());
+        }
+
+        match result {
+            CommandResult::AutoLogin { result, .. } => match result {
+                Ok(()) => {
                     self.state.global.status = "自动登录成功".to_string();
                     self.enter_main();
                 }
                 Err(e) => {
                     self.enqueue(Effect::ClearSession);
-                    self.api.set_refresh_token(None);
                     self.set_status_err("自动登录失败", e);
                 }
             },
-            Effect::Login(info) => {
-                self.state.global.status = "登录中...".to_string();
-                match self.api.login(info) {
-                    Ok(_) => {
-                        self.state.global.status = "登录成功".to_string();
-                        let base_url = self.api.base_url_string();
-                        if !base_url.is_empty()
-                            && let Some(refresh_token) = self.api.refresh_token()
+            CommandResult::Login { result, .. } => match result {
+                Ok(()) => {
+                    self.state.global.status = "登录成功".to_string();
+                    self.state.login.password.clear();
+                    self.enter_main();
+                }
+                Err(e) => {
+                    self.set_status_err("登录失败", e);
+                }
+            },
+            CommandResult::Register { result, .. } => match result {
+                Ok(()) => {
+                    self.state.global.status = "注册成功，返回登录".to_string();
+                    self.state.global.screen = Screen::Login;
+                }
+                Err(e) => self.set_status_err("注册失败", e),
+            },
+            CommandResult::RefreshAll {
+                keep_selected,
+                result,
+                ..
+            } => match result {
+                Ok(data) => {
+                    self.state.global.me = data.me;
+                    self.state.main.stats = data.stats;
+                    self.state.main.tag_meta = data.tag_meta;
+                    self.rebuild_tag_tree(keep_selected);
+                    self.reset_memos(data.memo_ids);
+                    let loaded_until = data.first_page_ids.len();
+                    self.apply_loaded_page(
+                        data.first_page_ids,
+                        data.first_page_memos,
+                        loaded_until,
+                        0,
+                    );
+                    self.sync_selected_memo_with_selected_row();
+                    self.state.global.status = "已刷新".to_string();
+                }
+                Err(e) => self.set_status_err("刷新失败", e),
+            },
+            CommandResult::LoadMemoIds { result, .. } => match result {
+                Ok(data) => {
+                    self.reset_memos(data.memo_ids);
+                    let loaded_until = data.first_page_ids.len();
+                    self.apply_loaded_page(
+                        data.first_page_ids,
+                        data.first_page_memos,
+                        loaded_until,
+                        0,
+                    );
+                    self.sync_selected_memo_with_selected_row();
+                    self.state.global.status = "已切换标签".to_string();
+                }
+                Err(e) => self.set_status_err("切换标签失败", e),
+            },
+            CommandResult::LoadNextPage { result, .. } => match result {
+                Ok(data) => {
+                    self.apply_loaded_page(
+                        data.ids,
+                        data.memos,
+                        data.loaded_until,
+                        data.desired_select,
+                    );
+                    self.sync_selected_memo_with_selected_row();
+                    if self.state.global.overlays.has_memo_preview() {
+                        if let Some(id) = self
+                            .state
+                            .main
+                            .pending_open_overlay_preview_after_page_load
+                            .take()
                         {
-                            let _ = self.session_store.save(&Session {
-                                version: 1,
-                                base_url,
-                                username: self.state.login.username.trim().to_string(),
-                                refresh_token: refresh_token.to_string(),
-                            });
+                            self.open_memo_preview_overlay(id);
                         }
-                        self.state.login.password.clear();
-                        self.enter_main();
-                    }
-                    Err(e) => {
-                        self.set_status_err("登录失败", e);
+                    } else {
+                        self.state.main.pending_open_overlay_preview_after_page_load = None;
                     }
                 }
-            }
-            Effect::Register(info) => {
-                self.state.global.status = "注册中...".to_string();
-                match self.api.register(info) {
-                    Ok(_) => {
-                        self.state.global.status = "注册成功，返回登录".to_string();
-                        self.state.global.screen = Screen::Login;
-                    }
-                    Err(e) => {
-                        self.set_status_err("注册失败", e);
-                    }
-                }
-            }
-            Effect::RefreshAll => {
-                self.run_refresh_all()?;
-            }
-            Effect::LoadMemoIds { tag } => {
-                let q = tag.as_deref();
-                let ids = self.api.get_memo_ids(q).unwrap_or_default();
-                self.reset_memos(ids);
-                let _ = self.run_load_next_page(0)?;
-                self.sync_selected_memo_with_selected_row();
-                self.state.global.status = "已切换标签".to_string();
-            }
-            Effect::LoadNextPage { desired_select } => {
-                let loaded = self.run_load_next_page(desired_select)?;
-                if !loaded {
-                    let next = desired_select.saturating_sub(1);
-                    self.state.main.selected_memo_row = Some(next);
-                    self.ui.main.memos_state.select(Some(next));
-                }
-                self.sync_selected_memo_with_selected_row();
-                if self.state.global.overlays.has_memo_preview() {
-                    if let Some(id) = self
-                        .state
-                        .main
-                        .pending_open_overlay_preview_after_page_load
-                        .take()
-                    {
-                        self.open_memo_preview_overlay(id);
-                    }
-                } else {
-                    self.state.main.pending_open_overlay_preview_after_page_load = None;
-                }
-            }
-            Effect::LoadMemo { id } => match self.api.get_memo(id) {
-                Ok(m) => {
-                    self.state.main.memo_cache.insert(id, m.clone());
+                Err(e) => self.set_status_err("加载列表失败", e),
+            },
+            CommandResult::LoadMemo { id, result, .. } => match result {
+                Ok(payload) => {
+                    let memo = Memo::from(payload);
+                    self.state.main.memo_cache.insert(id, memo.clone());
                     if self.selected_memo_id() == Some(id) {
-                        self.state.main.memo = Some(m);
+                        self.state.main.memo = Some(memo);
                     }
                     if self.state.main.pending_open_overlay_preview == Some(id) {
                         self.state.main.pending_open_overlay_preview = None;
@@ -602,7 +722,7 @@ impl App {
                     }
                 }
             },
-            Effect::CreateMemo(info) => match self.api.create_memo(info) {
+            CommandResult::CreateMemo { result, .. } => match result {
                 Ok(id) => {
                     self.state.global.status = "已创建笔记".to_string();
                     self.state.editor.vim.clear_dirty();
@@ -618,30 +738,25 @@ impl App {
                     }
                     self.state.editor.save_on_success = SaveOnSuccess::Stay;
                 }
-                Err(e) => {
-                    self.set_status_err("创建失败", e);
-                }
+                Err(e) => self.set_status_err("创建失败", e),
             },
-            Effect::UpdateMemo { id, info } => {
-                let info_for_local = info.clone();
-                match self.api.update_memo(id, info) {
-                    Ok(_) => {
-                        self.apply_saved_memo_to_local_state(id, &info_for_local);
-                        self.state.global.status = "已更新笔记".to_string();
-                        self.state.editor.vim.clear_dirty();
-                        if self.state.editor.save_on_success == SaveOnSuccess::Exit {
-                            self.state.global.screen = Screen::Main;
-                            self.enqueue(Effect::RefreshAll);
-                            self.enqueue(Effect::LoadMemo { id });
-                        }
-                        self.state.editor.save_on_success = SaveOnSuccess::Stay;
+            CommandResult::UpdateMemo {
+                id, info, result, ..
+            } => match result {
+                Ok(_) => {
+                    self.apply_saved_memo_to_local_state(id, &info);
+                    self.state.global.status = "已更新笔记".to_string();
+                    self.state.editor.vim.clear_dirty();
+                    if self.state.editor.save_on_success == SaveOnSuccess::Exit {
+                        self.state.global.screen = Screen::Main;
+                        self.enqueue(Effect::RefreshAll);
+                        self.enqueue(Effect::LoadMemo { id });
                     }
-                    Err(e) => {
-                        self.set_status_err("更新失败", e);
-                    }
+                    self.state.editor.save_on_success = SaveOnSuccess::Stay;
                 }
-            }
-            Effect::DeleteMemo { id } => match self.api.delete_memo(id) {
+                Err(e) => self.set_status_err("更新失败", e),
+            },
+            CommandResult::DeleteMemo { id, result, .. } => match result {
                 Ok(_) => {
                     if self.state.main.memo.as_ref().is_some_and(|m| m.id == id) {
                         self.state.main.memo = None;
@@ -649,54 +764,31 @@ impl App {
                     self.enqueue(Effect::RefreshAll);
                     self.state.global.status = "已删除笔记".to_string();
                 }
-                Err(e) => {
-                    self.set_status_err("删除失败", e);
-                }
+                Err(e) => self.set_status_err("删除失败", e),
             },
-            Effect::ClearSession => {
-                let _ = self.session_store.clear();
-            }
+            CommandResult::ClearSession { .. } => {}
         }
         Ok(())
     }
 
     pub fn refresh_all(&mut self) -> Result<()> {
-        self.enqueue(Effect::RefreshAll);
-        Ok(())
-    }
-
-    fn run_refresh_all(&mut self) -> Result<()> {
+        self.bump_command_epoch();
         self.state.global.status = "刷新中...".to_string();
-        let keep_selected = self.selected_tag_in_list();
-        self.state.global.me = self.api.get_me().ok();
-        self.state.main.stats = self.api.get_stats().ok();
-        self.state.main.tag_meta = self.api.get_tag_meta().ok();
-        self.rebuild_tag_tree(keep_selected);
-
-        let tag = if self.state.main.selected_tag.is_empty() {
-            None
-        } else {
-            Some(self.state.main.selected_tag.as_str())
-        };
-        let ids = self.api.get_memo_ids(tag).unwrap_or_default();
-        self.reset_memos(ids);
-        let _ = self.run_load_next_page(0)?;
-        self.sync_selected_memo_with_selected_row();
-        self.state.global.status = "已刷新".to_string();
+        self.enqueue(Effect::RefreshAll);
         Ok(())
     }
 
     fn enter_main(&mut self) {
         self.state.global.screen = Screen::Main;
         self.state.main.focus = Focus::Memos;
+        self.bump_command_epoch();
         self.enqueue(Effect::RefreshAll);
         self.state.global.status = "已进入主界面".to_string();
     }
 
     fn logout(&mut self) {
+        self.bump_command_epoch();
         self.enqueue(Effect::ClearSession);
-        self.api.set_access_token(None);
-        self.api.set_refresh_token(None);
         self.state.global.screen = Screen::Login;
         self.state.global.overlays = Default::default();
         self.state.global.status = "已退出登录".to_string();
@@ -733,6 +825,7 @@ impl App {
             Some(self.state.main.selected_tag.to_string())
         };
         self.state.global.status = "切换标签中...".to_string();
+        self.bump_command_epoch();
         self.enqueue(Effect::LoadMemoIds { tag: q });
         Ok(())
     }
@@ -759,22 +852,21 @@ impl App {
         self.state.main.memo = None;
     }
 
-    fn run_load_next_page(&mut self, desired_select: usize) -> Result<bool> {
-        let page_size = util::memo_page_size(self.layout.main.memo_list_visible_rows);
-        let total = self.state.main.memo_ids_all.len();
-        let Some(range) = util::next_page_range(self.state.main.memos_loaded, total, page_size)
-        else {
-            return Ok(false);
-        };
-        let ids = &self.state.main.memo_ids_all[range.clone()];
-        let memos = self.api.get_memos_batch(ids)?;
-        let entries = build_memo_list_entries(ids, &memos);
+    fn apply_loaded_page(
+        &mut self,
+        ids: Vec<MemoId>,
+        memos: Vec<crate::application::command::MemoPayload>,
+        loaded_until: usize,
+        desired_select: usize,
+    ) {
+        let memos: Vec<Memo> = memos.into_iter().map(Into::into).collect();
+        let entries = build_memo_list_entries(&ids, &memos);
         for m in memos {
             self.state.main.memo_cache.insert(m.id, m);
         }
         let prev_len = self.state.main.memos.len();
         self.state.main.memos.extend(entries);
-        self.state.main.memos_loaded = range.end;
+        self.state.main.memos_loaded = loaded_until;
 
         if self.state.main.memos.is_empty() {
             self.state.main.selected_memo_row = None;
@@ -786,8 +878,6 @@ impl App {
             self.state.main.selected_memo_row = Some(0);
             self.ui.main.memos_state.select(Some(0));
         }
-
-        Ok(true)
     }
 
     fn memos_prev(&mut self) {
@@ -952,100 +1042,17 @@ fn build_memo_list_entries(ids: &[MemoId], memos: &[Memo]) -> Vec<MemoListEntry>
 
 #[cfg(test)]
 mod tests {
-    use anyhow::bail;
     use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyEventState, KeyModifiers};
     use url::Url;
 
-    use crate::application::ApiPort;
+    use crate::application::command::MemoPayload;
+    use crate::application::{CommandResult, CommandToken};
     use crate::model::TreeMeta;
 
     use super::*;
 
-    #[derive(Default)]
-    struct StubApi {
-        create_memo_result: Option<MemoId>,
-        update_memo_result: Option<MemoId>,
-        delete_memo_result: Option<MemoId>,
-    }
-
-    impl ApiPort for StubApi {
-        fn base_url_string(&self) -> String {
-            String::new()
-        }
-
-        fn set_access_token(&mut self, _token: Option<String>) {}
-
-        fn set_refresh_token(&mut self, _token: Option<String>) {}
-
-        fn refresh_token(&self) -> Option<&str> {
-            None
-        }
-
-        fn login(&mut self, _info: crate::model::UserLogin) -> anyhow::Result<crate::model::Token> {
-            bail!("unused in test")
-        }
-
-        fn register(
-            &mut self,
-            _info: crate::model::UserCreate,
-        ) -> anyhow::Result<crate::model::User> {
-            bail!("unused in test")
-        }
-
-        fn refresh(&mut self) -> anyhow::Result<crate::model::Token> {
-            bail!("unused in test")
-        }
-
-        fn get_me(&mut self) -> anyhow::Result<crate::model::User> {
-            bail!("unused in test")
-        }
-
-        fn get_stats(&mut self) -> anyhow::Result<crate::model::Stats> {
-            bail!("unused in test")
-        }
-
-        fn get_tag_meta(&mut self) -> anyhow::Result<TreeMeta> {
-            bail!("unused in test")
-        }
-
-        fn get_memo_ids(&mut self, _tag: Option<&str>) -> anyhow::Result<Vec<MemoId>> {
-            bail!("unused in test")
-        }
-
-        fn get_memo(&mut self, _id: MemoId) -> anyhow::Result<Memo> {
-            bail!("unused in test")
-        }
-
-        fn get_memos_batch(&mut self, _ids: &[MemoId]) -> anyhow::Result<Vec<Memo>> {
-            bail!("unused in test")
-        }
-
-        fn create_memo(&mut self, _info: MemoCreate) -> anyhow::Result<MemoId> {
-            self.create_memo_result
-                .ok_or_else(|| anyhow::anyhow!("unused in test"))
-        }
-
-        fn update_memo(&mut self, _id: MemoId, _info: MemoCreate) -> anyhow::Result<MemoId> {
-            self.update_memo_result
-                .ok_or_else(|| anyhow::anyhow!("unused in test"))
-        }
-
-        fn delete_memo(&mut self, _id: MemoId) -> anyhow::Result<MemoId> {
-            self.delete_memo_result
-                .ok_or_else(|| anyhow::anyhow!("unused in test"))
-        }
-    }
-
     fn app_for_test() -> App {
         let api = ApiClient::new(Url::parse("http://localhost:8000/").unwrap()).unwrap();
-        App::new_for_test(
-            api,
-            crate::config::AppConfig::default(),
-            AppState::default(),
-        )
-    }
-
-    fn app_for_stub_api(api: StubApi) -> App {
         App::new_for_test(
             api,
             crate::config::AppConfig::default(),
@@ -1204,32 +1211,83 @@ mod tests {
     }
 
     #[test]
-    fn run_effect_create_update_delete_statuses_omit_id() {
-        let mut app = app_for_stub_api(StubApi {
-            create_memo_result: Some(42),
-            update_memo_result: Some(42),
-            delete_memo_result: Some(42),
-        });
+    fn apply_command_result_create_update_delete_statuses_omit_id() {
+        let mut app = app_for_test();
 
-        app.run_effect(Effect::CreateMemo(MemoCreate {
-            content: "hello".to_string(),
-            tags: vec![],
-        }))
+        app.apply_command_result(CommandResult::CreateMemo {
+            token: CommandToken {
+                epoch: app.command_epoch,
+                request_id: 1,
+            },
+            result: Ok(42),
+        })
         .unwrap();
         assert_eq!(app.state.global.status, "已创建笔记");
 
-        app.run_effect(Effect::UpdateMemo {
+        app.apply_command_result(CommandResult::UpdateMemo {
+            token: CommandToken {
+                epoch: app.command_epoch,
+                request_id: 2,
+            },
             id: 42,
             info: MemoCreate {
                 content: "world".to_string(),
                 tags: vec![],
             },
+            result: Ok(42),
         })
         .unwrap();
         assert_eq!(app.state.global.status, "已更新笔记");
 
-        app.run_effect(Effect::DeleteMemo { id: 42 }).unwrap();
+        app.apply_command_result(CommandResult::DeleteMemo {
+            token: CommandToken {
+                epoch: app.command_epoch,
+                request_id: 3,
+            },
+            id: 42,
+            result: Ok(42),
+        })
+        .unwrap();
         assert_eq!(app.state.global.status, "已删除笔记");
+    }
+
+    #[test]
+    fn stale_command_result_is_ignored_after_logout_bumps_epoch() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Main;
+        app.state.main.selected_memo_row = Some(0);
+        app.state.main.memos = vec![MemoListEntry {
+            id: 42,
+            date: String::new(),
+            preview: String::new(),
+        }];
+        app.ui.main.memos_state.select(Some(0));
+
+        app.dispatch([Action::OpenMemoPreview(42)]).unwrap();
+        let stale_epoch = app.command_epoch;
+
+        app.logout();
+        assert_eq!(app.state.global.screen, Screen::Login);
+
+        app.apply_command_result(CommandResult::LoadMemo {
+            token: CommandToken {
+                epoch: stale_epoch,
+                request_id: 99,
+            },
+            id: 42,
+            result: Ok(MemoPayload {
+                id: 42,
+                ct: "2026-01-01".to_string(),
+                mt: "2026-01-01".to_string(),
+                tags: vec!["x".to_string()],
+                content: "stale".to_string(),
+            }),
+        })
+        .unwrap();
+
+        assert!(app.state.main.memo_cache.is_empty());
+        assert!(app.state.main.memo.is_none());
+        assert_eq!(app.state.global.screen, Screen::Login);
     }
 
     #[test]

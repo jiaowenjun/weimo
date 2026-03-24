@@ -16,7 +16,6 @@
           </template>
         </NButton>
         <RouterLink to="/me" class="brand" title="Weimo">Weimo</RouterLink>
-        <span class="filter-pill" :title="filterTitle">{{ filterLabel }}</span>
       </div>
       <div class="header-right">
         <NButton
@@ -48,7 +47,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Menu, Moon, Sun } from 'lucide-vue-next'
 import router from '@/router'
@@ -56,8 +55,6 @@ import router from '@/router'
 import useMe from '@/composables/useMe'
 import useLogin from '@/composables/useLogin'
 import { isDark } from '@/composables/useDarkMode'
-import useTreeStore from '@/stores/tree'
-
 import type { User } from '@/types/user'
 
 defineProps<{
@@ -68,22 +65,10 @@ const emit = defineEmits<{
   'toggle-nav': []
 }>()
 
-const treeStore = useTreeStore()
 const { isLoading, getMe } = useMe()
 const { logout } = useLogin()
 
 const me = ref<User | null>(null)
-
-const filterLabel = computed(() => {
-  const tag = treeStore.selectedTag
-  if (!tag) return '全部标签'
-  return tag.length > 28 ? `${tag.slice(0, 28)}…` : tag
-})
-
-const filterTitle = computed(() => {
-  const tag = treeStore.selectedTag
-  return tag ? `当前筛选：${tag}` : '当前筛选：全部标签'
-})
 
 const handleLogout = async () => {
   logout()
@@ -146,19 +131,6 @@ onMounted(async () => {
 
 .brand:hover {
   color: var(--theme50);
-}
-
-.filter-pill {
-  font-size: var(--text-caption);
-  color: var(--color-text-label);
-  padding: 0.2rem 0.5rem;
-  border-radius: var(--radius-app-sm);
-  background: var(--color-bg-app);
-  border: 1px solid var(--color-border-panel);
-  max-width: min(40vw, 14rem);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .header-skeleton {

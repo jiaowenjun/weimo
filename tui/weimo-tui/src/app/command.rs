@@ -7,104 +7,104 @@ use crate::config::KeymapConfig;
 use super::{Action, AppState, Screen};
 
 pub const ALL_COMMANDS: &[Command] = &[
-    Command {
-        id: "quit",
-        name: "退出",
-        description: Some("退出 weimo-tui"),
-        category: Some("全局"),
-        shortcut: Some("Ctrl+C"),
-    },
-    Command {
-        id: "open_palette",
-        name: "命令面板",
-        description: Some("打开命令面板"),
-        category: Some("全局"),
-        shortcut: Some("Ctrl+P"),
-    },
-    Command {
-        id: "toggle_help",
-        name: "帮助",
-        description: Some("打开/关闭帮助"),
-        category: Some("帮助"),
-        shortcut: Some("? / F1"),
-    },
-    Command {
-        id: "refresh_all",
-        name: "刷新",
-        description: Some("刷新标签与笔记"),
-        category: Some("同步"),
-        shortcut: Some("r"),
-    },
-    Command {
-        id: "new_memo",
-        name: "新建笔记",
-        description: Some("进入编辑器创建笔记"),
-        category: Some("笔记"),
-        shortcut: Some("n"),
-    },
-    Command {
-        id: "edit_memo",
-        name: "编辑笔记",
-        description: Some("进入编辑器编辑当前笔记"),
-        category: Some("笔记"),
-        shortcut: Some("e"),
-    },
-    Command {
-        id: "delete_memo",
-        name: "删除笔记",
-        description: Some("删除当前笔记（需确认）"),
-        category: Some("笔记"),
-        shortcut: Some("d"),
-    },
-    Command {
-        id: "logout",
-        name: "退出登录",
-        description: Some("清除本地登录信息并回到登录界面"),
-        category: Some("账号"),
-        shortcut: Some("L"),
-    },
-    Command {
-        id: "select_tag",
-        name: "选择标签",
-        description: Some("选择标签；隐藏侧栏时弹出标签浮层"),
-        category: Some("焦点"),
-        shortcut: Some("t"),
-    },
-    Command {
-        id: "toggle_sidebar",
-        name: "显示/隐藏左侧边栏",
-        description: Some("显示或隐藏左侧边栏（统计面板 + 标签树）"),
-        category: Some("布局"),
-        shortcut: Some("p"),
-    },
-    Command {
-        id: "focus_memos",
-        name: "聚焦笔记",
-        description: Some("切换到笔记列表"),
-        category: Some("焦点"),
-        shortcut: Some("m"),
-    },
-    Command {
-        id: "editor_save",
-        name: "保存",
-        description: Some("保存当前编辑内容"),
-        category: Some("编辑器"),
-        shortcut: Some(":w"),
-    },
-    Command {
-        id: "editor_save_quit",
-        name: "保存并退出",
-        description: Some("保存并退出编辑器"),
-        category: Some("编辑器"),
-        shortcut: Some(":wq"),
-    },
-    Command {
-        id: "editor_quit",
-        name: "退出",
-        description: Some("退出编辑器（如有未保存内容可能触发确认）"),
-        category: Some("编辑器"),
-        shortcut: Some(":q / Esc (Normal)"),
-    },
+    Command::new_static(
+        "quit",
+        "退出",
+        Some("退出 weimo-tui"),
+        Some("全局"),
+        Some("Ctrl+C"),
+    ),
+    Command::new_static(
+        "open_palette",
+        "命令面板",
+        Some("打开命令面板"),
+        Some("全局"),
+        Some("Ctrl+P"),
+    ),
+    Command::new_static(
+        "toggle_help",
+        "帮助",
+        Some("打开/关闭帮助"),
+        Some("帮助"),
+        Some("? / F1"),
+    ),
+    Command::new_static(
+        "refresh_all",
+        "刷新",
+        Some("刷新标签与笔记"),
+        Some("同步"),
+        Some("r"),
+    ),
+    Command::new_static(
+        "new_memo",
+        "新建笔记",
+        Some("进入编辑器创建笔记"),
+        Some("笔记"),
+        Some("n"),
+    ),
+    Command::new_static(
+        "edit_memo",
+        "编辑笔记",
+        Some("进入编辑器编辑当前笔记"),
+        Some("笔记"),
+        Some("e"),
+    ),
+    Command::new_static(
+        "delete_memo",
+        "删除笔记",
+        Some("删除当前笔记（需确认）"),
+        Some("笔记"),
+        Some("d"),
+    ),
+    Command::new_static(
+        "logout",
+        "退出登录",
+        Some("清除本地登录信息并回到登录界面"),
+        Some("账号"),
+        Some("L"),
+    ),
+    Command::new_static(
+        "select_tag",
+        "选择标签",
+        Some("选择标签；隐藏侧栏时弹出标签浮层"),
+        Some("焦点"),
+        Some("t"),
+    ),
+    Command::new_static(
+        "toggle_sidebar",
+        "显示/隐藏左侧边栏",
+        Some("显示或隐藏左侧边栏（统计面板 + 标签树）"),
+        Some("布局"),
+        Some("p"),
+    ),
+    Command::new_static(
+        "focus_memos",
+        "聚焦笔记",
+        Some("切换到笔记列表"),
+        Some("焦点"),
+        Some("m"),
+    ),
+    Command::new_static(
+        "editor_save",
+        "保存",
+        Some("保存当前编辑内容"),
+        Some("编辑器"),
+        Some(":w"),
+    ),
+    Command::new_static(
+        "editor_save_quit",
+        "保存并退出",
+        Some("保存并退出编辑器"),
+        Some("编辑器"),
+        Some(":wq"),
+    ),
+    Command::new_static(
+        "editor_quit",
+        "退出",
+        Some("退出编辑器（如有未保存内容可能触发确认）"),
+        Some("编辑器"),
+        Some(":q / Esc (Normal)"),
+    ),
 ];
 
 pub fn all_commands() -> &'static [Command] {
@@ -131,7 +131,7 @@ pub fn shortcuts_for_command(id: &str, keymap: &KeymapConfig) -> Vec<String> {
         "editor_save" | "editor_save_quit" | "editor_quit" => ALL_COMMANDS
             .iter()
             .find(|c| c.id == id)
-            .and_then(|c| c.shortcut)
+            .and_then(|c| c.shortcut.as_deref())
             .map(|s| s.split(" / ").map(|p| p.to_string()).collect())
             .unwrap_or_default(),
         _ => Vec::new(),

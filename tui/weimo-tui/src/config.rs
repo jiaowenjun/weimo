@@ -378,8 +378,14 @@ impl Default for KeymapOverlayPalette {
         Self {
             close: keys([chord(KeyCode::Esc, KeyModifiers::empty())]),
             accept: keys([chord(KeyCode::Enter, KeyModifiers::empty())]),
-            up: keys([chord(KeyCode::Up, KeyModifiers::empty())]),
-            down: keys([chord(KeyCode::Down, KeyModifiers::empty())]),
+            up: keys([
+                chord(KeyCode::Up, KeyModifiers::empty()),
+                chord(KeyCode::BackTab, KeyModifiers::empty()),
+            ]),
+            down: keys([
+                chord(KeyCode::Down, KeyModifiers::empty()),
+                chord(KeyCode::Tab, KeyModifiers::empty()),
+            ]),
             backspace: keys([chord(KeyCode::Backspace, KeyModifiers::empty())]),
         }
     }

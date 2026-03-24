@@ -1,9 +1,13 @@
+use std::env;
+
 use axum::extract::State;
 use axum::routing::post;
 use axum::{Json, Router};
+use time::Duration;
+use tower_cookies::cookie::SameSite;
 use tower_cookies::{Cookie, Cookies};
 
-use crate::data::{Claims, Token, User, UserCreate, UserLogin};
+use crate::data::{Claims, Token, UserCreate, UserLogin, UserView};
 use crate::data::{MemoDb, UserDb};
 use crate::error::{WeimoError, WeimoResult};
 use crate::routers::AppState;
@@ -20,7 +24,7 @@ pub fn auth_router<U: UserDb + 'static, M: MemoDb + 'static>(state: AppState<U, 
 async fn register<U: UserDb, M: MemoDb>(
     State(state): State<AppState<U, M>>,
     Json(info): Json<UserCreate>,
-) -> WeimoResult<Json<User>> {
+) -> WeimoResult<Json<UserView>> {
     tracing::info!("收到注册请求: username={}", info.username);
 
     if state.user_exists(&info.username).await {
@@ -30,7 +34,7 @@ async fn register<U: UserDb, M: MemoDb>(
 
     let user = state.create_user(info).await?;
     tracing::info!("注册成功");
-    Ok(Json(user))
+    Ok(Json(user.into()))
 }
 
 /// 登录并获取访问令牌
@@ -62,6 +66,9 @@ async fn login<U: UserDb, M: MemoDb>(
         Cookie::build(("refresh_token", refresh_token))
             .http_only(true)
             .path("/")
+            .same_site(SameSite::Lax)
+            .secure(refresh_cookie_secure())
+            .max_age(Duration::days(30))
             .build(),
     );
 
@@ -81,7 +88,7 @@ async fn refresh_access_token<U: UserDb, M: MemoDb>(
         return Err(WeimoError::InvalidToken);
     };
 
-    let claims = Claims::decode(refresh_token.value())?;
+    let claims = Claims::decode_allow_expired(refresh_token.value())?;
     tracing::info!("收到访问令牌刷新请求: username={}", claims.sub);
 
     if claims.is_expired() {
@@ -99,4 +106,14 @@ async fn refresh_access_token<U: UserDb, M: MemoDb>(
         token,
         token_type: "Bearer".to_string(),
     }))
+}
+
+fn refresh_cookie_secure() -> bool {
+    matches!(
+        env::var("WEIMO_COOKIE_SECURE")
+            .ok()
+            .as_deref()
+            .map(str::trim),
+        Some("1" | "true" | "TRUE" | "yes" | "YES")
+    )
 }

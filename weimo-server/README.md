@@ -12,8 +12,10 @@ cargo run -p server
 cargo run -p server -- --storage "/path/to/storage"
 ```
 
-- `--storage` 默认值：`~/workspace/weimo/memos`
+- `--storage` 默认值：`~/workspace/memos`
 - 日志级别可通过 `RUST_LOG` 控制，例如：`RUST_LOG=info`
+- JWT secret 优先读取环境变量 `WEIMO_JWT_SECRET`
+- 如果未设置环境变量，服务会在存储目录生成并复用 `.jwt_secret`
 
 ## 认证模型
 
@@ -68,6 +70,15 @@ cargo run -p server -- --storage "/path/to/storage"
 }
 ```
 
+### `UserView`（用户响应）
+
+```json
+{
+  "username": "alice",
+  "nickname": "Alice"
+}
+```
+
 ### `MemoCreate`（创建笔记请求）
 
 ```json
@@ -117,11 +128,11 @@ cargo run -p server -- --storage "/path/to/storage"
 | 分组 | 方法 | 路径 | 认证 | 说明 |
 | --- | --- | --- | --- | --- |
 | 健康检查 | GET | `/health` | 否 | 响应纯文本 `OK` |
-| 认证 | POST | `/auth/register` | 否 | 请求体：`UserCreate`；响应：`User` |
+| 认证 | POST | `/auth/register` | 否 | 请求体：`UserCreate`；响应：`UserView` |
 | 认证 | POST | `/auth/login` | 否 | 请求体：`UserLogin`；响应：`Token`；写入 `refresh_token` Cookie |
 | 认证 | POST | `/auth/refresh` | Cookie | 读取 `refresh_token` Cookie；响应：`Token` |
-| 当前用户 | GET | `/me` | Bearer | 响应：`User` |
-| 当前用户 | DELETE | `/me` | Bearer | 删除当前用户并返回被删除的 `User` |
+| 当前用户 | GET | `/me` | Bearer | 响应：`UserView` |
+| 当前用户 | DELETE | `/me` | Bearer | 删除当前用户并返回被删除的 `UserView` |
 | 当前用户 | PATCH | `/me/{nickname}` | Bearer | 通过路径参数更新昵称；无请求体 |
 | 当前用户 | GET | `/me/stats` | Bearer | 响应：`Stats` |
 | 笔记 | POST | `/memo` | Bearer | 请求体：`MemoCreate`；响应：`MemoId` |

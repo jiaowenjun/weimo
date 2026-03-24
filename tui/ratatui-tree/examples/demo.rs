@@ -12,7 +12,7 @@ use ratatui::backend::CrosstermBackend;
 use ratatui::layout::{Constraint, Direction, Layout, Rect};
 use ratatui::text::{Line, Text};
 use ratatui::widgets::{Block, Borders, Paragraph, Wrap};
-use ratatui_tree::{TreeEvent, TreeNode, TreeWidget};
+use ratatui_tree::{TreeEvent, TreeNode, TreeState, TreeWidget};
 
 type DynResult<T> = Result<T, Box<dyn std::error::Error>>;
 
@@ -82,7 +82,7 @@ fn init_terminal() -> DynResult<Terminal<CrosstermBackend<io::Stdout>>> {
 }
 
 struct App {
-    tree_state: TreeWidget<&'static str, ()>,
+    tree_state: TreeState<&'static str, ()>,
     events: VecDeque<String>,
     activated_count: HashMap<&'static str, u32>,
     should_quit: bool,
@@ -91,7 +91,7 @@ struct App {
 impl App {
     fn new() -> Self {
         let tree = build_tree();
-        let mut tree_state = TreeWidget::new(tree);
+        let mut tree_state = TreeState::new(tree);
         tree_state.expand(&"root");
         Self {
             tree_state,
@@ -163,8 +163,7 @@ impl App {
         let tree_inner = tree_block.inner(body[0]);
         f.render_widget(tree_block, body[0]);
 
-        let widget = self.tree_state.clone();
-        f.render_stateful_widget(widget, tree_inner, &mut self.tree_state);
+        f.render_stateful_widget(TreeWidget::default(), tree_inner, &mut self.tree_state);
 
         let details = self.details_text();
         let details = Paragraph::new(details)

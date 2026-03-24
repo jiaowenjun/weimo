@@ -1,5 +1,6 @@
 use std::collections::HashSet;
 use std::hash::Hash;
+use std::marker::PhantomData;
 
 use crossterm::event::{KeyCode, KeyEvent};
 use ratatui::buffer::Buffer;
@@ -38,7 +39,7 @@ pub enum TreeEvent<Id> {
 }
 
 #[derive(Debug, Clone)]
-pub struct TreeWidget<Id, T> {
+pub struct TreeState<Id, T> {
     tree: Option<TreeNode<Id, T>>,
     list_state: ListState,
     expanded: HashSet<Id>,
@@ -48,7 +49,7 @@ pub struct TreeWidget<Id, T> {
     index: TreeIndex<Id>,
 }
 
-impl<Id: Eq + Hash + Clone, T> Default for TreeWidget<Id, T> {
+impl<Id: Eq + Hash + Clone, T> Default for TreeState<Id, T> {
     fn default() -> Self {
         Self {
             tree: None,
@@ -62,45 +63,32 @@ impl<Id: Eq + Hash + Clone, T> Default for TreeWidget<Id, T> {
     }
 }
 
-impl<Id: Eq + Hash + Clone, T> TreeWidget<Id, T> {
+impl<Id: Eq + Hash + Clone, T> TreeState<Id, T> {
     pub fn new(tree: TreeNode<Id, T>) -> Self {
         let mut state = Self::default();
         state.set_tree(Some(tree));
-        if state.rows.is_empty() {
-            state.list_state.select(None);
-        } else {
-            state.list_state.select(Some(0));
-            state.selected_id = Some(state.rows[0].id.clone());
-        }
         state
     }
 
     pub fn set_tree(&mut self, tree: Option<TreeNode<Id, T>>) {
         let keep_selected = self.selected_id.clone();
-        let (rows, index) = Self::rebuild_visible(tree.as_ref(), &self.expanded, keep_selected);
+        let selected_index = self.list_state.selected();
+        let (rows, index) = Self::rebuild_visible(tree.as_ref(), &self.expanded);
         self.tree = tree;
         self.rows = rows;
         self.index = index;
-        self.sync_selection();
+        self.sync_selection(keep_selected, selected_index);
+        self.sync_all_expanded();
     }
 
     pub fn refresh(&mut self) {
         let keep_selected = self.selected_id.clone();
-        let (rows, index) =
-            Self::rebuild_visible(self.tree.as_ref(), &self.expanded, keep_selected);
+        let selected_index = self.list_state.selected();
+        let (rows, index) = Self::rebuild_visible(self.tree.as_ref(), &self.expanded);
         self.rows = rows;
         self.index = index;
-        self.sync_selection();
-    }
-
-    fn sync_selection(&mut self) {
-        let Some(index) = self.list_state.selected() else {
-            return;
-        };
-        if index >= self.rows.len() {
-            self.list_state
-                .select(Some(self.rows.len().saturating_sub(1)));
-        }
+        self.sync_selection(keep_selected, selected_index);
+        self.sync_all_expanded();
     }
 
     pub fn rows_count(&self) -> usize {
@@ -218,20 +206,6 @@ impl<Id: Eq + Hash + Clone, T> TreeWidget<Id, T> {
         parts
     }
 
-    fn rebuild_visible(
-        root: Option<&TreeNode<Id, T>>,
-        expanded: &HashSet<Id>,
-        _keep_selected: Option<Id>,
-    ) -> (Vec<TreeRow<Id>>, TreeIndex<Id>) {
-        let Some(r) = root else {
-            return (Vec::new(), TreeIndex::default());
-        };
-
-        let index = TreeIndex::build(r);
-        let rows = flatten_visible(Some(r), expanded);
-        (rows, index)
-    }
-
     pub fn move_up(&mut self) -> Option<TreeEvent<Id>> {
         if self.rows.is_empty() {
             return None;
@@ -298,8 +272,7 @@ impl<Id: Eq + Hash + Clone, T> TreeWidget<Id, T> {
 
     pub fn toggle_expand_selected(&mut self) -> Option<TreeEvent<Id>> {
         let id = self.selected_id().cloned()?;
-        let has_children = self.index.has_children(&id);
-        if !has_children {
+        if !self.index.has_children(&id) {
             return None;
         }
         if self.expanded.contains(&id) {
@@ -381,13 +354,6 @@ impl<Id: Eq + Hash + Clone, T> TreeWidget<Id, T> {
         None
     }
 
-    fn sync_selected_id(&mut self) -> Option<Id> {
-        let i = self.list_state.selected()?;
-        let row = self.rows.get(i)?;
-        self.selected_id = Some(row.id.clone());
-        Some(row.id.clone())
-    }
-
     pub fn handle_default_key(&mut self, key: KeyEvent) -> Option<TreeEvent<Id>> {
         match key.code {
             KeyCode::Up | KeyCode::Char('k') => self.move_up(),
@@ -404,10 +370,105 @@ impl<Id: Eq + Hash + Clone, T> TreeWidget<Id, T> {
             _ => None,
         }
     }
+
+    fn rebuild_visible(
+        root: Option<&TreeNode<Id, T>>,
+        expanded: &HashSet<Id>,
+    ) -> (Vec<TreeRow<Id>>, TreeIndex<Id>) {
+        let Some(r) = root else {
+            return (Vec::new(), TreeIndex::default());
+        };
+
+        let index = TreeIndex::build(r);
+        let rows = flatten_visible(Some(r), expanded);
+        (rows, index)
+    }
+
+    fn sync_selection(&mut self, keep_selected: Option<Id>, previous_index: Option<usize>) {
+        if self.rows.is_empty() {
+            self.list_state.select(None);
+            self.selected_id = None;
+            return;
+        }
+
+        if let Some(id) = keep_selected
+            && self.select_visible_or_ancestor(&id)
+        {
+            return;
+        }
+
+        let next = previous_index
+            .unwrap_or(0)
+            .min(self.rows.len().saturating_sub(1));
+        self.list_state.select(Some(next));
+        self.selected_id = Some(self.rows[next].id.clone());
+    }
+
+    fn select_visible_or_ancestor(&mut self, id: &Id) -> bool {
+        let mut current = Some(id.clone());
+        while let Some(candidate) = current {
+            if let Some(i) = self.rows.iter().position(|r| r.id == candidate) {
+                self.list_state.select(Some(i));
+                self.selected_id = Some(self.rows[i].id.clone());
+                return true;
+            }
+            current = self.index.parent_of(&candidate);
+        }
+        false
+    }
+
+    fn sync_selected_id(&mut self) -> Option<Id> {
+        let i = self.list_state.selected()?;
+        let row = self.rows.get(i)?;
+        self.selected_id = Some(row.id.clone());
+        Some(row.id.clone())
+    }
+
+    fn sync_all_expanded(&mut self) {
+        let expandable_nodes = self
+            .index
+            .children
+            .iter()
+            .filter(|(_, children)| !children.is_empty());
+        let mut saw_expandable = false;
+        self.all_expanded = expandable_nodes.fold(true, |all_expanded, (id, _)| {
+            saw_expandable = true;
+            all_expanded && self.expanded.contains(id)
+        });
+        if !saw_expandable {
+            self.all_expanded = false;
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct TreeWidget<Id, T> {
+    highlight_style: Style,
+    marker: PhantomData<(Id, T)>,
+}
+
+impl<Id, T> TreeWidget<Id, T> {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn highlight_style(mut self, style: Style) -> Self {
+        self.highlight_style = style;
+        self
+    }
+}
+
+impl<Id, T> Default for TreeWidget<Id, T> {
+    fn default() -> Self {
+        Self {
+            highlight_style: default_highlight_style(),
+            marker: PhantomData,
+        }
+    }
 }
 
 impl<Id: Eq + Hash + Clone, T> StatefulWidget for TreeWidget<Id, T> {
-    type State = Self;
+    type State = TreeState<Id, T>;
 
     fn render(self, area: Rect, buf: &mut Buffer, state: &mut Self::State) {
         let items: Vec<ListItem> = state
@@ -429,7 +490,7 @@ impl<Id: Eq + Hash + Clone, T> StatefulWidget for TreeWidget<Id, T> {
             })
             .collect();
 
-        let list = List::new(items).highlight_style(default_highlight_style());
+        let list = List::new(items).highlight_style(self.highlight_style);
         StatefulWidget::render(list, area, buf, &mut state.list_state);
     }
 }

@@ -1,23 +1,30 @@
 use ratatui::widgets::ListState;
-use ratatui_tree::{TreeNode, TreeWidget};
+use ratatui_tree::TreeState;
+use ratatui_vi::TextareaCache;
 
 pub(crate) struct UiState {
     pub main: MainUiState,
+    pub editor: EditorUiState,
 }
 
 pub(crate) struct MainUiState {
-    pub tag_tree: Option<TreeNode<String, ()>>,
-    pub tag_state: TreeWidget<String, ()>,
+    pub tag_state: TreeState<String, ()>,
     pub memos_state: ListState,
+}
+
+pub(crate) struct EditorUiState {
+    pub textarea_cache: TextareaCache,
 }
 
 impl Default for UiState {
     fn default() -> Self {
         Self {
             main: MainUiState {
-                tag_tree: None,
-                tag_state: TreeWidget::default(),
+                tag_state: TreeState::default(),
                 memos_state: ListState::default(),
+            },
+            editor: EditorUiState {
+                textarea_cache: TextareaCache::default(),
             },
         }
     }

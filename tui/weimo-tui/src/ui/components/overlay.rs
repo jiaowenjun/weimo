@@ -41,14 +41,18 @@ pub(crate) fn draw_help(
     let mut sections: Vec<HelpSection> = Vec::new();
     let global_cmds: Vec<HelpItem> = command::all_commands()
         .iter()
-        .filter(|c| command::is_global_command(c.id))
+        .filter(|c| command::is_global_command(c.id.as_ref()))
         .map(|c| {
             let desc_lines = vec![HelpDescLine {
-                text: join_title_desc(c.name, c.description.unwrap_or(""), '：'),
+                text: join_title_desc(
+                    c.name.as_ref(),
+                    c.description.as_deref().unwrap_or(""),
+                    '：',
+                ),
                 dim: false,
             }];
             HelpItem {
-                keys: command::shortcuts_text_for_command(c.id, keymap),
+                keys: command::shortcuts_text_for_command(c.id.as_ref(), keymap),
                 desc_lines,
             }
         })
@@ -63,16 +67,20 @@ pub(crate) fn draw_help(
         let main_cmds: Vec<HelpItem> = command::all_commands()
             .iter()
             .filter(|c| {
-                !command::is_global_command(c.id)
-                    && command::command_available_on(c.id, Screen::Main)
+                !command::is_global_command(c.id.as_ref())
+                    && command::command_available_on(c.id.as_ref(), Screen::Main)
             })
             .map(|c| {
                 let desc_lines = vec![HelpDescLine {
-                    text: join_title_desc(c.name, c.description.unwrap_or(""), '：'),
+                    text: join_title_desc(
+                        c.name.as_ref(),
+                        c.description.as_deref().unwrap_or(""),
+                        '：',
+                    ),
                     dim: false,
                 }];
                 HelpItem {
-                    keys: command::shortcuts_text_for_command(c.id, keymap),
+                    keys: command::shortcuts_text_for_command(c.id.as_ref(), keymap),
                     desc_lines,
                 }
             })
@@ -544,7 +552,7 @@ pub(crate) fn draw_confirm(f: &mut Frame<'_>, vm: ConfirmVm, keymap: &KeymapConf
 
 pub(crate) fn draw_tag_picker(
     f: &mut Frame<'_>,
-    tag_state: &mut ratatui_tree::TreeWidget<String, ()>,
+    tag_state: &mut ratatui_tree::TreeState<String, ()>,
     ui: &UiConfig,
 ) {
     let cfg = &ui.overlay.tag_picker;
@@ -571,8 +579,7 @@ pub(crate) fn draw_tag_picker(
         .constraints([Constraint::Min(0), Constraint::Length(1)])
         .split(inner);
 
-    let widget = tag_state.clone();
-    f.render_stateful_widget(widget, chunks[0], tag_state);
+    f.render_stateful_widget(ratatui_tree::TreeWidget::default(), chunks[0], tag_state);
     f.render_widget(
         Paragraph::new(Line::from(Span::styled(
             "Enter 选择 · Esc 关闭",

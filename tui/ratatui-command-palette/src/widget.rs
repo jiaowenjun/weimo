@@ -118,13 +118,19 @@ fn render_list(area: Rect, buf: &mut Buffer, state: &PaletteState, sep: &str) {
 fn format_command(cmd: &Command) -> String {
     let cat_prefix = cmd
         .category
+        .as_deref()
         .map(|c| format!("[{}] ", c))
         .unwrap_or_default();
     let desc_suffix = cmd
         .description
+        .as_deref()
         .map(|d| format!(" — {}", d))
         .unwrap_or_default();
-    let shortcut_suffix = cmd.shortcut.map(|s| format!("  {}", s)).unwrap_or_default();
+    let shortcut_suffix = cmd
+        .shortcut
+        .as_deref()
+        .map(|s| format!("  {}", s))
+        .unwrap_or_default();
     format!(
         "{}{}{}{}",
         cat_prefix, cmd.name, desc_suffix, shortcut_suffix

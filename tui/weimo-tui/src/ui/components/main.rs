@@ -7,7 +7,7 @@ use ratatui::{
 };
 
 use ratatui::widgets::ListState;
-use ratatui_tree::TreeWidget;
+use ratatui_tree::{TreeState, TreeWidget};
 
 use crate::app::Focus;
 use crate::config::UiConfig;
@@ -48,7 +48,7 @@ pub(crate) fn memo_list_visible_rows(area: Rect, ui: &UiConfig) -> u16 {
 pub(crate) fn draw(
     f: &mut Frame<'_>,
     vm: MainVm<'_>,
-    tag_state: &mut TreeWidget<String, ()>,
+    tag_state: &mut TreeState<String, ()>,
     memos_state: &mut ListState,
     ctx: DrawCtx<'_>,
 ) {
@@ -74,7 +74,7 @@ pub(crate) fn draw(
 fn draw_sidebar(
     f: &mut Frame<'_>,
     vm: &MainVm<'_>,
-    tag_state: &mut TreeWidget<String, ()>,
+    tag_state: &mut TreeState<String, ()>,
     area: Rect,
     ui: &UiConfig,
     suppress_focus_highlight: bool,
@@ -108,8 +108,7 @@ fn draw_sidebar(
     let inner = tag_block.inner(chunks[1]);
     f.render_widget(tag_block, chunks[1]);
 
-    let widget = tag_state.clone();
-    f.render_stateful_widget(widget, inner, tag_state);
+    f.render_stateful_widget(TreeWidget::default(), inner, tag_state);
 }
 
 fn draw_content(

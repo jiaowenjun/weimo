@@ -76,9 +76,7 @@ impl UserDb for JsonUsers {
             return Err(WeimoError::UserAlreadyExists(info.username));
         }
 
-        if info.username.is_empty() {
-            return Err(WeimoError::InvalidUsername(info.username));
-        }
+        User::validate_username(&info.username)?;
 
         let user = User::create(info);
         self.users.insert(user.username().to_string(), user.clone());

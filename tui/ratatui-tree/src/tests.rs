@@ -1,9 +1,9 @@
 use std::collections::HashSet;
 
 use crate::model::{TreeIndex, flatten_visible};
-use crate::{TreeNode, TreeWidget};
+use crate::{TreeNode, TreeState};
 
-fn collect_ids(state: &TreeWidget<&'static str, ()>) -> Vec<&'static str> {
+fn collect_ids(state: &TreeState<&'static str, ()>) -> Vec<&'static str> {
     let mut ids = Vec::new();
     state.for_each_row(|id, _, _, _| ids.push(id));
     ids
@@ -71,7 +71,7 @@ fn flatten_visible_hides_collapsed_subtree() {
 #[test]
 fn rebuild_visible_falls_back_to_visible_ancestor() {
     let tree = simple_tree();
-    let mut state = TreeWidget::new(tree);
+    let mut state = TreeState::new(tree);
     state.expand(&"a");
     state.expand(&"b");
     state.refresh();
@@ -80,9 +80,22 @@ fn rebuild_visible_falls_back_to_visible_ancestor() {
 }
 
 #[test]
+fn collapsing_selected_subtree_falls_back_to_visible_ancestor() {
+    let tree = simple_tree();
+    let mut state = TreeState::new(tree);
+    state.expand(&"a");
+    state.expand(&"b");
+    state.select_id(&"c");
+
+    assert!(state.collapse(&"b"));
+    assert_eq!(collect_ids(&state), vec!["a", "b"]);
+    assert_eq!(state.selected_id(), Some(&"b"));
+}
+
+#[test]
 fn right_expands_when_collapsed() {
     let tree = simple_tree();
-    let mut state = TreeWidget::new(tree);
+    let mut state = TreeState::new(tree);
     let event = state.right();
     assert!(state.is_expanded(&"a"));
     assert!(matches!(
@@ -97,7 +110,7 @@ fn right_expands_when_collapsed() {
 #[test]
 fn right_selects_first_child_when_expanded() {
     let tree = simple_tree();
-    let mut state = TreeWidget::new(tree);
+    let mut state = TreeState::new(tree);
     state.expand(&"a");
     state.refresh();
     let event = state.right();
@@ -111,7 +124,7 @@ fn right_selects_first_child_when_expanded() {
 #[test]
 fn left_collapses_when_expanded() {
     let tree = simple_tree();
-    let mut state = TreeWidget::new(tree);
+    let mut state = TreeState::new(tree);
     state.expand(&"a");
     state.refresh();
     let event = state.left();
@@ -128,7 +141,7 @@ fn left_collapses_when_expanded() {
 #[test]
 fn expand_collapse_methods_work() {
     let tree = simple_tree();
-    let mut state = TreeWidget::new(tree);
+    let mut state = TreeState::new(tree);
 
     assert!(!state.is_expanded(&"a"));
     assert!(state.expand(&"a"));
@@ -143,7 +156,7 @@ fn expand_collapse_methods_work() {
 #[test]
 fn toggle_expand_method_works() {
     let tree = simple_tree();
-    let mut state = TreeWidget::new(tree);
+    let mut state = TreeState::new(tree);
 
     assert!(!state.is_expanded(&"a"));
     state.toggle_expand(&"a");
@@ -155,16 +168,30 @@ fn toggle_expand_method_works() {
 #[test]
 fn expand_all_works() {
     let tree = simple_tree();
-    let mut state = TreeWidget::new(tree);
+    let mut state = TreeState::new(tree);
     state.expand_all();
     assert!(state.is_expanded(&"a"));
     assert!(state.is_expanded(&"b"));
 }
 
 #[test]
+fn toggle_all_expand_collapses_after_manual_full_expansion() {
+    let tree = simple_tree();
+    let mut state = TreeState::new(tree);
+    state.expand(&"a");
+    state.expand(&"b");
+
+    state.toggle_all_expand();
+
+    assert!(state.is_expanded(&"a"));
+    assert!(!state.is_expanded(&"b"));
+    assert_eq!(collect_ids(&state), vec!["a", "b"]);
+}
+
+#[test]
 fn collapse_all_works() {
     let tree = simple_tree();
-    let mut state = TreeWidget::new(tree);
+    let mut state = TreeState::new(tree);
     state.expand_all();
     state.collapse_all();
     assert!(!state.is_expanded(&"a"));
@@ -174,7 +201,7 @@ fn collapse_all_works() {
 #[test]
 fn select_id_works() {
     let tree = simple_tree();
-    let mut state = TreeWidget::new(tree);
+    let mut state = TreeState::new(tree);
     state.expand(&"a");
     state.expand(&"b");
 
@@ -187,7 +214,7 @@ fn select_id_works() {
 #[test]
 fn next_sibling_moves_within_same_parent() {
     let tree = siblings_tree();
-    let mut state = TreeWidget::new(tree);
+    let mut state = TreeState::new(tree);
     state.expand(&"root");
     state.expand(&"a");
     state.select_id(&"a2");
@@ -204,7 +231,7 @@ fn next_sibling_moves_within_same_parent() {
 #[test]
 fn prev_sibling_moves_within_same_parent() {
     let tree = siblings_tree();
-    let mut state = TreeWidget::new(tree);
+    let mut state = TreeState::new(tree);
     state.expand(&"root");
     state.expand(&"a");
     state.select_id(&"a2");
@@ -221,7 +248,7 @@ fn prev_sibling_moves_within_same_parent() {
 #[test]
 fn sibling_navigation_stops_at_edges_and_root() {
     let tree = siblings_tree();
-    let mut state = TreeWidget::new(tree);
+    let mut state = TreeState::new(tree);
     state.expand(&"root");
     state.expand(&"a");
 
@@ -244,7 +271,7 @@ fn handle_default_key_supports_uppercase_sibling_navigation() {
     use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
     let tree = siblings_tree();
-    let mut state = TreeWidget::new(tree);
+    let mut state = TreeState::new(tree);
     state.expand(&"root");
     state.expand(&"a");
     state.select_id(&"a2");

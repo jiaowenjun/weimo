@@ -14,6 +14,5 @@ export interface UserLogin {
 // 服务器返回的用户信息
 export interface User {
   username: string
-  hashed_password: string
   nickname: string
 }

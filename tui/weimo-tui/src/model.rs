@@ -25,7 +25,6 @@ pub struct UserCreate {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct User {
     pub username: String,
-    pub hashed_password: String,
     pub nickname: String,
 }
 

@@ -10,7 +10,7 @@ use ratatui::{
 use crate::app::MarkdownHighlighter;
 use crate::config::{KeymapConfig, UiConfig};
 use crate::ui::vm::EditorVm;
-use ratatui_vi::{TextView, Textarea, ViMode};
+use ratatui_vi::{TextView, Textarea, TextareaCache, ViMode};
 
 struct MarkdownHighlightedView<'a> {
     vim: &'a ratatui_vi::ViEditor,
@@ -60,6 +60,7 @@ pub(crate) fn draw(
     vm: EditorVm<'_>,
     overlay_active: bool,
     area: Rect,
+    textarea_cache: &mut TextareaCache,
     _ui: &UiConfig,
     _keymap: &KeymapConfig,
 ) {
@@ -85,11 +86,11 @@ pub(crate) fn draw(
                 .title(" 内容（最后一行可写 #tag） "),
         );
     let cursor_pos = if !overlay_active && vm.cursor_visible && vm.vim.mode() == ViMode::Insert {
-        textarea.cursor_position(area)
+        textarea.cursor_position_with_cache(area, textarea_cache)
     } else {
         None
     };
-    f.render_widget(textarea, area);
+    f.render_stateful_widget(textarea, area, textarea_cache);
     if let Some((x, y)) = cursor_pos {
         f.set_cursor_position((x, y));
     }

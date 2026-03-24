@@ -1,4 +1,5 @@
 use std::fmt::Display;
+use std::sync::OnceLock;
 
 use axum::RequestPartsExt;
 use axum::extract::FromRequestParts;
@@ -12,7 +13,7 @@ use time::{Duration, OffsetDateTime};
 
 use crate::error::{WeimoError, WeimoResult};
 
-const SECRET_KEY: &[u8] = b"09d25e094faa6ca2556c818166b7a9563b93f7099f6f0f4caa6cf63b88e8d3e7"; // 生产环境中应使用随机生成的密钥
+static SECRET_KEY: OnceLock<Vec<u8>> = OnceLock::new();
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Claims {
@@ -21,6 +22,26 @@ pub struct Claims {
 }
 
 impl Claims {
+    pub fn init_secret(secret: impl Into<Vec<u8>>) {
+        let _ = SECRET_KEY.set(secret.into());
+    }
+
+    fn secret_key() -> &'static [u8] {
+        SECRET_KEY
+            .get_or_init(|| {
+                #[cfg(test)]
+                {
+                    b"weimo-test-jwt-secret-for-unit-tests-only".to_vec()
+                }
+
+                #[cfg(not(test))]
+                {
+                    panic!("JWT secret not initialized");
+                }
+            })
+            .as_slice()
+    }
+
     fn new(username: &str, duration: Duration) -> Self {
         let exp = OffsetDateTime::now_utc() + duration;
         Self {
@@ -33,7 +54,7 @@ impl Claims {
         encode(
             &Header::default(),
             &self,
-            &EncodingKey::from_secret(SECRET_KEY),
+            &EncodingKey::from_secret(Self::secret_key()),
         )
         .map_err(WeimoError::JwtEncodeError)
     }
@@ -44,14 +65,26 @@ impl Claims {
         now > exp
     }
 
-    pub fn decode(token: &str) -> WeimoResult<Self> {
+    fn decode_with_validation(token: &str, validate_exp: bool) -> WeimoResult<Self> {
         let mut validation = Validation::default();
         validation.leeway = 0;
-        validation.validate_exp = false; // 禁用过期验证，让调用者手动检查
-        match decode::<Self>(token, &DecodingKey::from_secret(SECRET_KEY), &validation) {
+        validation.validate_exp = validate_exp;
+        match decode::<Self>(
+            token,
+            &DecodingKey::from_secret(Self::secret_key()),
+            &validation,
+        ) {
             Ok(token_data) => Ok(token_data.claims),
             Err(_) => Err(WeimoError::InvalidToken),
         }
+    }
+
+    pub fn decode(token: &str) -> WeimoResult<Self> {
+        Self::decode_with_validation(token, true)
+    }
+
+    pub fn decode_allow_expired(token: &str) -> WeimoResult<Self> {
+        Self::decode_with_validation(token, false)
     }
 
     pub fn create_access_token(username: &str) -> WeimoResult<String> {
@@ -171,8 +204,14 @@ mod tests {
         // 等待2秒，确保token过期
         thread::sleep(std::time::Duration::from_secs(2));
 
-        // 解码token应该成功，因为我们禁用了过期验证
-        let decoded_claims = Claims::decode(&token)?;
+        // 默认解码应拒绝过期 token
+        assert!(matches!(
+            Claims::decode(&token),
+            Err(WeimoError::InvalidToken)
+        ));
+
+        // 但刷新流程仍需要能够读取过期 token 的 claims
+        let decoded_claims = Claims::decode_allow_expired(&token)?;
         assert_eq!(decoded_claims.sub, username);
 
         // 但是手动检查应该表明它已过期

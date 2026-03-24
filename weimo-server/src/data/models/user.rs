@@ -6,6 +6,7 @@
 use serde::{Deserialize, Serialize};
 
 const HASH_COST: u32 = 8;
+const USERNAME_MAX_LEN: usize = 32;
 
 /// 创建新用户所需信息
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -26,6 +27,12 @@ pub struct User {
     nickname: String,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct UserView {
+    pub username: String,
+    pub nickname: String,
+}
+
 impl User {
     pub fn username(&self) -> &str {
         &self.username
@@ -43,6 +50,22 @@ impl User {
         self.nickname = nickname.to_string();
     }
 
+    pub fn validate_username(username: &str) -> crate::error::WeimoResult<()> {
+        let valid = !username.is_empty()
+            && username.len() <= USERNAME_MAX_LEN
+            && username
+                .chars()
+                .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '_' | '-'));
+
+        if valid {
+            Ok(())
+        } else {
+            Err(crate::error::WeimoError::InvalidUsername(
+                username.to_string(),
+            ))
+        }
+    }
+
     pub fn create(info: UserCreate) -> Self {
         let nickname = info.nickname.unwrap_or_else(|| info.username.clone());
         Self {
@@ -51,6 +74,21 @@ impl User {
                 .unwrap_or_else(|_| panic!("密码 {} 哈希化失败", info.password)),
             nickname,
         }
+    }
+}
+
+impl From<&User> for UserView {
+    fn from(value: &User) -> Self {
+        Self {
+            username: value.username.clone(),
+            nickname: value.nickname.clone(),
+        }
+    }
+}
+
+impl From<User> for UserView {
+    fn from(value: User) -> Self {
+        Self::from(&value)
     }
 }
 
@@ -92,6 +130,20 @@ mod tests {
         // 验证用户信息，昵称应默认为用户名
         assert_eq!(user.username(), "no_nickname_user");
         assert_eq!(user.nickname(), "no_nickname_user");
+    }
+
+    #[test]
+    fn test_validate_username_accepts_safe_ascii_names() {
+        assert!(User::validate_username("alice_01").is_ok());
+        assert!(User::validate_username("weimo-user").is_ok());
+    }
+
+    #[test]
+    fn test_validate_username_rejects_unsafe_names() {
+        assert!(User::validate_username("").is_err());
+        assert!(User::validate_username("../admin").is_err());
+        assert!(User::validate_username("a/b").is_err());
+        assert!(User::validate_username("中").is_err());
     }
 
     /// 测试修改用户昵称
@@ -157,5 +209,26 @@ mod tests {
         assert_eq!(deserialized.username, "info_user");
         assert_eq!(deserialized.password, "password_def");
         assert_eq!(deserialized.nickname, Some("信息用户".to_string()));
+    }
+
+    #[test]
+    fn test_user_view_hides_password_hash() {
+        let user = User::create(UserCreate {
+            username: "alice".to_string(),
+            password: "secret".to_string(),
+            nickname: Some("Alice".to_string()),
+        });
+
+        let view = UserView::from(&user);
+        let json = serde_json::to_string(&view).expect("序列化失败");
+
+        assert_eq!(
+            view,
+            UserView {
+                username: "alice".to_string(),
+                nickname: "Alice".to_string(),
+            }
+        );
+        assert!(!json.contains("hashed_password"));
     }
 }

@@ -1,10 +1,11 @@
 # ratatui-tree
 
-`ratatui-tree` 提供一个可交互的树组件，公开 API 以 `TreeNode`、`TreeWidget`、`TreeEvent` 为核心。
+`ratatui-tree` 提供一个可交互的树组件，公开 API 以 `TreeNode`、`TreeState`、`TreeWidget`、`TreeEvent` 为核心。
 
 ## 公开导出
 
 - `TreeNode<Id, T>`
+- `TreeState<Id, T>`
 - `TreeWidget<Id, T>`
 - `TreeEvent<Id>`
 
@@ -27,17 +28,21 @@
   - `TreeNode::new(id, label, value)`
   - `.children(vec![...])`
 
-### `TreeWidget<Id, T>`
+### `TreeState<Id, T>`
 
-- 交互状态 + 渲染逻辑容器。
+- 树数据 + 交互状态容器。
 - 公开构造与状态方法（节选）：
-  - `TreeWidget::new(tree)`
+  - `TreeState::new(tree)`
   - `set_tree(...)`
   - `selected_id()`
   - `expand(...)` / `collapse(...)`
   - `expand_all()` / `collapse_all()`
-  - `handle_key(...) -> Option<TreeEvent<Id>>`
-- 该类型实现 `StatefulWidget`，可直接在 `ratatui` 中渲染。
+  - `handle_default_key(...) -> Option<TreeEvent<Id>>`
+
+### `TreeWidget<Id, T>`
+
+- 纯渲染组件。
+- 该类型实现 `StatefulWidget`，与 `TreeState<Id, T>` 配合在 `ratatui` 中渲染。
 
 ### `TreeEvent<Id>`
 
@@ -55,13 +60,14 @@ ratatui-tree = { path = "../ratatui-tree" }
 ## 最小示例
 
 ```rust
-use ratatui_tree::{TreeNode, TreeWidget};
+use ratatui_tree::{TreeNode, TreeState, TreeWidget};
 
-fn init() -> TreeWidget<&'static str, ()> {
+fn init() -> TreeState<&'static str, ()> {
     let tree = TreeNode::new("root", "Root", ()).children(vec![
         TreeNode::new("a", "Node A", ()),
         TreeNode::new("b", "Node B", ()),
     ]);
-    TreeWidget::new(tree)
+    let _widget: TreeWidget<&'static str, ()> = TreeWidget::default();
+    TreeState::new(tree)
 }
 ```

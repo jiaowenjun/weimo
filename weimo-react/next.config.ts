@@ -1,0 +1,19 @@
+import type { NextConfig } from "next";
+
+const backendOrigin = (
+  process.env.WEIMO_SERVER_URL ?? "http://127.0.0.1:8000"
+).replace(/\/$/, "");
+
+const nextConfig: NextConfig = {
+  reactStrictMode: true,
+  async rewrites() {
+    return [
+      {
+        source: "/api/:path*",
+        destination: `${backendOrigin}/:path*`,
+      },
+    ];
+  },
+};
+
+export default nextConfig;

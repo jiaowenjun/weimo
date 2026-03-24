@@ -20,7 +20,7 @@ struct App {
     state: PaletteState,
     show_palette: bool,
     should_exit: bool,
-    last_selected: Option<&'static str>,
+    last_selected: Option<String>,
 }
 
 impl App {
@@ -44,7 +44,7 @@ impl App {
                 Some("") => self.show_palette = false,
                 Some(id) => {
                     self.show_palette = false;
-                    self.last_selected = Some(id);
+                    self.last_selected = Some(id.to_string());
                 }
                 None => {}
             }
@@ -64,76 +64,76 @@ impl App {
 
 fn sample_commands() -> Vec<Command> {
     vec![
-        Command {
-            id: "open_palette",
-            name: "命令面板",
-            description: Some("打开命令面板"),
-            category: Some("全局"),
-            shortcut: Some("Ctrl+P"),
-        },
-        Command {
-            id: "toggle_help",
-            name: "帮助",
-            description: Some("打开/关闭帮助"),
-            category: Some("帮助"),
-            shortcut: Some("? / F1"),
-        },
-        Command {
-            id: "refresh_all",
-            name: "刷新",
-            description: Some("刷新标签与笔记"),
-            category: Some("同步"),
-            shortcut: Some("r"),
-        },
-        Command {
-            id: "new_memo",
-            name: "新建笔记",
-            description: Some("创建一条新笔记"),
-            category: Some("笔记"),
-            shortcut: Some("n"),
-        },
-        Command {
-            id: "edit_memo",
-            name: "编辑笔记",
-            description: Some("编辑当前笔记"),
-            category: Some("笔记"),
-            shortcut: Some("e"),
-        },
-        Command {
-            id: "delete_memo",
-            name: "删除笔记",
-            description: Some("删除当前笔记"),
-            category: Some("笔记"),
-            shortcut: Some("d"),
-        },
-        Command {
-            id: "logout",
-            name: "退出登录",
-            description: Some("清除本地登录信息"),
-            category: Some("账号"),
-            shortcut: Some("L"),
-        },
-        Command {
-            id: "focus_tags",
-            name: "聚焦标签",
-            description: Some("切换到标签面板"),
-            category: Some("焦点"),
-            shortcut: Some("t"),
-        },
-        Command {
-            id: "focus_memos",
-            name: "聚焦笔记",
-            description: Some("切换到笔记列表"),
-            category: Some("焦点"),
-            shortcut: Some("m"),
-        },
-        Command {
-            id: "focus_preview",
-            name: "聚焦预览",
-            description: Some("切换到预览面板"),
-            category: Some("焦点"),
-            shortcut: Some("Tab"),
-        },
+        Command::new_static(
+            "open_palette",
+            "命令面板",
+            Some("打开命令面板"),
+            Some("全局"),
+            Some("Ctrl+P"),
+        ),
+        Command::new_static(
+            "toggle_help",
+            "帮助",
+            Some("打开/关闭帮助"),
+            Some("帮助"),
+            Some("? / F1"),
+        ),
+        Command::new_static(
+            "refresh_all",
+            "刷新",
+            Some("刷新标签与笔记"),
+            Some("同步"),
+            Some("r"),
+        ),
+        Command::new_static(
+            "new_memo",
+            "新建笔记",
+            Some("创建一条新笔记"),
+            Some("笔记"),
+            Some("n"),
+        ),
+        Command::new_static(
+            "edit_memo",
+            "编辑笔记",
+            Some("编辑当前笔记"),
+            Some("笔记"),
+            Some("e"),
+        ),
+        Command::new_static(
+            "delete_memo",
+            "删除笔记",
+            Some("删除当前笔记"),
+            Some("笔记"),
+            Some("d"),
+        ),
+        Command::new_static(
+            "logout",
+            "退出登录",
+            Some("清除本地登录信息"),
+            Some("账号"),
+            Some("L"),
+        ),
+        Command::new_static(
+            "focus_tags",
+            "聚焦标签",
+            Some("切换到标签面板"),
+            Some("焦点"),
+            Some("t"),
+        ),
+        Command::new_static(
+            "focus_memos",
+            "聚焦笔记",
+            Some("切换到笔记列表"),
+            Some("焦点"),
+            Some("m"),
+        ),
+        Command::new_static(
+            "focus_preview",
+            "聚焦预览",
+            Some("切换到预览面板"),
+            Some("焦点"),
+            Some("Tab"),
+        ),
     ]
 }
 
@@ -150,7 +150,7 @@ fn main() -> io::Result<()> {
             if app.show_palette {
                 CommandPalette.render(f.area(), f.buffer_mut(), &mut app.state);
             } else {
-                draw_main(f, app.last_selected);
+                draw_main(f, app.last_selected.as_deref());
             }
         })?;
 
@@ -170,7 +170,7 @@ fn main() -> io::Result<()> {
     Ok(())
 }
 
-fn draw_main(f: &mut Frame<'_>, last_selected: Option<&'static str>) {
+fn draw_main(f: &mut Frame<'_>, last_selected: Option<&str>) {
     let area = f.area();
 
     let block = Block::default()

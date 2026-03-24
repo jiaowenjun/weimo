@@ -2,7 +2,7 @@ use axum::extract::{Path, State};
 use axum::routing::{get, patch};
 use axum::{Json, Router};
 
-use crate::data::{Claims, MemoDb, Stats, User, UserDb};
+use crate::data::{Claims, MemoDb, Stats, UserDb, UserView};
 use crate::error::WeimoResult;
 use crate::routers::AppState;
 
@@ -18,23 +18,23 @@ pub fn me_router<U: UserDb + 'static, M: MemoDb + 'static>(state: AppState<U, M>
 async fn me<U: UserDb, M: MemoDb>(
     claims: Claims,
     State(state): State<AppState<U, M>>,
-) -> WeimoResult<Json<User>> {
+) -> WeimoResult<Json<UserView>> {
     tracing::debug!("收到用户信息请求: username={}", claims.sub);
     let user = state.get_user(&claims.sub).await?;
     tracing::debug!("用户信息请求成功: nickname={}", user.nickname());
-    Ok(Json(user))
+    Ok(Json(user.into()))
 }
 
 /// 删除当前用户
 async fn delete_me<U: UserDb, M: MemoDb>(
     claims: Claims,
     State(state): State<AppState<U, M>>,
-) -> WeimoResult<Json<User>> {
+) -> WeimoResult<Json<UserView>> {
     tracing::debug!("收到删除用户请求: username={}", claims.sub);
     let user = state.get_user(&claims.sub).await?;
     state.delete_user(&claims.sub).await?;
     tracing::debug!("用户删除成功");
-    Ok(Json(user))
+    Ok(Json(user.into()))
 }
 
 /// 更新当前用户昵称

@@ -1,0 +1,72 @@
+export type ThemePreference = "light" | "dark" | "system";
+export type Tag = string;
+export type MemoId = number;
+
+export interface Token {
+  token: string;
+  token_type: string;
+}
+
+export interface UserCreate {
+  username: string;
+  password: string;
+  nickname?: string;
+}
+
+export interface UserLogin {
+  username: string;
+  password: string;
+}
+
+export interface User {
+  username: string;
+  hashed_password: string;
+  nickname: string;
+}
+
+export type MemoUtcArray = [
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+];
+
+export interface MemoDto {
+  id: MemoId;
+  ct_utc: MemoUtcArray;
+  mt_utc: MemoUtcArray;
+  tags: Tag[];
+  content: string;
+}
+
+export interface Memo {
+  id: MemoId;
+  createdAt: string;
+  updatedAt: string;
+  tags: Tag[];
+  content: string;
+}
+
+export interface MemoPayload {
+  content: string;
+  tags: Tag[];
+}
+
+export interface TagTree {
+  tag: Tag;
+  children: TagTree[];
+}
+
+export type DailyNoteCount = Array<[number, number]>;
+
+export interface Stats {
+  note_count: number;
+  tag_count: number;
+  word_count: number;
+  daily_note_count: DailyNoteCount;
+}

@@ -134,6 +134,7 @@ pub fn draw(f: &mut Frame<'_>, app: &mut App) -> UiMeasurements {
             vm::EditorVm::new(&app.state),
             overlay_active,
             content_area,
+            &mut app.ui.editor.textarea_cache,
             &app.config.ui,
             &app.config.keymap,
         ),

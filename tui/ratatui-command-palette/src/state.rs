@@ -1,12 +1,42 @@
+use std::borrow::Cow;
+
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use pinyin::ToPinyin;
 
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Command {
-    pub id: &'static str,
-    pub name: &'static str,
-    pub description: Option<&'static str>,
-    pub category: Option<&'static str>,
-    pub shortcut: Option<&'static str>,
+    pub id: Cow<'static, str>,
+    pub name: Cow<'static, str>,
+    pub description: Option<Cow<'static, str>>,
+    pub category: Option<Cow<'static, str>>,
+    pub shortcut: Option<Cow<'static, str>>,
+}
+
+impl Command {
+    pub const fn new_static(
+        id: &'static str,
+        name: &'static str,
+        description: Option<&'static str>,
+        category: Option<&'static str>,
+        shortcut: Option<&'static str>,
+    ) -> Self {
+        Self {
+            id: Cow::Borrowed(id),
+            name: Cow::Borrowed(name),
+            description: match description {
+                Some(value) => Some(Cow::Borrowed(value)),
+                None => None,
+            },
+            category: match category {
+                Some(value) => Some(Cow::Borrowed(value)),
+                None => None,
+            },
+            shortcut: match shortcut {
+                Some(value) => Some(Cow::Borrowed(value)),
+                None => None,
+            },
+        }
+    }
 }
 
 pub struct PaletteState {
@@ -43,7 +73,7 @@ impl PaletteState {
         }
     }
 
-    pub fn handle_event(&mut self, event: &KeyEvent) -> Option<&'static str> {
+    pub fn handle_event(&mut self, event: &KeyEvent) -> Option<&str> {
         if event.kind != KeyEventKind::Press {
             return None;
         }
@@ -86,13 +116,13 @@ impl PaletteState {
             .min(self.filtered_indices.len().saturating_sub(1))
     }
 
-    fn selected_id(&self) -> Option<&'static str> {
+    pub fn selected_id(&self) -> Option<&str> {
         self.filtered_indices
             .get(self.selected_index())
-            .map(|&idx| self.cmds[idx].id)
+            .map(|&idx| self.cmds[idx].id.as_ref())
     }
 
-    fn move_up(&mut self) {
+    pub fn move_up(&mut self) {
         let max = self.filtered_indices.len().saturating_sub(1);
         self.selected = if self.selected == 0 {
             max
@@ -101,7 +131,7 @@ impl PaletteState {
         };
     }
 
-    fn move_down(&mut self) {
+    pub fn move_down(&mut self) {
         let max = self.filtered_indices.len().saturating_sub(1);
         self.selected = if self.selected >= max {
             0
@@ -110,7 +140,17 @@ impl PaletteState {
         };
     }
 
-    fn refresh(&mut self) {
+    pub fn backspace(&mut self) {
+        self.query.pop();
+        self.refresh();
+    }
+
+    pub fn input_char(&mut self, ch: char) {
+        self.query.push(ch);
+        self.refresh();
+    }
+
+    pub fn refresh(&mut self) {
         self.filtered_indices = search(&self.indexed_cmds, &self.query);
         self.selected = 0;
     }
@@ -123,21 +163,29 @@ fn is_printable(mods: KeyModifiers) -> bool {
 }
 
 fn build_indexed_cmd(cmd: &Command) -> IndexedCommand {
-    let (name_pinyin, name_initials) = pinyin_forms(cmd.name);
-    let (desc_pinyin, desc_initials) = cmd.description.map(pinyin_forms).unwrap_or_default();
-    let (cat_pinyin, cat_initials) = cmd.category.map(pinyin_forms).unwrap_or_default();
+    let (name_pinyin, name_initials) = pinyin_forms(cmd.name.as_ref());
+    let (desc_pinyin, desc_initials) = cmd
+        .description
+        .as_deref()
+        .map(pinyin_forms)
+        .unwrap_or_default();
+    let (cat_pinyin, cat_initials) = cmd
+        .category
+        .as_deref()
+        .map(pinyin_forms)
+        .unwrap_or_default();
 
     IndexedCommand {
         name_lower: cmd.name.to_lowercase(),
         name_pinyin,
         name_initials,
-        desc_lower: cmd.description.unwrap_or("").to_lowercase(),
+        desc_lower: cmd.description.as_deref().unwrap_or("").to_lowercase(),
         desc_pinyin,
         desc_initials,
-        cat_lower: cmd.category.unwrap_or("").to_lowercase(),
+        cat_lower: cmd.category.as_deref().unwrap_or("").to_lowercase(),
         cat_pinyin,
         cat_initials,
-        shortcut_lower: cmd.shortcut.unwrap_or("").to_lowercase(),
+        shortcut_lower: cmd.shortcut.as_deref().unwrap_or("").to_lowercase(),
     }
 }
 
@@ -308,13 +356,7 @@ mod tests {
     use super::*;
 
     fn cmd(id: &'static str, name: &'static str) -> Command {
-        Command {
-            id,
-            name,
-            description: None,
-            category: None,
-            shortcut: None,
-        }
+        Command::new_static(id, name, None, None, None)
     }
 
     #[test]
@@ -380,10 +422,12 @@ mod tests {
     }
 
     #[test]
-    fn test_enter_returns_selected() {
+    fn input_char_and_backspace_update_query() {
         let commands = vec![cmd("a", "A")];
         let mut state = PaletteState::new(commands);
-        let key = KeyEvent::from(KeyCode::Enter);
-        assert_eq!(state.handle_event(&key), Some("a"));
+        state.input_char('x');
+        assert_eq!(state.query, "x");
+        state.backspace();
+        assert!(state.query.is_empty());
     }
 }

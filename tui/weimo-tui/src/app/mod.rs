@@ -6,6 +6,7 @@ use crate::config;
 use crate::domain::memo;
 use crate::model::{Memo, MemoCreate, MemoId};
 use crate::persist::FsSessionStore;
+use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use ratatui_vi::ViEditor;
 
 pub(crate) mod command;
@@ -48,6 +49,28 @@ pub enum EditKind {
 pub enum Confirm {
     DeleteMemo { id: MemoId },
     DiscardEditor,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum PaletteAction {
+    Close,
+    Submit(String),
+}
+
+fn palette_input_char(key: KeyEvent) -> Option<char> {
+    if key.kind != KeyEventKind::Press {
+        return None;
+    }
+    match key.code {
+        KeyCode::Char(ch)
+            if !key.modifiers.contains(KeyModifiers::CONTROL)
+                && !key.modifiers.contains(KeyModifiers::ALT)
+                && !key.modifiers.contains(KeyModifiers::META) =>
+        {
+            Some(ch)
+        }
+        _ => None,
+    }
 }
 
 pub struct App {
@@ -230,16 +253,16 @@ impl App {
     pub(crate) fn palette_commands(&self) -> Vec<ratatui_command_palette::Command> {
         command::all_commands()
             .iter()
-            .filter(|cmd| command::command_available(cmd.id, &self.state))
+            .filter(|cmd| command::command_available(cmd.id.as_ref(), &self.state))
             .map(|cmd| {
-                let shortcut = command::shortcuts_text_for_command(cmd.id, &self.config.keymap);
-                let shortcut_static: &'static str = Box::leak(shortcut.into_boxed_str());
+                let shortcut =
+                    command::shortcuts_text_for_command(cmd.id.as_ref(), &self.config.keymap);
                 ratatui_command_palette::Command {
-                    id: cmd.id,
-                    name: cmd.name,
-                    description: cmd.description,
-                    category: cmd.category,
-                    shortcut: Some(shortcut_static),
+                    id: cmd.id.clone(),
+                    name: cmd.name.clone(),
+                    description: cmd.description.clone(),
+                    category: cmd.category.clone(),
+                    shortcut: Some(shortcut.into()),
                 }
             })
             .collect()
@@ -265,6 +288,10 @@ impl App {
 
     fn sidebar_effective_visible(&self) -> bool {
         self.state.main.sidebar_visible && self.layout.main.sidebar_allowed_by_width
+    }
+
+    fn reset_editor_render_cache(&mut self) {
+        self.ui.editor.textarea_cache = ratatui_vi::TextareaCache::default();
     }
 
     fn toggle_sidebar(&mut self) {
@@ -428,6 +455,7 @@ impl App {
                     Confirm::DiscardEditor => {
                         self.state.global.screen = Screen::Main;
                         self.state.editor.vim = ViEditor::default();
+                        self.reset_editor_render_cache();
                         self.state.global.status = "已取消".to_string();
                     }
                 }
@@ -444,26 +472,51 @@ impl App {
                 }
             }
             Action::PaletteHandle(key) => {
-                if let Some(p) = self.state.global.overlays.palette_mut() {
-                    match p.handle_event(&key) {
-                        None => {}
-                        Some("") => {
-                            self.state.global.overlays.close_palette();
-                        }
-                        Some(selected_id) => {
-                            let should_close_preview =
-                                if self.state.global.overlays.has_memo_preview() {
-                                    self.should_close_preview_after_palette_accept(selected_id)
-                                } else {
-                                    false
-                                };
-                            self.state.global.overlays.close_palette();
-                            let actions = self.run_palette_item(selected_id);
-                            self.dispatch(actions)?;
-                            if should_close_preview && self.state.global.overlays.has_memo_preview()
-                            {
-                                self.close_memo_preview_overlay();
-                            }
+                let km = &self.config.keymap.overlay.palette;
+                let palette_action = self.state.global.overlays.palette_mut().and_then(|p| {
+                    if km.close.matches_any_chord(key) {
+                        return Some(PaletteAction::Close);
+                    }
+                    if km.accept.matches_any_chord(key) {
+                        return p
+                            .selected_id()
+                            .map(|selected_id| PaletteAction::Submit(selected_id.to_string()));
+                    }
+                    if km.up.matches_any_chord(key) {
+                        p.move_up();
+                        return None;
+                    }
+                    if km.down.matches_any_chord(key) {
+                        p.move_down();
+                        return None;
+                    }
+                    if km.backspace.matches_any_chord(key) {
+                        p.backspace();
+                        return None;
+                    }
+                    if let Some(ch) = palette_input_char(key) {
+                        p.input_char(ch);
+                    }
+                    None
+                });
+
+                match palette_action {
+                    None => {}
+                    Some(PaletteAction::Close) => {
+                        self.state.global.overlays.close_palette();
+                    }
+                    Some(PaletteAction::Submit(selected_id)) => {
+                        let should_close_preview = if self.state.global.overlays.has_memo_preview()
+                        {
+                            self.should_close_preview_after_palette_accept(&selected_id)
+                        } else {
+                            false
+                        };
+                        self.state.global.overlays.close_palette();
+                        let actions = self.run_palette_item(&selected_id);
+                        self.dispatch(actions)?;
+                        if should_close_preview && self.state.global.overlays.has_memo_preview() {
+                            self.close_memo_preview_overlay();
                         }
                     }
                 }
@@ -797,8 +850,7 @@ impl App {
         self.state.main.stats = None;
         self.state.main.tag_meta = None;
         self.state.main.selected_tag.clear();
-        self.ui.main.tag_tree = None;
-        self.ui.main.tag_state = ratatui_tree::TreeWidget::default();
+        self.ui.main.tag_state = ratatui_tree::TreeState::default();
 
         self.state.main.memos.clear();
         self.state.main.selected_memo_row = None;
@@ -811,6 +863,7 @@ impl App {
         self.state.editor.edit_kind = EditKind::Create;
         self.state.editor.save_on_success = SaveOnSuccess::Stay;
         self.state.editor.vim = ViEditor::default();
+        self.reset_editor_render_cache();
         self.state.login.password.clear();
     }
 
@@ -941,6 +994,7 @@ impl App {
             format!("\n\n#{}", self.state.main.selected_tag)
         };
         self.state.editor.vim = ViEditor::from_text(&initial).with_format_hook(ratatui_md::format);
+        self.reset_editor_render_cache();
         self.state.editor.markdown_highlighter.borrow_mut().reset();
         self.state.global.screen = Screen::Editor;
         self.state.global.status = "新建笔记".to_string();
@@ -960,6 +1014,7 @@ impl App {
             format!("{}\n\n{}", content, tags)
         };
         self.state.editor.vim = ViEditor::from_text(&text).with_format_hook(ratatui_md::format);
+        self.reset_editor_render_cache();
         self.state.editor.markdown_highlighter.borrow_mut().reset();
         self.state.global.screen = Screen::Editor;
         self.state.global.status = "编辑笔记".to_string();
@@ -1475,6 +1530,43 @@ mod tests {
         assert!(!app.state.global.overlays.has_palette());
         assert!(!app.state.global.overlays.has_memo_preview());
         assert!(app.state.global.overlays.has_tag_picker());
+    }
+
+    #[test]
+    fn palette_uses_configured_overlay_keymap() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Main;
+        app.config.keymap.overlay.palette.accept = "Ctrl+O".parse().unwrap();
+        app.config.keymap.overlay.palette.close = "Ctrl+W".parse().unwrap();
+        app.config.keymap.overlay.palette.up = "k".parse().unwrap();
+        app.config.keymap.overlay.palette.down = "j".parse().unwrap();
+        app.config.keymap.overlay.palette.backspace = "Ctrl+H".parse().unwrap();
+
+        app.dispatch([Action::OpenPalette]).unwrap();
+        app.dispatch([Action::PaletteHandle(key(KeyCode::Char('j')))])
+            .unwrap();
+        app.dispatch([Action::PaletteHandle(key(KeyCode::Char('j')))])
+            .unwrap();
+        app.dispatch([Action::PaletteHandle(key_mod(
+            KeyCode::Char('o'),
+            KeyModifiers::CONTROL,
+        ))])
+        .unwrap();
+
+        assert!(!app.state.global.overlays.has_palette());
+        assert!(matches!(
+            app.state.global.overlays.top(),
+            Some(Overlay::Help(_))
+        ));
+
+        app.dispatch([Action::OpenPalette]).unwrap();
+        app.dispatch([Action::PaletteHandle(key_mod(
+            KeyCode::Char('w'),
+            KeyModifiers::CONTROL,
+        ))])
+        .unwrap();
+
+        assert!(!app.state.global.overlays.has_palette());
     }
 
     #[test]

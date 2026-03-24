@@ -153,7 +153,9 @@ impl App {
 
     fn toggle_sidebar(&mut self) {
         self.state.main.sidebar_visible = !self.state.main.sidebar_visible;
-        if !self.state.main.sidebar_visible && self.state.main.focus == Focus::Tags {
+        if self.state.main.sidebar_visible {
+            self.state.main.focus = Focus::Tags;
+        } else if self.state.main.focus == Focus::Tags {
             self.state.main.focus = Focus::Memos;
         }
         self.state.global.status = if self.state.main.sidebar_visible {
@@ -1218,7 +1220,7 @@ mod tests {
         app.dispatch([Action::ToggleSidebar]).unwrap();
 
         assert!(app.state.main.sidebar_visible);
-        assert_eq!(app.state.main.focus, Focus::Memos);
+        assert_eq!(app.state.main.focus, Focus::Tags);
         assert_eq!(app.state.global.status, "已显示左侧边栏");
     }
 

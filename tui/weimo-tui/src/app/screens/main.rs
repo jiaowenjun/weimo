@@ -149,6 +149,7 @@ mod tests {
         )
         .unwrap();
         assert!(app.state.main.sidebar_visible);
+        assert_eq!(app.state.main.focus, Focus::Tags);
     }
 
     #[test]

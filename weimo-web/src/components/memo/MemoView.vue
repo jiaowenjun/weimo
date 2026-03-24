@@ -15,15 +15,6 @@
       </span>
       <span class="footer-right">
         <span class="timestamp">{{ timestamp }}</span>
-        <button
-          type="button"
-          class="btn btn-secondary btn-sm btn-edit-inline"
-          title="编辑此笔记"
-          aria-label="编辑此笔记"
-          @click="onEdit"
-        >
-          编辑
-        </button>
         <NDropdown trigger="click" :options="moreMenuOptions" @select="onMoreSelect">
           <button type="button" class="btn btn-ghost btn-icon menu-trigger" aria-label="更多操作">
             <MoreVertical :size="14" />
@@ -214,13 +205,6 @@ const onSave = async (content: string) => {
 
       .btn {
         font-size: var(--text-caption);
-      }
-
-      .btn-edit-inline {
-        flex-shrink: 0;
-        padding-block: var(--memo-footer-inline-py);
-        padding-inline: 0.65rem;
-        line-height: var(--memo-footer-inline-lh);
       }
     }
   }

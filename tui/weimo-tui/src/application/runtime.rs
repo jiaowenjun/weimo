@@ -20,7 +20,9 @@ pub fn spawn_command_worker(
         while let Some(command) = command_rx.recv().await {
             let result = worker.run(command).await;
             if event_tx
-                .send(crate::application::AppEvent::CommandFinished(result))
+                .send(crate::application::AppEvent::CommandFinished(Box::new(
+                    result,
+                )))
                 .is_err()
             {
                 break;
@@ -385,11 +387,17 @@ mod tests {
         let second = event_rx.recv().await.expect("second result");
 
         match first {
-            AppEvent::CommandFinished(CommandResult::LoadMemo { id, .. }) => assert_eq!(id, 1),
+            AppEvent::CommandFinished(result) => match *result {
+                CommandResult::LoadMemo { id, .. } => assert_eq!(id, 1),
+                other => panic!("unexpected first command result: {other:?}"),
+            },
             other => panic!("unexpected first event: {other:?}"),
         }
         match second {
-            AppEvent::CommandFinished(CommandResult::LoadMemo { id, .. }) => assert_eq!(id, 2),
+            AppEvent::CommandFinished(result) => match *result {
+                CommandResult::LoadMemo { id, .. } => assert_eq!(id, 2),
+                other => panic!("unexpected second command result: {other:?}"),
+            },
             other => panic!("unexpected second event: {other:?}"),
         }
         assert_eq!(*calls.lock().expect("calls mutex poisoned"), vec![1, 2]);

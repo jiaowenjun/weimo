@@ -146,7 +146,7 @@ impl App {
             AppEvent::Key(key) => self.on_key(key),
             AppEvent::Tick => Ok(()),
             AppEvent::Rendered(feedback) => self.apply_render_feedback(feedback),
-            AppEvent::CommandFinished(result) => self.apply_command_result(result),
+            AppEvent::CommandFinished(result) => self.apply_command_result(*result),
         }
     }
 
@@ -279,11 +279,7 @@ impl App {
     }
 
     fn should_close_preview_after_palette_accept(&self, cmd: &str) -> bool {
-        match cmd {
-            "select_tag" => true,
-            "focus_memos" => true,
-            _ => false,
-        }
+        matches!(cmd, "select_tag" | "focus_memos")
     }
 
     fn sidebar_effective_visible(&self) -> bool {

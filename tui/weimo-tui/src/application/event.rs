@@ -15,5 +15,5 @@ pub enum AppEvent {
     Key(KeyEvent),
     Tick,
     Rendered(RenderFeedback),
-    CommandFinished(CommandResult),
+    CommandFinished(Box<CommandResult>),
 }

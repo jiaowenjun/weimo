@@ -293,6 +293,16 @@ mod tests {
     }
 
     #[test]
+    fn memos_esc_no_longer_focuses_tags_by_default() {
+        let mut app = app_for_test();
+        app.state.main.focus = Focus::Memos;
+
+        app.on_key_memos(key(KeyCode::Esc)).unwrap();
+
+        assert_eq!(app.state.main.focus, Focus::Memos);
+    }
+
+    #[test]
     fn tags_uppercase_j_k_move_between_siblings() {
         let mut app = app_for_test();
         setup_tag_tree_with_siblings(&mut app);

@@ -84,15 +84,15 @@ padding = 1
 # 快捷键（keymap）
 # - 统一写法：table（必须有 default，可选按 OS 覆盖）
 #   - 示例：open_palette = { macos = "Cmd+P", default = "Ctrl+P" }
-#   - 多键绑定：toggle_help = { default = ["?", "F1"] }
+#   - 多键绑定：scroll_up = { default = ["Up", "k"] }
 #   - 序列键（空格分隔）：jump_top = { default = ["g g", "Home"] }
 # - 可用 OS key：macos/mac、windows/win、linux、unix
-# - 匹配规则：无修饰键的绑定会忽略 Shift（便于 "?" 这类键）；带修饰键的绑定要求该修饰键存在
+# - 匹配规则：无修饰键的绑定会忽略 Shift（便于 "G" 这类键）；带修饰键的绑定要求该修饰键存在
 [keymap.global]
 # 全局（任意界面生效）
 quit = { default = "Ctrl+C" }
 open_palette = { default = "Ctrl+P" }
-toggle_help = { default = "?" }
+toggle_help = { default = "Ctrl+H" }
 
 [keymap.overlay.confirm]
 # 确认弹窗
@@ -159,9 +159,7 @@ submit = { default = "Enter" }
 quit = { default = "q" }
 toggle_sidebar = { default = "p" }
 select_tag = { default = "t" }
-focus_memos = { default = "m" }
-toggle_focus = { default = "Tab" }
-toggle_focus_back = { default = "BackTab" }
+focus_memos = { default = "Esc" }
 refresh = { default = "r" }
 new_memo = { default = "n" }
 edit_memo = { default = "e" }
@@ -181,4 +179,3 @@ page_down = { default = "PageDown" }
 up = { default = ["Up", "k"] }
 down = { default = ["Down", "j"] }
 open_preview = { default = ["Space", "Enter"] }
-focus_tags = { default = "Esc" }

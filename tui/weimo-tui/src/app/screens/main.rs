@@ -32,14 +32,6 @@ pub(crate) fn on_key(app: &mut App, key: KeyEvent) -> Result<()> {
         app.dispatch([crate::app::Action::SelectTag])?;
     } else if km.focus_memos.matches_any_chord(key) {
         app.state.main.focus = Focus::Memos;
-    } else if km.toggle_focus.matches_any_chord(key) || km.toggle_focus_back.matches_any_chord(key)
-    {
-        if app.state.main.sidebar_visible && app.layout.main.sidebar_allowed_by_width {
-            app.state.main.focus = match app.state.main.focus {
-                Focus::Tags => Focus::Memos,
-                Focus::Memos => Focus::Tags,
-            };
-        }
     } else if km.refresh.matches_any_chord(key) {
         app.refresh_all()?;
     } else if km.new_memo.matches_any_chord(key) {
@@ -130,14 +122,35 @@ mod tests {
     }
 
     #[test]
-    fn tab_cycles_focus_forward_and_backward() {
+    fn tab_and_backtab_do_not_move_from_tags_to_memos() {
         let mut app = app_for_test();
         app.state.main.focus = Focus::Tags;
 
         on_key(&mut app, key(KeyCode::Tab)).unwrap();
-        assert_eq!(app.state.main.focus, Focus::Memos);
-        on_key(&mut app, key(KeyCode::Tab)).unwrap();
         assert_eq!(app.state.main.focus, Focus::Tags);
+
+        app.state.main.focus = Focus::Tags;
+        on_key(&mut app, key(KeyCode::BackTab)).unwrap();
+        assert_eq!(app.state.main.focus, Focus::Tags);
+    }
+
+    #[test]
+    fn esc_moves_from_tags_to_memos() {
+        let mut app = app_for_test();
+        app.state.main.focus = Focus::Tags;
+
+        on_key(&mut app, key(KeyCode::Esc)).unwrap();
+
+        assert_eq!(app.state.main.focus, Focus::Memos);
+    }
+
+    #[test]
+    fn tab_and_backtab_do_not_move_from_memos_to_tags() {
+        let mut app = app_for_test();
+        app.state.main.focus = Focus::Memos;
+
+        on_key(&mut app, key(KeyCode::Tab)).unwrap();
+        assert_eq!(app.state.main.focus, Focus::Memos);
 
         on_key(&mut app, key(KeyCode::BackTab)).unwrap();
         assert_eq!(app.state.main.focus, Focus::Memos);

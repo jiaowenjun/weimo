@@ -158,6 +158,10 @@ impl FromStr for KeyCombo {
 pub struct KeyBindings(pub Vec<KeyCombo>);
 
 impl KeyBindings {
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
     pub fn sequences(&self) -> impl Iterator<Item = &'_ [KeyChord]> + '_ {
         self.0.iter().filter_map(|c| match c {
             KeyCombo::Sequence(seq) => Some(seq.as_slice()),

@@ -69,15 +69,19 @@ base_url = "http://localhost:8000/"
 
 [keymap.global]
 open_palette = { default = "Ctrl+P" }
-toggle_help = { default = "?" }
+toggle_help = { default = "Ctrl+H" }
 
 [keymap.screen.main]
 toggle_sidebar = { default = "p" }
 select_tag = { default = "t" }
-focus_memos = { default = "m" }
+focus_memos = { default = "Esc" }
 ```
 
 除 API 地址外，界面布局和快捷键也都可以在配置文件中调整。完整默认模板见 [`config.toml`](./config.toml)。
+
+## 快捷键优先级规范
+
+后续涉及快捷键展示、帮助文案、状态栏排序或默认键位调整时，统一遵循 [`docs/shortcut-priority.md`](./docs/shortcut-priority.md)。
 
 ## 快捷键配置说明
 
@@ -93,7 +97,7 @@ focus_memos = { default = "m" }
 ### 全局
 
 - `Ctrl+P`：打开命令面板
-- `?` 或 `F1`：打开帮助
+- `Ctrl+H`：打开帮助
 - `Ctrl+C`：退出程序
 
 ### 主界面
@@ -102,8 +106,7 @@ focus_memos = { default = "m" }
 - `t`：选择标签
   - 左侧边栏显示时：直接切换到标签树焦点
   - 左侧边栏隐藏时：弹出标签选择浮层
-- `m`：切换到笔记列表焦点
-- `Tab` / `BackTab`：在标签树与笔记列表之间切换
+- `Esc`：从标签面板返回笔记列表
 - `r`：刷新标签与笔记
 - `n`：新建笔记
 - `e`：编辑当前笔记
@@ -124,7 +127,7 @@ focus_memos = { default = "m" }
 - `g g` / `Home`：跳到顶部
 - `G` / `End`：跳到当前已加载列表底部
 - `Space` / `Enter`：打开笔记预览
-- `Esc`：切回标签树焦点
+- `t`：切到标签树；若左侧边栏隐藏，则打开标签选择浮层
 
 ### 笔记预览浮层
 
@@ -157,4 +160,9 @@ focus_memos = { default = "m" }
 
 - README 只描述当前默认行为
 - 如果修改了配置文件中的 keymap，请以你的本地配置为准
-- 最准确的键位与交互说明以应用内帮助为准：进入程序后按 `?` 或 `F1`
+- 最准确的键位与交互说明以应用内帮助为准：进入程序后按 `Ctrl+H`
+
+## 开发约定
+
+- 状态栏展示规范见 [`docs/status-bar-spec.md`](./docs/status-bar-spec.md)
+- 以后凡是修改状态栏信息展示，先修订该规范文档，再修改实现代码和测试

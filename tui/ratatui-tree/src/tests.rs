@@ -430,3 +430,39 @@ fn canceling_search_keeps_original_selection() {
     assert_eq!(state.selected_id(), Some(&"refresh"));
     assert!(!state.is_search_active());
 }
+
+#[test]
+fn tab_does_not_move_search_selection() {
+    let tree = siblings_tree();
+    let mut state = TreeState::new(tree);
+
+    state.open_search();
+    state.search_input_char('a');
+
+    let event = state.handle_default_key(key(KeyCode::Tab, KeyModifiers::NONE));
+
+    assert!(event.is_none());
+    let event = state.accept_search();
+    assert!(matches!(
+        event,
+        Some(crate::TreeEvent::Activated { id: "a" })
+    ));
+}
+
+#[test]
+fn backtab_does_not_move_search_selection() {
+    let tree = siblings_tree();
+    let mut state = TreeState::new(tree);
+
+    state.open_search();
+    state.search_input_char('a');
+
+    let event = state.handle_default_key(key(KeyCode::BackTab, KeyModifiers::SHIFT));
+
+    assert!(event.is_none());
+    let event = state.accept_search();
+    assert!(matches!(
+        event,
+        Some(crate::TreeEvent::Activated { id: "a" })
+    ));
+}

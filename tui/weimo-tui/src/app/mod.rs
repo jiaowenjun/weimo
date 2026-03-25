@@ -322,8 +322,19 @@ impl App {
     }
 
     fn open_memo_preview_overlay(&mut self, id: MemoId) {
+        let preserve_fullscreen = self
+            .state
+            .global
+            .overlays
+            .memo_preview()
+            .map(|preview| preview.fullscreen)
+            .unwrap_or(false);
         self.state.global.overlays.close_memo_preview();
         self.state.global.overlays.open_memo_preview(id);
+        if preserve_fullscreen && let Some(preview) = self.state.global.overlays.memo_preview_mut()
+        {
+            preview.fullscreen = true;
+        }
         self.state.main.pending_open_overlay_preview_after_page_load = None;
 
         if self.state.main.memo_cache.contains_key(&id) {
@@ -1178,25 +1189,25 @@ mod tests {
     }
 
     #[test]
-    fn help_key_matches_question_mark_and_f1() {
+    fn help_key_matches_ctrl_h_only() {
         let cfg = crate::config::AppConfig::default();
         assert!(
             cfg.keymap
                 .global
                 .toggle_help
-                .matches_any_chord(key(KeyCode::Char('?')))
-        );
-        assert!(
-            cfg.keymap
-                .global
-                .toggle_help
-                .matches_any_chord(key(KeyCode::F(1)))
+                .matches_any_chord(key_mod(KeyCode::Char('h'), KeyModifiers::CONTROL))
         );
         assert!(
             !cfg.keymap
                 .global
                 .toggle_help
-                .matches_any_chord(key(KeyCode::Char('h')))
+                .matches_any_chord(key(KeyCode::Char('?')))
+        );
+        assert!(
+            !cfg.keymap
+                .global
+                .toggle_help
+                .matches_any_chord(key(KeyCode::F(1)))
         );
     }
 
@@ -1634,6 +1645,56 @@ mod tests {
             1
         );
         assert_eq!(app.state.main.memo.as_ref().map(|m| m.id), Some(1));
+    }
+
+    #[test]
+    fn memo_preview_overlay_h_l_keeps_fullscreen() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Main;
+        app.state.main.memo_ids_all = vec![1, 2, 3];
+        app.state.main.memos_loaded = 3;
+        app.state.main.memos = vec![
+            MemoListEntry {
+                id: 1,
+                date: "ct".to_string(),
+                preview: "p1".to_string(),
+            },
+            MemoListEntry {
+                id: 2,
+                date: "ct".to_string(),
+                preview: "p2".to_string(),
+            },
+            MemoListEntry {
+                id: 3,
+                date: "ct".to_string(),
+                preview: "p3".to_string(),
+            },
+        ];
+        for id in [1, 2, 3] {
+            app.state.main.memo_cache.insert(
+                id,
+                Memo {
+                    id,
+                    ct: "ct".to_string(),
+                    mt: "mt".to_string(),
+                    tags: vec![],
+                    content: format!("memo {}", id),
+                },
+            );
+        }
+
+        app.state.main.selected_memo_row = Some(0);
+        app.ui.main.memos_state.select(Some(0));
+        app.dispatch([Action::OpenMemoPreview(1)]).unwrap();
+        app.dispatch([Action::ToggleMemoPreviewFullscreen]).unwrap();
+
+        app.on_key(key(KeyCode::Char('l'))).unwrap();
+        assert!(app.state.global.overlays.memo_preview().unwrap().fullscreen);
+        assert_eq!(app.state.global.overlays.memo_preview().unwrap().memo_id, 2);
+
+        app.on_key(key(KeyCode::Char('h'))).unwrap();
+        assert!(app.state.global.overlays.memo_preview().unwrap().fullscreen);
+        assert_eq!(app.state.global.overlays.memo_preview().unwrap().memo_id, 1);
     }
 
     #[test]
@@ -2218,6 +2279,26 @@ mod tests {
 
         assert_eq!(app.state.editor.vim.buffer().text(), "hello");
         assert_eq!(app.state.global.screen, Screen::Main);
+    }
+
+    #[test]
+    fn editor_insert_mode_inserts_question_mark_and_ctrl_h_opens_help() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Editor;
+        app.state.editor.vim = ViEditor::from_text("hello");
+
+        app.on_key(key(KeyCode::Char('A'))).unwrap();
+        assert_eq!(app.state.editor.vim.mode(), ratatui_vi::ViMode::Insert);
+
+        app.on_key(key(KeyCode::Char('?'))).unwrap();
+        assert_eq!(app.state.editor.vim.buffer().text(), "hello?");
+
+        app.on_key(key_mod(KeyCode::Char('h'), KeyModifiers::CONTROL))
+            .unwrap();
+        assert!(matches!(
+            app.state.global.overlays.top(),
+            Some(Overlay::Help(_))
+        ));
     }
 
     #[test]

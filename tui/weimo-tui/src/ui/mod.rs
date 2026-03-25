@@ -186,15 +186,15 @@ pub fn draw(f: &mut Frame<'_>, app: &mut App) -> UiMeasurements {
                 // Palette is handled above
             }
             crate::app::Overlay::MemoPreview(p) => {
-                let area = if p.fullscreen {
-                    size
-                } else {
-                    centered_rect_max_width(&app.config.ui.memo_preview.centered, size)
-                };
+                let area = memo_preview_area(
+                    p.fullscreen,
+                    content_area,
+                    &app.config.ui.memo_preview.centered,
+                );
                 let ec = &app.config.ui.overlay.expanded_clear;
                 f.render_widget(
                     ExpandedClear::new(Clear)
-                        .bounds(size)
+                        .bounds(content_area)
                         .expand(ec.top, ec.right, ec.bottom, ec.left),
                     area,
                 );
@@ -268,6 +268,18 @@ pub fn draw(f: &mut Frame<'_>, app: &mut App) -> UiMeasurements {
         }
     }
     measurements
+}
+
+fn memo_preview_area(
+    fullscreen: bool,
+    content_area: Rect,
+    centered: &UiCenteredRectMaxWidthConfig,
+) -> Rect {
+    if fullscreen {
+        content_area
+    } else {
+        centered_rect_max_width(centered, content_area)
+    }
 }
 
 fn memo_preview_title(
@@ -375,6 +387,20 @@ mod tests {
 
         assert_eq!(got.height, 20);
         assert_eq!(got.y, 5);
+    }
+
+    #[test]
+    fn fullscreen_memo_preview_uses_content_area() {
+        let content_area = Rect {
+            x: 0,
+            y: 0,
+            width: 120,
+            height: 39,
+        };
+
+        let got = memo_preview_area(true, content_area, &UiCenteredRectMaxWidthConfig::default());
+
+        assert_eq!(got, content_area);
     }
 
     #[test]

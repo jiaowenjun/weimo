@@ -286,10 +286,7 @@ impl Default for KeymapGlobal {
         Self {
             quit: keys([chord(KeyCode::Char('c'), KeyModifiers::CONTROL)]),
             open_palette: keys([chord(KeyCode::Char('p'), KeyModifiers::CONTROL)]),
-            toggle_help: keys([
-                chord(KeyCode::Char('?'), KeyModifiers::empty()),
-                chord(KeyCode::F(1), KeyModifiers::empty()),
-            ]),
+            toggle_help: keys([chord(KeyCode::Char('h'), KeyModifiers::CONTROL)]),
         }
     }
 }
@@ -525,9 +522,9 @@ impl Default for KeymapScreenMain {
             quit: keys([chord(KeyCode::Char('q'), KeyModifiers::empty())]),
             toggle_sidebar: keys([chord(KeyCode::Char('p'), KeyModifiers::empty())]),
             select_tag: keys([chord(KeyCode::Char('t'), KeyModifiers::empty())]),
-            focus_memos: keys([chord(KeyCode::Char('m'), KeyModifiers::empty())]),
-            toggle_focus: keys([chord(KeyCode::Tab, KeyModifiers::empty())]),
-            toggle_focus_back: keys([chord(KeyCode::BackTab, KeyModifiers::empty())]),
+            focus_memos: keys([chord(KeyCode::Esc, KeyModifiers::empty())]),
+            toggle_focus: KeyBindings::default(),
+            toggle_focus_back: KeyBindings::default(),
             refresh: keys([chord(KeyCode::Char('r'), KeyModifiers::empty())]),
             new_memo: keys([chord(KeyCode::Char('n'), KeyModifiers::empty())]),
             edit_memo: keys([chord(KeyCode::Char('e'), KeyModifiers::empty())]),
@@ -595,7 +592,7 @@ impl Default for KeymapMainMemos {
                 chord(KeyCode::Char(' '), KeyModifiers::empty()),
                 chord(KeyCode::Enter, KeyModifiers::empty()),
             ]),
-            focus_tags: keys([chord(KeyCode::Esc, KeyModifiers::empty())]),
+            focus_tags: KeyBindings::default(),
         }
     }
 }
@@ -626,13 +623,13 @@ pub fn load_or_init_config() -> Result<AppConfig> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             write_default_config_file(&path, DEFAULT_CONFIG_TOML)?;
             return toml::from_str(DEFAULT_CONFIG_TOML)
-                .map(normalize_legacy_stats_panel_height)
+                .map(normalize_legacy_config)
                 .context("解析默认配置模板失败");
         }
         Err(e) => return Err(e).with_context(|| format!("读取配置文件失败: {}", path.display())),
     };
     toml::from_str::<AppConfig>(&data)
-        .map(normalize_legacy_stats_panel_height)
+        .map(normalize_legacy_config)
         .with_context(|| format!("解析配置文件失败: {}", path.display()))
 }
 
@@ -680,10 +677,52 @@ fn normalize_base_url(raw: &str) -> Result<Url> {
     Ok(base_url)
 }
 
+fn normalize_legacy_config(cfg: AppConfig) -> AppConfig {
+    normalize_legacy_focus_tags(normalize_legacy_focus_memos(normalize_legacy_toggle_help(
+        normalize_legacy_stats_panel_height(cfg),
+    )))
+}
+
 fn normalize_legacy_stats_panel_height(mut cfg: AppConfig) -> AppConfig {
     if cfg.ui.main.stats_panel_height == 3 {
         cfg.ui.main.stats_panel_height = 5;
     }
+    cfg
+}
+
+fn normalize_legacy_toggle_help(mut cfg: AppConfig) -> AppConfig {
+    let legacy_question_only = keys([chord(KeyCode::Char('?'), KeyModifiers::empty())]);
+    let legacy_question_and_f1 = keys([
+        chord(KeyCode::Char('?'), KeyModifiers::empty()),
+        chord(KeyCode::F(1), KeyModifiers::empty()),
+    ]);
+
+    if cfg.keymap.global.toggle_help.0.as_slice() == legacy_question_only.0.as_slice()
+        || cfg.keymap.global.toggle_help.0.as_slice() == legacy_question_and_f1.0.as_slice()
+    {
+        cfg.keymap.global.toggle_help = keys([chord(KeyCode::Char('h'), KeyModifiers::CONTROL)]);
+    }
+
+    cfg
+}
+
+fn normalize_legacy_focus_tags(mut cfg: AppConfig) -> AppConfig {
+    let legacy_focus_tags = keys([chord(KeyCode::Esc, KeyModifiers::empty())]);
+
+    if cfg.keymap.main.memos.focus_tags.0.as_slice() == legacy_focus_tags.0.as_slice() {
+        cfg.keymap.main.memos.focus_tags = KeyBindings::default();
+    }
+
+    cfg
+}
+
+fn normalize_legacy_focus_memos(mut cfg: AppConfig) -> AppConfig {
+    let legacy_focus_memos = keys([chord(KeyCode::Char('m'), KeyModifiers::empty())]);
+
+    if cfg.keymap.screen.main.focus_memos.0.as_slice() == legacy_focus_memos.0.as_slice() {
+        cfg.keymap.screen.main.focus_memos = keys([chord(KeyCode::Esc, KeyModifiers::empty())]);
+    }
+
     cfg
 }
 
@@ -740,6 +779,7 @@ fn write_default_config_file(path: &PathBuf, data: &str) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use crossterm::event::KeyEvent;
     use serial_test::serial;
     use tempfile::tempdir;
 
@@ -887,6 +927,112 @@ stats_panel_height = 3
         let cfg = load_or_init_config().unwrap();
         assert_eq!(cfg.ui.main.stats_panel_height, 5);
         assert_eq!(cfg.ui.main.sidebar_width, 34);
+
+        restore_env("XDG_CONFIG_HOME", prev_xdg);
+        restore_env("HOME", prev_home);
+    }
+
+    #[test]
+    #[serial]
+    fn load_or_init_normalizes_legacy_help_binding_to_ctrl_h() {
+        let xdg = tempdir().unwrap();
+        let prev_xdg = set_env("XDG_CONFIG_HOME", Some(xdg.path().to_str().unwrap()));
+        let prev_home = set_env("HOME", Some("/nope"));
+
+        let path = xdg.path().join("weimo-tui").join("config.toml");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(
+            &path,
+            r#"
+[keymap.global]
+toggle_help = { default = "?" }
+"#,
+        )
+        .unwrap();
+
+        let cfg = load_or_init_config().unwrap();
+        assert!(
+            cfg.keymap
+                .global
+                .toggle_help
+                .matches_any_chord(KeyEvent::new(KeyCode::Char('h'), KeyModifiers::CONTROL))
+        );
+        assert!(
+            !cfg.keymap
+                .global
+                .toggle_help
+                .matches_any_chord(KeyEvent::new(KeyCode::Char('?'), KeyModifiers::NONE))
+        );
+
+        restore_env("XDG_CONFIG_HOME", prev_xdg);
+        restore_env("HOME", prev_home);
+    }
+
+    #[test]
+    #[serial]
+    fn load_or_init_removes_legacy_memo_focus_tags_escape_binding() {
+        let xdg = tempdir().unwrap();
+        let prev_xdg = set_env("XDG_CONFIG_HOME", Some(xdg.path().to_str().unwrap()));
+        let prev_home = set_env("HOME", Some("/nope"));
+
+        let path = xdg.path().join("weimo-tui").join("config.toml");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(
+            &path,
+            r#"
+[keymap.main.memos]
+focus_tags = { default = "Esc" }
+"#,
+        )
+        .unwrap();
+
+        let cfg = load_or_init_config().unwrap();
+        assert!(cfg.keymap.main.memos.focus_tags.is_empty());
+        assert!(
+            !cfg.keymap
+                .main
+                .memos
+                .focus_tags
+                .matches_any_chord(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE))
+        );
+
+        restore_env("XDG_CONFIG_HOME", prev_xdg);
+        restore_env("HOME", prev_home);
+    }
+
+    #[test]
+    #[serial]
+    fn load_or_init_normalizes_legacy_focus_memos_binding_to_esc() {
+        let xdg = tempdir().unwrap();
+        let prev_xdg = set_env("XDG_CONFIG_HOME", Some(xdg.path().to_str().unwrap()));
+        let prev_home = set_env("HOME", Some("/nope"));
+
+        let path = xdg.path().join("weimo-tui").join("config.toml");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(
+            &path,
+            r#"
+[keymap.screen.main]
+focus_memos = { default = "m" }
+"#,
+        )
+        .unwrap();
+
+        let cfg = load_or_init_config().unwrap();
+        assert!(
+            cfg.keymap
+                .screen
+                .main
+                .focus_memos
+                .matches_any_chord(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE))
+        );
+        assert!(
+            !cfg.keymap
+                .screen
+                .main
+                .focus_memos
+                .matches_any_chord(KeyEvent::new(KeyCode::Char('m'), KeyModifiers::NONE))
+        );
 
         restore_env("XDG_CONFIG_HOME", prev_xdg);
         restore_env("HOME", prev_home);

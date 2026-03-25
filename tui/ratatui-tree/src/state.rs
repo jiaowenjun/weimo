@@ -502,11 +502,11 @@ impl<Id: Eq + Hash + Clone, T> TreeState<Id, T> {
                     None
                 }
                 KeyCode::Enter => self.accept_search(),
-                KeyCode::Up | KeyCode::BackTab => {
+                KeyCode::Up => {
                     self.search_move_up();
                     None
                 }
-                KeyCode::Down | KeyCode::Tab => {
+                KeyCode::Down => {
                     self.search_move_down();
                     None
                 }

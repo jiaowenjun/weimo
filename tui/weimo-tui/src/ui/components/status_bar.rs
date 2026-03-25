@@ -1,3 +1,6 @@
+// 状态栏展示规则以 ../../../docs/status-bar-spec.md 为准。
+// 以后修改状态栏信息展示时，先修订规范文档，再修改本文件与相关测试。
+
 use ratatui::{
     layout::{Alignment, Rect},
     prelude::Frame,
@@ -11,6 +14,8 @@ use crate::app::{AppState, Focus, Overlay, Screen};
 use crate::config::{KeymapConfig, UiConfig, UiStatusBarConfig};
 use crate::keymap::KeyBindings;
 use crate::model::MemoId;
+
+use super::tag_view;
 
 pub(crate) struct StatusBarProps {
     pub tag_search_active: bool,
@@ -45,6 +50,8 @@ struct StatusBarText {
 
 const PRIORITY_HELP: u8 = 0;
 const PRIORITY_EXIT: u8 = 1;
+const PRIORITY_PANEL_NAV: u8 = 2;
+// Shortcut priority policy: see `tui/weimo-tui/docs/shortcut-priority.md`.
 
 pub(crate) fn draw(
     f: &mut Frame<'_>,
@@ -89,9 +96,10 @@ fn status_bar_text(
     if width == 0 {
         return StatusBarText::default();
     }
-    if state.global.overlays.is_active()
-        && !matches!(state.global.overlays.top(), Some(Overlay::MemoPreview(_)))
-    {
+    if matches!(
+        state.global.overlays.top(),
+        Some(Overlay::Help(_) | Overlay::Confirm(_) | Overlay::Palette(_))
+    ) {
         return StatusBarText::default();
     }
 
@@ -128,12 +136,18 @@ fn segments_for_state(
         return segments;
     }
 
-    let mut segments = vec![segment(
-        current_view_label(state),
-        StatusBarLane::Left,
-        0,
-        StatusBarProfile::Compact,
-    )];
+    if matches!(state.global.overlays.top(), Some(Overlay::TagPicker(_))) {
+        let mut segments = vec![segment(
+            tag_view::status_label(),
+            StatusBarLane::Left,
+            0,
+            StatusBarProfile::Compact,
+        )];
+        segments.extend(tag_picker_segments(keymap, props));
+        return segments;
+    }
+
+    let mut segments = left_segments_for_state(state);
 
     let right_segments = match state.global.screen {
         Screen::Login => login_segments(keymap),
@@ -143,6 +157,92 @@ fn segments_for_state(
     };
     segments.extend(right_segments);
     segments
+}
+
+fn left_segments_for_state(state: &AppState) -> Vec<StatusBarSegment> {
+    let mut segments = vec![segment(
+        current_view_label(state),
+        StatusBarLane::Left,
+        0,
+        StatusBarProfile::Compact,
+    )];
+
+    if state.global.screen == Screen::Editor {
+        segments.extend(editor_info_segments(state));
+    }
+
+    segments
+}
+
+fn tag_picker_segments(keymap: &KeymapConfig, props: StatusBarProps) -> Vec<StatusBarSegment> {
+    if props.tag_search_active {
+        vec![
+            segment(
+                shortcut(&keymap.global.toggle_help, "帮助"),
+                StatusBarLane::Right,
+                PRIORITY_HELP,
+                StatusBarProfile::Compact,
+            ),
+            segment(
+                tag_view::cancel_search_label(),
+                StatusBarLane::Right,
+                PRIORITY_EXIT,
+                StatusBarProfile::Compact,
+            ),
+            segment(
+                tag_view::activate_label(true),
+                StatusBarLane::Right,
+                2,
+                StatusBarProfile::Compact,
+            ),
+            segment(
+                tag_view::move_label(),
+                StatusBarLane::Right,
+                3,
+                StatusBarProfile::Medium,
+            ),
+        ]
+    } else {
+        vec![
+            segment(
+                shortcut(&keymap.global.toggle_help, "帮助"),
+                StatusBarLane::Right,
+                PRIORITY_HELP,
+                StatusBarProfile::Compact,
+            ),
+            segment(
+                tag_view::close_overlay_label(),
+                StatusBarLane::Right,
+                PRIORITY_EXIT,
+                StatusBarProfile::Compact,
+            ),
+            segment(
+                tag_view::activate_label(false),
+                StatusBarLane::Right,
+                2,
+                StatusBarProfile::Compact,
+            ),
+            segment(
+                tag_view::search_label(),
+                StatusBarLane::Right,
+                3,
+                StatusBarProfile::Compact,
+            ),
+            segment(
+                tag_view::move_label(),
+                StatusBarLane::Right,
+                4,
+                StatusBarProfile::Medium,
+            ),
+        ]
+    }
+}
+
+fn focus_memos_shortcut(keymap: &KeymapConfig) -> Option<String> {
+    if !keymap.screen.main.focus_memos.is_empty() {
+        return Some(shortcut(&keymap.screen.main.focus_memos, "返回笔记"));
+    }
+    None
 }
 
 fn current_view_label(state: &AppState) -> &'static str {
@@ -366,18 +466,23 @@ fn main_segments(
                 StatusBarProfile::Compact,
             ),
             segment(
-                "Esc 取消搜索",
+                tag_view::cancel_search_label(),
                 StatusBarLane::Right,
                 PRIORITY_EXIT,
                 StatusBarProfile::Compact,
             ),
             segment(
-                "Enter 选中",
+                tag_view::activate_label(true),
                 StatusBarLane::Right,
                 2,
                 StatusBarProfile::Compact,
             ),
-            segment("↑↓ 切换", StatusBarLane::Right, 3, StatusBarProfile::Medium),
+            segment(
+                tag_view::move_label(),
+                StatusBarLane::Right,
+                3,
+                StatusBarProfile::Medium,
+            ),
         ],
         Focus::Tags => vec![
             segment(
@@ -387,81 +492,103 @@ fn main_segments(
                 StatusBarProfile::Compact,
             ),
             segment(
-                "Enter 选择标签",
-                StatusBarLane::Right,
-                2,
-                StatusBarProfile::Compact,
-            ),
-            segment("/ 搜索", StatusBarLane::Right, 3, StatusBarProfile::Compact),
-            segment(
-                format!("{} 切到笔记", keymap.screen.main.toggle_focus.display()),
-                StatusBarLane::Right,
-                4,
-                StatusBarProfile::Medium,
-            ),
-            segment(
-                shortcut(&keymap.global.open_palette, "命令"),
-                StatusBarLane::Right,
-                5,
-                StatusBarProfile::Medium,
-            ),
-        ],
-        Focus::Memos => vec![
-            segment(
-                shortcut(&keymap.global.toggle_help, "帮助"),
-                StatusBarLane::Right,
-                PRIORITY_HELP,
-                StatusBarProfile::Compact,
-            ),
-            segment(
-                shortcut(&keymap.main.memos.focus_tags, "返回标签"),
+                shortcut(&keymap.screen.main.quit, "退出"),
                 StatusBarLane::Right,
                 PRIORITY_EXIT,
                 StatusBarProfile::Compact,
             ),
             segment(
-                shortcut(&keymap.main.memos.open_preview, "预览"),
+                focus_memos_shortcut(keymap).unwrap_or_else(|| "Esc 返回笔记".to_string()),
                 StatusBarLane::Right,
-                2,
+                PRIORITY_PANEL_NAV,
                 StatusBarProfile::Compact,
             ),
             segment(
-                shortcut(&keymap.screen.main.new_memo, "新建"),
+                tag_view::activate_label(false),
                 StatusBarLane::Right,
                 3,
                 StatusBarProfile::Compact,
             ),
             segment(
-                shortcut(&keymap.screen.main.edit_memo, "编辑"),
+                tag_view::search_label(),
                 StatusBarLane::Right,
                 4,
-                StatusBarProfile::Medium,
-            ),
-            segment(
-                shortcut(&keymap.screen.main.delete_memo, "删除"),
-                StatusBarLane::Right,
-                5,
-                StatusBarProfile::Medium,
-            ),
-            segment(
-                shortcut(&keymap.screen.main.select_tag, "标签"),
-                StatusBarLane::Right,
-                6,
-                StatusBarProfile::Medium,
-            ),
-            segment(
-                shortcut(&keymap.screen.main.refresh, "刷新"),
-                StatusBarLane::Right,
-                7,
-                StatusBarProfile::Wide,
+                StatusBarProfile::Compact,
             ),
             segment(
                 shortcut(&keymap.global.open_palette, "命令"),
                 StatusBarLane::Right,
-                8,
-                StatusBarProfile::Wide,
+                5,
+                StatusBarProfile::Medium,
             ),
         ],
+        Focus::Memos => {
+            let mut segments = vec![
+                segment(
+                    shortcut(&keymap.global.toggle_help, "帮助"),
+                    StatusBarLane::Right,
+                    PRIORITY_HELP,
+                    StatusBarProfile::Compact,
+                ),
+                segment(
+                    shortcut(&keymap.screen.main.quit, "退出"),
+                    StatusBarLane::Right,
+                    PRIORITY_EXIT,
+                    StatusBarProfile::Compact,
+                ),
+                segment(
+                    shortcut(&keymap.screen.main.select_tag, "标签"),
+                    StatusBarLane::Right,
+                    PRIORITY_PANEL_NAV,
+                    StatusBarProfile::Compact,
+                ),
+                segment(
+                    shortcut(&keymap.main.memos.open_preview, "预览"),
+                    StatusBarLane::Right,
+                    3,
+                    StatusBarProfile::Compact,
+                ),
+                segment(
+                    shortcut(&keymap.screen.main.new_memo, "新建"),
+                    StatusBarLane::Right,
+                    4,
+                    StatusBarProfile::Compact,
+                ),
+                segment(
+                    shortcut(&keymap.screen.main.edit_memo, "编辑"),
+                    StatusBarLane::Right,
+                    5,
+                    StatusBarProfile::Medium,
+                ),
+                segment(
+                    shortcut(&keymap.screen.main.delete_memo, "删除"),
+                    StatusBarLane::Right,
+                    6,
+                    StatusBarProfile::Medium,
+                ),
+                segment(
+                    shortcut(&keymap.screen.main.refresh, "刷新"),
+                    StatusBarLane::Right,
+                    7,
+                    StatusBarProfile::Wide,
+                ),
+                segment(
+                    shortcut(&keymap.global.open_palette, "命令"),
+                    StatusBarLane::Right,
+                    8,
+                    StatusBarProfile::Wide,
+                ),
+            ];
+            if !keymap.main.memos.focus_tags.is_empty() {
+                segments.push(segment(
+                    shortcut(&keymap.main.memos.focus_tags, "返回标签"),
+                    StatusBarLane::Right,
+                    9,
+                    StatusBarProfile::Medium,
+                ));
+            }
+            segments
+        }
     }
 }
 
@@ -473,14 +600,12 @@ fn editor_segments(state: &AppState, keymap: &KeymapConfig) -> Vec<StatusBarSegm
         PRIORITY_HELP,
         StatusBarProfile::Compact,
     ));
-    if state.editor.vim.mode() == ViMode::Normal {
-        segments.push(segment(
-            shortcut(&keymap.screen.editor.exit_editor_normal, "退出编辑"),
-            StatusBarLane::Right,
-            PRIORITY_EXIT,
-            StatusBarProfile::Compact,
-        ));
-    }
+    segments.push(segment(
+        editor_escape_shortcut(state, keymap),
+        StatusBarLane::Right,
+        PRIORITY_EXIT,
+        StatusBarProfile::Compact,
+    ));
     segments.push(segment(
         shortcut(&keymap.global.open_palette, "命令"),
         StatusBarLane::Right,
@@ -488,6 +613,47 @@ fn editor_segments(state: &AppState, keymap: &KeymapConfig) -> Vec<StatusBarSegm
         StatusBarProfile::Medium,
     ));
     segments
+}
+
+fn editor_info_segments(state: &AppState) -> Vec<StatusBarSegment> {
+    vec![
+        segment(
+            editor_mode_label(state.editor.vim.mode()),
+            StatusBarLane::Left,
+            1,
+            StatusBarProfile::Compact,
+        ),
+        segment(
+            editor_cursor_label(state),
+            StatusBarLane::Left,
+            2,
+            StatusBarProfile::Compact,
+        ),
+    ]
+}
+
+fn editor_mode_label(mode: ViMode) -> &'static str {
+    match mode {
+        ViMode::Normal => "普通",
+        ViMode::Insert => "插入",
+        ViMode::Cmdline => "命令行",
+        ViMode::VisualLine => "可视行",
+        ViMode::VisualChar => "可视",
+    }
+}
+
+fn editor_cursor_label(state: &AppState) -> String {
+    let (row, col) = state.editor.vim.buffer().cursor();
+    format!("行 {}, 列 {}", row.saturating_add(1), col.saturating_add(1))
+}
+
+fn editor_escape_shortcut(state: &AppState, keymap: &KeymapConfig) -> String {
+    match state.editor.vim.mode() {
+        ViMode::Normal => shortcut(&keymap.screen.editor.exit_editor_normal, "退出编辑"),
+        ViMode::Insert => "Esc 返回普通".to_string(),
+        ViMode::Cmdline => "Esc 取消命令".to_string(),
+        ViMode::VisualLine | ViMode::VisualChar => "Esc 退出可视".to_string(),
+    }
 }
 
 fn segment(
@@ -770,6 +936,57 @@ mod tests {
     }
 
     #[test]
+    fn tag_picker_overlay_uses_tag_picker_status_bar() {
+        let mut state = AppState::default();
+        state.global.screen = Screen::Main;
+        state.main.focus = Focus::Memos;
+        state.global.overlays.open_tag_picker();
+        let keymap = KeymapConfig::default();
+
+        let text = status_bar_text(
+            &state,
+            120,
+            &UiStatusBarConfig::default(),
+            &keymap,
+            StatusBarProps {
+                tag_search_active: false,
+            },
+        );
+
+        assert_eq!(text.left, "标签");
+        assert!(
+            text.right
+                .contains(&shortcut(&keymap.global.toggle_help, "帮助"))
+        );
+        assert!(text.right.contains("Esc 关闭"));
+        assert!(text.right.contains("Enter 选择标签"));
+        assert!(text.right.contains("/ 搜索"));
+    }
+
+    #[test]
+    fn tag_picker_search_uses_search_status_bar() {
+        let mut state = AppState::default();
+        state.global.screen = Screen::Main;
+        state.main.focus = Focus::Memos;
+        state.global.overlays.open_tag_picker();
+
+        let text = status_bar_text(
+            &state,
+            120,
+            &UiStatusBarConfig::default(),
+            &KeymapConfig::default(),
+            StatusBarProps {
+                tag_search_active: true,
+            },
+        );
+
+        assert_eq!(text.left, "标签");
+        assert!(text.right.contains("Esc 取消搜索"));
+        assert!(text.right.contains("Enter 选中"));
+        assert!(text.right.contains("↑↓ 切换"));
+    }
+
+    #[test]
     fn preview_overlay_uses_preview_status_bar() {
         let mut state = AppState::default();
         state.global.screen = Screen::Main;
@@ -865,6 +1082,94 @@ mod tests {
     }
 
     #[test]
+    fn main_memos_status_bar_uses_t_for_tags_by_default() {
+        let mut state = AppState::default();
+        state.global.screen = Screen::Main;
+        state.main.focus = Focus::Memos;
+        let keymap = KeymapConfig::default();
+
+        let text = status_bar_text(
+            &state,
+            140,
+            &UiStatusBarConfig::default(),
+            &keymap,
+            StatusBarProps {
+                tag_search_active: false,
+            },
+        );
+
+        assert!(
+            text.right
+                .contains(&shortcut(&keymap.screen.main.select_tag, "标签"))
+        );
+        assert!(!text.right.contains("返回标签"));
+    }
+
+    #[test]
+    fn main_tags_show_quit_as_second_priority_shortcut() {
+        let mut state = AppState::default();
+        state.global.screen = Screen::Main;
+        state.main.focus = Focus::Tags;
+        let keymap = KeymapConfig::default();
+
+        let text = status_bar_text(
+            &state,
+            120,
+            &UiStatusBarConfig::default(),
+            &keymap,
+            StatusBarProps {
+                tag_search_active: false,
+            },
+        );
+
+        let parts: Vec<&str> = text.right.split(" · ").collect();
+        assert_eq!(
+            parts.first().copied(),
+            Some(shortcut(&keymap.global.toggle_help, "帮助").as_str())
+        );
+        assert_eq!(
+            parts.get(1).copied(),
+            Some(shortcut(&keymap.screen.main.quit, "退出").as_str())
+        );
+        assert_eq!(
+            parts.get(2).copied(),
+            Some(focus_memos_shortcut(&keymap).unwrap().as_str())
+        );
+    }
+
+    #[test]
+    fn main_memos_show_panel_nav_as_third_priority_shortcut() {
+        let mut state = AppState::default();
+        state.global.screen = Screen::Main;
+        state.main.focus = Focus::Memos;
+        let keymap = KeymapConfig::default();
+
+        let text = status_bar_text(
+            &state,
+            120,
+            &UiStatusBarConfig::default(),
+            &keymap,
+            StatusBarProps {
+                tag_search_active: false,
+            },
+        );
+
+        let parts: Vec<&str> = text.right.split(" · ").collect();
+        assert_eq!(
+            parts.first().copied(),
+            Some(shortcut(&keymap.global.toggle_help, "帮助").as_str())
+        );
+        assert_eq!(
+            parts.get(1).copied(),
+            Some(shortcut(&keymap.screen.main.quit, "退出").as_str())
+        );
+        assert_eq!(
+            parts.get(2).copied(),
+            Some(shortcut(&keymap.screen.main.select_tag, "标签").as_str())
+        );
+    }
+
+    #[test]
     fn main_tag_search_keeps_current_view_on_left() {
         let mut state = AppState::default();
         state.global.screen = Screen::Main;
@@ -892,7 +1197,7 @@ mod tests {
     }
 
     #[test]
-    fn editor_left_only_shows_current_view() {
+    fn editor_left_shows_mode_and_cursor() {
         let mut state = AppState::default();
         state.global.screen = Screen::Editor;
         state.editor.vim = ViEditor::from_text("a");
@@ -912,20 +1217,47 @@ mod tests {
             },
         );
 
-        assert_eq!(text.left, "编辑器");
+        assert_eq!(text.left, "编辑器 · 插入 · 行 1, 列 2");
         let parts: Vec<&str> = text.right.split(" · ").collect();
         assert_eq!(
             parts.first().copied(),
             Some(shortcut(&keymap.global.toggle_help, "帮助").as_str())
         );
+        assert_eq!(parts.get(1).copied(), Some("Esc 返回普通"));
         assert!(text.right.contains(&keymap.global.open_palette.display()));
         assert!(text.right.contains("命令"));
-        assert!(!text.left.contains("INSERT"));
-        assert!(!text.left.contains("Ln"));
     }
 
     #[test]
-    fn editor_left_stays_on_current_view_in_cmdline_mode() {
+    fn editor_normal_shows_exit_as_second_priority_shortcut() {
+        let mut state = AppState::default();
+        state.global.screen = Screen::Editor;
+        state.editor.vim = ViEditor::from_text("a");
+        let keymap = KeymapConfig::default();
+
+        let text = status_bar_text(
+            &state,
+            120,
+            &UiStatusBarConfig::default(),
+            &keymap,
+            StatusBarProps {
+                tag_search_active: false,
+            },
+        );
+
+        let parts: Vec<&str> = text.right.split(" · ").collect();
+        assert_eq!(
+            parts.first().copied(),
+            Some(shortcut(&keymap.global.toggle_help, "帮助").as_str())
+        );
+        assert_eq!(
+            parts.get(1).copied(),
+            Some(shortcut(&keymap.screen.editor.exit_editor_normal, "退出编辑").as_str())
+        );
+    }
+
+    #[test]
+    fn editor_left_uses_editor_info_in_cmdline_mode() {
         let mut state = AppState::default();
         state.global.screen = Screen::Editor;
         state.editor.vim = ViEditor::from_text("a");
@@ -948,7 +1280,7 @@ mod tests {
             },
         );
 
-        assert_eq!(text.left, "编辑器");
+        assert_eq!(text.left, "编辑器 · 命令行 · 行 1, 列 2");
         assert!(!text.left.contains(":w"));
     }
 
@@ -991,7 +1323,7 @@ mod tests {
                 StatusBarProfile::Compact,
             ),
             segment(
-                "? 帮助",
+                "Ctrl+h 帮助",
                 StatusBarLane::Right,
                 PRIORITY_HELP,
                 StatusBarProfile::Compact,
@@ -1012,7 +1344,7 @@ mod tests {
 
         let text = fit_segments(24, 2, segments);
 
-        assert!(text.right.contains("? 帮助"));
+        assert!(text.right.contains("Ctrl+h 帮助"));
         assert!(!text.right.contains("Ctrl+P 命令"));
         assert!(text.left.ends_with("..."));
         assert!(UnicodeWidthStr::width(text.left.as_str()) <= 24);
@@ -1044,7 +1376,7 @@ mod tests {
     }
 
     #[test]
-    fn main_memos_medium_width_keeps_help_then_escape() {
+    fn main_memos_medium_width_keeps_help_then_quit() {
         let mut state = AppState::default();
         state.global.screen = Screen::Main;
         state.main.focus = Focus::Memos;
@@ -1067,7 +1399,7 @@ mod tests {
         );
         assert_eq!(
             parts.get(1).copied(),
-            Some(shortcut(&keymap.main.memos.focus_tags, "返回标签").as_str())
+            Some(shortcut(&keymap.screen.main.quit, "退出").as_str())
         );
     }
 

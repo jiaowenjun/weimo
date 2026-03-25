@@ -26,7 +26,7 @@ pub const ALL_COMMANDS: &[Command] = &[
         "帮助",
         Some("打开/关闭帮助"),
         Some("帮助"),
-        Some("? / F1"),
+        Some("Ctrl+H"),
     ),
     Command::new_static(
         "refresh_all",
@@ -82,7 +82,7 @@ pub const ALL_COMMANDS: &[Command] = &[
         "聚焦笔记",
         Some("切换到笔记列表"),
         Some("焦点"),
-        Some("m"),
+        Some("Esc"),
     ),
     Command::new_static(
         "editor_save",
@@ -228,7 +228,7 @@ mod tests {
     fn shortcuts_for_command_uses_keymap() {
         let cfg = AppConfig::default();
         let got = shortcuts_for_command("toggle_help", &cfg.keymap);
-        assert_eq!(got, vec!["?".to_string(), "F1".to_string()]);
+        assert_eq!(got, vec!["Ctrl+h".to_string()]);
         let got = shortcuts_for_command("toggle_sidebar", &cfg.keymap);
         assert_eq!(got, vec!["p".to_string()]);
         let got = shortcuts_for_command("select_tag", &cfg.keymap);

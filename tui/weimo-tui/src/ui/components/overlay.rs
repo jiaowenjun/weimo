@@ -13,6 +13,8 @@ use crate::app::Confirm;
 use crate::config::{KeymapConfig, UiConfig, UiHelpOverlayConfig};
 use crate::ui::vm::{ConfirmVm, HelpContext, HelpVm};
 
+use super::tag_view;
+
 const HELP_MIN_COLUMN_WIDTH: u16 = 28;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -259,54 +261,41 @@ fn register_help_section(keymap: &KeymapConfig) -> HelpSection {
 }
 
 fn main_tags_actions_section(keymap: &KeymapConfig) -> HelpSection {
+    let mut items = vec![
+        HelpItem::new(keymap.screen.main.refresh.display(), "刷新标签与笔记"),
+        HelpItem::new(
+            combine_key_displays(
+                [
+                    Some(keymap.screen.main.new_memo.display()),
+                    Some(keymap.screen.main.edit_memo.display()),
+                    Some(keymap.screen.main.delete_memo.display()),
+                ]
+                .into_iter(),
+            ),
+            "新建 / 编辑 / 删除笔记",
+        ),
+        HelpItem::new(
+            keymap.screen.main.toggle_sidebar.display(),
+            "显示 / 隐藏侧栏",
+        ),
+        HelpItem::new(keymap.screen.main.logout.display(), "退出登录"),
+    ];
+
+    if !keymap.screen.main.focus_memos.is_empty() {
+        items.insert(
+            0,
+            HelpItem::new(keymap.screen.main.focus_memos.display(), "切到笔记列表"),
+        );
+    }
+
     HelpSection {
         title: "主界面操作",
-        items: vec![
-            HelpItem::new(
-                combine_key_displays(
-                    [
-                        Some(keymap.screen.main.focus_memos.display()),
-                        Some(keymap.screen.main.toggle_focus.display()),
-                        Some(keymap.screen.main.toggle_focus_back.display()),
-                    ]
-                    .into_iter(),
-                ),
-                "切到笔记列表",
-            ),
-            HelpItem::new(keymap.screen.main.refresh.display(), "刷新标签与笔记"),
-            HelpItem::new(
-                combine_key_displays(
-                    [
-                        Some(keymap.screen.main.new_memo.display()),
-                        Some(keymap.screen.main.edit_memo.display()),
-                        Some(keymap.screen.main.delete_memo.display()),
-                    ]
-                    .into_iter(),
-                ),
-                "新建 / 编辑 / 删除笔记",
-            ),
-            HelpItem::new(
-                keymap.screen.main.toggle_sidebar.display(),
-                "显示 / 隐藏侧栏",
-            ),
-            HelpItem::new(keymap.screen.main.logout.display(), "退出登录"),
-        ],
+        items,
     }
 }
 
 fn main_memos_actions_section(keymap: &KeymapConfig, sidebar_visible: bool) -> HelpSection {
-    let focus_keys = if sidebar_visible {
-        combine_key_displays(
-            [
-                Some(keymap.screen.main.select_tag.display()),
-                Some(keymap.screen.main.toggle_focus.display()),
-                Some(keymap.screen.main.toggle_focus_back.display()),
-            ]
-            .into_iter(),
-        )
-    } else {
-        keymap.screen.main.select_tag.display()
-    };
+    let focus_keys = keymap.screen.main.select_tag.display();
     let focus_desc = if sidebar_visible {
         "切到标签树"
     } else {
@@ -356,7 +345,7 @@ fn tag_search_help_section() -> HelpSection {
         title: "标签搜索",
         items: vec![
             HelpItem::new("输入 / Backspace", "输入搜索条件"),
-            HelpItem::new("Tab / BackTab / ↓ / ↑", "切换结果"),
+            HelpItem::new("↓ / ↑", "切换结果"),
             HelpItem::new("Enter", "选择标签"),
             HelpItem::new("Esc", "取消搜索"),
         ],
@@ -397,7 +386,7 @@ fn memo_list_help_section(keymap: &KeymapConfig, sidebar_visible: bool) -> HelpS
         ),
         HelpItem::new(keymap.main.memos.open_preview.display(), "打开预览"),
     ];
-    if sidebar_visible {
+    if sidebar_visible && !keymap.main.memos.focus_tags.is_empty() {
         items.push(HelpItem::new(
             keymap.main.memos.focus_tags.display(),
             "返回标签树",
@@ -721,11 +710,7 @@ pub(crate) fn draw_tag_picker(
         .borders(Borders::ALL)
         .border_type(BorderType::Rounded)
         .padding(Padding::uniform(1))
-        .title(if tag_state.is_search_active() {
-            " 选择标签 · 搜索 "
-        } else {
-            " 选择标签 "
-        });
+        .title(tag_view::block_title(tag_state.is_search_active()));
     let inner = block.inner(area);
     f.render_widget(block, area);
 
@@ -737,11 +722,7 @@ pub(crate) fn draw_tag_picker(
     f.render_stateful_widget(ratatui_tree::TreeWidget::default(), chunks[0], tag_state);
     f.render_widget(
         Paragraph::new(Line::from(Span::styled(
-            if tag_state.is_search_active() {
-                "Enter 选中 · Esc 取消搜索"
-            } else {
-                "/ 搜索 · Enter 选择 · Esc 关闭"
-            },
+            tag_view::overlay_footer(tag_state.is_search_active()),
             footer_style,
         )))
         .alignment(Alignment::Left),
@@ -939,6 +920,22 @@ mod tests {
         let titles: Vec<&str> = sections.iter().map(|section| section.title).collect();
 
         assert_eq!(titles, vec!["通用", "标签搜索"]);
+        let tag_search = sections
+            .iter()
+            .find(|section| section.title == "标签搜索")
+            .expect("missing tag search section");
+        assert!(
+            tag_search
+                .items
+                .iter()
+                .any(|item| item.keys == "↓ / ↑" && item.desc_lines[0].text == "切换结果")
+        );
+        assert!(
+            tag_search
+                .items
+                .iter()
+                .all(|item| !item.keys.contains("Tab") && !item.keys.contains("BackTab"))
+        );
     }
 
     #[test]
@@ -955,6 +952,47 @@ mod tests {
 
         assert_eq!(titles, vec!["通用", "预览操作", "预览浏览"]);
         assert!(!sections.iter().any(|section| section.title == "主界面操作"));
+    }
+
+    #[test]
+    fn help_sections_for_memos_use_t_for_tags_and_hide_esc_hint_by_default() {
+        let cfg = AppConfig::default();
+        let sections = help_sections(
+            HelpVm {
+                context: HelpContext::MainMemos {
+                    sidebar_visible: true,
+                },
+            },
+            &cfg.keymap,
+        );
+
+        let actions = sections
+            .iter()
+            .find(|section| section.title == "主界面操作")
+            .expect("missing main actions section");
+        assert!(
+            actions
+                .items
+                .iter()
+                .any(|item| item.keys == "t" && item.desc_lines[0].text == "切到标签树")
+        );
+        assert!(
+            actions
+                .items
+                .iter()
+                .all(|item| !item.keys.contains("Tab") && !item.keys.contains("BackTab"))
+        );
+
+        let memo_list = sections
+            .iter()
+            .find(|section| section.title == "笔记列表")
+            .expect("missing memo list section");
+        assert!(
+            memo_list
+                .items
+                .iter()
+                .all(|item| item.desc_lines[0].text != "返回标签树")
+        );
     }
 
     #[test]

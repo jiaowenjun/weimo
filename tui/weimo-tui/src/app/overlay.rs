@@ -99,6 +99,13 @@ impl OverlayStack {
         })
     }
 
+    pub fn memo_preview(&self) -> Option<&MemoPreviewOverlay> {
+        self.stack.iter().rev().find_map(|o| match o {
+            Overlay::MemoPreview(p) => Some(p),
+            _ => None,
+        })
+    }
+
     pub fn help_mut(&mut self) -> Option<&mut HelpOverlay> {
         self.stack.iter_mut().rev().find_map(|o| match o {
             Overlay::Help(h) => Some(h),

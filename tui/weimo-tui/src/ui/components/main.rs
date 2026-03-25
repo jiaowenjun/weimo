@@ -14,6 +14,8 @@ use crate::config::UiConfig;
 use crate::model::Stats;
 use crate::ui::vm::MainVm;
 
+use super::tag_view;
+
 pub(crate) struct DrawCtx<'a> {
     pub area: Rect,
     pub ui: &'a UiConfig,
@@ -104,11 +106,7 @@ fn draw_sidebar(
         .borders(Borders::ALL)
         .border_type(BorderType::Rounded)
         .border_style(border_style)
-        .title(if tag_state.is_search_active() {
-            " 标签 · 搜索 "
-        } else {
-            " 标签 "
-        });
+        .title(tag_view::block_title(tag_state.is_search_active()));
     let inner = tag_block.inner(chunks[1]);
     f.render_widget(tag_block, chunks[1]);
 

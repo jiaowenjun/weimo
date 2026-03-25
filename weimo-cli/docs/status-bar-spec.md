@@ -4,7 +4,7 @@
 
 适用范围：
 
-- `tui/weimo-cli/src/ui/components/status_bar.rs`
+- `weimo-cli/src/ui/components/status_bar.rs`
 - 与状态栏文案、布局、优先级、显隐、宽度适配相关的配置与测试
 
 ## 修改流程

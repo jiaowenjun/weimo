@@ -48,7 +48,7 @@ const PRIORITY_HELP: u8 = 0;
 const PRIORITY_EXIT: u8 = 1;
 const PRIORITY_PANEL_NAV: u8 = 2;
 const SEGMENT_SEPARATOR: &str = " · ";
-// Shortcut priority policy: see `tui/weimo-cli/docs/shortcut-priority.md`.
+// Shortcut priority policy: see `weimo-cli/docs/shortcut-priority.md`.
 
 pub(crate) fn draw(
     f: &mut Frame<'_>,

@@ -1,6 +1,6 @@
 # weimo-cli
 
-`weimo-cli` 是 Weimo 的终端客户端，通过 HTTP 调用 [`weimo-server`](../../weimo-server/README.md)，提供登录、注册、标签浏览、笔记预览和 Vim 风格编辑。
+`weimo-cli` 是 Weimo 的终端客户端，通过 HTTP 调用 [`weimo-server`](../weimo-server/README.md)，提供登录、注册、标签浏览、笔记预览和 Vim 风格编辑。
 
 ## 当前能力
 
@@ -28,7 +28,7 @@ cargo run -p weimo-cli
 也可以进入子目录运行：
 
 ```bash
-cd tui/weimo-cli
+cd weimo-cli
 cargo run
 ```
 

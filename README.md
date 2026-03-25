@@ -8,7 +8,7 @@ Weimo 仓库同时维护后端服务、两个 Web 客户端、一个 TUI 客户�
 | --- | --- | --- |
 | `weimo-server` | Rust / Axum | HTTP API 服务，默认监听 `http://localhost:8000` |
 | `weimo-react` | Next.js / React | React 重写版 Web 客户端 |
-| `tui/weimo-cli` | Rust / ratatui | 终端客户端 |
+| `weimo-cli` | Rust / ratatui | 终端客户端 |
 | `treebag` | Rust library | 分层路径与多标签数据结构库 |
 | `tui/ratatui-command-palette` | Rust library | 命令面板组件 |
 | `tui/ratatui-expanded-clear` | Rust library | Overlay 清屏包装组件 |
@@ -70,7 +70,7 @@ pnpm --dir weimo-react build
 
 - [`weimo-server`](./weimo-server/README.md)
 - [`weimo-react`](./weimo-react/README.md)
-- [`tui/weimo-cli`](./tui/weimo-cli/README.md)
+- [`weimo-cli`](./weimo-cli/README.md)
 - [`treebag`](./treebag/README.md)
 - [`tui/ratatui-command-palette`](./tui/ratatui-command-palette/README.md)
 - [`tui/ratatui-expanded-clear`](./tui/ratatui-expanded-clear/README.md)

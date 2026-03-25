@@ -89,13 +89,6 @@ fn handle_tag_completion_key(app: &mut App, key: KeyEvent) -> bool {
                 .select_next(session.suggestions.len());
             true
         }
-        KeyCode::BackTab => {
-            app.state
-                .editor
-                .tag_completion
-                .select_prev(session.suggestions.len());
-            true
-        }
         KeyCode::Enter if key.modifiers.is_empty() => {
             accept_tag_completion(app, &session);
             true
@@ -322,7 +315,7 @@ mod tests {
     }
 
     #[test]
-    fn backtab_cycles_to_previous_completion() {
+    fn backtab_no_longer_cycles_tag_completion() {
         let mut app = app_for_test();
         app.state.global.screen = Screen::Editor;
         app.state.main.tag_meta = Some(sample_tag_meta());
@@ -332,10 +325,10 @@ mod tests {
         on_key(&mut app, key(KeyCode::BackTab)).unwrap();
         on_key(&mut app, key(KeyCode::Enter)).unwrap();
 
-        assert_eq!(app.state.editor.vim.buffer().text(), "#design");
+        assert_eq!(app.state.editor.vim.buffer().text(), "#docs/");
         assert_eq!(
             app.state.editor.vim.buffer().cursor_pos_bytes(),
-            (0, "#design".len())
+            (0, "#docs/".len())
         );
     }
 }

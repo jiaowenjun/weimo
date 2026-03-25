@@ -1,6 +1,6 @@
 # Weimo Server
 
-`weimo-server`（crate 名 `server`）是 Weimo 的 HTTP API 服务。当前实现使用 `Axum + Tokio` 提供认证、用户、笔记、标签和统计接口，并把数据直接写入本地文件系统。
+`weimo-server` 是 Weimo 的 HTTP API 服务。当前实现使用 `Axum + Tokio` 提供认证、用户、笔记、标签和统计接口，并把数据直接写入本地文件系统。
 
 ## 当前能力
 
@@ -15,10 +15,10 @@
 
 ```bash
 # 从 workspace 根目录运行
-cargo run -p server
+cargo run -p weimo-server
 
 # 指定存储目录
-cargo run -p server -- --storage "/path/to/storage"
+cargo run -p weimo-server -- --storage "/path/to/storage"
 ```
 
 - `--storage` 默认值：`~/workspace/memos`

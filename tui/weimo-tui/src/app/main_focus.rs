@@ -244,17 +244,11 @@ mod tests {
     }
 
     #[test]
-    fn memos_g_and_end_jump_to_last_loaded_row() {
+    fn memos_g_jumps_to_last_loaded_row() {
         let mut app = app_for_test();
         fill_memos(&mut app, 12);
 
         app.on_key_memos(key(KeyCode::Char('G'))).unwrap();
-        assert_eq!(app.state.main.selected_memo_row, Some(11));
-
-        app.on_key_memos(key(KeyCode::Home)).unwrap();
-        assert_eq!(app.state.main.selected_memo_row, Some(0));
-
-        app.on_key_memos(key(KeyCode::End)).unwrap();
         assert_eq!(app.state.main.selected_memo_row, Some(11));
     }
 
@@ -274,7 +268,46 @@ mod tests {
     }
 
     #[test]
-    fn memos_enter_opens_preview_overlay() {
+    fn memos_default_arrow_and_home_end_keys_do_not_move() {
+        let mut app = app_for_test();
+        fill_memos(&mut app, 12);
+        app.state.main.selected_memo_row = Some(5);
+        app.ui.main.memos_state.select(Some(5));
+
+        app.on_key_memos(key(KeyCode::Up)).unwrap();
+        assert_eq!(app.state.main.selected_memo_row, Some(5));
+
+        app.on_key_memos(key(KeyCode::Down)).unwrap();
+        assert_eq!(app.state.main.selected_memo_row, Some(5));
+
+        app.on_key_memos(key(KeyCode::Home)).unwrap();
+        assert_eq!(app.state.main.selected_memo_row, Some(5));
+
+        app.on_key_memos(key(KeyCode::End)).unwrap();
+        assert_eq!(app.state.main.selected_memo_row, Some(5));
+    }
+
+    #[test]
+    fn memos_space_opens_preview_overlay() {
+        let mut app = app_for_test();
+        app.state.main.memos = vec![MemoListEntry {
+            id: 42,
+            date: String::new(),
+            preview: String::new(),
+        }];
+        app.state.main.selected_memo_row = Some(0);
+        app.ui.main.memos_state.select(Some(0));
+
+        app.on_key_memos(key(KeyCode::Char(' '))).unwrap();
+
+        let Some(Overlay::MemoPreview(p)) = app.state.global.overlays.top() else {
+            panic!("expected memo preview overlay");
+        };
+        assert_eq!(p.memo_id, 42);
+    }
+
+    #[test]
+    fn memos_enter_no_longer_opens_preview_overlay_by_default() {
         let mut app = app_for_test();
         app.state.main.memos = vec![MemoListEntry {
             id: 42,
@@ -286,10 +319,7 @@ mod tests {
 
         app.on_key_memos(key(KeyCode::Enter)).unwrap();
 
-        let Some(Overlay::MemoPreview(p)) = app.state.global.overlays.top() else {
-            panic!("expected memo preview overlay");
-        };
-        assert_eq!(p.memo_id, 42);
+        assert!(app.state.global.overlays.top().is_none());
     }
 
     #[test]

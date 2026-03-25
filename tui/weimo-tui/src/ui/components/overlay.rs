@@ -62,7 +62,6 @@ pub(crate) fn draw_help(
     let dim_style = Style::default()
         .fg(Color::DarkGray)
         .add_modifier(Modifier::DIM);
-    let footer_style = Style::default().fg(Color::DarkGray);
 
     let ec = &ui.overlay.expanded_clear;
     f.render_widget(
@@ -78,15 +77,8 @@ pub(crate) fn draw_help(
         .border_type(BorderType::Rounded)
         .padding(Padding::uniform(1))
         .title(title);
-    let inner = block.inner(area);
+    let content_area = block.inner(area);
     f.render_widget(block, area);
-
-    let root_chunks = Layout::default()
-        .direction(Direction::Vertical)
-        .constraints([Constraint::Min(0), Constraint::Length(1)])
-        .split(inner);
-    let content_area = root_chunks[0];
-    let footer_area = root_chunks[1];
 
     let use_two_columns = help_uses_two_columns(content_area, cfg, &sections);
     let max_scroll = if use_two_columns {
@@ -127,23 +119,6 @@ pub(crate) fn draw_help(
         f.render_widget(body, content_area);
         max_scroll
     };
-
-    let footer_text = {
-        let km = &keymap.overlay.help;
-        let close = km.close.display();
-        let scroll_up = km.scroll_up.display();
-        let scroll_down = km.scroll_down.display();
-        let page_up = km.page_up.display();
-        let page_down = km.page_down.display();
-        let top = km.scroll_top.display();
-        let bottom = km.scroll_bottom.display();
-        format!(
-            "{close} 关闭  ({scroll_up})/({scroll_down}) 滚动  ({page_up})/({page_down}) 翻页  ({top})/({bottom}) 顶/底"
-        )
-    };
-    let footer = Paragraph::new(Line::from(Span::styled(footer_text, footer_style)))
-        .alignment(Alignment::Left);
-    f.render_widget(footer, footer_area);
     max_scroll
 }
 
@@ -558,7 +533,7 @@ fn editor_tag_completion_section() -> HelpSection {
     HelpSection {
         title: "标签补全",
         items: vec![
-            HelpItem::new("Tab / BackTab", "切换候选"),
+            HelpItem::new("Tab", "切换候选"),
             HelpItem::new("Enter", "接受补全"),
             HelpItem::new("Space", "完成标签后继续输入"),
         ],
@@ -1021,6 +996,22 @@ mod tests {
             with_completion
                 .iter()
                 .any(|section| section.title == "标签补全")
+        );
+        let completion = with_completion
+            .iter()
+            .find(|section| section.title == "标签补全")
+            .expect("missing tag completion section");
+        assert!(
+            completion
+                .items
+                .iter()
+                .any(|item| item.keys == "Tab" && item.desc_lines[0].text == "切换候选")
+        );
+        assert!(
+            completion
+                .items
+                .iter()
+                .all(|item| !item.keys.contains("BackTab"))
         );
         assert!(
             without_completion

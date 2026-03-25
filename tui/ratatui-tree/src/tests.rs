@@ -309,6 +309,25 @@ fn handle_default_key_supports_uppercase_sibling_navigation() {
 }
 
 #[test]
+fn handle_default_key_uses_jk_for_vertical_navigation() {
+    let tree = siblings_tree();
+    let mut state = TreeState::new(tree);
+    state.expand(&"root");
+    state.select_id(&"b");
+
+    let event = state.handle_default_key(KeyEvent::new(KeyCode::Char('k'), KeyModifiers::NONE));
+    assert!(matches!(
+        event,
+        Some(crate::TreeEvent::SelectionChanged { id: "a" })
+    ));
+    assert_eq!(state.selected_id(), Some(&"a"));
+
+    let event = state.handle_default_key(KeyEvent::new(KeyCode::Up, KeyModifiers::NONE));
+    assert!(event.is_none());
+    assert_eq!(state.selected_id(), Some(&"a"));
+}
+
+#[test]
 fn slash_enters_search_mode() {
     let tree = siblings_tree();
     let mut state = TreeState::new(tree);

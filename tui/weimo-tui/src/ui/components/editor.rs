@@ -108,7 +108,7 @@ fn draw_tag_completion_popup(
     completion: &EditorTagCompletionVm,
     cursor_pos: (u16, u16),
 ) {
-    let title = " 标签补全 Enter/Tab/Shift-Tab ";
+    let title = " 标签补全 Enter/Tab ";
     let max_visible = 6usize;
     let total = completion.session.suggestions.len();
     if total == 0 {

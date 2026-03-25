@@ -102,15 +102,6 @@ impl EditorTagCompletionState {
         }
         self.selected = (self.selected(len).saturating_add(1)) % len;
     }
-
-    pub fn select_prev(&mut self, len: usize) {
-        if len == 0 {
-            self.selected = 0;
-            return;
-        }
-        let current = self.selected(len);
-        self.selected = if current == 0 { len - 1 } else { current - 1 };
-    }
 }
 
 impl Default for AppState {

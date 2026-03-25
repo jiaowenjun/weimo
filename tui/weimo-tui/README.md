@@ -19,7 +19,7 @@
 
 ```bash
 # 启动后端
-cargo run -p server
+cargo run -p weimo-server
 
 # 另一个终端启动 TUI
 cargo run -p weimo-tui
@@ -122,11 +122,11 @@ focus_memos = { default = "Esc" }
 
 ### 笔记列表
 
-- `j` / `k` 或方向键：上下移动
+- `j` / `k`：上下移动
 - `PageUp` / `PageDown`：翻页
-- `g g` / `Home`：跳到顶部
-- `G` / `End`：跳到当前已加载列表底部
-- `Space` / `Enter`：打开笔记预览
+- `g g`：跳到顶部
+- `G`：跳到当前已加载列表底部
+- `Space`：打开笔记预览
 - `t`：切到标签树；若左侧边栏隐藏，则打开标签选择浮层
 
 ### 笔记预览浮层
@@ -134,7 +134,7 @@ focus_memos = { default = "Esc" }
 - `Esc`：关闭
 - `f`：全屏 / 退出全屏
 - `h` / `l`：上一篇 / 下一篇
-- `j` / `k` 或方向键：滚动
+- `j` / `k`：滚动
 - `PageUp` / `PageDown`：翻页
 - `g g`：跳到已加载第一篇
 - `G`：跳到已加载最后一篇

@@ -3063,32 +3063,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "server"
-version = "0.1.7"
-dependencies = [
- "async-trait",
- "axum",
- "axum-extra",
- "bcrypt",
- "clap",
- "http",
- "jsonwebtoken",
- "serde",
- "serde_json",
- "shellexpand",
- "tempfile",
- "thiserror 2.0.18",
- "time",
- "tokio",
- "tower-cookies",
- "tower-http",
- "tracing",
- "tracing-subscriber",
- "treebag",
- "uuid",
-]
-
-[[package]]
 name = "sha1"
 version = "0.10.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4059,6 +4033,32 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "804f18a4ac2676ffb4e8b5b5fa9ae38af06df08162314f96a68d2a363e21a8ca"
 dependencies = [
  "rustls-pki-types",
+]
+
+[[package]]
+name = "weimo-server"
+version = "0.1.7"
+dependencies = [
+ "async-trait",
+ "axum",
+ "axum-extra",
+ "bcrypt",
+ "clap",
+ "http",
+ "jsonwebtoken",
+ "serde",
+ "serde_json",
+ "shellexpand",
+ "tempfile",
+ "thiserror 2.0.18",
+ "time",
+ "tokio",
+ "tower-cookies",
+ "tower-http",
+ "tracing",
+ "tracing-subscriber",
+ "treebag",
+ "uuid",
 ]
 
 [[package]]

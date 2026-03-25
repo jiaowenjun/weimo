@@ -24,7 +24,7 @@ title_height = 3
 form_height = 11
 
 [ui.status_bar]
-# 底部状态栏：按窗口宽度切换展示密度，并保留左右最小间隔
+# 底部状态栏：按窗口宽度切换展示密度，并控制上下文组与动作组间距
 compact_max_width = 79
 medium_max_width = 119
 min_gap = 2
@@ -84,8 +84,8 @@ padding = 1
 # 快捷键（keymap）
 # - 统一写法：table（必须有 default，可选按 OS 覆盖）
 #   - 示例：open_palette = { macos = "Cmd+P", default = "Ctrl+P" }
-#   - 多键绑定：scroll_up = { default = ["Up", "k"] }
-#   - 序列键（空格分隔）：jump_top = { default = ["g g", "Home"] }
+#   - 多键绑定：open_preview = { default = ["Space"] }
+#   - 序列键（空格分隔）：jump_top = { default = "g g" }
 # - 可用 OS key：macos/mac、windows/win、linux、unix
 # - 匹配规则：无修饰键的绑定会忽略 Shift（便于 "G" 这类键）；带修饰键的绑定要求该修饰键存在
 [keymap.global]
@@ -102,12 +102,12 @@ no = { default = ["n", "N", "Esc"] }
 [keymap.overlay.help]
 # 帮助浮层
 close = { default = "Esc" }
-scroll_up = { default = ["Up", "k"] }
-scroll_down = { default = ["Down", "j"] }
+scroll_up = { default = ["k"] }
+scroll_down = { default = ["j"] }
 page_up = { default = "PageUp" }
 page_down = { default = "PageDown" }
-scroll_top = { default = ["g", "Home"] }
-scroll_bottom = { default = ["G", "End"] }
+scroll_top = { default = ["g"] }
+scroll_bottom = { default = ["G"] }
 
 [keymap.overlay.palette]
 # 命令面板（候选列表/输入）
@@ -128,8 +128,8 @@ refresh = { default = "r" }
 logout = { default = "L" }
 prev_memo = { default = "h" }
 next_memo = { default = "l" }
-scroll_up = { default = ["Up", "k"] }
-scroll_down = { default = ["Down", "j"] }
+scroll_up = { default = ["k"] }
+scroll_down = { default = ["j"] }
 page_up = { default = "PageUp" }
 page_down = { default = "PageDown" }
 scroll_top = { default = "Home" }
@@ -172,10 +172,10 @@ exit_editor_normal = { default = "Esc" }
 
 [keymap.main.memos]
 # 主界面 - 笔记焦点
-jump_top = { default = ["g g", "Home"] }
-jump_bottom = { default = ["G", "End"] }
+jump_top = { default = ["g g"] }
+jump_bottom = { default = ["G"] }
 page_up = { default = "PageUp" }
 page_down = { default = "PageDown" }
-up = { default = ["Up", "k"] }
-down = { default = ["Down", "j"] }
-open_preview = { default = ["Space", "Enter"] }
+up = { default = ["k"] }
+down = { default = ["j"] }
+open_preview = { default = ["Space"] }

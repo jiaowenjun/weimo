@@ -23,7 +23,7 @@ Weimo 仓库同时维护后端服务、两个 Web 客户端、一个 TUI 客户�
 ### 1. 启动后端
 
 ```bash
-cargo run -p server
+cargo run -p weimo-server
 ```
 
 默认服务地址是 `http://localhost:8000`。存储目录、JWT secret 和 API 细节见 [`weimo-server/README.md`](./weimo-server/README.md)。
@@ -61,7 +61,7 @@ cargo build
 cargo test
 
 # 应用
-cargo run -p server
+cargo run -p weimo-server
 cargo run -p weimo-tui
 pnpm --dir weimo-react build
 ```

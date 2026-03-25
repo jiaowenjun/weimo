@@ -523,8 +523,8 @@ impl<Id: Eq + Hash + Clone, T> TreeState<Id, T> {
         }
 
         match key.code {
-            KeyCode::Up | KeyCode::Char('k') => self.move_up(),
-            KeyCode::Down | KeyCode::Char('j') => self.move_down(),
+            KeyCode::Char('k') => self.move_up(),
+            KeyCode::Char('j') => self.move_down(),
             KeyCode::Char('K') => self.prev_sibling(),
             KeyCode::Char('J') => self.next_sibling(),
             KeyCode::Left | KeyCode::Char('h') => self.left(),

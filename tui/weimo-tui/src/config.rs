@@ -340,24 +340,12 @@ impl Default for KeymapOverlayHelp {
     fn default() -> Self {
         Self {
             close: keys([chord(KeyCode::Esc, KeyModifiers::empty())]),
-            scroll_up: keys([
-                chord(KeyCode::Up, KeyModifiers::empty()),
-                chord(KeyCode::Char('k'), KeyModifiers::empty()),
-            ]),
-            scroll_down: keys([
-                chord(KeyCode::Down, KeyModifiers::empty()),
-                chord(KeyCode::Char('j'), KeyModifiers::empty()),
-            ]),
+            scroll_up: keys([chord(KeyCode::Char('k'), KeyModifiers::empty())]),
+            scroll_down: keys([chord(KeyCode::Char('j'), KeyModifiers::empty())]),
             page_up: keys([chord(KeyCode::PageUp, KeyModifiers::empty())]),
             page_down: keys([chord(KeyCode::PageDown, KeyModifiers::empty())]),
-            scroll_top: keys([
-                chord(KeyCode::Char('g'), KeyModifiers::empty()),
-                chord(KeyCode::Home, KeyModifiers::empty()),
-            ]),
-            scroll_bottom: keys([
-                chord(KeyCode::Char('G'), KeyModifiers::empty()),
-                chord(KeyCode::End, KeyModifiers::empty()),
-            ]),
+            scroll_top: keys([chord(KeyCode::Char('g'), KeyModifiers::empty())]),
+            scroll_bottom: keys([chord(KeyCode::Char('G'), KeyModifiers::empty())]),
         }
     }
 }
@@ -424,14 +412,8 @@ impl Default for KeymapOverlayMemoPreview {
             logout: keys([chord(KeyCode::Char('L'), KeyModifiers::empty())]),
             prev_memo: keys([chord(KeyCode::Char('h'), KeyModifiers::empty())]),
             next_memo: keys([chord(KeyCode::Char('l'), KeyModifiers::empty())]),
-            scroll_up: keys([
-                chord(KeyCode::Up, KeyModifiers::empty()),
-                chord(KeyCode::Char('k'), KeyModifiers::empty()),
-            ]),
-            scroll_down: keys([
-                chord(KeyCode::Down, KeyModifiers::empty()),
-                chord(KeyCode::Char('j'), KeyModifiers::empty()),
-            ]),
+            scroll_up: keys([chord(KeyCode::Char('k'), KeyModifiers::empty())]),
+            scroll_down: keys([chord(KeyCode::Char('j'), KeyModifiers::empty())]),
             page_up: keys([chord(KeyCode::PageUp, KeyModifiers::empty())]),
             page_down: keys([chord(KeyCode::PageDown, KeyModifiers::empty())]),
             scroll_top: keys([chord(KeyCode::Home, KeyModifiers::empty())]),
@@ -570,28 +552,16 @@ pub struct KeymapMainMemos {
 impl Default for KeymapMainMemos {
     fn default() -> Self {
         Self {
-            jump_top: keys([
-                seq([chord0(KeyCode::Char('g')), chord0(KeyCode::Char('g'))]),
-                chord(KeyCode::Home, KeyModifiers::empty()),
-            ]),
-            jump_bottom: keys([
-                chord(KeyCode::Char('G'), KeyModifiers::empty()),
-                chord(KeyCode::End, KeyModifiers::empty()),
-            ]),
+            jump_top: keys([seq([
+                chord0(KeyCode::Char('g')),
+                chord0(KeyCode::Char('g')),
+            ])]),
+            jump_bottom: keys([chord(KeyCode::Char('G'), KeyModifiers::empty())]),
             page_up: keys([chord(KeyCode::PageUp, KeyModifiers::empty())]),
             page_down: keys([chord(KeyCode::PageDown, KeyModifiers::empty())]),
-            up: keys([
-                chord(KeyCode::Up, KeyModifiers::empty()),
-                chord(KeyCode::Char('k'), KeyModifiers::empty()),
-            ]),
-            down: keys([
-                chord(KeyCode::Down, KeyModifiers::empty()),
-                chord(KeyCode::Char('j'), KeyModifiers::empty()),
-            ]),
-            open_preview: keys([
-                chord(KeyCode::Char(' '), KeyModifiers::empty()),
-                chord(KeyCode::Enter, KeyModifiers::empty()),
-            ]),
+            up: keys([chord(KeyCode::Char('k'), KeyModifiers::empty())]),
+            down: keys([chord(KeyCode::Char('j'), KeyModifiers::empty())]),
+            open_preview: keys([chord(KeyCode::Char(' '), KeyModifiers::empty())]),
             focus_tags: KeyBindings::default(),
         }
     }
@@ -855,6 +825,51 @@ mod tests {
             Some("p")
         );
         assert_eq!(
+            v["keymap"]["overlay"]["help"]["scroll_up"]["default"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter_map(toml::Value::as_str)
+                .collect::<Vec<_>>(),
+            vec!["k"]
+        );
+        assert_eq!(
+            v["keymap"]["overlay"]["help"]["scroll_top"]["default"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter_map(toml::Value::as_str)
+                .collect::<Vec<_>>(),
+            vec!["g"]
+        );
+        assert_eq!(
+            v["keymap"]["main"]["memos"]["up"]["default"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter_map(toml::Value::as_str)
+                .collect::<Vec<_>>(),
+            vec!["k"]
+        );
+        assert_eq!(
+            v["keymap"]["main"]["memos"]["jump_top"]["default"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter_map(toml::Value::as_str)
+                .collect::<Vec<_>>(),
+            vec!["g g"]
+        );
+        assert_eq!(
+            v["keymap"]["main"]["memos"]["open_preview"]["default"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter_map(toml::Value::as_str)
+                .collect::<Vec<_>>(),
+            vec!["Space"]
+        );
+        assert_eq!(
             v["ui"]["memo_preview"]["centered"]["max_width_ratio"]["num"].as_integer(),
             Some(2)
         );
@@ -876,6 +891,99 @@ mod tests {
 
         restore_env("XDG_CONFIG_HOME", prev_xdg);
         restore_env("HOME", prev_home);
+    }
+
+    #[test]
+    fn default_keymap_prefers_vi_navigation_bindings() {
+        let cfg = AppConfig::default();
+
+        assert!(
+            cfg.keymap
+                .overlay
+                .help
+                .scroll_up
+                .matches_any_chord(KeyEvent::new(KeyCode::Char('k'), KeyModifiers::NONE))
+        );
+        assert!(
+            !cfg.keymap
+                .overlay
+                .help
+                .scroll_up
+                .matches_any_chord(KeyEvent::new(KeyCode::Up, KeyModifiers::NONE))
+        );
+        assert!(
+            cfg.keymap
+                .overlay
+                .help
+                .scroll_top
+                .matches_any_chord(KeyEvent::new(KeyCode::Char('g'), KeyModifiers::NONE))
+        );
+        assert!(
+            !cfg.keymap
+                .overlay
+                .help
+                .scroll_top
+                .matches_any_chord(KeyEvent::new(KeyCode::Home, KeyModifiers::NONE))
+        );
+
+        assert!(
+            cfg.keymap
+                .overlay
+                .memo_preview
+                .scroll_down
+                .matches_any_chord(KeyEvent::new(KeyCode::Char('j'), KeyModifiers::NONE))
+        );
+        assert!(
+            !cfg.keymap
+                .overlay
+                .memo_preview
+                .scroll_down
+                .matches_any_chord(KeyEvent::new(KeyCode::Down, KeyModifiers::NONE))
+        );
+
+        assert!(
+            cfg.keymap
+                .main
+                .memos
+                .down
+                .matches_any_chord(KeyEvent::new(KeyCode::Char('j'), KeyModifiers::NONE))
+        );
+        assert!(
+            !cfg.keymap
+                .main
+                .memos
+                .down
+                .matches_any_chord(KeyEvent::new(KeyCode::Down, KeyModifiers::NONE))
+        );
+        assert!(
+            cfg.keymap
+                .main
+                .memos
+                .jump_bottom
+                .matches_any_chord(KeyEvent::new(KeyCode::Char('G'), KeyModifiers::NONE))
+        );
+        assert!(
+            !cfg.keymap
+                .main
+                .memos
+                .jump_bottom
+                .matches_any_chord(KeyEvent::new(KeyCode::End, KeyModifiers::NONE))
+        );
+        assert!(
+            cfg.keymap
+                .main
+                .memos
+                .open_preview
+                .matches_any_chord(KeyEvent::new(KeyCode::Char(' '), KeyModifiers::NONE))
+        );
+        assert!(
+            !cfg.keymap
+                .main
+                .memos
+                .open_preview
+                .matches_any_chord(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE))
+        );
+        assert_eq!(cfg.keymap.main.memos.jump_top.display(), "g g");
     }
 
     #[test]

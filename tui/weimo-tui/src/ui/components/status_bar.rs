@@ -42,15 +42,12 @@ struct StatusBarSegment {
     min_profile: StatusBarProfile,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-struct StatusBarText {
-    left: String,
-    right: String,
-}
+type StatusBarText = String;
 
 const PRIORITY_HELP: u8 = 0;
 const PRIORITY_EXIT: u8 = 1;
 const PRIORITY_PANEL_NAV: u8 = 2;
+const SEGMENT_SEPARATOR: &str = " · ";
 // Shortcut priority policy: see `tui/weimo-tui/docs/shortcut-priority.md`.
 
 pub(crate) fn draw(
@@ -67,23 +64,13 @@ pub(crate) fn draw(
         Paragraph::new("").style(style).alignment(Alignment::Left),
         area,
     );
-    if text.left.is_empty() && text.right.is_empty() {
+    if text.is_empty() {
         return;
     }
     f.render_widget(
-        Paragraph::new(text.left)
-            .style(style)
-            .alignment(Alignment::Left),
+        Paragraph::new(text).style(style).alignment(Alignment::Left),
         area,
     );
-    if !text.right.is_empty() {
-        f.render_widget(
-            Paragraph::new(text.right)
-                .style(style)
-                .alignment(Alignment::Right),
-            area,
-        );
-    }
 }
 
 fn status_bar_text(
@@ -98,13 +85,17 @@ fn status_bar_text(
     }
     if matches!(
         state.global.overlays.top(),
-        Some(Overlay::Help(_) | Overlay::Confirm(_) | Overlay::Palette(_))
+        Some(Overlay::Confirm(_) | Overlay::Palette(_))
     ) {
         return StatusBarText::default();
     }
 
     let profile = profile_for_width(width, cfg);
-    let mut segments = segments_for_state(state, keymap, props);
+    let mut segments = if matches!(state.global.overlays.top(), Some(Overlay::Help(_))) {
+        help_overlay_segments(keymap)
+    } else {
+        segments_for_state(state, keymap, props)
+    };
     segments.retain(|segment| profile >= segment.min_profile);
     segments.sort_by_key(|segment| segment.priority);
     fit_segments(width as usize, cfg.min_gap as usize, segments)
@@ -157,6 +148,48 @@ fn segments_for_state(
     };
     segments.extend(right_segments);
     segments
+}
+
+fn help_overlay_segments(keymap: &KeymapConfig) -> Vec<StatusBarSegment> {
+    vec![
+        segment("帮助", StatusBarLane::Left, 0, StatusBarProfile::Compact),
+        segment(
+            help_close_shortcut(keymap),
+            StatusBarLane::Right,
+            PRIORITY_EXIT,
+            StatusBarProfile::Compact,
+        ),
+        segment(
+            paired_binding_groups(
+                &keymap.overlay.help.scroll_up,
+                &keymap.overlay.help.scroll_down,
+                "滚动",
+            ),
+            StatusBarLane::Right,
+            2,
+            StatusBarProfile::Compact,
+        ),
+        segment(
+            paired_binding_groups(
+                &keymap.overlay.help.page_up,
+                &keymap.overlay.help.page_down,
+                "翻页",
+            ),
+            StatusBarLane::Right,
+            3,
+            StatusBarProfile::Medium,
+        ),
+        segment(
+            paired_binding_groups(
+                &keymap.overlay.help.scroll_top,
+                &keymap.overlay.help.scroll_bottom,
+                "顶/底",
+            ),
+            StatusBarLane::Right,
+            4,
+            StatusBarProfile::Wide,
+        ),
+    ]
 }
 
 fn left_segments_for_state(state: &AppState) -> Vec<StatusBarSegment> {
@@ -678,6 +711,32 @@ fn paired_shortcut(left: &KeyBindings, right: &KeyBindings, label: &str) -> Stri
     format!("{}/{} {}", left.display(), right.display(), label)
 }
 
+fn help_close_shortcut(keymap: &KeymapConfig) -> String {
+    format!(
+        "{}/{} 关闭",
+        keymap.overlay.help.close.display(),
+        keymap.global.toggle_help.display()
+    )
+}
+
+fn paired_binding_groups(left: &KeyBindings, right: &KeyBindings, label: &str) -> String {
+    format!(
+        "{}/{} {}",
+        grouped_bindings_display(left),
+        grouped_bindings_display(right),
+        label
+    )
+}
+
+fn grouped_bindings_display(bindings: &KeyBindings) -> String {
+    let display = bindings.display();
+    if display.contains(" / ") {
+        format!("({display})")
+    } else {
+        display
+    }
+}
+
 fn fit_segments(width: usize, min_gap: usize, segments: Vec<StatusBarSegment>) -> StatusBarText {
     let mut left: Vec<StatusBarSegment> = segments
         .iter()
@@ -708,14 +767,11 @@ fn fit_segments(width: usize, min_gap: usize, segments: Vec<StatusBarSegment>) -
 
     if total_width(&left, &right, min_gap) > width {
         if !truncate_left_to_fit(&mut left, &right, width, min_gap) && !right.is_empty() {
-            truncate_last_segment(&mut right, width);
+            truncate_right_to_fit(&left, &mut right, width, min_gap);
         }
     }
 
-    StatusBarText {
-        left: join_segments(&left),
-        right: join_segments(&right),
-    }
+    join_lanes(&left, &right, min_gap)
 }
 
 fn truncate_left_to_fit(
@@ -727,11 +783,19 @@ fn truncate_left_to_fit(
     if left.is_empty() {
         return false;
     }
-    let right_width = joined_width(right);
-    let gap = if !right.is_empty() { min_gap } else { 0 };
-    let available_left = width.saturating_sub(right_width + gap);
+    let available_left = available_left_width(right, width, min_gap);
     truncate_last_segment(left, available_left);
     total_width(left, right, min_gap) <= width
+}
+
+fn truncate_right_to_fit(
+    left: &[StatusBarSegment],
+    right: &mut [StatusBarSegment],
+    width: usize,
+    min_gap: usize,
+) {
+    let available_right = available_right_width(left, width, min_gap);
+    truncate_last_segment(right, available_right);
 }
 
 fn remove_lowest_priority_right(
@@ -786,11 +850,37 @@ fn join_segments(segments: &[StatusBarSegment]) -> String {
         .iter()
         .map(|segment| segment.text.as_str())
         .collect::<Vec<_>>()
-        .join(" · ")
+        .join(SEGMENT_SEPARATOR)
+}
+
+fn join_lanes(left: &[StatusBarSegment], right: &[StatusBarSegment], min_gap: usize) -> String {
+    match (left.is_empty(), right.is_empty()) {
+        (true, true) => String::new(),
+        (false, true) => join_segments(left),
+        (true, false) => join_segments(right),
+        (false, false) => format!(
+            "{}{}{}",
+            join_segments(left),
+            " ".repeat(min_gap),
+            join_segments(right)
+        ),
+    }
 }
 
 fn joined_width(segments: &[StatusBarSegment]) -> usize {
     UnicodeWidthStr::width(join_segments(segments).as_str())
+}
+
+fn available_left_width(right: &[StatusBarSegment], width: usize, min_gap: usize) -> usize {
+    let right_width = joined_width(right);
+    let gap = if !right.is_empty() { min_gap } else { 0 };
+    width.saturating_sub(right_width + gap)
+}
+
+fn available_right_width(left: &[StatusBarSegment], width: usize, min_gap: usize) -> usize {
+    let left_width = joined_width(left);
+    let gap = if !left.is_empty() { min_gap } else { 0 };
+    width.saturating_sub(left_width + gap)
 }
 
 fn truncate_last_segment(segments: &mut [StatusBarSegment], max_width: usize) {
@@ -846,6 +936,27 @@ mod tests {
     use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
     use ratatui_vi::ViEditor;
 
+    fn parts(text: &str) -> Vec<&str> {
+        if text.is_empty() {
+            Vec::new()
+        } else {
+            text.split(SEGMENT_SEPARATOR).collect()
+        }
+    }
+
+    fn split_lanes<'a>(text: &'a str) -> (&'a str, &'a str) {
+        let gap = " ".repeat(UiStatusBarConfig::default().min_gap as usize);
+        text.split_once(gap.as_str()).unwrap_or((text, ""))
+    }
+
+    fn left_text(text: &str) -> &str {
+        split_lanes(text).0
+    }
+
+    fn right_text(text: &str) -> &str {
+        split_lanes(text).1
+    }
+
     #[test]
     fn profile_selection_uses_configured_breakpoints() {
         let cfg = UiStatusBarConfig::default();
@@ -871,18 +982,15 @@ mod tests {
             },
         );
 
-        assert_eq!(text.left, "登录");
-        let parts: Vec<&str> = text.right.split(" · ").collect();
+        let parts = parts(right_text(text.as_str()));
+        assert_eq!(left_text(text.as_str()), "登录");
         assert_eq!(
             parts.first().copied(),
             Some(shortcut(&keymap.global.toggle_help, "帮助").as_str())
         );
-        assert!(text.right.contains("Enter 提交"));
-        assert!(
-            text.right
-                .contains(&keymap.screen.login.go_register.display())
-        );
-        assert!(text.right.contains("注册"));
+        assert!(text.contains("Enter 提交"));
+        assert!(text.contains(&keymap.screen.login.go_register.display()));
+        assert!(text.contains("注册"));
     }
 
     #[test]
@@ -900,8 +1008,8 @@ mod tests {
             },
         );
 
-        assert_eq!(text.left, "注册");
-        let parts: Vec<&str> = text.right.split(" · ").collect();
+        let parts = parts(right_text(text.as_str()));
+        assert_eq!(left_text(text.as_str()), "注册");
         assert_eq!(
             parts.first().copied(),
             Some(shortcut(&keymap.global.toggle_help, "帮助").as_str())
@@ -910,16 +1018,13 @@ mod tests {
             parts.get(1).copied(),
             Some(shortcut(&keymap.screen.register.back_to_login, "返回登录").as_str())
         );
-        assert!(text.right.contains("Enter 提交"));
-        assert!(
-            text.right
-                .contains(&keymap.screen.register.back_to_login.display())
-        );
-        assert!(text.right.contains("返回登录"));
+        assert!(text.contains("Enter 提交"));
+        assert!(text.contains(&keymap.screen.register.back_to_login.display()));
+        assert!(text.contains("返回登录"));
     }
 
     #[test]
-    fn overlay_state_renders_empty_text() {
+    fn confirm_overlay_renders_empty_text() {
         let mut state = AppState::default();
         state.global.overlays.push_confirm(Confirm::DiscardEditor);
         let text = status_bar_text(
@@ -933,6 +1038,72 @@ mod tests {
         );
 
         assert_eq!(text, StatusBarText::default());
+    }
+
+    #[test]
+    fn help_overlay_uses_help_status_bar() {
+        let mut state = AppState::default();
+        state.global.overlays.push_help();
+        let keymap = KeymapConfig::default();
+        let expected_scroll = paired_binding_groups(
+            &keymap.overlay.help.scroll_up,
+            &keymap.overlay.help.scroll_down,
+            "滚动",
+        );
+        let expected_page = paired_binding_groups(
+            &keymap.overlay.help.page_up,
+            &keymap.overlay.help.page_down,
+            "翻页",
+        );
+        let expected_edge = paired_binding_groups(
+            &keymap.overlay.help.scroll_top,
+            &keymap.overlay.help.scroll_bottom,
+            "顶/底",
+        );
+
+        let text = status_bar_text(
+            &state,
+            200,
+            &UiStatusBarConfig::default(),
+            &keymap,
+            StatusBarProps {
+                tag_search_active: false,
+            },
+        );
+
+        let parts = parts(right_text(text.as_str()));
+        assert_eq!(left_text(text.as_str()), "帮助");
+        assert_eq!(parts.first().copied(), Some("Esc/Ctrl+h 关闭"));
+        assert_eq!(parts.get(1).copied(), Some(expected_scroll.as_str()));
+        assert_eq!(parts.get(2).copied(), Some(expected_page.as_str()));
+        assert_eq!(parts.get(3).copied(), Some(expected_edge.as_str()));
+    }
+
+    #[test]
+    fn help_overlay_compact_width_keeps_close_then_scroll() {
+        let mut state = AppState::default();
+        state.global.overlays.push_help();
+        let keymap = KeymapConfig::default();
+        let expected_scroll = paired_binding_groups(
+            &keymap.overlay.help.scroll_up,
+            &keymap.overlay.help.scroll_down,
+            "滚动",
+        );
+
+        let text = status_bar_text(
+            &state,
+            48,
+            &UiStatusBarConfig::default(),
+            &keymap,
+            StatusBarProps {
+                tag_search_active: false,
+            },
+        );
+
+        let parts = parts(right_text(text.as_str()));
+        assert_eq!(left_text(text.as_str()), "帮助");
+        assert_eq!(parts.first().copied(), Some("Esc/Ctrl+h 关闭"));
+        assert_eq!(parts.get(1).copied(), Some(expected_scroll.as_str()));
     }
 
     #[test]
@@ -953,14 +1124,11 @@ mod tests {
             },
         );
 
-        assert_eq!(text.left, "标签");
-        assert!(
-            text.right
-                .contains(&shortcut(&keymap.global.toggle_help, "帮助"))
-        );
-        assert!(text.right.contains("Esc 关闭"));
-        assert!(text.right.contains("Enter 选择标签"));
-        assert!(text.right.contains("/ 搜索"));
+        assert_eq!(left_text(text.as_str()), "标签");
+        assert!(text.contains(&shortcut(&keymap.global.toggle_help, "帮助")));
+        assert!(text.contains("Esc 关闭"));
+        assert!(text.contains("Enter 选择标签"));
+        assert!(text.contains("/ 搜索"));
     }
 
     #[test]
@@ -980,10 +1148,10 @@ mod tests {
             },
         );
 
-        assert_eq!(text.left, "标签");
-        assert!(text.right.contains("Esc 取消搜索"));
-        assert!(text.right.contains("Enter 选中"));
-        assert!(text.right.contains("↑↓ 切换"));
+        assert_eq!(left_text(text.as_str()), "标签");
+        assert!(text.contains("Esc 取消搜索"));
+        assert!(text.contains("Enter 选中"));
+        assert!(text.contains("↑↓ 切换"));
     }
 
     #[test]
@@ -1004,20 +1172,11 @@ mod tests {
             },
         );
 
-        assert_eq!(text.left, "预览");
-        assert!(
-            text.right
-                .contains(&shortcut(&keymap.global.toggle_help, "帮助"))
-        );
-        assert!(
-            text.right
-                .contains(&shortcut(&keymap.overlay.memo_preview.close, "关闭"))
-        );
-        assert!(
-            text.right
-                .contains(&shortcut(&keymap.overlay.memo_preview.fullscreen, "全屏"))
-        );
-        assert!(text.right.contains(&paired_shortcut(
+        assert_eq!(left_text(text.as_str()), "预览");
+        assert!(text.contains(&shortcut(&keymap.global.toggle_help, "帮助")));
+        assert!(text.contains(&shortcut(&keymap.overlay.memo_preview.close, "关闭")));
+        assert!(text.contains(&shortcut(&keymap.overlay.memo_preview.fullscreen, "全屏")));
+        assert!(text.contains(&paired_shortcut(
             &keymap.overlay.memo_preview.prev_memo,
             &keymap.overlay.memo_preview.next_memo,
             "切换"
@@ -1042,7 +1201,7 @@ mod tests {
             },
         );
 
-        let parts: Vec<&str> = text.right.split(" · ").collect();
+        let parts = parts(right_text(text.as_str()));
         assert_eq!(
             parts.first().copied(),
             Some(shortcut(&keymap.global.toggle_help, "帮助").as_str())
@@ -1072,13 +1231,11 @@ mod tests {
             },
         );
 
-        assert_eq!(text.left, "笔记");
-        assert!(text.right.contains("预览"));
-        assert!(text.right.contains("新建"));
-        assert!(!text.left.contains("docs/search"));
-        assert!(!text.left.contains("(2/4)"));
-        assert!(!text.right.contains("docs/search"));
-        assert!(!text.right.contains("(2/4)"));
+        assert_eq!(left_text(text.as_str()), "笔记");
+        assert!(text.contains("预览"));
+        assert!(text.contains("新建"));
+        assert!(!text.contains("docs/search"));
+        assert!(!text.contains("(2/4)"));
     }
 
     #[test]
@@ -1098,11 +1255,8 @@ mod tests {
             },
         );
 
-        assert!(
-            text.right
-                .contains(&shortcut(&keymap.screen.main.select_tag, "标签"))
-        );
-        assert!(!text.right.contains("返回标签"));
+        assert!(text.contains(&shortcut(&keymap.screen.main.select_tag, "标签")));
+        assert!(!text.contains("返回标签"));
     }
 
     #[test]
@@ -1122,7 +1276,8 @@ mod tests {
             },
         );
 
-        let parts: Vec<&str> = text.right.split(" · ").collect();
+        let parts = parts(right_text(text.as_str()));
+        assert_eq!(left_text(text.as_str()), "标签");
         assert_eq!(
             parts.first().copied(),
             Some(shortcut(&keymap.global.toggle_help, "帮助").as_str())
@@ -1154,7 +1309,8 @@ mod tests {
             },
         );
 
-        let parts: Vec<&str> = text.right.split(" · ").collect();
+        let parts = parts(right_text(text.as_str()));
+        assert_eq!(left_text(text.as_str()), "笔记");
         assert_eq!(
             parts.first().copied(),
             Some(shortcut(&keymap.global.toggle_help, "帮助").as_str())
@@ -1185,15 +1341,15 @@ mod tests {
             },
         );
 
-        assert_eq!(text.left, "标签");
-        let parts: Vec<&str> = text.right.split(" · ").collect();
+        let parts = parts(right_text(text.as_str()));
+        assert_eq!(left_text(text.as_str()), "标签");
         assert_eq!(
             parts.first().copied(),
             Some(shortcut(&KeymapConfig::default().global.toggle_help, "帮助").as_str())
         );
         assert_eq!(parts.get(1).copied(), Some("Esc 取消搜索"));
-        assert!(text.right.contains("Esc 取消搜索"));
-        assert!(text.right.contains("Enter 选中"));
+        assert!(text.contains("Esc 取消搜索"));
+        assert!(text.contains("Enter 选中"));
     }
 
     #[test]
@@ -1217,15 +1373,15 @@ mod tests {
             },
         );
 
-        assert_eq!(text.left, "编辑器 · 插入 · 行 1, 列 2");
-        let parts: Vec<&str> = text.right.split(" · ").collect();
+        let parts = parts(right_text(text.as_str()));
+        assert_eq!(left_text(text.as_str()), "编辑器 · 插入 · 行 1, 列 2");
         assert_eq!(
             parts.first().copied(),
             Some(shortcut(&keymap.global.toggle_help, "帮助").as_str())
         );
         assert_eq!(parts.get(1).copied(), Some("Esc 返回普通"));
-        assert!(text.right.contains(&keymap.global.open_palette.display()));
-        assert!(text.right.contains("命令"));
+        assert!(text.contains(&keymap.global.open_palette.display()));
+        assert!(text.contains("命令"));
     }
 
     #[test]
@@ -1245,7 +1401,7 @@ mod tests {
             },
         );
 
-        let parts: Vec<&str> = text.right.split(" · ").collect();
+        let parts = parts(right_text(text.as_str()));
         assert_eq!(
             parts.first().copied(),
             Some(shortcut(&keymap.global.toggle_help, "帮助").as_str())
@@ -1280,8 +1436,8 @@ mod tests {
             },
         );
 
-        assert_eq!(text.left, "编辑器 · 命令行 · 行 1, 列 2");
-        assert!(!text.left.contains(":w"));
+        assert_eq!(left_text(text.as_str()), "编辑器 · 命令行 · 行 1, 列 2");
+        assert!(!text.contains(":w"));
     }
 
     #[test]
@@ -1310,7 +1466,7 @@ mod tests {
         );
 
         assert_eq!(first, second);
-        assert_eq!(first.left, "笔记");
+        assert_eq!(left_text(first.as_str()), "笔记");
     }
 
     #[test]
@@ -1344,10 +1500,10 @@ mod tests {
 
         let text = fit_segments(24, 2, segments);
 
-        assert!(text.right.contains("Ctrl+h 帮助"));
-        assert!(!text.right.contains("Ctrl+P 命令"));
-        assert!(text.left.ends_with("..."));
-        assert!(UnicodeWidthStr::width(text.left.as_str()) <= 24);
+        assert!(text.contains("Ctrl+h 帮助"));
+        assert!(!text.contains("Ctrl+P 命令"));
+        assert!(text.contains("..."));
+        assert!(UnicodeWidthStr::width(text.as_str()) <= 24);
     }
 
     #[test]
@@ -1367,12 +1523,13 @@ mod tests {
             },
         );
 
-        let parts: Vec<&str> = text.right.split(" · ").collect();
+        let parts = parts(right_text(text.as_str()));
+        assert_eq!(left_text(text.as_str()), "笔记");
         assert_eq!(
             parts.first().copied(),
             Some(shortcut(&keymap.global.toggle_help, "帮助").as_str())
         );
-        assert!(!text.right.contains("预览"));
+        assert!(!text.contains("预览"));
     }
 
     #[test]
@@ -1392,7 +1549,8 @@ mod tests {
             },
         );
 
-        let parts: Vec<&str> = text.right.split(" · ").collect();
+        let parts = parts(right_text(text.as_str()));
+        assert_eq!(left_text(text.as_str()), "笔记");
         assert_eq!(
             parts.first().copied(),
             Some(shortcut(&keymap.global.toggle_help, "帮助").as_str())
@@ -1419,15 +1577,8 @@ mod tests {
             },
         );
 
-        let total = UnicodeWidthStr::width(text.left.as_str())
-            + UnicodeWidthStr::width(text.right.as_str())
-            + if !text.left.is_empty() && !text.right.is_empty() {
-                UiStatusBarConfig::default().min_gap as usize
-            } else {
-                0
-            };
+        let total = UnicodeWidthStr::width(text.as_str());
         assert!(total <= 20);
-        assert!(!text.left.contains('\n'));
-        assert!(!text.right.contains('\n'));
+        assert!(!text.contains('\n'));
     }
 }

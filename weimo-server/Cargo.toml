@@ -1,5 +1,5 @@
 [package]
-name = "server"
+name = "weimo-server"
 version.workspace = true
 edition = "2024"
 authors = ["Weimo <weimo@weimo.cc>"]

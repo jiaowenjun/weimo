@@ -2502,7 +2502,7 @@ dependencies = [
 
 [[package]]
 name = "ratatui-command-palette"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "crossterm",
  "pinyin",
@@ -2543,7 +2543,7 @@ dependencies = [
 
 [[package]]
 name = "ratatui-expanded-clear"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "crossterm",
  "ratatui",
@@ -2561,7 +2561,7 @@ dependencies = [
 
 [[package]]
 name = "ratatui-md"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "ansi-to-tui",
  "crossterm",
@@ -2588,7 +2588,7 @@ dependencies = [
 
 [[package]]
 name = "ratatui-tree"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "crossterm",
  "pinyin",
@@ -2597,7 +2597,7 @@ dependencies = [
 
 [[package]]
 name = "ratatui-vi"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "crossterm",
  "ratatui",
@@ -3745,7 +3745,7 @@ dependencies = [
 
 [[package]]
 name = "treebag"
-version = "0.1.7"
+version = "0.1.8"
 
 [[package]]
 name = "try-lock"
@@ -4037,7 +4037,7 @@ dependencies = [
 
 [[package]]
 name = "weimo-cli"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -4064,7 +4064,7 @@ dependencies = [
 
 [[package]]
 name = "weimo-server"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "async-trait",
  "axum",

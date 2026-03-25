@@ -34,6 +34,18 @@ pnpm dev
 
 默认开发地址：`http://localhost:3000`
 
+如果后续需要固定使用指定版本的 Node 与 pnpm，可以在仓库根目录执行：
+
+```bash
+PATH="/Users/jwj/.nvm/versions/node/v22.16.0/bin:$PATH" \
+/Users/jwj/.nvm/versions/node/v22.16.0/bin/pnpm --dir weimo-react install
+
+PATH="/Users/jwj/.nvm/versions/node/v22.16.0/bin:$PATH" \
+/Users/jwj/.nvm/versions/node/v22.16.0/bin/pnpm --dir weimo-react dev
+```
+
+上面的 `PATH` 前缀会让 `pnpm` 脚本通过 `/Users/jwj/.nvm/versions/node/v22.16.0/bin/node` 运行，避免依赖当前 shell 的 Node 版本。
+
 ## 其他命令
 
 ```bash

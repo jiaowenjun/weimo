@@ -37,6 +37,16 @@ pnpm --dir weimo-react install
 pnpm --dir weimo-react dev
 ```
 
+固定使用 Node `22.16.0` 与 pnpm `10.32.1` 时，可直接在仓库根目录执行：
+
+```bash
+PATH="/Users/jwj/.nvm/versions/node/v22.16.0/bin:$PATH" \
+/Users/jwj/.nvm/versions/node/v22.16.0/bin/pnpm --dir weimo-react install
+
+PATH="/Users/jwj/.nvm/versions/node/v22.16.0/bin:$PATH" \
+/Users/jwj/.nvm/versions/node/v22.16.0/bin/pnpm --dir weimo-react dev
+```
+
 TUI 客户端：
 
 ```bash

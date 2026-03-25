@@ -10,7 +10,7 @@
 
 [ui.main]
 # 主界面布局
-sidebar_width = 34
+sidebar_width = 30
 stats_panel_height = 5
 
 [ui.login]

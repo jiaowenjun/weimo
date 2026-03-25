@@ -142,10 +142,6 @@ pub fn shortcuts_text_for_command(id: &str, keymap: &KeymapConfig) -> String {
     shortcuts_for_command(id, keymap).join(" / ")
 }
 
-pub fn is_global_command(id: &str) -> bool {
-    matches!(id, "quit" | "open_palette" | "toggle_help")
-}
-
 pub fn command_available_on(id: &str, screen: Screen) -> bool {
     match id {
         "quit" | "open_palette" | "toggle_help" => true,
@@ -269,13 +265,5 @@ mod tests {
             vec![Action::ToggleSidebar]
         );
         assert_eq!(run_command("select_tag", &state), vec![Action::SelectTag]);
-    }
-
-    #[test]
-    fn is_global_command_check() {
-        assert!(is_global_command("quit"));
-        assert!(is_global_command("open_palette"));
-        assert!(is_global_command("toggle_help"));
-        assert!(!is_global_command("new_memo"));
     }
 }

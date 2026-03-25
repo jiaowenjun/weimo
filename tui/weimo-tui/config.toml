@@ -24,9 +24,10 @@ title_height = 3
 form_height = 11
 
 [ui.status_bar]
-# 底部状态栏：左右区域占比（百分比相加为 100）
-left_percent = 85
-right_percent = 15
+# 底部状态栏：按窗口宽度切换展示密度，并保留左右最小间隔
+compact_max_width = 79
+medium_max_width = 119
+min_gap = 2
 
 [ui.overlay.help]
 # 帮助浮层：宽高占屏比例（percent_x/percent_y），以及双栏展示阈值

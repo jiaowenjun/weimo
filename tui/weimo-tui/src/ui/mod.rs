@@ -63,13 +63,6 @@ pub fn draw(f: &mut Frame<'_>, app: &mut App) -> UiMeasurements {
         .split(size);
     let content_area = chunks[0];
     let status_area = chunks[1];
-    let user_display = app
-        .state
-        .global
-        .me
-        .as_ref()
-        .map(|u| u.nickname.clone())
-        .unwrap_or_else(|| "(未登录)".to_string());
     let mut measurements = UiMeasurements::default();
 
     match app.state.global.screen {
@@ -146,7 +139,6 @@ pub fn draw(f: &mut Frame<'_>, app: &mut App) -> UiMeasurements {
         &app.config.ui,
         &app.config.keymap,
         components::status_bar::StatusBarProps {
-            user_display: &user_display,
             status: &app.state.global.status,
             tag_search_active: app.ui.main.tag_state.is_search_active(),
         },
@@ -173,7 +165,7 @@ pub fn draw(f: &mut Frame<'_>, app: &mut App) -> UiMeasurements {
             crate::app::Overlay::Help(h) => {
                 let max_scroll = components::overlay::draw_help(
                     f,
-                    vm::HelpVm::new(&app.state),
+                    vm::HelpVm::new(app),
                     h.scroll,
                     &app.config.keymap,
                     &app.config.ui,

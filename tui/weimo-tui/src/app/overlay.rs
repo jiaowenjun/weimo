@@ -57,6 +57,13 @@ impl OverlayStack {
         self.stack.last()
     }
 
+    pub fn top_non_help(&self) -> Option<&Overlay> {
+        self.stack
+            .iter()
+            .rev()
+            .find(|o| !matches!(o, Overlay::Help(_)))
+    }
+
     pub fn has_palette(&self) -> bool {
         self.stack.iter().any(|o| matches!(o, Overlay::Palette(_)))
     }

@@ -9,20 +9,34 @@ use ratatui::{
 use ratatui_expanded_clear::ExpandedClear;
 use unicode_width::UnicodeWidthStr;
 
-use crate::app::{Confirm, Screen, command};
-use crate::config::{KeymapConfig, UiConfig};
-use crate::ui::vm::{ConfirmVm, HelpVm};
+use crate::app::Confirm;
+use crate::config::{KeymapConfig, UiConfig, UiHelpOverlayConfig};
+use crate::ui::vm::{ConfirmVm, HelpContext, HelpVm};
 
+const HELP_MIN_COLUMN_WIDTH: u16 = 28;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 struct HelpItem {
     keys: String,
     desc_lines: Vec<HelpDescLine>,
 }
 
+impl HelpItem {
+    fn new(keys: impl Into<String>, desc: &str) -> Self {
+        Self {
+            keys: keys.into(),
+            desc_lines: help_desc_lines_from_raw(desc),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 struct HelpDescLine {
     text: String,
     dim: bool,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
 struct HelpSection {
     title: &'static str,
     items: Vec<HelpItem>,
@@ -37,334 +51,7 @@ pub(crate) fn draw_help(
 ) -> u16 {
     let cfg = &ui.overlay.help;
     let area = centered_rect(cfg.percent_x, cfg.percent_y, f.area());
-
-    let mut sections: Vec<HelpSection> = Vec::new();
-    let global_cmds: Vec<HelpItem> = command::all_commands()
-        .iter()
-        .filter(|c| command::is_global_command(c.id.as_ref()))
-        .map(|c| {
-            let desc_lines = vec![HelpDescLine {
-                text: join_title_desc(
-                    c.name.as_ref(),
-                    c.description.as_deref().unwrap_or(""),
-                    '：',
-                ),
-                dim: false,
-            }];
-            HelpItem {
-                keys: command::shortcuts_text_for_command(c.id.as_ref(), keymap),
-                desc_lines,
-            }
-        })
-        .collect();
-    if !global_cmds.is_empty() {
-        sections.push(HelpSection {
-            title: "全局命令",
-            items: global_cmds,
-        });
-    }
-    if vm.screen == Screen::Main {
-        let main_cmds: Vec<HelpItem> = command::all_commands()
-            .iter()
-            .filter(|c| {
-                !command::is_global_command(c.id.as_ref())
-                    && command::command_available_on(c.id.as_ref(), Screen::Main)
-            })
-            .map(|c| {
-                let desc_lines = vec![HelpDescLine {
-                    text: join_title_desc(
-                        c.name.as_ref(),
-                        c.description.as_deref().unwrap_or(""),
-                        '：',
-                    ),
-                    dim: false,
-                }];
-                HelpItem {
-                    keys: command::shortcuts_text_for_command(c.id.as_ref(), keymap),
-                    desc_lines,
-                }
-            })
-            .collect();
-        if !main_cmds.is_empty() {
-            sections.push(HelpSection {
-                title: "主界面命令",
-                items: main_cmds,
-            });
-        }
-    }
-
-    match vm.screen {
-        Screen::Login => sections.push(HelpSection {
-            title: "登录",
-            items: vec![
-                HelpItem {
-                    keys: keymap.screen.login.submit.display(),
-                    desc_lines: help_desc_lines_from_raw("登录"),
-                },
-                HelpItem {
-                    keys: format!(
-                        "{} / {}",
-                        keymap.screen.login.focus_next.display(),
-                        keymap.screen.login.focus_prev.display()
-                    ),
-                    desc_lines: help_desc_lines_from_raw("切换输入（用户名/密码）"),
-                },
-                HelpItem {
-                    keys: keymap.screen.login.go_register.display(),
-                    desc_lines: help_desc_lines_from_raw("进入注册"),
-                },
-                HelpItem {
-                    keys: keymap.screen.login.clear_inputs.display(),
-                    desc_lines: help_desc_lines_from_raw("清空输入"),
-                },
-                HelpItem {
-                    keys: keymap.screen.login.clear_session.display(),
-                    desc_lines: help_desc_lines_from_raw("忘记登录"),
-                },
-                HelpItem {
-                    keys: "输入".to_string(),
-                    desc_lines: help_desc_lines_from_raw("直接键入字符 | Backspace 删除"),
-                },
-            ],
-        }),
-        Screen::Register => sections.push(HelpSection {
-            title: "注册",
-            items: vec![
-                HelpItem {
-                    keys: keymap.screen.register.submit.display(),
-                    desc_lines: help_desc_lines_from_raw("注册"),
-                },
-                HelpItem {
-                    keys: keymap.screen.register.back_to_login.display(),
-                    desc_lines: help_desc_lines_from_raw("返回登录"),
-                },
-                HelpItem {
-                    keys: format!(
-                        "{} / {}",
-                        keymap.screen.register.focus_next.display(),
-                        keymap.screen.register.focus_prev.display()
-                    ),
-                    desc_lines: help_desc_lines_from_raw("切换输入（用户名/密码/昵称）"),
-                },
-                HelpItem {
-                    keys: "输入".to_string(),
-                    desc_lines: help_desc_lines_from_raw("直接键入字符 | Backspace 删除"),
-                },
-            ],
-        }),
-        Screen::Main => sections.extend([
-            HelpSection {
-                title: "标签焦点",
-                items: vec![
-                    HelpItem {
-                        keys: "j / k".to_string(),
-                        desc_lines: help_desc_lines_from_raw("上下移动"),
-                    },
-                    HelpItem {
-                        keys: "J / K".to_string(),
-                        desc_lines: help_desc_lines_from_raw("下一个/上一个同级节点"),
-                    },
-                    HelpItem {
-                        keys: "h / l".to_string(),
-                        desc_lines: help_desc_lines_from_raw("折叠/展开"),
-                    },
-                    HelpItem {
-                        keys: "Enter".to_string(),
-                        desc_lines: help_desc_lines_from_raw("切换到该标签并切到笔记焦点"),
-                    },
-                    HelpItem {
-                        keys: "/".to_string(),
-                        desc_lines: help_desc_lines_from_raw("搜索标签（支持中文、全拼、首字母）"),
-                    },
-                ],
-            },
-            HelpSection {
-                title: "笔记焦点",
-                items: vec![
-                    HelpItem {
-                        keys: format!(
-                            "{} / {}",
-                            keymap.main.memos.up.display(),
-                            keymap.main.memos.down.display()
-                        ),
-                        desc_lines: help_desc_lines_from_raw("移动"),
-                    },
-                    HelpItem {
-                        keys: format!(
-                            "{} / {}",
-                            keymap.main.memos.page_up.display(),
-                            keymap.main.memos.page_down.display()
-                        ),
-                        desc_lines: help_desc_lines_from_raw("翻页"),
-                    },
-                    HelpItem {
-                        keys: keymap.main.memos.jump_top.display(),
-                        desc_lines: help_desc_lines_from_raw("顶"),
-                    },
-                    HelpItem {
-                        keys: keymap.main.memos.jump_bottom.display(),
-                        desc_lines: help_desc_lines_from_raw("底（已加载）"),
-                    },
-                    HelpItem {
-                        keys: keymap.main.memos.open_preview.display(),
-                        desc_lines: help_desc_lines_from_raw("打开预览浮层"),
-                    },
-                ],
-            },
-            HelpSection {
-                title: "预览浮层",
-                items: vec![
-                    HelpItem {
-                        keys: keymap.overlay.memo_preview.close.display(),
-                        desc_lines: help_desc_lines_from_raw("关闭"),
-                    },
-                    HelpItem {
-                        keys: keymap.overlay.memo_preview.fullscreen.display(),
-                        desc_lines: help_desc_lines_from_raw("全屏/退出全屏"),
-                    },
-                    HelpItem {
-                        keys: format!(
-                            "{} / {}",
-                            keymap.overlay.memo_preview.prev_memo.display(),
-                            keymap.overlay.memo_preview.next_memo.display()
-                        ),
-                        desc_lines: help_desc_lines_from_raw("上一篇/下一篇"),
-                    },
-                    HelpItem {
-                        keys: format!(
-                            "{} / {}",
-                            keymap.overlay.memo_preview.scroll_up.display(),
-                            keymap.overlay.memo_preview.scroll_down.display()
-                        ),
-                        desc_lines: help_desc_lines_from_raw("滚动"),
-                    },
-                    HelpItem {
-                        keys: format!(
-                            "{} / {}",
-                            keymap.overlay.memo_preview.page_up.display(),
-                            keymap.overlay.memo_preview.page_down.display()
-                        ),
-                        desc_lines: help_desc_lines_from_raw("翻页"),
-                    },
-                    HelpItem {
-                        keys: keymap.overlay.memo_preview.jump_top.display(),
-                        desc_lines: help_desc_lines_from_raw("顶（已加载第一条）"),
-                    },
-                    HelpItem {
-                        keys: keymap.overlay.memo_preview.jump_last_loaded.display(),
-                        desc_lines: help_desc_lines_from_raw("底（已加载）"),
-                    },
-                    HelpItem {
-                        keys: format!(
-                            "{} / {}",
-                            keymap.overlay.memo_preview.scroll_top.display(),
-                            keymap.overlay.memo_preview.scroll_bottom.display()
-                        ),
-                        desc_lines: help_desc_lines_from_raw("顶/底（当前笔记）"),
-                    },
-                ],
-            },
-        ]),
-        Screen::Editor => sections.push(HelpSection {
-            title: "编辑器",
-            items: vec![
-                HelpItem {
-                    keys: "Ctrl+S/:w".to_string(),
-                    desc_lines: help_desc_lines_from_raw("保存（不退出）"),
-                },
-                HelpItem {
-                    keys: ":wq".to_string(),
-                    desc_lines: help_desc_lines_from_raw("保存并退出"),
-                },
-                HelpItem {
-                    keys: ":q".to_string(),
-                    desc_lines: help_desc_lines_from_raw("退出（若有修改将提示确认）"),
-                },
-                HelpItem {
-                    keys: "Esc".to_string(),
-                    desc_lines: help_desc_lines_from_raw("退出插入 | 取消命令行"),
-                },
-                HelpItem {
-                    keys: "i/a/A/I".to_string(),
-                    desc_lines: help_desc_lines_from_raw("进入插入"),
-                },
-                HelpItem {
-                    keys: ":".to_string(),
-                    desc_lines: help_desc_lines_from_raw("命令行（:w/:wq/:q）"),
-                },
-                HelpItem {
-                    keys: "hjkl/←→↑↓".to_string(),
-                    desc_lines: help_desc_lines_from_raw("移动"),
-                },
-                HelpItem {
-                    keys: "0/$/Home/End".to_string(),
-                    desc_lines: help_desc_lines_from_raw("行首/行尾"),
-                },
-                HelpItem {
-                    keys: "^".to_string(),
-                    desc_lines: help_desc_lines_from_raw("行内首个非空白"),
-                },
-                HelpItem {
-                    keys: "w/W/e/E/b/B".to_string(),
-                    desc_lines: help_desc_lines_from_raw("单词跳转"),
-                },
-                HelpItem {
-                    keys: "dw/de/d$".to_string(),
-                    desc_lines: help_desc_lines_from_raw("删除到词首/词尾/行尾"),
-                },
-                HelpItem {
-                    keys: "cw/ce/c$/cc/C/S".to_string(),
-                    desc_lines: help_desc_lines_from_raw("改写并进入插入"),
-                },
-                HelpItem {
-                    keys: "dd".to_string(),
-                    desc_lines: help_desc_lines_from_raw("删除整行"),
-                },
-                HelpItem {
-                    keys: "x".to_string(),
-                    desc_lines: help_desc_lines_from_raw("删除光标字符"),
-                },
-                HelpItem {
-                    keys: "r{char}".to_string(),
-                    desc_lines: help_desc_lines_from_raw("替换光标字符"),
-                },
-                HelpItem {
-                    keys: "yy/y{motion}".to_string(),
-                    desc_lines: help_desc_lines_from_raw("复制"),
-                },
-                HelpItem {
-                    keys: "p/P".to_string(),
-                    desc_lines: help_desc_lines_from_raw("粘贴"),
-                },
-                HelpItem {
-                    keys: "u/Ctrl+R".to_string(),
-                    desc_lines: help_desc_lines_from_raw("撤销/重做"),
-                },
-                HelpItem {
-                    keys: "o/O".to_string(),
-                    desc_lines: help_desc_lines_from_raw("下/上插入一行（进入插入）"),
-                },
-                HelpItem {
-                    keys: "gg/G".to_string(),
-                    desc_lines: help_desc_lines_from_raw("首行/末行"),
-                },
-                HelpItem {
-                    keys: "输入".to_string(),
-                    desc_lines: help_desc_lines_from_raw(
-                        "插入模式下直接键入 | Backspace/Delete 删除",
-                    ),
-                },
-                HelpItem {
-                    keys: "Enter".to_string(),
-                    desc_lines: help_desc_lines_from_raw("换行"),
-                },
-                HelpItem {
-                    keys: "Tab".to_string(),
-                    desc_lines: help_desc_lines_from_raw("插入制表符"),
-                },
-            ],
-        }),
-    }
+    let sections = help_sections(vm, keymap);
 
     let key_style = Style::default()
         .fg(Color::Yellow)
@@ -383,7 +70,7 @@ pub(crate) fn draw_help(
         area,
     );
 
-    let title = format!(" 帮助（{}） ", help_screen_label(vm.screen));
+    let title = format!(" 帮助（{}） ", help_context_label(vm.context));
     let block = Block::default()
         .borders(Borders::ALL)
         .border_type(BorderType::Rounded)
@@ -399,8 +86,7 @@ pub(crate) fn draw_help(
     let content_area = root_chunks[0];
     let footer_area = root_chunks[1];
 
-    let use_two_columns = content_area.width >= cfg.two_column_min_width
-        && content_area.height >= cfg.two_column_min_height;
+    let use_two_columns = help_uses_two_columns(content_area, cfg, &sections);
     let max_scroll = if use_two_columns {
         let col_chunks = Layout::default()
             .direction(Direction::Horizontal)
@@ -457,6 +143,467 @@ pub(crate) fn draw_help(
         .alignment(Alignment::Left);
     f.render_widget(footer, footer_area);
     max_scroll
+}
+
+fn help_sections(vm: HelpVm, keymap: &KeymapConfig) -> Vec<HelpSection> {
+    let mut sections = vec![global_help_section(vm.context, keymap)];
+
+    match vm.context {
+        HelpContext::Login => sections.push(login_help_section(keymap)),
+        HelpContext::Register => sections.push(register_help_section(keymap)),
+        HelpContext::MainTags {
+            search_active: false,
+        } => sections.extend([main_tags_actions_section(keymap), tag_tree_help_section()]),
+        HelpContext::MainTags {
+            search_active: true,
+        } => sections.push(tag_search_help_section()),
+        HelpContext::MainMemos { sidebar_visible } => sections.extend([
+            main_memos_actions_section(keymap, sidebar_visible),
+            memo_list_help_section(keymap, sidebar_visible),
+        ]),
+        HelpContext::TagPicker {
+            search_active: false,
+        } => sections.push(tag_picker_help_section()),
+        HelpContext::TagPicker {
+            search_active: true,
+        } => sections.push(tag_search_help_section()),
+        HelpContext::MemoPreview => sections.extend([
+            memo_preview_actions_section(keymap),
+            memo_preview_navigation_section(keymap),
+        ]),
+        HelpContext::Editor {
+            mode,
+            tag_completion_active,
+        } => {
+            sections.push(editor_command_help_section());
+            sections.push(editor_mode_help_section(mode));
+            if tag_completion_active {
+                sections.push(editor_tag_completion_section());
+            }
+        }
+    }
+
+    sections
+        .into_iter()
+        .filter(|s| !s.items.is_empty())
+        .collect()
+}
+
+fn global_help_section(context: HelpContext, keymap: &KeymapConfig) -> HelpSection {
+    let local_quit = match context {
+        HelpContext::Login => Some(keymap.screen.login.quit.display()),
+        HelpContext::MainTags { .. } | HelpContext::MainMemos { .. } => {
+            Some(keymap.screen.main.quit.display())
+        }
+        _ => None,
+    };
+
+    HelpSection {
+        title: "通用",
+        items: vec![
+            HelpItem::new(
+                combine_key_displays([Some(keymap.global.quit.display()), local_quit].into_iter()),
+                "退出程序",
+            ),
+            HelpItem::new(keymap.global.open_palette.display(), "打开命令面板"),
+            HelpItem::new(keymap.global.toggle_help.display(), "打开 / 关闭帮助"),
+        ],
+    }
+}
+
+fn login_help_section(keymap: &KeymapConfig) -> HelpSection {
+    HelpSection {
+        title: "登录",
+        items: vec![
+            HelpItem::new(keymap.screen.login.submit.display(), "登录"),
+            HelpItem::new(
+                combine_key_displays(
+                    [
+                        Some(keymap.screen.login.focus_next.display()),
+                        Some(keymap.screen.login.focus_prev.display()),
+                    ]
+                    .into_iter(),
+                ),
+                "切换输入框",
+            ),
+            HelpItem::new(keymap.screen.login.go_register.display(), "进入注册"),
+            HelpItem::new(keymap.screen.login.clear_inputs.display(), "清空输入"),
+            HelpItem::new(
+                keymap.screen.login.clear_session.display(),
+                "清除本地登录信息",
+            ),
+            HelpItem::new("输入", "直接键入字符 | Backspace 删除"),
+        ],
+    }
+}
+
+fn register_help_section(keymap: &KeymapConfig) -> HelpSection {
+    HelpSection {
+        title: "注册",
+        items: vec![
+            HelpItem::new(keymap.screen.register.submit.display(), "注册"),
+            HelpItem::new(keymap.screen.register.back_to_login.display(), "返回登录"),
+            HelpItem::new(
+                combine_key_displays(
+                    [
+                        Some(keymap.screen.register.focus_next.display()),
+                        Some(keymap.screen.register.focus_prev.display()),
+                    ]
+                    .into_iter(),
+                ),
+                "切换输入框",
+            ),
+            HelpItem::new("输入", "直接键入字符 | Backspace 删除"),
+        ],
+    }
+}
+
+fn main_tags_actions_section(keymap: &KeymapConfig) -> HelpSection {
+    HelpSection {
+        title: "主界面操作",
+        items: vec![
+            HelpItem::new(
+                combine_key_displays(
+                    [
+                        Some(keymap.screen.main.focus_memos.display()),
+                        Some(keymap.screen.main.toggle_focus.display()),
+                        Some(keymap.screen.main.toggle_focus_back.display()),
+                    ]
+                    .into_iter(),
+                ),
+                "切到笔记列表",
+            ),
+            HelpItem::new(keymap.screen.main.refresh.display(), "刷新标签与笔记"),
+            HelpItem::new(
+                combine_key_displays(
+                    [
+                        Some(keymap.screen.main.new_memo.display()),
+                        Some(keymap.screen.main.edit_memo.display()),
+                        Some(keymap.screen.main.delete_memo.display()),
+                    ]
+                    .into_iter(),
+                ),
+                "新建 / 编辑 / 删除笔记",
+            ),
+            HelpItem::new(
+                keymap.screen.main.toggle_sidebar.display(),
+                "显示 / 隐藏侧栏",
+            ),
+            HelpItem::new(keymap.screen.main.logout.display(), "退出登录"),
+        ],
+    }
+}
+
+fn main_memos_actions_section(keymap: &KeymapConfig, sidebar_visible: bool) -> HelpSection {
+    let focus_keys = if sidebar_visible {
+        combine_key_displays(
+            [
+                Some(keymap.screen.main.select_tag.display()),
+                Some(keymap.screen.main.toggle_focus.display()),
+                Some(keymap.screen.main.toggle_focus_back.display()),
+            ]
+            .into_iter(),
+        )
+    } else {
+        keymap.screen.main.select_tag.display()
+    };
+    let focus_desc = if sidebar_visible {
+        "切到标签树"
+    } else {
+        "打开标签选择"
+    };
+
+    HelpSection {
+        title: "主界面操作",
+        items: vec![
+            HelpItem::new(focus_keys, focus_desc),
+            HelpItem::new(keymap.screen.main.refresh.display(), "刷新标签与笔记"),
+            HelpItem::new(
+                combine_key_displays(
+                    [
+                        Some(keymap.screen.main.new_memo.display()),
+                        Some(keymap.screen.main.edit_memo.display()),
+                        Some(keymap.screen.main.delete_memo.display()),
+                    ]
+                    .into_iter(),
+                ),
+                "新建 / 编辑 / 删除笔记",
+            ),
+            HelpItem::new(
+                keymap.screen.main.toggle_sidebar.display(),
+                "显示 / 隐藏侧栏",
+            ),
+            HelpItem::new(keymap.screen.main.logout.display(), "退出登录"),
+        ],
+    }
+}
+
+fn tag_tree_help_section() -> HelpSection {
+    HelpSection {
+        title: "标签树",
+        items: vec![
+            HelpItem::new("↑ / ↓ / j / k", "上下移动"),
+            HelpItem::new("J / K", "切换同级"),
+            HelpItem::new("← / → / h / l / Space", "折叠 / 展开 / 父子切换"),
+            HelpItem::new("Enter", "切换标签并聚焦笔记"),
+            HelpItem::new("/", "搜索标签"),
+        ],
+    }
+}
+
+fn tag_search_help_section() -> HelpSection {
+    HelpSection {
+        title: "标签搜索",
+        items: vec![
+            HelpItem::new("输入 / Backspace", "输入搜索条件"),
+            HelpItem::new("Tab / BackTab / ↓ / ↑", "切换结果"),
+            HelpItem::new("Enter", "选择标签"),
+            HelpItem::new("Esc", "取消搜索"),
+        ],
+    }
+}
+
+fn memo_list_help_section(keymap: &KeymapConfig, sidebar_visible: bool) -> HelpSection {
+    let mut items = vec![
+        HelpItem::new(
+            combine_key_displays(
+                [
+                    Some(keymap.main.memos.up.display()),
+                    Some(keymap.main.memos.down.display()),
+                ]
+                .into_iter(),
+            ),
+            "上下移动",
+        ),
+        HelpItem::new(
+            combine_key_displays(
+                [
+                    Some(keymap.main.memos.page_up.display()),
+                    Some(keymap.main.memos.page_down.display()),
+                ]
+                .into_iter(),
+            ),
+            "整页翻动",
+        ),
+        HelpItem::new(
+            combine_key_displays(
+                [
+                    Some(keymap.main.memos.jump_top.display()),
+                    Some(keymap.main.memos.jump_bottom.display()),
+                ]
+                .into_iter(),
+            ),
+            "跳到顶部 / 底部",
+        ),
+        HelpItem::new(keymap.main.memos.open_preview.display(), "打开预览"),
+    ];
+    if sidebar_visible {
+        items.push(HelpItem::new(
+            keymap.main.memos.focus_tags.display(),
+            "返回标签树",
+        ));
+    }
+
+    HelpSection {
+        title: "笔记列表",
+        items,
+    }
+}
+
+fn tag_picker_help_section() -> HelpSection {
+    HelpSection {
+        title: "标签选择",
+        items: vec![
+            HelpItem::new("↑ / ↓ / j / k", "上下移动"),
+            HelpItem::new("J / K", "切换同级"),
+            HelpItem::new("← / → / h / l / Space", "折叠 / 展开 / 父子切换"),
+            HelpItem::new("Enter", "选择标签"),
+            HelpItem::new("/", "搜索标签"),
+            HelpItem::new("Esc", "关闭选择"),
+        ],
+    }
+}
+
+fn memo_preview_actions_section(keymap: &KeymapConfig) -> HelpSection {
+    HelpSection {
+        title: "预览操作",
+        items: vec![
+            HelpItem::new(keymap.overlay.memo_preview.close.display(), "关闭预览"),
+            HelpItem::new(
+                keymap.overlay.memo_preview.fullscreen.display(),
+                "全屏 / 退出全屏",
+            ),
+            HelpItem::new(
+                combine_key_displays(
+                    [
+                        Some(keymap.overlay.memo_preview.new_memo.display()),
+                        Some(keymap.overlay.memo_preview.edit_memo.display()),
+                        Some(keymap.overlay.memo_preview.delete_memo.display()),
+                    ]
+                    .into_iter(),
+                ),
+                "新建 / 编辑 / 删除笔记",
+            ),
+            HelpItem::new(keymap.overlay.memo_preview.refresh.display(), "刷新数据"),
+            HelpItem::new(keymap.overlay.memo_preview.logout.display(), "退出登录"),
+        ],
+    }
+}
+
+fn memo_preview_navigation_section(keymap: &KeymapConfig) -> HelpSection {
+    HelpSection {
+        title: "预览浏览",
+        items: vec![
+            HelpItem::new(
+                combine_key_displays(
+                    [
+                        Some(keymap.overlay.memo_preview.prev_memo.display()),
+                        Some(keymap.overlay.memo_preview.next_memo.display()),
+                    ]
+                    .into_iter(),
+                ),
+                "上一篇 / 下一篇",
+            ),
+            HelpItem::new(
+                combine_key_displays(
+                    [
+                        Some(keymap.overlay.memo_preview.scroll_up.display()),
+                        Some(keymap.overlay.memo_preview.scroll_down.display()),
+                    ]
+                    .into_iter(),
+                ),
+                "上下滚动",
+            ),
+            HelpItem::new(
+                combine_key_displays(
+                    [
+                        Some(keymap.overlay.memo_preview.page_up.display()),
+                        Some(keymap.overlay.memo_preview.page_down.display()),
+                    ]
+                    .into_iter(),
+                ),
+                "整页翻动",
+            ),
+            HelpItem::new(
+                combine_key_displays(
+                    [
+                        Some(keymap.overlay.memo_preview.scroll_top.display()),
+                        Some(keymap.overlay.memo_preview.scroll_bottom.display()),
+                    ]
+                    .into_iter(),
+                ),
+                "当前笔记顶 / 底",
+            ),
+            HelpItem::new(
+                combine_key_displays(
+                    [
+                        Some(keymap.overlay.memo_preview.jump_top.display()),
+                        Some(keymap.overlay.memo_preview.jump_last_loaded.display()),
+                    ]
+                    .into_iter(),
+                ),
+                "已加载首篇 / 末篇",
+            ),
+        ],
+    }
+}
+
+fn editor_command_help_section() -> HelpSection {
+    HelpSection {
+        title: "编辑命令",
+        items: vec![
+            HelpItem::new("Ctrl+S / :w", "保存"),
+            HelpItem::new(":wq / :q", "保存退出 / 退出"),
+            HelpItem::new(":", "打开命令行"),
+        ],
+    }
+}
+
+fn editor_mode_help_section(mode: ratatui_vi::ViMode) -> HelpSection {
+    match mode {
+        ratatui_vi::ViMode::Normal => HelpSection {
+            title: "普通模式",
+            items: vec![
+                HelpItem::new("i / a / I / A / o / O", "进入插入"),
+                HelpItem::new("hjkl / ← → ↑ ↓", "移动光标"),
+                HelpItem::new("0 / ^ / $ / Home / End", "行首 / 非空白 / 行尾"),
+                HelpItem::new("w / e / b", "单词跳转"),
+                HelpItem::new("d{motion} / dd / x", "删除"),
+                HelpItem::new("c{motion} / cc / C / S / r{char}", "改写 / 替换"),
+                HelpItem::new("yy / y{motion} / p / P", "复制 / 粘贴"),
+                HelpItem::new("u / Ctrl+R", "撤销 / 重做"),
+                HelpItem::new("gg / G", "跳到首行 / 末行"),
+            ],
+        },
+        ratatui_vi::ViMode::Insert => HelpSection {
+            title: "插入模式",
+            items: vec![
+                HelpItem::new("输入", "直接输入文本"),
+                HelpItem::new("Backspace / Delete", "删除字符"),
+                HelpItem::new("Enter", "换行"),
+                HelpItem::new("Tab", "插入制表符"),
+                HelpItem::new("Esc", "返回普通模式"),
+            ],
+        },
+        ratatui_vi::ViMode::Cmdline => HelpSection {
+            title: "命令行模式",
+            items: vec![
+                HelpItem::new("输入", "输入命令"),
+                HelpItem::new("Backspace", "删除字符"),
+                HelpItem::new("Enter", "执行命令"),
+                HelpItem::new("Esc", "取消命令行"),
+            ],
+        },
+        ratatui_vi::ViMode::VisualLine | ratatui_vi::ViMode::VisualChar => HelpSection {
+            title: "可视模式",
+            items: vec![
+                HelpItem::new("hjkl / ← → ↑ ↓", "调整选择范围"),
+                HelpItem::new("d / c / y", "删除 / 改写 / 复制选区"),
+                HelpItem::new("Esc", "退出可视模式"),
+            ],
+        },
+    }
+}
+
+fn editor_tag_completion_section() -> HelpSection {
+    HelpSection {
+        title: "标签补全",
+        items: vec![
+            HelpItem::new("Tab / BackTab", "切换候选"),
+            HelpItem::new("Enter", "接受补全"),
+            HelpItem::new("Space", "完成标签后继续输入"),
+        ],
+    }
+}
+
+fn help_uses_two_columns(
+    content_area: Rect,
+    cfg: &UiHelpOverlayConfig,
+    sections: &[HelpSection],
+) -> bool {
+    if sections.len() < 2
+        || content_area.width < cfg.two_column_min_width
+        || content_area.height < cfg.two_column_min_height
+    {
+        return false;
+    }
+
+    let usable_width = content_area.width.saturating_sub(cfg.column_gap_width);
+    usable_width / 2 >= HELP_MIN_COLUMN_WIDTH
+}
+
+fn combine_key_displays<I>(keys: I) -> String
+where
+    I: IntoIterator<Item = Option<String>>,
+{
+    let mut unique = Vec::new();
+    for key in keys.into_iter().flatten() {
+        let key = key.trim().to_string();
+        if !key.is_empty() && !unique.contains(&key) {
+            unique.push(key);
+        }
+    }
+    unique.join(" / ")
 }
 
 pub(crate) fn draw_confirm(f: &mut Frame<'_>, vm: ConfirmVm, keymap: &KeymapConfig, ui: &UiConfig) {
@@ -710,18 +857,6 @@ fn render_help_lines(
     lines
 }
 
-fn join_title_desc(title: &str, desc: &str, sep: char) -> String {
-    let title = title.trim();
-    let desc = desc.trim();
-    if title.is_empty() {
-        return desc.to_string();
-    }
-    if desc.is_empty() {
-        return title.to_string();
-    }
-    format!("{}{}{}", title, sep, desc)
-}
-
 fn help_desc_lines_from_raw(desc: &str) -> Vec<HelpDescLine> {
     let segments: Vec<&str> = desc.split(" | ").collect();
     if segments.is_empty() {
@@ -740,17 +875,41 @@ fn help_desc_lines_from_raw(desc: &str) -> Vec<HelpDescLine> {
         .collect()
 }
 
-fn help_screen_label(screen: Screen) -> &'static str {
-    match screen {
-        Screen::Login => "登录",
-        Screen::Register => "注册",
-        Screen::Main => "主界面",
-        Screen::Editor => "编辑器",
+fn help_context_label(context: HelpContext) -> &'static str {
+    match context {
+        HelpContext::Login => "登录",
+        HelpContext::Register => "注册",
+        HelpContext::MainTags {
+            search_active: false,
+        } => "主界面·标签",
+        HelpContext::MainTags {
+            search_active: true,
+        } => "主界面·标签搜索",
+        HelpContext::MainMemos { .. } => "主界面·笔记",
+        HelpContext::TagPicker {
+            search_active: false,
+        } => "标签选择",
+        HelpContext::TagPicker {
+            search_active: true,
+        } => "标签选择·搜索",
+        HelpContext::MemoPreview => "笔记预览",
+        HelpContext::Editor { mode, .. } => match mode {
+            ratatui_vi::ViMode::Normal => "编辑器·普通模式",
+            ratatui_vi::ViMode::Insert => "编辑器·插入模式",
+            ratatui_vi::ViMode::Cmdline => "编辑器·命令行",
+            ratatui_vi::ViMode::VisualLine | ratatui_vi::ViMode::VisualChar => "编辑器·可视模式",
+        },
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use ratatui::layout::Rect;
+    use ratatui_vi::ViMode;
+
+    use crate::config::AppConfig;
+    use crate::ui::vm::HelpContext;
+
     use super::*;
 
     #[test]
@@ -763,5 +922,119 @@ mod tests {
 
         assert!(text.contains("将删除当前笔记。"));
         assert!(!text.contains('#'));
+    }
+
+    #[test]
+    fn help_sections_for_tag_search_hide_main_actions() {
+        let cfg = AppConfig::default();
+        let sections = help_sections(
+            HelpVm {
+                context: HelpContext::MainTags {
+                    search_active: true,
+                },
+            },
+            &cfg.keymap,
+        );
+
+        let titles: Vec<&str> = sections.iter().map(|section| section.title).collect();
+
+        assert_eq!(titles, vec!["通用", "标签搜索"]);
+    }
+
+    #[test]
+    fn help_sections_for_memo_preview_only_show_preview_sections() {
+        let cfg = AppConfig::default();
+        let sections = help_sections(
+            HelpVm {
+                context: HelpContext::MemoPreview,
+            },
+            &cfg.keymap,
+        );
+
+        let titles: Vec<&str> = sections.iter().map(|section| section.title).collect();
+
+        assert_eq!(titles, vec!["通用", "预览操作", "预览浏览"]);
+        assert!(!sections.iter().any(|section| section.title == "主界面操作"));
+    }
+
+    #[test]
+    fn help_sections_for_editor_insert_show_tag_completion_only_when_active() {
+        let cfg = AppConfig::default();
+        let with_completion = help_sections(
+            HelpVm {
+                context: HelpContext::Editor {
+                    mode: ViMode::Insert,
+                    tag_completion_active: true,
+                },
+            },
+            &cfg.keymap,
+        );
+        let without_completion = help_sections(
+            HelpVm {
+                context: HelpContext::Editor {
+                    mode: ViMode::Insert,
+                    tag_completion_active: false,
+                },
+            },
+            &cfg.keymap,
+        );
+
+        assert!(
+            with_completion
+                .iter()
+                .any(|section| section.title == "标签补全")
+        );
+        assert!(
+            without_completion
+                .iter()
+                .all(|section| section.title != "标签补全")
+        );
+    }
+
+    #[test]
+    fn help_two_columns_require_enough_width_height_and_sections() {
+        let cfg = AppConfig::default().ui.overlay.help;
+        let sections = vec![
+            HelpSection {
+                title: "一",
+                items: vec![HelpItem::new("a", "b")],
+            },
+            HelpSection {
+                title: "二",
+                items: vec![HelpItem::new("c", "d")],
+            },
+        ];
+
+        assert!(help_uses_two_columns(
+            Rect::new(0, 0, 90, 12),
+            &cfg,
+            &sections
+        ));
+        assert!(!help_uses_two_columns(
+            Rect::new(0, 0, 70, 12),
+            &cfg,
+            &sections
+        ));
+        assert!(!help_uses_two_columns(
+            Rect::new(0, 0, 90, 6),
+            &cfg,
+            &sections
+        ));
+        assert!(!help_uses_two_columns(
+            Rect::new(0, 0, 90, 12),
+            &cfg,
+            &sections[..1]
+        ));
+    }
+
+    #[test]
+    fn help_context_label_reflects_editor_mode() {
+        assert_eq!(
+            help_context_label(HelpContext::Editor {
+                mode: ViMode::Insert,
+                tag_completion_active: false,
+            }),
+            "编辑器·插入模式"
+        );
     }
 }

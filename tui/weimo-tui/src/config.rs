@@ -88,15 +88,17 @@ impl Default for UiRegisterConfig {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct UiStatusBarConfig {
-    pub left_percent: u16,
-    pub right_percent: u16,
+    pub compact_max_width: u16,
+    pub medium_max_width: u16,
+    pub min_gap: u16,
 }
 
 impl Default for UiStatusBarConfig {
     fn default() -> Self {
         Self {
-            left_percent: 85,
-            right_percent: 15,
+            compact_max_width: 79,
+            medium_max_width: 119,
+            min_gap: 2,
         }
     }
 }

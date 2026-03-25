@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 use std::time::Instant;
 
-use crate::app::{AppState, Confirm, Focus, MarkdownHighlighter, MemoListEntry, Screen};
+use crate::app::{App, AppState, Confirm, Focus, MarkdownHighlighter, MemoListEntry, Overlay};
 use crate::domain::tag_completion::{self, TagCompletionSession};
 use crate::model::Stats;
 use ratatui_vi::{CursorBlink, ViEditor, ViMode};
@@ -102,16 +102,79 @@ impl<'a> EditorVm<'a> {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HelpContext {
+    Login,
+    Register,
+    MainTags {
+        search_active: bool,
+    },
+    MainMemos {
+        sidebar_visible: bool,
+    },
+    TagPicker {
+        search_active: bool,
+    },
+    MemoPreview,
+    Editor {
+        mode: ViMode,
+        tag_completion_active: bool,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HelpVm {
-    pub screen: Screen,
+    pub context: HelpContext,
 }
 
 impl HelpVm {
-    pub fn new(state: &AppState) -> Self {
-        Self {
-            screen: state.global.screen,
-        }
+    pub fn new(app: &App) -> Self {
+        let overlays = &app.state.global.overlays;
+        let top_non_help = overlays.top_non_help();
+
+        let context = match top_non_help {
+            Some(Overlay::TagPicker(_)) => HelpContext::TagPicker {
+                search_active: app.ui.main.tag_state.is_search_active(),
+            },
+            Some(Overlay::MemoPreview(_)) => HelpContext::MemoPreview,
+            _ => match app.state.global.screen {
+                crate::app::Screen::Login => HelpContext::Login,
+                crate::app::Screen::Register => HelpContext::Register,
+                crate::app::Screen::Main => {
+                    let sidebar_visible =
+                        app.state.main.sidebar_visible && app.layout.main.sidebar_allowed_by_width;
+                    if app.state.main.focus == Focus::Tags && sidebar_visible {
+                        HelpContext::MainTags {
+                            search_active: app.ui.main.tag_state.is_search_active(),
+                        }
+                    } else {
+                        HelpContext::MainMemos { sidebar_visible }
+                    }
+                }
+                crate::app::Screen::Editor => HelpContext::Editor {
+                    mode: app.state.editor.vim.mode(),
+                    tag_completion_active: editor_tag_completion_active(&app.state),
+                },
+            },
+        };
+
+        Self { context }
     }
+}
+
+fn editor_tag_completion_active(state: &AppState) -> bool {
+    if state.editor.vim.mode() != ViMode::Insert {
+        return false;
+    }
+
+    state.main.tag_meta.as_ref().is_some_and(|meta| {
+        tag_completion::session_for_cursor(
+            meta,
+            state.editor.vim.buffer().lines(),
+            state.editor.vim.buffer().cursor_pos_bytes(),
+        )
+        .is_some()
+    })
 }
 
 pub struct ConfirmVm {
@@ -129,8 +192,8 @@ mod tests {
     use std::time::Duration;
 
     use crate::api::ApiClient;
-    use crate::app::AppState;
     use crate::config;
+    use crate::model::TreeMeta;
     use crate::{app::Screen, app::palette::PaletteState};
     use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
     use ratatui_vi::ViMode;
@@ -142,6 +205,25 @@ mod tests {
     fn app_for_test() -> App {
         let api = ApiClient::new(Url::parse("http://localhost:8000/").unwrap()).unwrap();
         App::new_for_test(api, config::AppConfig::default(), AppState::default())
+    }
+
+    fn sample_tag_meta() -> TreeMeta {
+        TreeMeta {
+            label: "全部".to_string(),
+            tag: String::new(),
+            item_count: 2,
+            children: vec![TreeMeta {
+                label: "docs".to_string(),
+                tag: "docs".to_string(),
+                item_count: 1,
+                children: vec![TreeMeta {
+                    label: "search".to_string(),
+                    tag: "docs/search".to_string(),
+                    item_count: 1,
+                    children: vec![],
+                }],
+            }],
+        }
     }
 
     #[test]
@@ -222,5 +304,58 @@ mod tests {
         app.state.global.overlays.open_palette(p);
 
         assert!(app.state.global.overlays.has_palette());
+    }
+
+    #[test]
+    fn help_vm_uses_tag_picker_context_when_help_is_open_above_it() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Main;
+        app.state.global.overlays.open_tag_picker();
+        app.state.global.overlays.push_help();
+
+        let vm = HelpVm::new(&app);
+
+        assert_eq!(
+            vm.context,
+            HelpContext::TagPicker {
+                search_active: false
+            }
+        );
+    }
+
+    #[test]
+    fn help_vm_uses_memo_preview_context_when_help_is_open_above_it() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Main;
+        app.state.global.overlays.open_memo_preview(42);
+        app.state.global.overlays.push_help();
+
+        let vm = HelpVm::new(&app);
+
+        assert_eq!(vm.context, HelpContext::MemoPreview);
+    }
+
+    #[test]
+    fn help_vm_detects_editor_tag_completion_without_overlay_blocking() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Editor;
+        app.state.main.tag_meta = Some(sample_tag_meta());
+        app.state.editor.vim = ratatui_vi::ViEditor::from_text("#do");
+        let _ = app
+            .state
+            .editor
+            .vim
+            .handle_key(KeyEvent::new(KeyCode::Char('A'), KeyModifiers::NONE).into());
+        app.state.global.overlays.push_help();
+
+        let vm = HelpVm::new(&app);
+
+        assert_eq!(
+            vm.context,
+            HelpContext::Editor {
+                mode: ViMode::Insert,
+                tag_completion_active: true,
+            }
+        );
     }
 }

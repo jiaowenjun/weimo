@@ -4,14 +4,14 @@ use ratatui::{
     style::{Color, Style},
     widgets::Paragraph,
 };
+use ratatui_vi::ViMode;
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 use crate::app::{AppState, Focus, Screen};
 use crate::config::{KeymapConfig, UiConfig, UiStatusBarConfig};
-use ratatui_vi::ViMode;
+use crate::keymap::KeyBindings;
 
-pub(crate) struct StatusBarProps<'a> {
-    pub status: &'a str,
+pub(crate) struct StatusBarProps {
     pub tag_search_active: bool,
 }
 
@@ -48,7 +48,7 @@ pub(crate) fn draw(
     area: Rect,
     ui: &UiConfig,
     keymap: &KeymapConfig,
-    props: StatusBarProps<'_>,
+    props: StatusBarProps,
 ) {
     let style = Style::default().fg(Color::Black).bg(Color::LightCyan);
     let text = status_bar_text(state, area.width, &ui.status_bar, keymap, props);
@@ -80,7 +80,7 @@ fn status_bar_text(
     width: u16,
     cfg: &UiStatusBarConfig,
     keymap: &KeymapConfig,
-    props: StatusBarProps<'_>,
+    props: StatusBarProps,
 ) -> StatusBarText {
     if width == 0 || state.global.overlays.is_active() {
         return StatusBarText::default();
@@ -106,13 +106,34 @@ fn profile_for_width(width: u16, cfg: &UiStatusBarConfig) -> StatusBarProfile {
 fn segments_for_state(
     state: &AppState,
     keymap: &KeymapConfig,
-    props: StatusBarProps<'_>,
+    props: StatusBarProps,
 ) -> Vec<StatusBarSegment> {
-    match state.global.screen {
+    let mut segments = vec![segment(
+        current_view_label(state),
+        StatusBarLane::Left,
+        0,
+        StatusBarProfile::Compact,
+    )];
+
+    let right_segments = match state.global.screen {
         Screen::Login => login_segments(keymap),
         Screen::Register => register_segments(keymap),
         Screen::Main => main_segments(state, keymap, props),
-        Screen::Editor => editor_segments(state, keymap, props),
+        Screen::Editor => editor_segments(state, keymap),
+    };
+    segments.extend(right_segments);
+    segments
+}
+
+fn current_view_label(state: &AppState) -> &'static str {
+    match state.global.screen {
+        Screen::Login => "登录",
+        Screen::Register => "注册",
+        Screen::Main => match state.main.focus {
+            Focus::Tags => "标签",
+            Focus::Memos => "笔记",
+        },
+        Screen::Editor => "编辑器",
     }
 }
 
@@ -120,7 +141,7 @@ fn login_segments(keymap: &KeymapConfig) -> Vec<StatusBarSegment> {
     vec![
         segment(
             shortcut(&keymap.screen.login.submit, "提交"),
-            StatusBarLane::Left,
+            StatusBarLane::Right,
             0,
             StatusBarProfile::Compact,
         ),
@@ -130,31 +151,31 @@ fn login_segments(keymap: &KeymapConfig) -> Vec<StatusBarSegment> {
                 keymap.screen.login.focus_next.display(),
                 keymap.screen.login.focus_prev.display()
             ),
-            StatusBarLane::Left,
+            StatusBarLane::Right,
             1,
             StatusBarProfile::Compact,
         ),
         segment(
             shortcut(&keymap.screen.login.go_register, "注册"),
-            StatusBarLane::Left,
+            StatusBarLane::Right,
             2,
             StatusBarProfile::Medium,
         ),
         segment(
             shortcut(&keymap.screen.login.clear_session, "清会话"),
-            StatusBarLane::Left,
+            StatusBarLane::Right,
             3,
             StatusBarProfile::Medium,
         ),
         segment(
             shortcut(&keymap.global.open_palette, "命令"),
-            StatusBarLane::Left,
+            StatusBarLane::Right,
             4,
             StatusBarProfile::Medium,
         ),
         segment(
             shortcut(&keymap.global.toggle_help, "帮助"),
-            StatusBarLane::Left,
+            StatusBarLane::Right,
             5,
             StatusBarProfile::Wide,
         ),
@@ -165,7 +186,7 @@ fn register_segments(keymap: &KeymapConfig) -> Vec<StatusBarSegment> {
     vec![
         segment(
             shortcut(&keymap.screen.register.submit, "提交"),
-            StatusBarLane::Left,
+            StatusBarLane::Right,
             0,
             StatusBarProfile::Compact,
         ),
@@ -175,25 +196,25 @@ fn register_segments(keymap: &KeymapConfig) -> Vec<StatusBarSegment> {
                 keymap.screen.register.focus_next.display(),
                 keymap.screen.register.focus_prev.display()
             ),
-            StatusBarLane::Left,
+            StatusBarLane::Right,
             1,
             StatusBarProfile::Compact,
         ),
         segment(
             shortcut(&keymap.screen.register.back_to_login, "返回登录"),
-            StatusBarLane::Left,
+            StatusBarLane::Right,
             2,
             StatusBarProfile::Medium,
         ),
         segment(
             shortcut(&keymap.global.open_palette, "命令"),
-            StatusBarLane::Left,
+            StatusBarLane::Right,
             3,
             StatusBarProfile::Medium,
         ),
         segment(
             shortcut(&keymap.global.toggle_help, "帮助"),
-            StatusBarLane::Left,
+            StatusBarLane::Right,
             4,
             StatusBarProfile::Wide,
         ),
@@ -203,19 +224,9 @@ fn register_segments(keymap: &KeymapConfig) -> Vec<StatusBarSegment> {
 fn main_segments(
     state: &AppState,
     keymap: &KeymapConfig,
-    props: StatusBarProps<'_>,
+    props: StatusBarProps,
 ) -> Vec<StatusBarSegment> {
-    let mut segments = Vec::new();
-    if !props.status.trim().is_empty() {
-        segments.push(segment(
-            props.status,
-            StatusBarLane::Left,
-            0,
-            StatusBarProfile::Compact,
-        ));
-    }
-
-    let right_segments = match state.main.focus {
+    match state.main.focus {
         Focus::Tags if props.tag_search_active => vec![
             segment(
                 "Enter 选中",
@@ -308,49 +319,11 @@ fn main_segments(
                 StatusBarProfile::Wide,
             ),
         ],
-    };
-    segments.extend(right_segments);
-    segments
+    }
 }
 
-fn editor_segments(
-    state: &AppState,
-    keymap: &KeymapConfig,
-    props: StatusBarProps<'_>,
-) -> Vec<StatusBarSegment> {
+fn editor_segments(state: &AppState, keymap: &KeymapConfig) -> Vec<StatusBarSegment> {
     let mut segments = Vec::new();
-    let (row, col) = state.editor.vim.buffer().cursor();
-    segments.push(segment(
-        vim_mode_label(state.editor.vim.mode()),
-        StatusBarLane::Left,
-        0,
-        StatusBarProfile::Compact,
-    ));
-    if state.editor.vim.mode() == ViMode::Cmdline {
-        segments.push(segment(
-            format!(":{}", state.editor.vim.cmdline()),
-            StatusBarLane::Left,
-            1,
-            StatusBarProfile::Compact,
-        ));
-    }
-    segments.push(segment(
-        format!("Ln {} Col {}", row + 1, col + 1),
-        StatusBarLane::Left,
-        2,
-        StatusBarProfile::Compact,
-    ));
-
-    if should_emphasize_editor_status(props.status) {
-        segments.push(segment(
-            props.status,
-            StatusBarLane::Right,
-            0,
-            StatusBarProfile::Compact,
-        ));
-        return segments;
-    }
-
     if state.editor.vim.mode() == ViMode::Normal {
         segments.push(segment(
             shortcut(&keymap.screen.editor.exit_editor_normal, "退出编辑"),
@@ -374,20 +347,6 @@ fn editor_segments(
     segments
 }
 
-fn should_emphasize_editor_status(status: &str) -> bool {
-    let trimmed = status.trim();
-    !trimmed.is_empty() && !matches!(trimmed, "新建笔记" | "编辑笔记")
-}
-
-fn vim_mode_label(mode: ViMode) -> &'static str {
-    match mode {
-        ViMode::Insert => "INSERT",
-        ViMode::Normal => "NORMAL",
-        ViMode::Cmdline => "COMMAND",
-        ViMode::VisualLine | ViMode::VisualChar => "VISUAL",
-    }
-}
-
 fn segment(
     text: impl Into<String>,
     lane: StatusBarLane,
@@ -402,7 +361,7 @@ fn segment(
     }
 }
 
-fn shortcut(bindings: &crate::keymap::KeyBindings, label: &str) -> String {
+fn shortcut(bindings: &KeyBindings, label: &str) -> String {
     format!("{} {}", bindings.display(), label)
 }
 
@@ -572,7 +531,7 @@ mod tests {
     }
 
     #[test]
-    fn auth_pages_only_show_shortcuts() {
+    fn auth_pages_left_only_show_current_view() {
         let state = AppState::default();
         let keymap = KeymapConfig::default();
         let text = status_bar_text(
@@ -581,23 +540,21 @@ mod tests {
             &UiStatusBarConfig::default(),
             &keymap,
             StatusBarProps {
-                status: "登录失败",
                 tag_search_active: false,
             },
         );
 
-        assert!(text.left.contains("Enter 提交"));
+        assert_eq!(text.left, "登录");
+        assert!(text.right.contains("Enter 提交"));
         assert!(
-            text.left
+            text.right
                 .contains(&keymap.screen.login.go_register.display())
         );
-        assert!(text.left.contains("注册"));
-        assert!(!text.left.contains("登录失败"));
-        assert!(text.right.is_empty());
+        assert!(text.right.contains("注册"));
     }
 
     #[test]
-    fn register_page_uses_register_shortcuts_only() {
+    fn register_page_left_only_shows_current_view() {
         let mut state = AppState::default();
         state.global.screen = Screen::Register;
         let keymap = KeymapConfig::default();
@@ -607,19 +564,17 @@ mod tests {
             &UiStatusBarConfig::default(),
             &keymap,
             StatusBarProps {
-                status: "注册失败",
                 tag_search_active: false,
             },
         );
 
-        assert!(text.left.contains("Enter 提交"));
+        assert_eq!(text.left, "注册");
+        assert!(text.right.contains("Enter 提交"));
         assert!(
-            text.left
+            text.right
                 .contains(&keymap.screen.register.back_to_login.display())
         );
-        assert!(text.left.contains("返回登录"));
-        assert!(!text.left.contains("注册失败"));
-        assert!(text.right.is_empty());
+        assert!(text.right.contains("返回登录"));
     }
 
     #[test]
@@ -632,7 +587,6 @@ mod tests {
             &UiStatusBarConfig::default(),
             &KeymapConfig::default(),
             StatusBarProps {
-                status: "已取消",
                 tag_search_active: false,
             },
         );
@@ -641,7 +595,7 @@ mod tests {
     }
 
     #[test]
-    fn main_screen_shows_status_without_redundant_context() {
+    fn main_screen_left_only_shows_current_view() {
         let mut state = AppState::default();
         state.global.screen = Screen::Main;
         state.main.focus = Focus::Memos;
@@ -655,15 +609,13 @@ mod tests {
             &UiStatusBarConfig::default(),
             &KeymapConfig::default(),
             StatusBarProps {
-                status: "已刷新",
                 tag_search_active: false,
             },
         );
 
-        assert_eq!(text.left, "已刷新");
+        assert_eq!(text.left, "笔记");
         assert!(text.right.contains("预览"));
         assert!(text.right.contains("新建"));
-        assert!(!text.left.contains("主界面"));
         assert!(!text.left.contains("docs/search"));
         assert!(!text.left.contains("(2/4)"));
         assert!(!text.right.contains("docs/search"));
@@ -671,7 +623,7 @@ mod tests {
     }
 
     #[test]
-    fn main_tag_search_switches_to_search_shortcuts() {
+    fn main_tag_search_keeps_current_view_on_left() {
         let mut state = AppState::default();
         state.global.screen = Screen::Main;
         state.main.focus = Focus::Tags;
@@ -682,19 +634,18 @@ mod tests {
             &UiStatusBarConfig::default(),
             &KeymapConfig::default(),
             StatusBarProps {
-                status: "选择标签",
                 tag_search_active: true,
             },
         );
 
-        assert_eq!(text.left, "选择标签");
+        assert_eq!(text.left, "标签");
         assert!(text.right.contains("Enter 选中"));
         assert!(text.right.contains("Esc 取消搜索"));
         assert!(!text.right.contains("命令"));
     }
 
     #[test]
-    fn editor_keeps_mode_and_cursor() {
+    fn editor_left_only_shows_current_view() {
         let mut state = AppState::default();
         state.global.screen = Screen::Editor;
         state.editor.vim = ViEditor::from_text("a");
@@ -702,7 +653,6 @@ mod tests {
             .editor
             .vim
             .handle_key(KeyEvent::new(KeyCode::Char('i'), KeyModifiers::NONE).into());
-        assert_eq!(state.editor.vim.mode(), ViMode::Insert);
         let keymap = KeymapConfig::default();
 
         let text = status_bar_text(
@@ -711,19 +661,19 @@ mod tests {
             &UiStatusBarConfig::default(),
             &keymap,
             StatusBarProps {
-                status: "新建笔记",
                 tag_search_active: false,
             },
         );
 
-        assert!(text.left.contains("INSERT"));
-        assert!(text.left.contains("Ln 1 Col"));
+        assert_eq!(text.left, "编辑器");
         assert!(text.right.contains(&keymap.global.open_palette.display()));
         assert!(text.right.contains("命令"));
+        assert!(!text.left.contains("INSERT"));
+        assert!(!text.left.contains("Ln"));
     }
 
     #[test]
-    fn editor_cmdline_mode_shows_cmdline_on_left() {
+    fn editor_left_stays_on_current_view_in_cmdline_mode() {
         let mut state = AppState::default();
         state.global.screen = Screen::Editor;
         state.editor.vim = ViEditor::from_text("a");
@@ -742,40 +692,48 @@ mod tests {
             &UiStatusBarConfig::default(),
             &KeymapConfig::default(),
             StatusBarProps {
-                status: "编辑笔记",
                 tag_search_active: false,
             },
         );
 
-        assert!(text.left.contains("COMMAND"));
-        assert!(text.left.contains(":w"));
+        assert_eq!(text.left, "编辑器");
+        assert!(!text.left.contains(":w"));
     }
 
     #[test]
-    fn editor_emphasized_status_replaces_shortcuts() {
+    fn status_text_no_longer_affects_status_bar() {
         let mut state = AppState::default();
-        state.global.screen = Screen::Editor;
-        state.editor.vim = ViEditor::from_text("a");
+        state.global.screen = Screen::Main;
+        state.main.focus = Focus::Memos;
 
-        let text = status_bar_text(
+        let first = status_bar_text(
             &state,
             120,
             &UiStatusBarConfig::default(),
             &KeymapConfig::default(),
             StatusBarProps {
-                status: "保存中...",
+                tag_search_active: false,
+            },
+        );
+        let second = status_bar_text(
+            &state,
+            120,
+            &UiStatusBarConfig::default(),
+            &KeymapConfig::default(),
+            StatusBarProps {
                 tag_search_active: false,
             },
         );
 
-        assert_eq!(text.right, "保存中...");
+        assert_eq!(first, second);
+        assert_eq!(first.left, "笔记");
     }
 
     #[test]
-    fn fit_drops_right_segments_before_truncating_primary_left_segment() {
+    fn fit_drops_right_segments_before_truncating_left_label() {
         let segments = vec![
             segment(
-                "这是一个非常长的状态消息，需要最后才被截断",
+                "当前界面名称非常非常长，需要最后才被截断",
                 StatusBarLane::Left,
                 0,
                 StatusBarProfile::Compact,
@@ -808,7 +766,6 @@ mod tests {
             &UiStatusBarConfig::default(),
             &KeymapConfig::default(),
             StatusBarProps {
-                status: "这是一个很长很长的状态文本",
                 tag_search_active: false,
             },
         );

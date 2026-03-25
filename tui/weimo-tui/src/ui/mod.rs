@@ -139,7 +139,6 @@ pub fn draw(f: &mut Frame<'_>, app: &mut App) -> UiMeasurements {
         &app.config.ui,
         &app.config.keymap,
         components::status_bar::StatusBarProps {
-            status: &app.state.global.status,
             tag_search_active: app.ui.main.tag_state.is_search_active(),
         },
     );

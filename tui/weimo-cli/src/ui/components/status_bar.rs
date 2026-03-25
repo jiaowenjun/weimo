@@ -193,6 +193,10 @@ fn help_overlay_segments(keymap: &KeymapConfig) -> Vec<StatusBarSegment> {
 }
 
 fn left_segments_for_state(state: &AppState) -> Vec<StatusBarSegment> {
+    if let Some(cmdline) = editor_cmdline_segment(state) {
+        return vec![cmdline];
+    }
+
     let mut segments = vec![segment(
         current_view_label(state),
         StatusBarLane::Left,
@@ -205,6 +209,20 @@ fn left_segments_for_state(state: &AppState) -> Vec<StatusBarSegment> {
     }
 
     segments
+}
+
+fn editor_cmdline_segment(state: &AppState) -> Option<StatusBarSegment> {
+    if state.global.screen != Screen::Editor || state.editor.vim.mode() != ViMode::Cmdline {
+        return None;
+    }
+
+    let prefix = state.editor.vim.cmdline_prefix()?;
+    Some(segment(
+        format!("{prefix}{}", state.editor.vim.cmdline()),
+        StatusBarLane::Left,
+        0,
+        StatusBarProfile::Compact,
+    ))
 }
 
 fn tag_picker_segments(keymap: &KeymapConfig, props: StatusBarProps) -> Vec<StatusBarSegment> {
@@ -1413,7 +1431,7 @@ mod tests {
     }
 
     #[test]
-    fn editor_left_uses_editor_info_in_cmdline_mode() {
+    fn editor_left_shows_cmdline_input_in_cmdline_mode() {
         let mut state = AppState::default();
         state.global.screen = Screen::Editor;
         state.editor.vim = ViEditor::from_text("a");
@@ -1436,8 +1454,10 @@ mod tests {
             },
         );
 
-        assert_eq!(left_text(text.as_str()), "编辑器 · 命令行 · 行 1, 列 2");
-        assert!(!text.contains(":w"));
+        assert_eq!(left_text(text.as_str()), ":w");
+        assert!(!text.contains("编辑器"));
+        assert!(!text.contains("命令行"));
+        assert!(!text.contains("行 1, 列 2"));
     }
 
     #[test]

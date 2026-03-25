@@ -226,25 +226,15 @@ pub fn draw(f: &mut Frame<'_>, app: &mut App) -> UiMeasurements {
                     .memo_ids_all
                     .iter()
                     .position(|&id| id == p.memo_id);
-                let (position_text, has_prev, has_next) = position
+                let position_text = position
                     .map(|idx| {
-                        let position_text = if total > 0 {
+                        if total > 0 {
                             Some(format!("{}/{}", idx + 1, total))
                         } else {
                             None
-                        };
-                        (position_text, idx > 0, idx + 1 < total)
+                        }
                     })
-                    .unwrap_or((None, false, false));
-                let km = &app.config.keymap.overlay.memo_preview;
-                let prev_key = km.prev_memo.display();
-                let next_key = km.next_memo.display();
-                let footer = match (has_prev, has_next) {
-                    (true, true) => Some(format!(" {} 上一篇  {} 下一篇 ", prev_key, next_key)),
-                    (true, false) => Some(format!(" {} 上一篇 ", prev_key)),
-                    (false, true) => Some(format!(" {} 下一篇 ", next_key)),
-                    (false, false) => None,
-                };
+                    .unwrap_or(None);
                 let created_at = app
                     .state
                     .main
@@ -266,7 +256,7 @@ pub fn draw(f: &mut Frame<'_>, app: &mut App) -> UiMeasurements {
                     area,
                     components::markdown_preview::DrawArgs {
                         title: &title,
-                        footer: footer.as_deref(),
+                        footer: None,
                         border_style,
                         markdown: markdown.as_deref(),
                         empty_hint,

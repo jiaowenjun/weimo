@@ -10,7 +10,7 @@ pub const ALL_COMMANDS: &[Command] = &[
     Command::new_static(
         "quit",
         "退出",
-        Some("退出 weimo-tui"),
+        Some("退出 weimo-cli"),
         Some("全局"),
         Some("Ctrl+C"),
     ),

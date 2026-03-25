@@ -1,5 +1,5 @@
-# weimo-tui 配置文件
-# - 本文件是“默认配置模板”，程序首次启动时会写入用户配置目录（通常为 ~/.config/weimo-tui/config.toml）
+# weimo-cli 配置文件
+# - 本文件是“默认配置模板”，程序首次启动时会写入用户配置目录（通常为 ~/.config/weimo-cli/config.toml）
 # - 之后修改用户配置目录下的文件即可生效（重启 TUI）
 # - 仅使用 TOML 注释语法：以 # 开头
 
@@ -96,8 +96,8 @@ toggle_help = { default = "Ctrl+H" }
 
 [keymap.overlay.confirm]
 # 确认弹窗
-yes = { default = ["y", "Y", "Enter"] }
-no = { default = ["n", "N", "Esc"] }
+yes = { default = ["Enter"] }
+no = { default = ["Esc"] }
 
 [keymap.overlay.help]
 # 帮助浮层

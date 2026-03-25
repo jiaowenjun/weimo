@@ -1,6 +1,6 @@
-# weimo-tui
+# weimo-cli
 
-`weimo-tui` 是 Weimo 的终端客户端，通过 HTTP 调用 [`weimo-server`](../../weimo-server/README.md)，提供登录、注册、标签浏览、笔记预览和 Vim 风格编辑。
+`weimo-cli` 是 Weimo 的终端客户端，通过 HTTP 调用 [`weimo-server`](../../weimo-server/README.md)，提供登录、注册、标签浏览、笔记预览和 Vim 风格编辑。
 
 ## 当前能力
 
@@ -22,13 +22,13 @@
 cargo run -p weimo-server
 
 # 另一个终端启动 TUI
-cargo run -p weimo-tui
+cargo run -p weimo-cli
 ```
 
 也可以进入子目录运行：
 
 ```bash
-cd tui/weimo-tui
+cd tui/weimo-cli
 cargo run
 ```
 
@@ -49,15 +49,17 @@ cargo run
 示例：
 
 ```bash
-WEIMO_API_BASE_URL="http://localhost:8000" cargo run -p weimo-tui
+WEIMO_API_BASE_URL="http://localhost:8000" cargo run -p weimo-cli
 ```
 
 ## 配置文件
 
 首次启动时，程序会自动写入默认配置模板：
 
-- `$XDG_CONFIG_HOME/weimo-tui/config.toml`
-- 或 `~/.config/weimo-tui/config.toml`
+- `$XDG_CONFIG_HOME/weimo-cli/config.toml`
+- 或 `~/.config/weimo-cli/config.toml`
+
+升级后如果本地仍保留旧的 `weimo-tui` 配置或会话目录，程序会自动从旧目录读取并迁移到新目录。
 
 本地会话保存在同目录下的 `session.json`。
 

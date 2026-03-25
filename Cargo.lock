@@ -4036,33 +4036,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "weimo-server"
-version = "0.1.7"
-dependencies = [
- "async-trait",
- "axum",
- "axum-extra",
- "bcrypt",
- "clap",
- "http",
- "jsonwebtoken",
- "serde",
- "serde_json",
- "shellexpand",
- "tempfile",
- "thiserror 2.0.18",
- "time",
- "tokio",
- "tower-cookies",
- "tower-http",
- "tracing",
- "tracing-subscriber",
- "treebag",
- "uuid",
-]
-
-[[package]]
-name = "weimo-tui"
+name = "weimo-cli"
 version = "0.1.7"
 dependencies = [
  "anyhow",
@@ -4086,6 +4060,32 @@ dependencies = [
  "tracing",
  "unicode-width",
  "url",
+]
+
+[[package]]
+name = "weimo-server"
+version = "0.1.7"
+dependencies = [
+ "async-trait",
+ "axum",
+ "axum-extra",
+ "bcrypt",
+ "clap",
+ "http",
+ "jsonwebtoken",
+ "serde",
+ "serde_json",
+ "shellexpand",
+ "tempfile",
+ "thiserror 2.0.18",
+ "time",
+ "tokio",
+ "tower-cookies",
+ "tower-http",
+ "tracing",
+ "tracing-subscriber",
+ "treebag",
+ "uuid",
 ]
 
 [[package]]

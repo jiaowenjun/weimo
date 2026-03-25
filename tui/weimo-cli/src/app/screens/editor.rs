@@ -295,6 +295,14 @@ mod tests {
             app.state.editor.vim.buffer().cursor_pos_bytes(),
             (0, "#design".len())
         );
+        assert!(
+            tag_completion::session_for_cursor(
+                app.state.main.tag_meta.as_ref().unwrap(),
+                app.state.editor.vim.buffer().lines(),
+                app.state.editor.vim.buffer().cursor_pos_bytes(),
+            )
+            .is_none()
+        );
     }
 
     #[test]
@@ -311,6 +319,14 @@ mod tests {
         assert_eq!(
             app.state.editor.vim.buffer().cursor_pos_bytes(),
             (0, "#docs/search".len())
+        );
+        assert!(
+            tag_completion::session_for_cursor(
+                app.state.main.tag_meta.as_ref().unwrap(),
+                app.state.editor.vim.buffer().lines(),
+                app.state.editor.vim.buffer().cursor_pos_bytes(),
+            )
+            .is_none()
         );
     }
 

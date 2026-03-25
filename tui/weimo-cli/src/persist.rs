@@ -1,10 +1,13 @@
 use std::env;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::application::{Session, SessionStore};
 use anyhow::{Context, Result};
 use async_trait::async_trait;
+
+const APP_DIR_NAME: &str = "weimo-cli";
+const LEGACY_APP_DIR_NAME: &str = "weimo-tui";
 
 pub struct FsSessionStore;
 
@@ -32,15 +35,29 @@ impl SessionStore for FsSessionStore {
 
 pub fn load_session() -> Result<Option<Session>> {
     let path = session_file()?;
-    let data = match fs::read(&path) {
-        Ok(v) => v,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+    let (data, source_path) = match fs::read(&path) {
+        Ok(v) => (v, path.clone()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            let legacy_path = legacy_session_file()?;
+            match fs::read(&legacy_path) {
+                Ok(v) => (v, legacy_path),
+                Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+                Err(err) => {
+                    return Err(err).with_context(|| {
+                        format!("读取 session 文件失败: {}", legacy_path.display())
+                    });
+                }
+            }
+        }
         Err(e) => {
             return Err(e).with_context(|| format!("读取 session 文件失败: {}", path.display()));
         }
     };
     let session: Session = serde_json::from_slice(&data)
-        .with_context(|| format!("解析 session 文件失败: {}", path.display()))?;
+        .with_context(|| format!("解析 session 文件失败: {}", source_path.display()))?;
+    if source_path != path {
+        save_session(&session)?;
+    }
     Ok(Some(session))
 }
 
@@ -85,26 +102,42 @@ pub fn save_session(session: &Session) -> Result<()> {
 }
 
 pub fn clear_session() -> Result<()> {
-    let path = session_file()?;
-    match fs::remove_file(&path) {
-        Ok(_) => Ok(()),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(e) => Err(e).with_context(|| format!("删除 session 文件失败: {}", path.display())),
-    }
+    remove_optional_file(&session_file()?)?;
+    remove_optional_file(&legacy_session_file()?)
 }
 
 fn session_file() -> Result<PathBuf> {
     Ok(config_dir()?.join("session.json"))
 }
 
+fn legacy_session_file() -> Result<PathBuf> {
+    Ok(legacy_config_dir()?.join("session.json"))
+}
+
 fn config_dir() -> Result<PathBuf> {
+    named_config_dir(APP_DIR_NAME)
+}
+
+fn legacy_config_dir() -> Result<PathBuf> {
+    named_config_dir(LEGACY_APP_DIR_NAME)
+}
+
+fn named_config_dir(app_dir_name: &str) -> Result<PathBuf> {
     if let Ok(v) = env::var("XDG_CONFIG_HOME")
         && !v.trim().is_empty()
     {
-        return Ok(PathBuf::from(v).join("weimo-tui"));
+        return Ok(PathBuf::from(v).join(app_dir_name));
     }
     let home = env::var("HOME").context("未设置 HOME 环境变量")?;
-    Ok(PathBuf::from(home).join(".config").join("weimo-tui"))
+    Ok(PathBuf::from(home).join(".config").join(app_dir_name))
+}
+
+fn remove_optional_file(path: &Path) -> Result<()> {
+    match fs::remove_file(path) {
+        Ok(_) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(e).with_context(|| format!("删除 session 文件失败: {}", path.display())),
+    }
 }
 
 #[cfg(test)]
@@ -142,7 +175,7 @@ mod tests {
         restore_env("XDG_CONFIG_HOME", prev_xdg);
         restore_env("HOME", prev_home);
 
-        assert_eq!(got, xdg.path().join("weimo-tui"));
+        assert_eq!(got, xdg.path().join(APP_DIR_NAME));
     }
 
     #[test]
@@ -157,7 +190,7 @@ mod tests {
         restore_env("XDG_CONFIG_HOME", prev_xdg);
         restore_env("HOME", prev_home);
 
-        assert_eq!(got, home.path().join(".config").join("weimo-tui"));
+        assert_eq!(got, home.path().join(".config").join(APP_DIR_NAME));
     }
 
     #[test]
@@ -202,6 +235,32 @@ mod tests {
 
     #[test]
     #[serial]
+    fn load_session_reads_and_migrates_legacy_session() {
+        let xdg = tempdir().unwrap();
+        let prev_xdg = set_env("XDG_CONFIG_HOME", Some(xdg.path().to_str().unwrap()));
+        let prev_home = set_env("HOME", Some("/nope"));
+
+        let session = Session {
+            version: 1,
+            base_url: "http://localhost:8000/".to_string(),
+            username: "alice".to_string(),
+            refresh_token: "rt".to_string(),
+        };
+        let legacy_path = xdg.path().join(LEGACY_APP_DIR_NAME).join("session.json");
+        std::fs::create_dir_all(legacy_path.parent().unwrap()).unwrap();
+        std::fs::write(&legacy_path, serde_json::to_vec_pretty(&session).unwrap()).unwrap();
+
+        let got = load_session().unwrap().unwrap();
+
+        restore_env("XDG_CONFIG_HOME", prev_xdg);
+        restore_env("HOME", prev_home);
+
+        assert_eq!(got.username, "alice");
+        assert!(xdg.path().join(APP_DIR_NAME).join("session.json").exists());
+    }
+
+    #[test]
+    #[serial]
     fn clear_session_is_idempotent() {
         let xdg = tempdir().unwrap();
         let prev_xdg = set_env("XDG_CONFIG_HOME", Some(xdg.path().to_str().unwrap()));
@@ -222,5 +281,24 @@ mod tests {
         restore_env("HOME", prev_home);
 
         assert!(got.is_none());
+    }
+
+    #[test]
+    #[serial]
+    fn clear_session_also_removes_legacy_file() {
+        let xdg = tempdir().unwrap();
+        let prev_xdg = set_env("XDG_CONFIG_HOME", Some(xdg.path().to_str().unwrap()));
+        let prev_home = set_env("HOME", Some("/nope"));
+
+        let legacy_path = xdg.path().join(LEGACY_APP_DIR_NAME).join("session.json");
+        std::fs::create_dir_all(legacy_path.parent().unwrap()).unwrap();
+        std::fs::write(&legacy_path, b"{}").unwrap();
+
+        clear_session().unwrap();
+
+        restore_env("XDG_CONFIG_HOME", prev_xdg);
+        restore_env("HOME", prev_home);
+
+        assert!(!legacy_path.exists());
     }
 }

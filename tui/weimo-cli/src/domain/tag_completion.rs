@@ -79,6 +79,14 @@ pub fn session_for_cursor(
         return None;
     }
 
+    if cursor_col_byte == replace_end_col_byte
+        && suggestions.len() == 1
+        && suggestions[0].label == current_prefix
+        && !suggestions[0].has_children
+    {
+        return None;
+    }
+
     Some(TagCompletionSession {
         row,
         token_start_col_byte,
@@ -423,5 +431,43 @@ mod tests {
             session_for_cursor(&sample_meta(), &[line.to_string()], (0, line.len())).unwrap();
 
         assert!(accept_space_after_trailing_slash(line, &session).is_none());
+    }
+
+    #[test]
+    fn exact_leaf_match_at_segment_end_does_not_keep_completion_active() {
+        assert!(
+            session_for_cursor(
+                &sample_meta(),
+                &["#docs/search".to_string()],
+                (0, "#docs/search".len()),
+            )
+            .is_none()
+        );
+    }
+
+    #[test]
+    fn exact_top_level_leaf_match_at_segment_end_does_not_keep_completion_active() {
+        assert!(
+            session_for_cursor(
+                &sample_meta(),
+                &["#design".to_string()],
+                (0, "#design".len()),
+            )
+            .is_none()
+        );
+    }
+
+    #[test]
+    fn exact_non_leaf_match_at_segment_end_keeps_completion_active() {
+        let session = session_for_cursor(
+            &sample_meta(),
+            &["#docs/series".to_string()],
+            (0, "#docs/series".len()),
+        )
+        .unwrap();
+
+        assert_eq!(session.suggestions.len(), 1);
+        assert_eq!(session.suggestions[0].label, "series");
+        assert!(session.suggestions[0].has_children);
     }
 }

@@ -2,7 +2,7 @@
 members = [
   "weimo-server",
   "treebag",
-  "tui/weimo-tui",
+  "tui/weimo-cli",
   "tui/ratatui-command-palette",
   "tui/ratatui-expanded-clear",
   "tui/ratatui-md",

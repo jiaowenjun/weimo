@@ -2112,6 +2112,66 @@ mod tests {
     }
 
     #[test]
+    fn confirm_overlay_y_and_n_no_longer_trigger_default_actions() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Editor;
+        app.state.editor.vim = ViEditor::from_text("a");
+
+        app.on_key(key(KeyCode::Char('i'))).unwrap();
+        app.on_key(key(KeyCode::Char('x'))).unwrap();
+        app.on_key(key(KeyCode::Esc)).unwrap();
+        app.on_key(key(KeyCode::Esc)).unwrap();
+        assert!(matches!(
+            app.state.global.overlays.top(),
+            Some(Overlay::Confirm(Confirm::DiscardEditor))
+        ));
+
+        app.on_key(key(KeyCode::Char('y'))).unwrap();
+        assert_eq!(app.state.global.screen, Screen::Editor);
+        assert!(matches!(
+            app.state.global.overlays.top(),
+            Some(Overlay::Confirm(Confirm::DiscardEditor))
+        ));
+
+        app.on_key(key(KeyCode::Char('n'))).unwrap();
+        assert_eq!(app.state.global.screen, Screen::Editor);
+        assert!(matches!(
+            app.state.global.overlays.top(),
+            Some(Overlay::Confirm(Confirm::DiscardEditor))
+        ));
+    }
+
+    #[test]
+    fn confirm_overlay_enter_and_esc_remain_default_actions() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Editor;
+        app.state.editor.vim = ViEditor::from_text("a");
+
+        app.on_key(key(KeyCode::Char('i'))).unwrap();
+        app.on_key(key(KeyCode::Char('x'))).unwrap();
+        app.on_key(key(KeyCode::Esc)).unwrap();
+        app.on_key(key(KeyCode::Esc)).unwrap();
+        assert!(matches!(
+            app.state.global.overlays.top(),
+            Some(Overlay::Confirm(Confirm::DiscardEditor))
+        ));
+
+        app.on_key(key(KeyCode::Esc)).unwrap();
+        assert_eq!(app.state.global.screen, Screen::Editor);
+        assert!(!app.state.global.overlays.has_confirm());
+
+        app.on_key(key(KeyCode::Esc)).unwrap();
+        assert!(matches!(
+            app.state.global.overlays.top(),
+            Some(Overlay::Confirm(Confirm::DiscardEditor))
+        ));
+
+        app.on_key(key(KeyCode::Enter)).unwrap();
+        assert_eq!(app.state.global.screen, Screen::Main);
+        assert!(!app.state.global.overlays.has_confirm());
+    }
+
+    #[test]
     fn editor_dd_deletes_current_line_and_sets_dirty() {
         let mut app = app_for_test();
         app.state.global.screen = Screen::Editor;

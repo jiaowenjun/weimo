@@ -1,6 +1,6 @@
 use std::env;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 use crossterm::event::{KeyCode, KeyModifiers};
@@ -10,6 +10,8 @@ use url::Url;
 use crate::keymap::{KeyBindings, KeyChord, KeyCombo};
 
 const DEFAULT_CONFIG_TOML: &str = include_str!("../config.toml");
+const APP_DIR_NAME: &str = "weimo-cli";
+const LEGACY_APP_DIR_NAME: &str = "weimo-tui";
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -310,16 +312,8 @@ pub struct KeymapOverlayConfirm {
 impl Default for KeymapOverlayConfirm {
     fn default() -> Self {
         Self {
-            yes: keys([
-                chord(KeyCode::Char('y'), KeyModifiers::empty()),
-                chord(KeyCode::Char('Y'), KeyModifiers::empty()),
-                chord(KeyCode::Enter, KeyModifiers::empty()),
-            ]),
-            no: keys([
-                chord(KeyCode::Char('n'), KeyModifiers::empty()),
-                chord(KeyCode::Char('N'), KeyModifiers::empty()),
-                chord(KeyCode::Esc, KeyModifiers::empty()),
-            ]),
+            yes: keys([chord(KeyCode::Enter, KeyModifiers::empty())]),
+            no: keys([chord(KeyCode::Esc, KeyModifiers::empty())]),
         }
     }
 }
@@ -588,6 +582,7 @@ fn keys<const N: usize>(items: [KeyCombo; N]) -> KeyBindings {
 
 pub fn load_or_init_config() -> Result<AppConfig> {
     let path = config_file()?;
+    migrate_legacy_config_if_needed(&path)?;
     let data = match fs::read_to_string(&path) {
         Ok(v) => v,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
@@ -700,17 +695,44 @@ fn config_file() -> Result<PathBuf> {
     Ok(config_dir()?.join("config.toml"))
 }
 
+fn legacy_config_file() -> Result<PathBuf> {
+    Ok(legacy_config_dir()?.join("config.toml"))
+}
+
 fn config_dir() -> Result<PathBuf> {
+    named_config_dir(APP_DIR_NAME)
+}
+
+fn legacy_config_dir() -> Result<PathBuf> {
+    named_config_dir(LEGACY_APP_DIR_NAME)
+}
+
+fn named_config_dir(app_dir_name: &str) -> Result<PathBuf> {
     if let Ok(v) = env::var("XDG_CONFIG_HOME")
         && !v.trim().is_empty()
     {
-        return Ok(PathBuf::from(v).join("weimo-tui"));
+        return Ok(PathBuf::from(v).join(app_dir_name));
     }
     let home = env::var("HOME").context("未设置 HOME 环境变量")?;
-    Ok(PathBuf::from(home).join(".config").join("weimo-tui"))
+    Ok(PathBuf::from(home).join(".config").join(app_dir_name))
 }
 
-fn write_default_config_file(path: &PathBuf, data: &str) -> Result<()> {
+fn migrate_legacy_config_if_needed(path: &Path) -> Result<()> {
+    if path.exists() {
+        return Ok(());
+    }
+
+    let legacy_path = legacy_config_file()?;
+    if !legacy_path.exists() {
+        return Ok(());
+    }
+
+    let data = fs::read_to_string(&legacy_path)
+        .with_context(|| format!("读取旧配置文件失败: {}", legacy_path.display()))?;
+    write_default_config_file(path, &data)
+}
+
+fn write_default_config_file(path: &Path, data: &str) -> Result<()> {
     let parent = path
         .parent()
         .map(|p| p.to_path_buf())
@@ -783,7 +805,7 @@ mod tests {
         restore_env("XDG_CONFIG_HOME", prev_xdg);
         restore_env("HOME", prev_home);
 
-        assert_eq!(got, xdg.path().join("weimo-tui").join("config.toml"));
+        assert_eq!(got, xdg.path().join(APP_DIR_NAME).join("config.toml"));
     }
 
     #[test]
@@ -793,7 +815,7 @@ mod tests {
         let prev_xdg = set_env("XDG_CONFIG_HOME", Some(xdg.path().to_str().unwrap()));
         let prev_home = set_env("HOME", Some("/nope"));
 
-        let path = xdg.path().join("weimo-tui").join("config.toml");
+        let path = xdg.path().join(APP_DIR_NAME).join("config.toml");
         assert!(!path.exists());
 
         let cfg = load_or_init_config().unwrap();
@@ -823,6 +845,24 @@ mod tests {
         assert_eq!(
             v["keymap"]["screen"]["main"]["toggle_sidebar"]["default"].as_str(),
             Some("p")
+        );
+        assert_eq!(
+            v["keymap"]["overlay"]["confirm"]["yes"]["default"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter_map(toml::Value::as_str)
+                .collect::<Vec<_>>(),
+            vec!["Enter"]
+        );
+        assert_eq!(
+            v["keymap"]["overlay"]["confirm"]["no"]["default"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter_map(toml::Value::as_str)
+                .collect::<Vec<_>>(),
+            vec!["Esc"]
         );
         assert_eq!(
             v["keymap"]["overlay"]["help"]["scroll_up"]["default"]
@@ -894,8 +934,68 @@ mod tests {
     }
 
     #[test]
+    #[serial]
+    fn load_or_init_migrates_legacy_weimo_tui_config() {
+        let xdg = tempdir().unwrap();
+        let prev_xdg = set_env("XDG_CONFIG_HOME", Some(xdg.path().to_str().unwrap()));
+        let prev_home = set_env("HOME", Some("/nope"));
+
+        let legacy_path = xdg.path().join(LEGACY_APP_DIR_NAME).join("config.toml");
+        std::fs::create_dir_all(legacy_path.parent().unwrap()).unwrap();
+        std::fs::write(
+            &legacy_path,
+            r#"
+[api]
+base_url = "http://legacy.example.com"
+"#,
+        )
+        .unwrap();
+
+        let cfg = load_or_init_config().unwrap();
+        let new_path = xdg.path().join(APP_DIR_NAME).join("config.toml");
+
+        assert!(new_path.exists());
+        assert_eq!(
+            cfg.api.base_url.as_deref(),
+            Some("http://legacy.example.com")
+        );
+
+        restore_env("XDG_CONFIG_HOME", prev_xdg);
+        restore_env("HOME", prev_home);
+    }
+
+    #[test]
     fn default_keymap_prefers_vi_navigation_bindings() {
         let cfg = AppConfig::default();
+
+        assert!(
+            cfg.keymap
+                .overlay
+                .confirm
+                .yes
+                .matches_any_chord(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE))
+        );
+        assert!(
+            !cfg.keymap
+                .overlay
+                .confirm
+                .yes
+                .matches_any_chord(KeyEvent::new(KeyCode::Char('y'), KeyModifiers::NONE))
+        );
+        assert!(
+            cfg.keymap
+                .overlay
+                .confirm
+                .no
+                .matches_any_chord(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE))
+        );
+        assert!(
+            !cfg.keymap
+                .overlay
+                .confirm
+                .no
+                .matches_any_chord(KeyEvent::new(KeyCode::Char('n'), KeyModifiers::NONE))
+        );
 
         assert!(
             cfg.keymap
@@ -993,7 +1093,7 @@ mod tests {
         let prev_xdg = set_env("XDG_CONFIG_HOME", Some(xdg.path().to_str().unwrap()));
         let prev_home = set_env("HOME", Some("/nope"));
 
-        let path = xdg.path().join("weimo-tui").join("config.toml");
+        let path = xdg.path().join(APP_DIR_NAME).join("config.toml");
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(
             &path,
@@ -1020,7 +1120,7 @@ sidebar_width = 40
         let prev_xdg = set_env("XDG_CONFIG_HOME", Some(xdg.path().to_str().unwrap()));
         let prev_home = set_env("HOME", Some("/nope"));
 
-        let path = xdg.path().join("weimo-tui").join("config.toml");
+        let path = xdg.path().join(APP_DIR_NAME).join("config.toml");
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(
             &path,
@@ -1047,7 +1147,7 @@ stats_panel_height = 3
         let prev_xdg = set_env("XDG_CONFIG_HOME", Some(xdg.path().to_str().unwrap()));
         let prev_home = set_env("HOME", Some("/nope"));
 
-        let path = xdg.path().join("weimo-tui").join("config.toml");
+        let path = xdg.path().join(APP_DIR_NAME).join("config.toml");
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(
             &path,
@@ -1083,7 +1183,7 @@ toggle_help = { default = "?" }
         let prev_xdg = set_env("XDG_CONFIG_HOME", Some(xdg.path().to_str().unwrap()));
         let prev_home = set_env("HOME", Some("/nope"));
 
-        let path = xdg.path().join("weimo-tui").join("config.toml");
+        let path = xdg.path().join(APP_DIR_NAME).join("config.toml");
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(
             &path,
@@ -1115,7 +1215,7 @@ focus_tags = { default = "Esc" }
         let prev_xdg = set_env("XDG_CONFIG_HOME", Some(xdg.path().to_str().unwrap()));
         let prev_home = set_env("HOME", Some("/nope"));
 
-        let path = xdg.path().join("weimo-tui").join("config.toml");
+        let path = xdg.path().join(APP_DIR_NAME).join("config.toml");
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(
             &path,
@@ -1176,7 +1276,7 @@ focus_memos = { default = "m" }
         restore_env("HOME", prev_home);
         assert_eq!(got, "http://localhost:8000/");
         assert_eq!(
-            std::fs::read_to_string(xdg.path().join("weimo-tui").join("config.toml")).unwrap(),
+            std::fs::read_to_string(xdg.path().join(APP_DIR_NAME).join("config.toml")).unwrap(),
             DEFAULT_CONFIG_TOML
         );
     }

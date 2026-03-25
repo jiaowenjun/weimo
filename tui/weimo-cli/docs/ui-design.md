@@ -1,6 +1,6 @@
-# weimo-tui 界面设计文档
+# weimo-cli 界面设计文档
 
-本文描述当前 `weimo-tui` 实现中的界面组成、职责分工和默认跳转方式。快捷键均以仓库内默认配置为准；如果用户修改了本地 `config.toml`，实际生效键位会随配置变化。
+本文描述当前 `weimo-cli` 实现中的界面组成、职责分工和默认跳转方式。快捷键均以仓库内默认配置为准；如果用户修改了本地 `config.toml`，实际生效键位会随配置变化。
 
 ## 1. 范围与约定
 
@@ -155,15 +155,15 @@ flowchart TD
     Preview -->|d| ConfirmDelete
     Preview -->|L| Login
 
-    ConfirmDelete -->|y / Y / Enter| MainMemos
-    ConfirmDelete -->|n / N / Esc| MainMemos
+    ConfirmDelete -->|Enter| MainMemos
+    ConfirmDelete -->|Esc| MainMemos
 
     Editor -->|:wq| MainMemos
     Editor -->|:q 或 Esc(普通模式, 无脏数据)| MainMemos
     Editor -->|:q 或 Esc(普通模式, 有脏数据)| ConfirmDiscard["丢弃编辑确认弹窗"]
 
-    ConfirmDiscard -->|y / Y / Enter| MainMemos
-    ConfirmDiscard -->|n / N / Esc| Editor
+    ConfirmDiscard -->|Enter| MainMemos
+    ConfirmDiscard -->|Esc| Editor
 ```
 
 ### 4.2 全局辅助浮层
@@ -223,10 +223,10 @@ flowchart LR
 | 编辑器 | 主界面·笔记态 | `Esc` | 仅普通模式且无未保存修改 |
 | 编辑器 | 丢弃编辑确认弹窗 | `:q` | 有未保存修改时 |
 | 编辑器 | 丢弃编辑确认弹窗 | `Esc` | 仅普通模式且有未保存修改 |
-| 丢弃编辑确认弹窗 | 主界面·笔记态 | `y` / `Y` / `Enter` | 确认丢弃修改 |
-| 丢弃编辑确认弹窗 | 编辑器 | `n` / `N` / `Esc` | 返回编辑器 |
-| 删除确认弹窗 | 主界面·笔记态 | `y` / `Y` / `Enter` | 确认删除 |
-| 删除确认弹窗 | 主界面·笔记态 | `n` / `N` / `Esc` | 取消删除 |
+| 丢弃编辑确认弹窗 | 主界面·笔记态 | `Enter` | 确认丢弃修改 |
+| 丢弃编辑确认弹窗 | 编辑器 | `Esc` | 返回编辑器 |
+| 删除确认弹窗 | 主界面·笔记态 | `Enter` | 确认删除 |
+| 删除确认弹窗 | 主界面·笔记态 | `Esc` | 取消删除 |
 | 登录 / 注册 / 主界面 / 标签选择 / 预览 / 编辑器 | 帮助浮层 | `Ctrl+H` | 上下文相关帮助 |
 | 帮助浮层 | 原上下文 | `Esc` / `Ctrl+H` | 关闭帮助 |
 | 登录 / 注册 / 主界面 / 标签选择 / 预览 / 编辑器 / 帮助浮层 | 命令面板 | `Ctrl+P` | 打开命令面板；若帮助已开会先关闭帮助 |

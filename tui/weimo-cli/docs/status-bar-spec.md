@@ -1,10 +1,10 @@
 # 状态栏信息显示规范
 
-本文档定义 `weimo-tui` 底部状态栏的展示规则、优先级和修改流程。
+本文档定义 `weimo-cli` 底部状态栏的展示规则、优先级和修改流程。
 
 适用范围：
 
-- `tui/weimo-tui/src/ui/components/status_bar.rs`
+- `tui/weimo-cli/src/ui/components/status_bar.rs`
 - 与状态栏文案、布局、优先级、显隐、宽度适配相关的配置与测试
 
 ## 修改流程

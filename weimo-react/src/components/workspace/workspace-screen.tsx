@@ -1,11 +1,18 @@
 "use client";
 
-import { startTransition, useEffect, useMemo, useState } from "react";
+import {
+  startTransition,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { CalendarRange, Hash, Search, X } from "lucide-react";
 
 import { AppHeader } from "@/components/workspace/app-header";
 import { MemoComposer } from "@/components/workspace/memo-composer";
 import { MemoList } from "@/components/workspace/memo-list";
-import { PageHeader } from "@/components/workspace/page-header";
 import { Sidebar } from "@/components/workspace/sidebar";
 import {
   Sheet,
@@ -27,6 +34,7 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import { useCurrentUserQuery, useMemoIdsQuery } from "@/hooks/use-weimo-data";
 import { MEMO_PAGE_SIZE } from "@/lib/constants";
 import type { MemoSearchQuery } from "@/lib/types";
+import { cn } from "@/lib/utils";
 import { useUiStore } from "@/store/ui-store";
 
 export function WorkspaceScreen() {
@@ -35,13 +43,14 @@ export function WorkspaceScreen() {
     hydrated && isAuthenticated,
   );
   const selectedTag = useUiStore((state) => state.selectedTag);
+  const setSelectedTag = useUiStore((state) => state.setSelectedTag);
   const sidebarOpen = useUiStore((state) => state.sidebarOpen);
   const setSidebarOpen = useUiStore((state) => state.setSidebarOpen);
   const isMobile = useMediaQuery("(max-width: 1023px)");
   const [searchValue, setSearchValue] = useState("");
   const [dateMode, setDateMode] = useState<MemoDateFilterMode>("day");
   const [dateValue, setDateValue] = useState("");
-  const searchTerm = searchValue.trim();
+  const searchTerm = useDeferredValue(searchValue.trim());
   const dateFilter = useMemo(
     () => buildMemoDateFilter(dateMode, dateValue),
     [dateMode, dateValue],
@@ -78,12 +87,13 @@ export function WorkspaceScreen() {
 
   if (!hydrated) {
     return (
-      <main className="min-h-screen px-4 py-4 sm:px-6 sm:py-6">
-        <div className="container grid gap-4">
-          <Skeleton className="h-20 rounded-[2rem]" />
-          <div className="grid gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
-            <Skeleton className="h-[70vh] rounded-[2rem]" />
-            <Skeleton className="h-[70vh] rounded-[2rem]" />
+      <main className="min-h-screen px-3 py-3 sm:px-4 sm:py-4">
+        <div className="mx-auto grid min-h-[calc(100vh-1.5rem)] max-w-[1500px] gap-0 overflow-hidden rounded-[2rem] border border-border/70 bg-panel/88 lg:grid-cols-[318px_minmax(0,1fr)]">
+          <Skeleton className="hidden h-full lg:block" />
+          <div className="grid gap-0">
+            <Skeleton className="h-24 border-b border-border/70" />
+            <Skeleton className="h-52 border-b border-border/70" />
+            <Skeleton className="min-h-[40vh]" />
           </div>
         </div>
       </main>
@@ -96,7 +106,8 @@ export function WorkspaceScreen() {
 
   const visibleIds = memoIds.slice(0, page * MEMO_PAGE_SIZE);
   const hasMore = visibleIds.length < memoIds.length;
-  const pageTitle = selectedTag ? selectedTag : "全部笔记";
+  const activeFilterCount =
+    Number(Boolean(selectedTag)) + Number(Boolean(searchTerm)) + Number(Boolean(dateLabel));
 
   function handleDateModeChange(nextMode: MemoDateFilterMode) {
     setDateMode(nextMode);
@@ -113,39 +124,84 @@ export function WorkspaceScreen() {
   }
 
   return (
-    <main className="min-h-screen px-4 py-4 sm:px-6 sm:py-6">
-      <div className="container flex min-h-[calc(100vh-2rem)] flex-col gap-4">
-        <AppHeader
-          userName={me?.nickname}
-          userLoading={userLoading}
-          onOpenSidebar={() => setSidebarOpen(true)}
-        />
+    <main className="min-h-screen px-3 py-3 sm:px-4 sm:py-4">
+      <div className="mx-auto flex min-h-[calc(100vh-1.5rem)] max-w-[1500px] overflow-hidden rounded-[2rem] border border-border/70 bg-panel/90 shadow-soft backdrop-blur">
+        <aside className="hidden w-[318px] shrink-0 border-r border-border/70 lg:block">
+          <Sidebar
+            userName={me?.nickname}
+            userLoading={userLoading}
+            activeDate={activeHeatmapDate}
+            onSelectDate={handleHeatmapDateSelect}
+          />
+        </aside>
 
-        <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
-          <aside className="hidden min-h-0 lg:block">
-            <Sidebar activeDate={activeHeatmapDate} onSelectDate={handleHeatmapDateSelect} />
-          </aside>
+        <section className="flex min-h-0 flex-1 flex-col">
+          <AppHeader
+            searchValue={searchValue}
+            dateMode={dateMode}
+            dateValue={dateValue}
+            dateLabel={dateLabel}
+            onSearchChange={setSearchValue}
+            onClearSearch={() => setSearchValue("")}
+            onDateModeChange={handleDateModeChange}
+            onDateValueChange={setDateValue}
+            onClearDateFilter={() => setDateValue("")}
+            onOpenSidebar={() => setSidebarOpen(true)}
+          />
 
-          <section className="grid min-h-0 grid-rows-[auto_auto_minmax(0,1fr)] gap-4">
-            <MemoComposer />
-            <div className="rounded-[2rem] border border-border/70 bg-panel px-5 py-4 shadow-soft">
-              <PageHeader
-                title={pageTitle}
-                totalCount={memoIds.length}
-                visibleCount={visibleIds.length}
-                hasMore={hasMore}
-                loading={memoIdsLoading}
-                searchValue={searchValue}
-                onSearchChange={setSearchValue}
-                onClearSearch={() => setSearchValue("")}
-                dateMode={dateMode}
-                dateValue={dateValue}
-                dateLabel={dateLabel}
-                onDateModeChange={handleDateModeChange}
-                onDateValueChange={setDateValue}
-                onClearDateFilter={() => setDateValue("")}
-              />
-            </div>
+          <MemoComposer />
+
+          <div className="flex min-h-0 flex-1 flex-col px-4 pb-4 sm:px-6 sm:pb-6">
+            <AnimatePresence initial={false}>
+              {activeFilterCount > 0 ? (
+                <motion.div
+                  initial={{ opacity: 0, y: -8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.18, ease: "easeOut" }}
+                  className="flex flex-wrap items-center gap-2 border-b border-border/70 py-4"
+                >
+                  {selectedTag ? (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedTag("")}
+                      className={cn(
+                        "inline-flex items-center gap-2 rounded-full bg-panel-soft px-3 py-1.5 text-sm text-foreground transition hover:bg-accent",
+                      )}
+                    >
+                      <Hash className="h-3.5 w-3.5 text-muted-foreground" />
+                      <span>{selectedTag}</span>
+                      <X className="h-3.5 w-3.5 text-muted-foreground" />
+                    </button>
+                  ) : null}
+
+                  {searchTerm ? (
+                    <button
+                      type="button"
+                      onClick={() => setSearchValue("")}
+                      className="inline-flex items-center gap-2 rounded-full bg-panel-soft px-3 py-1.5 text-sm text-foreground transition hover:bg-accent"
+                    >
+                      <Search className="h-3.5 w-3.5 text-muted-foreground" />
+                      <span>{searchTerm}</span>
+                      <X className="h-3.5 w-3.5 text-muted-foreground" />
+                    </button>
+                  ) : null}
+
+                  {dateLabel ? (
+                    <button
+                      type="button"
+                      onClick={() => setDateValue("")}
+                      className="inline-flex items-center gap-2 rounded-full bg-panel-soft px-3 py-1.5 text-sm text-foreground transition hover:bg-accent"
+                    >
+                      <CalendarRange className="h-3.5 w-3.5 text-muted-foreground" />
+                      <span>{dateLabel}</span>
+                      <X className="h-3.5 w-3.5 text-muted-foreground" />
+                    </button>
+                  ) : null}
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
+
             <MemoList
               ids={visibleIds}
               hasMore={hasMore}
@@ -158,19 +214,28 @@ export function WorkspaceScreen() {
               onClearDateFilter={() => setDateValue("")}
               onLoadMore={() => setPage((current) => current + 1)}
             />
-          </section>
-        </div>
+          </div>
+        </section>
       </div>
 
       <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
-        <SheetContent side="left" className="px-4 py-6 lg:hidden">
-          <SheetHeader className="mb-4">
+        <SheetContent
+          side="left"
+          hideCloseButton
+          className="w-[88vw] max-w-[360px] p-0 lg:hidden"
+        >
+          <SheetHeader className="sr-only">
             <SheetTitle>侧栏</SheetTitle>
             <SheetDescription>统计与标签筛选会在这里保持同步。</SheetDescription>
           </SheetHeader>
-          <div className="h-[calc(100vh-6rem)]">
-            <Sidebar activeDate={activeHeatmapDate} onSelectDate={handleHeatmapDateSelect} />
-          </div>
+          <Sidebar
+            userName={me?.nickname}
+            userLoading={userLoading}
+            activeDate={activeHeatmapDate}
+            onSelectDate={handleHeatmapDateSelect}
+            onNavigate={() => setSidebarOpen(false)}
+            onClose={() => setSidebarOpen(false)}
+          />
         </SheetContent>
       </Sheet>
     </main>

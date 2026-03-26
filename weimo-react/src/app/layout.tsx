@@ -4,8 +4,8 @@ import "@/app/globals.css";
 import { AppProviders } from "@/components/providers/app-providers";
 
 export const metadata: Metadata = {
-  title: "Weimo React",
-  description: "React + Next.js rewrite of Weimo note workspace.",
+  title: "weimo",
+  description: "一个克制、安静、专注于记录流的笔记工作台。",
 };
 
 export default function RootLayout({

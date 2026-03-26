@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowRight, FolderTree, Flame, NotebookPen } from "lucide-react";
+import { ArrowRight, DoorOpen, PenSquare } from "lucide-react";
 
+import { EntryAppPreview } from "@/components/entry/app-preview";
 import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/store/auth-store";
 
@@ -13,146 +14,88 @@ export function HomePage() {
   const loggedIn = hydrated && Boolean(accessToken);
 
   return (
-    <main className="relative min-h-screen overflow-hidden">
-      <div className="absolute inset-0 bg-dot-grid opacity-50" />
-      <div className="absolute inset-x-0 top-0 h-48 bg-[radial-gradient(circle_at_top,rgba(202,104,46,0.24),transparent_65%)]" />
-
-      <section className="relative flex min-h-screen items-center py-10">
-        <div className="container grid items-center gap-12 lg:grid-cols-[1.15fr_0.85fr]">
-          <motion.div
-            initial={{ opacity: 0, y: 28 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: "easeOut" }}
-            className="max-w-3xl"
-          >
-            <p className="mb-4 text-sm uppercase tracking-[0.35em] text-muted-foreground">
-              Weimo React
-            </p>
-            <h1 className="font-serif text-5xl leading-[0.95] tracking-[-0.04em] text-balance text-foreground sm:text-6xl lg:text-7xl">
-              写作、标签与回顾，
-              <br />
-              在同一张工作台上完成。
-            </h1>
-            <p className="mt-6 max-w-xl text-base leading-8 text-muted-foreground sm:text-lg">
-              `weimo-react` 用 React、Next.js、Tailwind CSS、shadcn/ui、Zustand
-              与 TanStack Query 重建了旧版 Weimo，把轻量记录、层级标签和统计回看合成一个更顺手的写作面。
-            </p>
-
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Button asChild size="lg">
-                <Link href={loggedIn ? "/me" : "/login"}>
-                  {loggedIn ? "进入应用" : "登录"}
-                  <ArrowRight />
-                </Link>
+    <main className="min-h-screen px-4 py-4 sm:px-6">
+      <div className="mx-auto flex min-h-[calc(100vh-2rem)] max-w-[1500px] flex-col overflow-hidden rounded-[2rem] border border-border/70 bg-panel/88 shadow-soft backdrop-blur">
+        <header className="flex items-center justify-between border-b border-border/70 px-5 py-4 sm:px-7">
+          <Link href="/" className="text-base font-semibold tracking-[-0.03em] text-foreground">
+            weimo
+          </Link>
+          <div className="flex items-center gap-2">
+            {!loggedIn ? (
+              <Button asChild variant="ghost" size="sm">
+                <Link href="/register">注册</Link>
               </Button>
-              {!loggedIn ? (
-                <Button asChild size="lg" variant="outline">
-                  <Link href="/register">创建账号</Link>
+            ) : null}
+            <Button asChild size="sm">
+              <Link href={loggedIn ? "/me" : "/login"}>
+                {loggedIn ? "进入应用" : "登录"}
+              </Link>
+            </Button>
+          </div>
+        </header>
+
+        <section className="grid flex-1 lg:grid-cols-[0.84fr_1.16fr]">
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, ease: "easeOut" }}
+            className="flex flex-col justify-between px-6 py-8 sm:px-8 sm:py-10 lg:px-10 lg:py-12"
+          >
+            <div className="max-w-xl">
+              <p className="text-sm uppercase tracking-[0.34em] text-muted-foreground">
+                Weimo React
+              </p>
+              <h1 className="mt-5 font-serif text-5xl leading-[0.94] tracking-[-0.05em] text-foreground sm:text-6xl">
+                把念头放回
+                <br />
+                一条安静的流里。
+              </h1>
+              <p className="mt-6 max-w-md text-base leading-8 text-muted-foreground">
+                写下，标记，回看。让快速记录和后续整理留在同一张桌面上。
+              </p>
+
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <Button asChild size="lg">
+                  <Link href={loggedIn ? "/me" : "/login"}>
+                    {loggedIn ? "继续记录" : "进入工作台"}
+                    <ArrowRight />
+                  </Link>
                 </Button>
-              ) : null}
+                {!loggedIn ? (
+                  <Button asChild size="lg" variant="outline">
+                    <Link href="/register">
+                      <PenSquare />
+                      创建账号
+                    </Link>
+                  </Button>
+                ) : (
+                  <Button asChild size="lg" variant="outline">
+                    <Link href="/me">
+                      <DoorOpen />
+                      打开笔记流
+                    </Link>
+                  </Button>
+                )}
+              </div>
             </div>
 
-            <div className="mt-10 grid max-w-2xl gap-5 border-t border-border/70 pt-8 sm:grid-cols-3">
-              <div className="space-y-2">
-                <NotebookPen className="h-5 w-5 text-primary" />
-                <h2 className="text-sm font-semibold">Markdown 工作流</h2>
-                <p className="text-sm leading-6 text-muted-foreground">
-                  写作、预览、快捷格式化和保存动作都留在同一处，不需要切页。
-                </p>
-              </div>
-              <div className="space-y-2">
-                <FolderTree className="h-5 w-5 text-primary" />
-                <h2 className="text-sm font-semibold">标签树筛选</h2>
-                <p className="text-sm leading-6 text-muted-foreground">
-                  从层级标签进入上下文，再按列表继续精读和改写。
-                </p>
-              </div>
-              <div className="space-y-2">
-                <Flame className="h-5 w-5 text-primary" />
-                <h2 className="text-sm font-semibold">回顾热力图</h2>
-                <p className="text-sm leading-6 text-muted-foreground">
-                  用最近 12 周的热力图和数字仪表盘，快速感知记录节奏。
-                </p>
-              </div>
+            <div className="mt-10 grid gap-4 border-t border-border/70 pt-6 text-sm text-muted-foreground sm:grid-cols-3">
+              <p>快速记录先于整理，输入应该比管理更靠前。</p>
+              <p>标签是回看的入口，不是需要维护的负担。</p>
+              <p>热力图与归档让记录节奏始终可见。</p>
             </div>
           </motion.div>
 
           <motion.div
-            initial={{ opacity: 0, scale: 0.98 }}
+            initial={{ opacity: 0, scale: 0.985 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.7, delay: 0.1, ease: "easeOut" }}
-            className="relative"
+            transition={{ duration: 0.6, delay: 0.08, ease: "easeOut" }}
+            className="border-t border-border/70 p-4 sm:p-6 lg:border-t-0 lg:border-l"
           >
-            <div className="absolute -left-8 top-8 hidden h-28 w-28 rounded-full bg-primary/12 blur-3xl lg:block" />
-            <div className="absolute -right-5 bottom-12 hidden h-32 w-32 rounded-full bg-sky-500/10 blur-3xl lg:block" />
-
-            <div className="rounded-[2rem] border border-border/80 bg-panel/90 p-4 shadow-pane backdrop-blur">
-              <div className="rounded-[1.6rem] border border-border/60 bg-panel-soft p-5">
-                <div className="flex items-center justify-between border-b border-border/70 pb-4">
-                  <div>
-                    <p className="text-xs uppercase tracking-[0.28em] text-muted-foreground">
-                      Writing Surface
-                    </p>
-                    <p className="mt-1 font-serif text-3xl tracking-[-0.04em] text-foreground">
-                      Weimo
-                    </p>
-                  </div>
-                  <div className="rounded-full border border-border/70 px-3 py-1 text-xs text-muted-foreground">
-                    Next.js App Router
-                  </div>
-                </div>
-
-                <div className="mt-6 space-y-5">
-                  <div className="rounded-[1.5rem] border border-border/60 bg-panel px-4 py-4">
-                    <p className="text-xs uppercase tracking-[0.28em] text-muted-foreground">
-                      Quick Draft
-                    </p>
-                    <p className="mt-3 text-sm leading-7 text-foreground">
-                      用 `#写作/随想` 收束在文末，保存后自动整理成标签树中的节点。
-                    </p>
-                  </div>
-
-                  <div className="grid gap-4 sm:grid-cols-[0.88fr_1.12fr]">
-                    <div className="rounded-[1.5rem] border border-border/60 bg-panel px-4 py-4">
-                      <p className="text-xs uppercase tracking-[0.28em] text-muted-foreground">
-                        Stats
-                      </p>
-                      <div className="mt-4 grid grid-cols-3 gap-3 text-center">
-                        <div>
-                          <p className="text-2xl font-semibold">128</p>
-                          <p className="text-xs text-muted-foreground">笔记</p>
-                        </div>
-                        <div>
-                          <p className="text-2xl font-semibold">42</p>
-                          <p className="text-xs text-muted-foreground">天</p>
-                        </div>
-                        <div>
-                          <p className="text-2xl font-semibold">3.4</p>
-                          <p className="text-xs text-muted-foreground">万字</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="rounded-[1.5rem] border border-border/60 bg-panel px-4 py-4">
-                      <p className="text-xs uppercase tracking-[0.28em] text-muted-foreground">
-                        Heatmap
-                      </p>
-                      <div className="mt-4 grid grid-flow-col grid-rows-7 gap-1">
-                        {Array.from({ length: 84 }).map((_, index) => (
-                          <span
-                            key={index}
-                            className={`heat-cell heat-level-${index % 5}`}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <EntryAppPreview className="h-full" />
           </motion.div>
-        </div>
-      </section>
+        </section>
+      </div>
     </main>
   );
 }

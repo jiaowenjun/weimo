@@ -11,7 +11,7 @@ pub(crate) fn on_key(app: &mut App, key: KeyEvent) -> Result<()> {
     let km = &app.config.keymap.screen.register;
     if km.back_to_login.matches_any_chord(key) {
         app.state.global.screen = Screen::Login;
-        app.state.global.status = "返回登录".to_string();
+        app.clear_status();
     } else if km.focus_next.matches_any_chord(key) {
         app.state.register.focus = (app.state.register.focus + 1) % 3;
     } else if km.focus_prev.matches_any_chord(key) {
@@ -26,7 +26,7 @@ pub(crate) fn on_key(app: &mut App, key: KeyEvent) -> Result<()> {
                 Some(app.state.register.nickname.trim().to_string())
             },
         };
-        app.state.global.status = "注册中...".to_string();
+        app.set_status_loading("注册中...");
         app.enqueue(Effect::Register(info));
     } else {
         match key.code {
@@ -91,7 +91,7 @@ mod tests {
         app.state.global.screen = Screen::Register;
         on_key(&mut app, key(KeyCode::Esc, KeyModifiers::empty())).unwrap();
         assert_eq!(app.state.global.screen, Screen::Login);
-        assert!(app.state.global.status.contains("返回"));
+        assert!(app.state.global.status.is_empty());
     }
 
     #[test]

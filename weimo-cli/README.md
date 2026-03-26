@@ -74,6 +74,10 @@ base_url = "http://localhost:8000/"
 focus_command_dock = { default = "Ctrl+P" }
 toggle_help = { default = "Ctrl+H" }
 
+[ui.main]
+sidebar_width = 30
+stats_panel_height = 3
+
 [ui.command_dock]
 compact_max_width = 79
 collapsed_height = 1
@@ -87,6 +91,9 @@ preview_dock_width_ratio = { num = 2, den = 5 }
 [ui.editor]
 overlay_width_ratio = { num = 4, den = 5 }
 overlay_height_ratio = { num = 41, den = 50 }
+
+[ui.markdown_preview]
+padding = 2
 ```
 
 完整默认模板见 [`config.toml`](./config.toml)。
@@ -101,9 +108,11 @@ overlay_height_ratio = { num = 41, den = 50 }
 
 `Workspace` 中的主要 pane 是：
 
-- `Sidebar`：统计面板、标签树
+- `Sidebar`：顶部摘要、标签树
 - `Memo List`
 - `Preview`
+
+视觉上保留圆角边框，但标题和高亮被压缩成更轻的层级，主注意力落在列表和正文内容上。
 
 宽度规则：
 
@@ -177,11 +186,13 @@ overlay_height_ratio = { num = 41, den = 50 }
 - `:q`：退出
 - 非 Normal 模式下 `Esc`：先回到 Normal
 - Normal 模式下 `Esc`：关闭编辑器；有未保存修改时弹出确认框
-
-编辑器标题提示为“最后一行可写 `#tag`”。当前实现中，笔记标签写在最后一行，支持 `#tag/path` 形式。
+- 笔记标签写在最后一行，支持 `#tag/path` 形式与补全
 
 ### 命令栏
 
+- 折叠态左侧只显示当前焦点所在界面
+- 折叠态右侧只显示 3 个基础键：帮助、退出当前界面、基本导航
+- 编辑器进入 Ex 命令输入时，底栏会直接显示当前命令
 - `Ctrl+P`：展开 / 收起
 - 输入关键字：筛选命令
 - `↑ / ↓`：切换候选

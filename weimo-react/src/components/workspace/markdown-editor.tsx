@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Bold, Check, Code, Italic, X } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Bold, Check, Code, Eye, EyeOff, Italic, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -17,6 +18,11 @@ interface MarkdownEditorProps {
   autoFocus?: boolean;
   saving?: boolean;
   className?: string;
+  mode?: "composer" | "editor";
+  expanded?: boolean;
+  onExpandedChange?: (expanded: boolean) => void;
+  previewMode?: "toggle" | "hidden";
+  saveLabel?: string;
 }
 
 export function MarkdownEditor({
@@ -28,12 +34,29 @@ export function MarkdownEditor({
   autoFocus = false,
   saving = false,
   className,
+  mode = "editor",
+  expanded,
+  onExpandedChange,
+  previewMode = "toggle",
+  saveLabel = "保存",
 }: MarkdownEditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [hasFocus, setHasFocus] = useState(autoFocus);
+  const [showPreview, setShowPreview] = useState(false);
+  const [internalExpanded, setInternalExpanded] = useState(autoFocus);
+  const isExpanded = mode === "editor" ? true : expanded ?? internalExpanded;
+  const showControls = mode === "editor" || isExpanded || value.trim().length > 0;
+
+  function setExpanded(nextExpanded: boolean) {
+    onExpandedChange?.(nextExpanded);
+    if (expanded === undefined) {
+      setInternalExpanded(nextExpanded);
+    }
+  }
 
   useEffect(() => {
     if (autoFocus) {
+      setExpanded(true);
       textareaRef.current?.focus();
     }
   }, [autoFocus]);
@@ -51,7 +74,10 @@ export function MarkdownEditor({
 
     requestAnimationFrame(() => {
       textarea.focus();
-      textarea.setSelectionRange(start + wrapper.length, start + wrapper.length + selectedText.length);
+      textarea.setSelectionRange(
+        start + wrapper.length,
+        start + wrapper.length + selectedText.length,
+      );
     });
   }
 
@@ -89,103 +115,138 @@ export function MarkdownEditor({
   return (
     <div
       className={cn(
-        "rounded-[1.75rem] border border-border/70 bg-panel-soft/60 p-4 transition-colors",
-        hasFocus && "border-primary/40 shadow-soft",
+        "rounded-[1.5rem] border border-border/70 bg-panel-soft/68 px-4 py-4 transition-colors",
+        (hasFocus || showControls) && "border-primary/30 bg-panel-soft/78",
         className,
       )}
     >
-      <div className="grid gap-4 xl:grid-cols-[1.05fr_0.95fr]">
-        <div className="space-y-3">
-          <Textarea
-            ref={textareaRef}
-            value={value}
-            onChange={(event) => onChange(event.target.value)}
-            onFocus={() => setHasFocus(true)}
-            onBlur={() => setHasFocus(false)}
-            onKeyDown={handleKeyDown}
-            placeholder={placeholder}
-            className="min-h-[220px] resize-y border-none bg-panel shadow-none"
-          />
+      <Textarea
+        ref={textareaRef}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        onFocus={() => {
+          setHasFocus(true);
+          setExpanded(true);
+        }}
+        onBlur={() => setHasFocus(false)}
+        onKeyDown={handleKeyDown}
+        placeholder={placeholder}
+        className={cn(
+          "resize-none border-none px-0 py-0 shadow-none placeholder:text-muted-foreground/90",
+          showControls ? "min-h-[220px]" : "min-h-[128px]",
+        )}
+      />
 
-          <div
-            className={cn(
-              "flex flex-wrap items-center justify-between gap-3 rounded-full border border-border/70 bg-panel px-3 py-2 transition-opacity",
-              hasFocus || value ? "opacity-100" : "opacity-70",
-            )}
+      <AnimatePresence initial={false}>
+        {showControls ? (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2, ease: "easeOut" }}
+            className="overflow-hidden"
           >
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                size="icon"
-                variant="ghost"
-                type="button"
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => wrapSelection("**")}
-                title="粗体 (⌘B / Ctrl+B)"
-              >
-                <Bold />
-              </Button>
-              <Button
-                size="icon"
-                variant="ghost"
-                type="button"
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => wrapSelection("*")}
-                title="斜体 (⌘I / Ctrl+I)"
-              >
-                <Italic />
-              </Button>
-              <Button
-                size="icon"
-                variant="ghost"
-                type="button"
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => wrapSelection("`")}
-                title="行内代码 (⌘E / Ctrl+E)"
-              >
-                <Code />
-              </Button>
-            </div>
+            <div className="mt-4 space-y-4 border-t border-border/70 pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-1">
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    type="button"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => wrapSelection("**")}
+                    title="粗体 (⌘B / Ctrl+B)"
+                  >
+                    <Bold />
+                  </Button>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    type="button"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => wrapSelection("*")}
+                    title="斜体 (⌘I / Ctrl+I)"
+                  >
+                    <Italic />
+                  </Button>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    type="button"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => wrapSelection("`")}
+                    title="行内代码 (⌘E / Ctrl+E)"
+                  >
+                    <Code />
+                  </Button>
+                </div>
 
-            <div className="flex items-center gap-2">
-              {onCancel ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={onCancel}
-                >
-                  <X />
-                  取消
-                </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  {previewMode === "toggle" ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => setShowPreview((current) => !current)}
+                    >
+                      {showPreview ? <EyeOff /> : <Eye />}
+                      {showPreview ? "隐藏预览" : "显示预览"}
+                    </Button>
+                  ) : null}
+                  {onCancel ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={onCancel}
+                    >
+                      <X />
+                      取消
+                    </Button>
+                  ) : null}
+                  <Button
+                    type="button"
+                    size="sm"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={onSave}
+                    disabled={saving}
+                  >
+                    <Check />
+                    {saving ? "保存中…" : saveLabel}
+                  </Button>
+                </div>
+              </div>
+
+              {previewMode === "toggle" ? (
+                <AnimatePresence initial={false}>
+                  {showPreview ? (
+                    <motion.div
+                      initial={{ opacity: 0, y: -8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.18, ease: "easeOut" }}
+                      className="rounded-[1.25rem] border border-border/70 bg-background/72 px-4 py-4"
+                    >
+                      <p className="mb-3 text-xs uppercase tracking-[0.28em] text-muted-foreground">
+                        Preview
+                      </p>
+                      {value.trim() ? (
+                        <MarkdownPreview content={value} />
+                      ) : (
+                        <p className="text-sm leading-7 text-muted-foreground">
+                          输入 Markdown 后，这里会显示当前预览。
+                        </p>
+                      )}
+                    </motion.div>
+                  ) : null}
+                </AnimatePresence>
               ) : null}
-              <Button
-                type="button"
-                size="sm"
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={onSave}
-                disabled={saving}
-              >
-                <Check />
-                {saving ? "保存中…" : "保存"}
-              </Button>
             </div>
-          </div>
-        </div>
-
-        <div className="rounded-[1.5rem] border border-border/70 bg-panel px-5 py-4">
-          <p className="mb-3 text-xs uppercase tracking-[0.28em] text-muted-foreground">
-            Preview
-          </p>
-          {value.trim() ? (
-            <MarkdownPreview content={value} />
-          ) : (
-            <p className="text-sm leading-7 text-muted-foreground">
-              在左侧输入 Markdown，右侧会实时预览内容。文末用 `#标签` 形式输入标签即可。
-            </p>
-          )}
-        </div>
-      </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }

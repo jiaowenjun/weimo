@@ -1,14 +1,16 @@
 use ratatui::{
-    layout::{Constraint, Direction, Layout, Rect},
+    layout::{Alignment, Constraint, Direction, Layout, Rect},
     prelude::Frame,
-    style::{Color, Modifier, Style},
+    style::{Modifier, Style},
     text::{Line, Span, Text},
-    widgets::{Block, BorderType, Borders, Paragraph, Wrap},
+    widgets::Paragraph,
 };
 use unicode_width::UnicodeWidthStr;
 
 use crate::config::UiConfig;
 use crate::ui::vm::RegisterVm;
+
+use super::chrome;
 
 pub(crate) fn draw(
     f: &mut Frame<'_>,
@@ -27,41 +29,36 @@ pub(crate) fn draw(
         ])
         .split(size);
 
-    let title = Paragraph::new("Weimo TUI").block(
-        Block::default()
-            .borders(Borders::ALL)
-            .border_type(BorderType::Rounded)
-            .title(" 注册 "),
+    f.render_widget(
+        Paragraph::new(Text::from(vec![
+            Line::from(Span::styled(
+                "Weimo",
+                Style::default().add_modifier(Modifier::BOLD),
+            )),
+            Line::from(Span::styled("创建你的记录空间", chrome::muted_style())),
+        ]))
+        .alignment(Alignment::Center),
+        chunks[0],
     );
-    f.render_widget(title, chunks[0]);
 
     let username_style = if vm.focus == 0 {
-        Style::default()
-            .fg(Color::Yellow)
-            .add_modifier(Modifier::BOLD)
+        chrome::selected_style()
     } else {
         Style::default()
     };
     let password_style = if vm.focus == 1 {
-        Style::default()
-            .fg(Color::Yellow)
-            .add_modifier(Modifier::BOLD)
+        chrome::selected_style()
     } else {
         Style::default()
     };
     let nickname_style = if vm.focus == 2 {
-        Style::default()
-            .fg(Color::Yellow)
-            .add_modifier(Modifier::BOLD)
+        chrome::selected_style()
     } else {
         Style::default()
     };
     let masked = "*".repeat(vm.password_len);
 
-    let form_block = Block::default()
-        .borders(Borders::ALL)
-        .border_type(BorderType::Rounded)
-        .title(" 输入 ");
+    let form_block = chrome::rounded_block(chrome::title("注册", false), false);
     let form_inner = form_block.inner(chunks[1]);
     let form = Paragraph::new(Text::from(vec![
         Line::from(vec![
@@ -101,13 +98,8 @@ pub(crate) fn draw(
         f.set_cursor_position((x, y));
     }
 
-    let status = Paragraph::new(vm.status)
-        .block(
-            Block::default()
-                .borders(Borders::ALL)
-                .border_type(BorderType::Rounded)
-                .title(" 状态 "),
-        )
-        .wrap(Wrap { trim: true });
+    let status = Paragraph::new(vm.status.text.as_str())
+        .style(chrome::status_style(vm.status.tone))
+        .alignment(Alignment::Center);
     f.render_widget(status, chunks[2]);
 }

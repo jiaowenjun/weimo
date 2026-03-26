@@ -10,8 +10,8 @@
 
 [ui.main]
 # 主界面布局
-sidebar_width = 34
-stats_panel_height = 5
+sidebar_width = 30
+stats_panel_height = 3
 
 [ui.login]
 # 登录页布局
@@ -94,7 +94,7 @@ den = 3
 
 [ui.markdown_preview]
 # Markdown 渲染：内容内边距（字符单元）
-padding = 1
+padding = 2
 
 # 快捷键（keymap）
 # - 统一写法：table（必须有 default，可选按 OS 覆盖）

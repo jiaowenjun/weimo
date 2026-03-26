@@ -21,7 +21,7 @@ mod util;
 use crate::application::runtime::AppServices;
 pub use crate::application::{
     Action, AppEvent, AppState, Command, CommandResult, CommandToken, Effect, MarkdownHighlighter,
-    MemoListEntry, MemoListFilter, MemoListLoadReason, RenderFeedback, SaveOnSuccess,
+    MemoListEntry, MemoListFilter, MemoListLoadReason, RenderFeedback, SaveOnSuccess, StatusMessage,
 };
 pub(crate) use overlay::Overlay;
 
@@ -123,7 +123,7 @@ impl App {
             Ok(Some(session)) if session.version == 1 && session.base_url == base_url_str => {
                 app.state.login.username = session.username;
                 api.set_refresh_token(Some(session.refresh_token));
-                app.state.global.status = "自动登录中...".to_string();
+                app.set_status_loading("自动登录中...");
                 app.enqueue(Effect::AutoLogin);
             }
             Ok(_) => {}
@@ -396,14 +396,6 @@ impl App {
         } else if self.state.main.focus == Focus::Sidebar {
             self.state.main.focus = Focus::MemoList;
         }
-        self.state.global.status =
-            if self.state.main.sidebar_visible && !self.layout.main.sidebar_allowed_by_width {
-                "屏幕过窄，已自动隐藏左侧边栏".to_string()
-            } else if self.state.main.sidebar_visible {
-                "已显示左侧边栏".to_string()
-            } else {
-                "已隐藏左侧边栏".to_string()
-            };
     }
 
     fn set_main_focus(&mut self, focus: Focus) {
@@ -465,11 +457,9 @@ impl App {
         if self.state.main.memo_cache.contains_key(&id) {
             self.state.main.preview.pending_load = None;
             self.state.main.pending_open_overlay_preview = None;
-            self.state.global.status = "已打开预览".to_string();
         } else {
             self.state.main.preview.pending_load = Some(id);
             self.state.main.pending_open_overlay_preview = Some(id);
-            self.state.global.status = "加载中...".to_string();
             self.enqueue(Effect::LoadMemo { id });
         }
     }
@@ -515,7 +505,6 @@ impl App {
         };
         self.state.main.preview.pending_open_after_page_load = Some(id);
         self.state.main.pending_open_overlay_preview_after_page_load = Some(id);
-        self.state.global.status = "加载中...".to_string();
         self.enqueue(Effect::LoadNextPage {
             desired_select: desired_idx,
         });
@@ -534,12 +523,10 @@ impl App {
                 self.clear_pending_g();
                 self.close_command_dock();
                 self.state.global.overlays.open_tag_picker();
-                self.state.global.status = "选择标签".to_string();
             }
             Action::CloseTagPicker => {
                 self.clear_pending_g();
                 self.state.global.overlays.close_tag_picker();
-                self.state.global.status = "已取消".to_string();
             }
             Action::SelectTag => {
                 self.clear_pending_g();
@@ -597,13 +584,11 @@ impl App {
                         self.state.editor.vim = ViEditor::default();
                         self.state.editor.tag_completion.reset();
                         self.reset_editor_render_cache();
-                        self.state.global.status = "已取消".to_string();
                     }
                 }
             }
             Action::ConfirmNo => {
                 self.state.global.overlays.clear_confirm();
-                self.state.global.status = "已取消".to_string();
             }
             Action::ToggleCommandDock => {
                 if self.command_dock_expanded() {
@@ -795,6 +780,18 @@ impl App {
         self.effects.push_back(effect);
     }
 
+    pub(crate) fn clear_status(&mut self) {
+        self.state.global.status = StatusMessage::default();
+    }
+
+    pub(crate) fn set_status_loading(&mut self, text: impl Into<String>) {
+        self.state.global.status = StatusMessage::loading(text);
+    }
+
+    pub(crate) fn set_status_error(&mut self, text: impl Into<String>) {
+        self.state.global.status = StatusMessage::error(text);
+    }
+
     fn apply_command_result(&mut self, result: CommandResult) -> Result<()> {
         if result.token().epoch != self.command_epoch {
             return Ok(());
@@ -803,7 +800,6 @@ impl App {
         match result {
             CommandResult::AutoLogin { result, .. } => match result {
                 Ok(()) => {
-                    self.state.global.status = "自动登录成功".to_string();
                     self.enter_main();
                 }
                 Err(e) => {
@@ -813,7 +809,6 @@ impl App {
             },
             CommandResult::Login { result, .. } => match result {
                 Ok(()) => {
-                    self.state.global.status = "登录成功".to_string();
                     self.state.login.password.clear();
                     self.enter_main();
                 }
@@ -823,8 +818,8 @@ impl App {
             },
             CommandResult::Register { result, .. } => match result {
                 Ok(()) => {
-                    self.state.global.status = "注册成功，返回登录".to_string();
                     self.state.global.screen = Screen::Login;
+                    self.clear_status();
                 }
                 Err(e) => self.set_status_err("注册失败", e),
             },
@@ -847,7 +842,6 @@ impl App {
                         0,
                     );
                     self.sync_selected_memo_with_selected_row();
-                    self.state.global.status = "已刷新".to_string();
                 }
                 Err(e) => self.set_status_err("刷新失败", e),
             },
@@ -862,11 +856,6 @@ impl App {
                         0,
                     );
                     self.sync_selected_memo_with_selected_row();
-                    self.state.global.status = match reason {
-                        MemoListLoadReason::TagChanged => "已切换标签".to_string(),
-                        MemoListLoadReason::SearchApplied => "已应用搜索".to_string(),
-                        MemoListLoadReason::SearchCleared => "已清除搜索".to_string(),
-                    };
                 }
                 Err(e) => {
                     let ctx = match reason {
@@ -910,7 +899,6 @@ impl App {
                     {
                         self.state.main.preview.pending_load = None;
                         self.state.main.pending_open_overlay_preview = None;
-                        self.state.global.status = "已打开预览".to_string();
                     }
                 }
                 Err(e) => {
@@ -928,7 +916,6 @@ impl App {
             },
             CommandResult::CreateMemo { result, .. } => match result {
                 Ok(id) => {
-                    self.state.global.status = "已创建笔记".to_string();
                     self.state.editor.vim.clear_dirty();
                     match self.state.editor.save_on_success {
                         SaveOnSuccess::Stay => {
@@ -953,7 +940,6 @@ impl App {
             } => match result {
                 Ok(_) => {
                     self.apply_saved_memo_to_local_state(id, &info);
-                    self.state.global.status = "已更新笔记".to_string();
                     self.state.editor.vim.clear_dirty();
                     if self.state.editor.save_on_success == SaveOnSuccess::Exit {
                         self.state.editor.presentation = EditorPresentation::Hidden;
@@ -974,7 +960,6 @@ impl App {
                         self.state.main.memo = None;
                     }
                     self.enqueue(Effect::RefreshAll);
-                    self.state.global.status = "已删除笔记".to_string();
                 }
                 Err(e) => self.set_status_err("删除失败", e),
             },
@@ -985,7 +970,6 @@ impl App {
 
     pub fn refresh_all(&mut self) -> Result<()> {
         self.bump_command_epoch();
-        self.state.global.status = "刷新中...".to_string();
         self.enqueue(Effect::RefreshAll);
         Ok(())
     }
@@ -995,7 +979,7 @@ impl App {
         self.state.main.focus = Focus::MemoList;
         self.bump_command_epoch();
         self.enqueue(Effect::RefreshAll);
-        self.state.global.status = "已进入主界面".to_string();
+        self.clear_status();
     }
 
     fn logout(&mut self) {
@@ -1003,7 +987,6 @@ impl App {
         self.enqueue(Effect::ClearSession);
         self.state.global.screen = Screen::Login;
         self.state.global.overlays = Default::default();
-        self.state.global.status = "已退出登录".to_string();
 
         self.state.global.me = None;
         self.state.main.stats = None;
@@ -1037,6 +1020,7 @@ impl App {
         self.reset_editor_render_cache();
         self.close_command_dock();
         self.state.login.password.clear();
+        self.clear_status();
     }
 
     fn select_tag(&mut self) -> Result<()> {
@@ -1044,7 +1028,6 @@ impl App {
             return Ok(());
         };
         self.state.main.selected_tag = tag;
-        self.state.global.status = "切换标签中...".to_string();
         self.bump_command_epoch();
         self.enqueue(Effect::LoadMemoList {
             filter: self.current_memo_filter(),
@@ -1062,7 +1045,6 @@ impl App {
             .applied
             .clone()
             .unwrap_or_default();
-        self.state.global.status = "搜索笔记".to_string();
     }
 
     pub(crate) fn cancel_memo_search_editing(&mut self) {
@@ -1074,7 +1056,6 @@ impl App {
             .applied
             .clone()
             .unwrap_or_default();
-        self.state.global.status = "已取消搜索输入".to_string();
     }
 
     pub(crate) fn apply_memo_search(&mut self) {
@@ -1083,11 +1064,9 @@ impl App {
         self.state.main.memo_search.draft = query.clone();
         let reason = if query.is_empty() {
             self.state.main.memo_search.applied = None;
-            self.state.global.status = "清除搜索中...".to_string();
             MemoListLoadReason::SearchCleared
         } else {
             self.state.main.memo_search.applied = Some(query);
-            self.state.global.status = "搜索中...".to_string();
             MemoListLoadReason::SearchApplied
         };
         self.bump_command_epoch();
@@ -1101,7 +1080,6 @@ impl App {
         self.state.main.memo_search.editing = false;
         self.state.main.memo_search.draft.clear();
         self.state.main.memo_search.applied = None;
-        self.state.global.status = "清除搜索中...".to_string();
         self.bump_command_epoch();
         self.enqueue(Effect::LoadMemoList {
             filter: self.current_memo_filter(),
@@ -1199,16 +1177,6 @@ impl App {
 
     fn open_selected_memo(&mut self) -> Result<()> {
         self.sync_selected_memo_with_selected_row();
-        if self.state.main.memo.is_some() {
-            self.state.global.status = "已加载笔记".to_string();
-        } else {
-            let has_selection = self.state.main.selected_memo_row.is_some();
-            self.state.global.status = if has_selection {
-                "加载中...".to_string()
-            } else {
-                "未选中笔记".to_string()
-            };
-        }
         Ok(())
     }
 
@@ -1243,12 +1211,10 @@ impl App {
             EditorPresentation::Fullscreen
         };
         self.close_command_dock();
-        self.state.global.status = "新建笔记".to_string();
     }
 
     fn start_edit_memo(&mut self) {
         let Some(memo) = self.state.main.memo.as_ref() else {
-            self.state.global.status = "未选中笔记".to_string();
             return;
         };
         self.state.editor.edit_kind = EditKind::Update(memo.id);
@@ -1282,13 +1248,11 @@ impl App {
             EditorPresentation::Fullscreen
         };
         self.close_command_dock();
-        self.state.global.status = "编辑笔记".to_string();
     }
 
     fn save_editor(&mut self) -> Result<()> {
         let text = self.state.editor.vim.buffer().text();
         let info = memo::parse_content_with_tags(&text);
-        self.state.global.status = "保存中...".to_string();
         match self.state.editor.edit_kind {
             EditKind::Create => {
                 self.enqueue(Effect::CreateMemo(info));
@@ -1308,7 +1272,6 @@ impl App {
                 .and_then(|i| self.state.main.memos.get(i).map(|m| m.id))
         });
         let Some(id) = id else {
-            self.state.global.status = "未选中笔记".to_string();
             return;
         };
         self.state
@@ -1318,13 +1281,12 @@ impl App {
     }
 
     fn delete_memo_by_id(&mut self, id: MemoId) -> Result<()> {
-        self.state.global.status = "删除笔记...".to_string();
         self.enqueue(Effect::DeleteMemo { id });
         Ok(())
     }
 
     fn set_status_err<E: std::fmt::Display>(&mut self, ctx: &str, e: E) {
-        self.state.global.status = format!("{}: {}", ctx, e);
+        self.set_status_error(format!("{}: {}", ctx, e));
     }
 
     fn apply_saved_memo_to_local_state(&mut self, id: MemoId, info: &MemoCreate) {

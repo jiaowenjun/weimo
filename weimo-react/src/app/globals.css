@@ -4,44 +4,44 @@
 
 @layer base {
   :root {
-    --background: 36 38% 97%;
-    --foreground: 214 26% 12%;
-    --muted: 36 22% 92%;
-    --muted-foreground: 214 12% 42%;
+    --background: 36 33% 96%;
+    --foreground: 214 23% 14%;
+    --muted: 36 20% 92%;
+    --muted-foreground: 214 11% 44%;
     --panel: 0 0% 100%;
-    --panel-soft: 36 43% 95%;
-    --panel-foreground: 214 26% 12%;
-    --border: 30 16% 84%;
-    --input: 30 20% 88%;
-    --ring: 18 78% 42%;
-    --primary: 16 76% 44%;
+    --panel-soft: 36 28% 94%;
+    --panel-foreground: 214 23% 14%;
+    --border: 30 14% 84%;
+    --input: 30 17% 88%;
+    --ring: 18 76% 46%;
+    --primary: 16 72% 46%;
     --primary-foreground: 36 60% 98%;
     --secondary: 38 30% 92%;
-    --secondary-foreground: 214 26% 12%;
-    --accent: 36 34% 92%;
-    --accent-foreground: 214 26% 12%;
+    --secondary-foreground: 214 23% 14%;
+    --accent: 36 26% 91%;
+    --accent-foreground: 214 23% 14%;
     --destructive: 0 74% 48%;
     --destructive-foreground: 0 0% 98%;
-    --radius: 1.35rem;
+    --radius: 1.15rem;
   }
 
   .dark {
-    --background: 214 24% 10%;
-    --foreground: 40 25% 94%;
-    --muted: 214 18% 17%;
-    --muted-foreground: 32 13% 70%;
-    --panel: 214 22% 12%;
-    --panel-soft: 214 20% 16%;
-    --panel-foreground: 40 25% 94%;
-    --border: 214 14% 22%;
-    --input: 214 16% 20%;
+    --background: 214 20% 11%;
+    --foreground: 38 22% 94%;
+    --muted: 214 15% 17%;
+    --muted-foreground: 32 12% 71%;
+    --panel: 214 18% 12%;
+    --panel-soft: 214 17% 16%;
+    --panel-foreground: 38 22% 94%;
+    --border: 214 12% 23%;
+    --input: 214 14% 20%;
     --ring: 18 86% 60%;
-    --primary: 20 88% 58%;
-    --primary-foreground: 214 32% 10%;
-    --secondary: 214 17% 18%;
-    --secondary-foreground: 40 25% 94%;
-    --accent: 214 18% 18%;
-    --accent-foreground: 40 25% 94%;
+    --primary: 21 88% 61%;
+    --primary-foreground: 214 22% 11%;
+    --secondary: 214 14% 18%;
+    --secondary-foreground: 38 22% 94%;
+    --accent: 214 15% 18%;
+    --accent-foreground: 38 22% 94%;
     --destructive: 0 70% 52%;
     --destructive-foreground: 0 0% 98%;
   }
@@ -70,16 +70,19 @@
   body {
     @apply min-h-screen bg-background text-foreground antialiased;
     background-image:
-      radial-gradient(circle at top left, rgba(203, 120, 69, 0.12), transparent 35%),
-      radial-gradient(circle at top right, rgba(55, 82, 152, 0.08), transparent 28%),
-      linear-gradient(180deg, rgba(255, 255, 255, 0.2), transparent 55%);
+      radial-gradient(circle at top left, rgba(203, 120, 69, 0.1), transparent 28%),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.74), rgba(246, 242, 235, 0.96));
+    letter-spacing: -0.01em;
   }
 
   .dark body {
     background-image:
-      radial-gradient(circle at top left, rgba(255, 143, 91, 0.14), transparent 32%),
-      radial-gradient(circle at top right, rgba(93, 120, 196, 0.15), transparent 28%),
-      linear-gradient(180deg, rgba(0, 0, 0, 0.24), transparent 48%);
+      radial-gradient(circle at top left, rgba(255, 143, 91, 0.14), transparent 28%),
+      linear-gradient(180deg, rgba(22, 24, 28, 0.88), rgba(12, 14, 17, 0.98));
+  }
+
+  ::selection {
+    background: rgba(211, 122, 63, 0.22);
   }
 }
 
@@ -95,7 +98,7 @@
 }
 
 .markdown-body {
-  @apply space-y-3 text-sm leading-7 text-foreground;
+  @apply space-y-3 text-[15px] leading-7 text-foreground;
 }
 
 .markdown-body h1,
@@ -168,11 +171,11 @@
 }
 
 .heat-cell {
-  @apply h-3 w-3 cursor-pointer rounded-[4px] border border-black/5 p-0 transition-transform duration-200 hover:scale-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+  @apply h-3.5 w-3.5 cursor-pointer rounded-[5px] border border-black/5 p-0 transition-transform duration-200 hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
 }
 
 .heat-cell-active {
-  @apply scale-125 ring-2 ring-primary ring-offset-2 ring-offset-panel;
+  @apply scale-110 ring-2 ring-primary/75 ring-offset-2 ring-offset-panel;
 }
 
 .heat-level-0 {

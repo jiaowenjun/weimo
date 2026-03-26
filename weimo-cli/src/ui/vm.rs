@@ -1,6 +1,7 @@
 use std::cell::RefCell;
 use std::time::Instant;
 
+use crate::application::StatusMessage;
 use crate::app::{App, AppState, Confirm, Focus, MarkdownHighlighter, MemoListEntry, Overlay};
 use crate::domain::tag_completion::{self, TagCompletionSession};
 use crate::model::Stats;
@@ -10,7 +11,7 @@ pub struct LoginVm<'a> {
     pub username: &'a str,
     pub password_len: usize,
     pub focus: usize,
-    pub status: &'a str,
+    pub status: &'a StatusMessage,
 }
 
 impl<'a> LoginVm<'a> {
@@ -29,7 +30,7 @@ pub struct RegisterVm<'a> {
     pub password_len: usize,
     pub nickname: &'a str,
     pub focus: usize,
-    pub status: &'a str,
+    pub status: &'a StatusMessage,
 }
 
 impl<'a> RegisterVm<'a> {
@@ -204,6 +205,7 @@ mod tests {
     use std::time::Duration;
 
     use crate::api::ApiClient;
+    use crate::application::StatusMessage;
     use crate::app::Screen;
     use crate::config;
     use crate::model::TreeMeta;
@@ -244,7 +246,7 @@ mod tests {
         s.login.username = "u".to_string();
         s.login.password = "啊b".to_string();
         s.login.focus = 1;
-        s.global.status = "ok".to_string();
+        s.global.status = StatusMessage::info("ok");
 
         let vm = LoginVm::new(&s);
         assert_eq!(vm.password_len, 2);
@@ -256,7 +258,7 @@ mod tests {
         s.register.username = "u".to_string();
         s.register.password = "🦀x".to_string();
         s.register.focus = 1;
-        s.global.status = "ok".to_string();
+        s.global.status = StatusMessage::info("ok");
 
         let vm = RegisterVm::new(&s);
         assert_eq!(vm.password_len, 2);

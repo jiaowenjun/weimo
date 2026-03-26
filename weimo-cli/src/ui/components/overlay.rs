@@ -1,9 +1,9 @@
 use ratatui::{
     layout::{Alignment, Constraint, Direction, Layout, Rect},
     prelude::Frame,
-    style::{Color, Modifier, Style},
+    style::{Modifier, Style},
     text::{Line, Span, Text},
-    widgets::{Block, BorderType, Borders, Clear, Padding, Paragraph, Wrap},
+    widgets::{Clear, Padding, Paragraph, Wrap},
 };
 
 use ratatui_expanded_clear::ExpandedClear;
@@ -13,7 +13,7 @@ use crate::app::Confirm;
 use crate::config::{KeymapConfig, UiConfig, UiHelpOverlayConfig};
 use crate::ui::vm::{ConfirmVm, HelpContext, HelpVm};
 
-use super::tag_view;
+use super::{chrome, tag_view};
 
 const HELP_MIN_COLUMN_WIDTH: u16 = 28;
 
@@ -55,13 +55,9 @@ pub(crate) fn draw_help(
     let area = centered_rect(cfg.percent_x, cfg.percent_y, f.area());
     let sections = help_sections(vm, keymap);
 
-    let key_style = Style::default()
-        .fg(Color::Yellow)
-        .add_modifier(Modifier::BOLD);
+    let key_style = chrome::selected_style();
     let title_style = Style::default().add_modifier(Modifier::BOLD);
-    let dim_style = Style::default()
-        .fg(Color::DarkGray)
-        .add_modifier(Modifier::DIM);
+    let dim_style = chrome::muted_style();
 
     let ec = &ui.overlay.expanded_clear;
     f.render_widget(
@@ -71,17 +67,15 @@ pub(crate) fn draw_help(
         area,
     );
 
-    let title = format!(" 帮助（{}） ", help_context_label(vm.context));
-    let block = Block::default()
-        .borders(Borders::ALL)
-        .border_type(BorderType::Rounded)
+    let title = format!("帮助 · {}", help_context_label(vm.context));
+    let block = chrome::modal_block(chrome::title(title, false))
         .padding(Padding::uniform(1))
-        .title(title);
+        ;
     let content_area = block.inner(area);
     f.render_widget(block, area);
 
     let use_two_columns = help_uses_two_columns(content_area, cfg, &sections);
-    let max_scroll = if use_two_columns {
+    if use_two_columns {
         let col_chunks = Layout::default()
             .direction(Direction::Horizontal)
             .constraints([
@@ -118,8 +112,7 @@ pub(crate) fn draw_help(
             .scroll((scroll, 0));
         f.render_widget(body, content_area);
         max_scroll
-    };
-    max_scroll
+    }
 }
 
 fn help_sections(vm: HelpVm, keymap: &KeymapConfig) -> Vec<HelpSection> {
@@ -630,9 +623,9 @@ pub(crate) fn draw_confirm(f: &mut Frame<'_>, vm: ConfirmVm, keymap: &KeymapConf
     );
 
     let (title, body, primary_label) = match vm.confirm {
-        Confirm::DeleteMemo { .. } => (" 确认删除 ", delete_memo_confirm_body(), "确认删除"),
+        Confirm::DeleteMemo { .. } => ("删除笔记", delete_memo_confirm_body(), "确认删除"),
         Confirm::DiscardEditor => (
-            " 丢弃更改 ",
+            "丢弃更改",
             vec![
                 Line::from("检测到未保存的更改。"),
                 Line::from("确认丢弃并返回？"),
@@ -642,10 +635,7 @@ pub(crate) fn draw_confirm(f: &mut Frame<'_>, vm: ConfirmVm, keymap: &KeymapConf
         ),
     };
 
-    let block = Block::default()
-        .borders(Borders::ALL)
-        .border_type(BorderType::Rounded)
-        .title(title);
+    let block = chrome::modal_block(chrome::title(title, false));
     let inner = block.inner(area);
     f.render_widget(block, area);
 
@@ -669,11 +659,8 @@ pub(crate) fn draw_confirm(f: &mut Frame<'_>, vm: ConfirmVm, keymap: &KeymapConf
         ])
         .split(chunks[1]);
 
-    let primary_style = Style::default()
-        .fg(Color::Black)
-        .bg(Color::LightCyan)
-        .add_modifier(Modifier::BOLD);
-    let secondary_style = Style::default().fg(Color::DarkGray);
+    let primary_style = chrome::primary_style();
+    let secondary_style = chrome::muted_style();
     let yes_key = keymap.overlay.confirm.yes.display();
     let no_key = keymap.overlay.confirm.no.display();
 
@@ -684,12 +671,7 @@ pub(crate) fn draw_confirm(f: &mut Frame<'_>, vm: ConfirmVm, keymap: &KeymapConf
     ]))
     .style(primary_style)
     .alignment(Alignment::Center)
-    .block(
-        Block::default()
-            .borders(Borders::ALL)
-            .border_type(BorderType::Rounded)
-            .style(primary_style),
-    );
+    .block(chrome::plain_rounded_block().border_style(primary_style));
     f.render_widget(primary, btn_chunks[0]);
 
     let cancel = Paragraph::new(Line::from(vec![
@@ -697,19 +679,12 @@ pub(crate) fn draw_confirm(f: &mut Frame<'_>, vm: ConfirmVm, keymap: &KeymapConf
         Span::raw(" "),
         Span::styled(
             no_key,
-            Style::default()
-                .fg(Color::DarkGray)
-                .add_modifier(Modifier::BOLD),
+            chrome::muted_style().add_modifier(Modifier::BOLD),
         ),
     ]))
     .style(secondary_style)
     .alignment(Alignment::Center)
-    .block(
-        Block::default()
-            .borders(Borders::ALL)
-            .border_type(BorderType::Rounded)
-            .style(secondary_style),
-    );
+    .block(chrome::plain_rounded_block().border_style(secondary_style));
     f.render_widget(cancel, btn_chunks[2]);
 }
 
@@ -728,12 +703,10 @@ pub(crate) fn draw_tag_picker(
         area,
     );
 
-    let footer_style = Style::default().fg(Color::DarkGray);
-    let block = Block::default()
-        .borders(Borders::ALL)
-        .border_type(BorderType::Rounded)
+    let footer_style = chrome::muted_style();
+    let block = chrome::modal_block(tag_view::block_title(tag_state.is_search_active(), false))
         .padding(Padding::uniform(1))
-        .title(tag_view::block_title(tag_state.is_search_active()));
+        ;
     let inner = block.inner(area);
     f.render_widget(block, area);
 
@@ -742,7 +715,11 @@ pub(crate) fn draw_tag_picker(
         .constraints([Constraint::Min(0), Constraint::Length(1)])
         .split(inner);
 
-    f.render_stateful_widget(ratatui_tree::TreeWidget::default(), chunks[0], tag_state);
+    f.render_stateful_widget(
+        ratatui_tree::TreeWidget::default().highlight_style(chrome::selected_style()),
+        chunks[0],
+        tag_state,
+    );
     f.render_widget(
         Paragraph::new(Line::from(Span::styled(
             tag_view::overlay_footer(tag_state.is_search_active()),

@@ -141,10 +141,7 @@ impl App {
                 .main
                 .selected_memo_row
                 .and_then(|i| self.state.main.memos.get(i).map(|m| m.id));
-            let Some(id) = id else {
-                self.state.global.status = "未选中笔记".to_string();
-                return Ok(());
-            };
+            let Some(id) = id else { return Ok(()); };
             self.dispatch([Action::OpenMemoPreview(id)])?;
             return Ok(());
         }

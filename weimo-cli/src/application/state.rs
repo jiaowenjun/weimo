@@ -1,5 +1,6 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::ops::Deref;
 use std::time::Instant;
 
 use crate::model::{Memo, MemoId, Stats, TreeMeta, User};
@@ -38,9 +39,69 @@ pub struct GlobalState {
     pub screen: Screen,
     pub should_quit: bool,
     pub overlays: OverlayStack,
-    pub status: String,
+    pub status: StatusMessage,
     pub command_dock: CommandDockState,
     pub me: Option<User>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StatusTone {
+    Info,
+    Loading,
+    Error,
+}
+
+#[derive(Debug, Clone)]
+pub struct StatusMessage {
+    pub text: String,
+    pub tone: StatusTone,
+}
+
+impl StatusMessage {
+    pub fn new(text: impl Into<String>, tone: StatusTone) -> Self {
+        Self {
+            text: text.into(),
+            tone,
+        }
+    }
+
+    pub fn info(text: impl Into<String>) -> Self {
+        Self::new(text, StatusTone::Info)
+    }
+
+    pub fn loading(text: impl Into<String>) -> Self {
+        Self::new(text, StatusTone::Loading)
+    }
+
+    pub fn error(text: impl Into<String>) -> Self {
+        Self::new(text, StatusTone::Error)
+    }
+}
+
+impl Default for StatusMessage {
+    fn default() -> Self {
+        Self::info("")
+    }
+}
+
+impl Deref for StatusMessage {
+    type Target = str;
+
+    fn deref(&self) -> &Self::Target {
+        self.text.as_str()
+    }
+}
+
+impl PartialEq<&str> for StatusMessage {
+    fn eq(&self, other: &&str) -> bool {
+        self.text == *other
+    }
+}
+
+impl PartialEq<StatusMessage> for &str {
+    fn eq(&self, other: &StatusMessage) -> bool {
+        *self == other.text
+    }
 }
 
 pub struct LoginState {
@@ -161,7 +222,7 @@ impl Default for AppState {
                 screen: Screen::Login,
                 should_quit: false,
                 overlays: OverlayStack::default(),
-                status: "未登录".to_string(),
+                status: StatusMessage::default(),
                 command_dock: CommandDockState::default(),
                 me: None,
             },

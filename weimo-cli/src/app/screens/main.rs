@@ -190,7 +190,7 @@ mod tests {
         app.state.global.screen = crate::app::Screen::Workspace;
         on_key(&mut app, key(KeyCode::Char('L'))).unwrap();
         assert_eq!(app.state.global.screen, crate::app::Screen::Login);
-        assert!(app.state.global.status.contains("退出"));
+        assert!(app.state.global.status.is_empty());
     }
 
     #[test]

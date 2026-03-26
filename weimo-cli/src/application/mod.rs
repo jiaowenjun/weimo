@@ -11,4 +11,6 @@ pub use command::{Command, CommandResult, CommandToken, MemoListFilter, MemoList
 pub use effect::Effect;
 pub use event::{AppEvent, RenderFeedback};
 pub use ports::{ApiPort, Session, SessionStore};
-pub use state::{AppState, MarkdownHighlighter, MemoListEntry, SaveOnSuccess};
+pub use state::{
+    AppState, MarkdownHighlighter, MemoListEntry, SaveOnSuccess, StatusMessage, StatusTone,
+};

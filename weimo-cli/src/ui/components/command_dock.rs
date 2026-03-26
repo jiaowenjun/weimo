@@ -1,26 +1,37 @@
 use ratatui::{
-    layout::{Constraint, Layout, Rect},
+    layout::{Alignment, Constraint, Layout, Rect},
     prelude::Frame,
-    style::{Color, Modifier, Style},
+    style::{Modifier, Style},
     text::{Line, Span, Text},
-    widgets::{Block, BorderType, Borders, Clear, Paragraph, Wrap},
+    widgets::{Clear, Paragraph, Wrap},
 };
 use ratatui_command_palette::PaletteState;
+use unicode_width::UnicodeWidthStr;
 
-pub(crate) fn draw_collapsed(f: &mut Frame<'_>, area: Rect, text: &str) {
-    let style = Style::default().fg(Color::Black).bg(Color::LightCyan);
-    f.render_widget(Paragraph::new("").style(style), area);
-    if text.is_empty() {
-        return;
-    }
-    f.render_widget(Paragraph::new(text).style(style), area);
+use super::chrome;
+
+pub(crate) fn draw_collapsed(f: &mut Frame<'_>, area: Rect, left: &str, right: &str) {
+    let right_width = UnicodeWidthStr::width(right).saturating_add(1) as u16;
+    let cols = Layout::horizontal([
+        Constraint::Min(0),
+        Constraint::Length(right_width.min(area.width)),
+    ])
+    .split(area);
+
+    f.render_widget(
+        Paragraph::new(left).style(chrome::muted_style()),
+        cols[0],
+    );
+    f.render_widget(
+        Paragraph::new(right)
+            .style(chrome::muted_style())
+            .alignment(Alignment::Right),
+        cols[1],
+    );
 }
 
 pub(crate) fn draw_expanded(f: &mut Frame<'_>, area: Rect, palette: &PaletteState, hint: &str) {
-    let block = Block::default()
-        .borders(Borders::ALL)
-        .border_type(BorderType::Rounded)
-        .title(" 命令栏 ");
+    let block = chrome::modal_block(chrome::title("命令", false));
     let inner = block.inner(area);
     f.render_widget(Clear, area);
     f.render_widget(block, area);
@@ -38,9 +49,7 @@ pub(crate) fn draw_expanded(f: &mut Frame<'_>, area: Rect, palette: &PaletteStat
     ]));
     f.render_widget(input, rows[0]);
 
-    let hint_style = Style::default()
-        .fg(Color::DarkGray)
-        .add_modifier(Modifier::DIM);
+    let hint_style = chrome::muted_style().add_modifier(Modifier::DIM);
     f.render_widget(
         Paragraph::new(Line::from(Span::styled(hint, hint_style))),
         rows[1],
@@ -63,10 +72,7 @@ pub(crate) fn draw_expanded(f: &mut Frame<'_>, area: Rect, palette: &PaletteStat
         .min(filtered.len().saturating_sub(visible_rows.max(1)));
     let end = (start + visible_rows.max(1)).min(filtered.len());
 
-    let selected_style = Style::default()
-        .bg(Color::Blue)
-        .fg(Color::White)
-        .add_modifier(Modifier::BOLD);
+    let selected_style = chrome::selected_style();
 
     let mut lines = Vec::new();
     for (i, idx) in filtered.iter().enumerate().skip(start).take(end - start) {

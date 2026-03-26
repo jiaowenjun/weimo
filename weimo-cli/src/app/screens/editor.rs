@@ -22,7 +22,6 @@ pub(crate) fn on_key(app: &mut App, key: KeyEvent) -> Result<()> {
             if let Some(presentation) = app.state.editor.restore_preview.take() {
                 app.state.main.preview.presentation = presentation;
             }
-            app.state.global.status = "已退出编辑器".to_string();
         }
         return Ok(());
     }
@@ -49,7 +48,6 @@ pub(crate) fn on_key(app: &mut App, key: KeyEvent) -> Result<()> {
                 if let Some(presentation) = app.state.editor.restore_preview.take() {
                     app.state.main.preview.presentation = presentation;
                 }
-                app.state.global.status = "已退出编辑器".to_string();
             }
             ViEffect::OpenConfirmDiscard => {
                 app.state
@@ -57,9 +55,7 @@ pub(crate) fn on_key(app: &mut App, key: KeyEvent) -> Result<()> {
                     .overlays
                     .push_confirm(Confirm::DiscardEditor);
             }
-            ViEffect::Status(s) => {
-                app.state.global.status = s;
-            }
+            ViEffect::Status(_) => {}
         }
     }
     Ok(())

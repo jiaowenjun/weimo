@@ -3,8 +3,9 @@ use std::cell::RefCell;
 use ratatui::{
     layout::Rect,
     prelude::Frame,
-    style::{Color, Modifier, Style},
-    widgets::{Block, BorderType, Borders, Clear, List, ListItem, ListState},
+    style::{Modifier, Style},
+    text::{Line, Span},
+    widgets::{Clear, List, ListItem, ListState},
 };
 use unicode_width::UnicodeWidthStr;
 
@@ -12,6 +13,8 @@ use crate::app::MarkdownHighlighter;
 use crate::config::{KeymapConfig, UiConfig};
 use crate::ui::vm::{EditorTagCompletionVm, EditorVm};
 use ratatui_vi::{TextView, Textarea, TextareaCache, ViMode};
+
+use super::chrome;
 
 struct MarkdownHighlightedView<'a> {
     vim: &'a ratatui_vi::ViEditor,
@@ -70,22 +73,26 @@ pub(crate) fn draw(
     } else {
         Style::default().add_modifier(Modifier::REVERSED)
     };
+    let footer_style = chrome::muted_style();
     let view = MarkdownHighlightedView {
         vim: vm.vim,
         markdown_highlighter: vm.markdown_highlighter,
     };
+    let block = chrome::rounded_block(chrome::title("笔记", false), false)
+        .title_bottom(Line::from(Span::styled(
+            editor_status_text(vm.vim),
+            footer_style,
+        )))
+        .title_bottom(
+            Line::from(Span::styled(editor_cursor_text(vm.vim), footer_style)).right_aligned(),
+        );
     let textarea = Textarea::new(&view)
         .style(Style::default())
-        .line_number_style(Style::default().fg(Color::DarkGray))
+        .line_number_style(chrome::muted_style())
         .line_numbers(true)
         .cursor_style(cursor_style)
         .cursor_visible(vm.cursor_visible)
-        .block(
-            Block::default()
-                .borders(Borders::ALL)
-                .border_type(BorderType::Rounded)
-                .title(" 内容（最后一行可写 #tag，自动补全） "),
-        );
+        .block(block);
     let cursor_pos = if !overlay_active && vm.vim.mode() == ViMode::Insert {
         textarea.cursor_position_with_cache(area, textarea_cache)
     } else {
@@ -100,6 +107,20 @@ pub(crate) fn draw(
     {
         f.set_cursor_position((x, y));
     }
+}
+
+fn editor_status_text(vim: &ratatui_vi::ViEditor) -> String {
+    match vim.mode() {
+        ViMode::Normal => "普通模式".to_string(),
+        ViMode::Insert => "插入模式".to_string(),
+        ViMode::Cmdline => format!("{}{}", vim.cmdline_prefix().unwrap_or(':'), vim.cmdline()),
+        ViMode::VisualLine | ViMode::VisualChar => "可视模式".to_string(),
+    }
+}
+
+fn editor_cursor_text(vim: &ratatui_vi::ViEditor) -> String {
+    let (row, col) = vim.buffer().cursor();
+    format!("行 {}, 列 {}", row.saturating_add(1), col.saturating_add(1))
 }
 
 fn draw_tag_completion_popup(
@@ -136,18 +157,9 @@ fn draw_tag_completion_popup(
 
     let items: Vec<ListItem> = item_labels.into_iter().map(ListItem::new).collect();
     let list = List::new(items)
-        .block(
-            Block::default()
-                .borders(Borders::ALL)
-                .border_type(BorderType::Rounded)
-                .title(title),
-        )
-        .highlight_style(
-            Style::default()
-                .add_modifier(Modifier::BOLD)
-                .bg(Color::Blue),
-        )
-        .highlight_symbol(">");
+        .block(chrome::modal_block(chrome::title(title, false)))
+        .highlight_style(chrome::selected_style())
+        .highlight_symbol("> ");
     let mut state = ListState::default().with_selected(Some(visible_selected));
     f.render_widget(Clear, popup);
     f.render_stateful_widget(list, popup, &mut state);
@@ -200,9 +212,20 @@ fn popup_area(bounds: Rect, cursor_pos: (u16, u16), width: u16, height: u16) -> 
 
 #[cfg(test)]
 mod tests {
+    use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyEventState, KeyModifiers};
     use ratatui::layout::Rect;
+    use ratatui_vi::ViEditor;
 
-    use super::{popup_area, visible_window};
+    use super::{editor_cursor_text, editor_status_text, popup_area, visible_window};
+
+    fn key(code: KeyCode) -> KeyEvent {
+        KeyEvent {
+            code,
+            modifiers: KeyModifiers::empty(),
+            kind: KeyEventKind::Press,
+            state: KeyEventState::empty(),
+        }
+    }
 
     #[test]
     fn popup_prefers_below_cursor_when_space_is_available() {
@@ -222,5 +245,25 @@ mod tests {
         assert_eq!(visible_window(10, 0, 6), (0, 6));
         assert_eq!(visible_window(10, 5, 6), (2, 8));
         assert_eq!(visible_window(10, 9, 6), (4, 10));
+    }
+
+    #[test]
+    fn editor_footer_shows_insert_mode_and_one_based_cursor() {
+        let mut vim = ViEditor::from_text("hello\nworld");
+        let _ = vim.handle_key(key(KeyCode::Char('i')).into());
+        vim.buffer_mut().set_cursor(1, 2);
+
+        assert_eq!(editor_status_text(&vim), "插入模式");
+        assert_eq!(editor_cursor_text(&vim), "行 2, 列 3");
+    }
+
+    #[test]
+    fn editor_footer_shows_cmdline_input_in_ex_mode() {
+        let mut vim = ViEditor::from_text("hello");
+        let _ = vim.handle_key(key(KeyCode::Char(':')).into());
+        let _ = vim.handle_key(key(KeyCode::Char('w')).into());
+        let _ = vim.handle_key(key(KeyCode::Char('q')).into());
+
+        assert_eq!(editor_status_text(&vim), ":wq");
     }
 }

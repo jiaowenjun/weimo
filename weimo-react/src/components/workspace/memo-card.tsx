@@ -49,18 +49,18 @@ export function MemoCard({ id }: { id: MemoId }) {
 
   if (isLoading) {
     return (
-      <div className="space-y-3 rounded-[1.75rem] border border-border/70 bg-panel px-5 py-5">
+      <div className="space-y-3 rounded-[1.4rem] border border-border/60 bg-background/68 px-5 py-4">
         <Skeleton className="h-4 w-32" />
         <Skeleton className="h-4 w-full" />
         <Skeleton className="h-4 w-5/6" />
-        <Skeleton className="h-10 w-full rounded-full" />
+        <Skeleton className="h-8 w-28 rounded-full" />
       </div>
     );
   }
 
   if (!memo || isError) {
     return (
-      <div className="rounded-[1.75rem] border border-destructive/20 bg-destructive/10 px-5 py-4 text-sm text-destructive">
+      <div className="rounded-[1.4rem] border border-destructive/20 bg-destructive/10 px-5 py-4 text-sm text-destructive">
         这条笔记加载失败了，请稍后重试。
       </div>
     );
@@ -88,7 +88,11 @@ export function MemoCard({ id }: { id: MemoId }) {
 
   if (isEditing) {
     return (
-      <div className="rounded-[1.75rem] border border-primary/30 bg-panel px-4 py-4 shadow-soft">
+      <article className="rounded-[1.5rem] border border-primary/25 bg-background/76 px-4 py-4">
+        <div className="mb-4 flex items-center justify-between gap-3 text-xs text-muted-foreground">
+          <span>编辑笔记</span>
+          <span>{formatMemoTimestamp(memo.createdAt)}</span>
+        </div>
         <MarkdownEditor
           value={draft}
           onChange={setDraft}
@@ -99,65 +103,68 @@ export function MemoCard({ id }: { id: MemoId }) {
           }}
           saving={updateMemoMutation.isPending}
           autoFocus
+          mode="editor"
+          previewMode="toggle"
+          saveLabel="保存修改"
         />
-      </div>
+      </article>
     );
   }
 
   return (
     <>
       <article
-        className="group relative overflow-hidden rounded-[1.75rem] border border-border/70 bg-panel px-5 py-5 shadow-soft transition-[background-color,border-color,box-shadow] duration-200 hover:border-primary/25 hover:bg-panel-soft/70 hover:shadow-pane focus-within:border-primary/30 focus-within:bg-panel-soft/75 focus-within:shadow-pane"
+        className="group rounded-[1.5rem] border border-border/60 bg-background/72 px-5 py-4 transition-colors duration-200 hover:bg-background/94 focus-within:bg-background/94"
         onDoubleClick={() => setIsEditing(true)}
       >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-5 left-0 w-1 rounded-r-full bg-primary/0 transition-colors duration-200 group-hover:bg-primary/55 group-focus-within:bg-primary/65"
-        />
+        <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+          <span>{formatMemoTimestamp(memo.createdAt)}</span>
 
-        <MarkdownPreview content={memo.content} />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                size="icon"
+                variant="ghost"
+                aria-label="更多操作"
+                className="h-8 w-8 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+              >
+                <MoreVertical />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => setIsEditing(true)}>
+                <PencilLine />
+                编辑
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="text-destructive focus:text-destructive"
+                onClick={() => setDeleteOpen(true)}
+              >
+                <Trash2 />
+                删除
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
 
-        <div className="mt-5 flex flex-col gap-3 border-t border-border/70 pt-4 transition-colors duration-200 group-hover:border-primary/20 group-focus-within:border-primary/25 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="mt-3">
+          <MarkdownPreview content={memo.content} />
+        </div>
+
+        {memo.tags.length > 0 ? (
+          <div className="mt-4 flex flex-wrap items-center gap-2">
             {memo.tags.map((tag) => (
               <button
                 key={tag}
                 type="button"
-                className="rounded-full border border-border/70 px-3 py-1 text-xs text-muted-foreground transition hover:border-primary/40 hover:text-primary"
+                className="rounded-full bg-panel px-3 py-1 text-xs text-muted-foreground transition hover:bg-primary/10 hover:text-primary"
                 onClick={() => setSelectedTag(tag)}
               >
                 #{tag}
               </button>
             ))}
           </div>
-
-          <div className="flex items-center justify-between gap-3 sm:justify-end">
-            <span className="text-xs text-muted-foreground transition-colors duration-200 group-hover:text-foreground/70 group-focus-within:text-foreground/75">
-              {formatMemoTimestamp(memo.createdAt)}
-            </span>
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button size="icon" variant="ghost" aria-label="更多操作">
-                  <MoreVertical />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => setIsEditing(true)}>
-                  <PencilLine />
-                  编辑
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  className="text-destructive focus:text-destructive"
-                  onClick={() => setDeleteOpen(true)}
-                >
-                  <Trash2 />
-                  删除
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </div>
+        ) : null}
       </article>
 
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>

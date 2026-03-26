@@ -20,7 +20,7 @@ pub(crate) fn on_key(app: &mut App, key: KeyEvent) -> Result<()> {
             username: app.state.login.username.trim().to_string(),
             password: app.state.login.password.clone(),
         };
-        app.state.global.status = "登录中...".to_string();
+        app.set_status_loading("登录中...");
         app.enqueue(Effect::Login(info));
     } else if km.clear_inputs.matches_any_chord(key) {
         app.state.login.username.clear();
@@ -29,10 +29,10 @@ pub(crate) fn on_key(app: &mut App, key: KeyEvent) -> Result<()> {
         app.enqueue(Effect::ClearSession);
         app.state.login.username.clear();
         app.state.login.password.clear();
-        app.state.global.status = "已清除本地登录信息".to_string();
+        app.clear_status();
     } else if km.go_register.matches_any_chord(key) {
         app.state.global.screen = Screen::Register;
-        app.state.global.status = "注册新用户".to_string();
+        app.clear_status();
     } else {
         match key.code {
             KeyCode::Backspace => {
@@ -128,7 +128,7 @@ mod tests {
         }
         assert!(app.state.login.username.is_empty());
         assert!(app.state.login.password.is_empty());
-        assert!(app.state.global.status.contains("已清除"));
+        assert!(app.state.global.status.is_empty());
     }
 
     #[test]
@@ -136,6 +136,6 @@ mod tests {
         let mut app = app_for_test();
         on_key(&mut app, key(KeyCode::Char('g'), KeyModifiers::CONTROL)).unwrap();
         assert_eq!(app.state.global.screen, Screen::Register);
-        assert!(app.state.global.status.contains("注册"));
+        assert!(app.state.global.status.is_empty());
     }
 }

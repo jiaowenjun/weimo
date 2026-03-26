@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { motion } from "framer-motion";
 
-import { Card } from "@/components/ui/card";
+import { EntryAppPreview } from "@/components/entry/app-preview";
 
 interface AuthPageShellProps {
   title: string;
@@ -17,37 +17,33 @@ export function AuthPageShell({
   children,
 }: AuthPageShellProps) {
   return (
-    <main className="relative min-h-screen overflow-hidden py-6">
-      <div className="absolute inset-0 bg-dot-grid opacity-40" />
-      <div className="container relative grid min-h-[calc(100vh-3rem)] gap-6 lg:grid-cols-[0.9fr_1.1fr]">
+    <main className="min-h-screen px-4 py-4 sm:px-6">
+      <div className="mx-auto grid min-h-[calc(100vh-2rem)] max-w-[1500px] overflow-hidden rounded-[2rem] border border-border/70 bg-panel/88 shadow-soft backdrop-blur lg:grid-cols-[1.05fr_0.95fr]">
         <motion.section
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, ease: "easeOut" }}
-          className="flex flex-col justify-between rounded-[2rem] border border-border/70 bg-[linear-gradient(180deg,rgba(196,111,61,0.1),transparent_28%),linear-gradient(160deg,rgba(255,255,255,0.48),rgba(255,255,255,0.18))] p-8 shadow-soft backdrop-blur"
+          className="flex flex-col justify-between border-b border-border/70 px-6 py-8 sm:px-8 sm:py-10 lg:border-r lg:border-b-0 lg:px-10"
         >
           <div>
-            <Link href="/" className="text-sm uppercase tracking-[0.35em] text-muted-foreground">
-              Weimo
+            <Link href="/" className="text-base font-semibold tracking-[-0.03em] text-foreground">
+              weimo
             </Link>
-            <h1 className="mt-5 max-w-md font-serif text-5xl leading-[0.95] tracking-[-0.04em]">
-              回到那张安静的笔记工作台。
+            <p className="mt-4 text-sm uppercase tracking-[0.32em] text-muted-foreground">
+              Note Flow
+            </p>
+            <h1 className="mt-4 max-w-md font-serif text-5xl leading-[0.95] tracking-[-0.05em] text-foreground">
+              回到你的
+              <br />
+              笔记流里。
             </h1>
-            <p className="mt-5 max-w-md text-sm leading-7 text-muted-foreground">
-              新版界面把首页、认证和工作台拆开，让写作入口更轻、产品界面更稳，移动端也能自然使用。
+            <p className="mt-5 max-w-md text-base leading-8 text-muted-foreground">
+              登录后继续记录，注册后立刻开始写下第一条想法。页面只保留最需要的动作。
             </p>
           </div>
 
-          <div className="grid gap-3 text-sm text-muted-foreground sm:grid-cols-3">
-            <div className="rounded-[1.35rem] border border-border/70 bg-panel/60 px-4 py-4">
-              登录回跳
-            </div>
-            <div className="rounded-[1.35rem] border border-border/70 bg-panel/60 px-4 py-4">
-              自动续期
-            </div>
-            <div className="rounded-[1.35rem] border border-border/70 bg-panel/60 px-4 py-4">
-              深浅主题
-            </div>
+          <div className="mt-8">
+            <EntryAppPreview className="min-h-[360px]" />
           </div>
         </motion.section>
 
@@ -55,18 +51,20 @@ export function AuthPageShell({
           initial={{ opacity: 0, x: 24 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.55, ease: "easeOut", delay: 0.05 }}
-          className="flex items-center justify-center"
+          className="flex items-center justify-center px-6 py-8 sm:px-8 lg:px-10"
         >
-          <Card className="w-full max-w-xl rounded-[2rem] border-border/70 bg-panel/92 p-8 shadow-pane backdrop-blur">
-            <div className="mb-8 space-y-2">
+          <div className="w-full max-w-md">
+            <div className="mb-8 space-y-3">
               <p className="text-sm uppercase tracking-[0.32em] text-muted-foreground">
-                Welcome Back
+                Workspace Access
               </p>
-              <h2 className="text-3xl font-semibold tracking-[-0.03em]">{title}</h2>
+              <h2 className="text-3xl font-semibold tracking-[-0.03em] text-foreground">
+                {title}
+              </h2>
               <p className="text-sm leading-7 text-muted-foreground">{subtitle}</p>
             </div>
             {children}
-          </Card>
+          </div>
         </motion.section>
       </div>
     </main>

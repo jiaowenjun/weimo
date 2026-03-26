@@ -1,13 +1,12 @@
 use ratatui::{
     layout::{Constraint, Direction, Layout, Rect},
     prelude::Frame,
-    style::{Color, Style},
     widgets::Clear,
 };
 
 use ratatui_expanded_clear::ExpandedClear;
 
-use crate::app::{App, EditorPresentation, PreviewPresentation, Screen};
+use crate::app::{App, EditorPresentation, Overlay, PreviewPresentation, Screen};
 use crate::application::RenderFeedback;
 use crate::config::UiCenteredRectMaxWidthConfig;
 
@@ -111,14 +110,14 @@ pub fn draw(f: &mut Frame<'_>, app: &mut App) -> UiMeasurements {
         }
     }
 
-    let collapsed_text = command_dock_collapsed_text(app);
-    components::command_dock::draw_collapsed(f, dock_area, &collapsed_text);
+    let (dock_left, dock_right) = command_dock_collapsed_text(app);
+    components::command_dock::draw_collapsed(f, dock_area, &dock_left, &dock_right);
     if app.command_dock_expanded() {
         components::command_dock::draw_expanded(
             f,
             dock_area,
             &app.state.global.command_dock.palette,
-            "Enter 执行 · Esc 关闭 · Tab/方向键 导航",
+            "Enter 执行 · Esc 返回 · Tab/方向键",
         );
     }
 
@@ -302,11 +301,7 @@ fn draw_preview_panel(
         app.state.main.memo.as_ref().map(|memo| memo.ct.as_str()),
         fullscreen,
     );
-    let border_style = if focused {
-        Style::default().fg(Color::Yellow)
-    } else {
-        Style::default()
-    };
+    let border_style = components::chrome::border_style(focused);
     components::markdown_preview::draw(
         f,
         area,
@@ -368,54 +363,130 @@ fn command_dock_height(width: u16, app: &App) -> u16 {
     }
 }
 
-fn command_dock_collapsed_text(app: &App) -> String {
-    let dock = app.command_dock_binding().display();
+fn command_dock_collapsed_text(app: &App) -> (String, String) {
     let help = app.config.keymap.global.toggle_help.display();
-    let base = match app.state.global.screen {
-        Screen::Login => format!(
-            ": {}  {} 命令  {} 帮助  Enter 提交",
-            app.state.global.status, dock, help
-        ),
-        Screen::Register => format!(
-            ": {}  {} 命令  {} 帮助  Enter 提交",
-            app.state.global.status, dock, help
-        ),
-        Screen::Workspace => {
-            if app.editor_visible() {
-                format!(
-                    ": {}  {} 命令  {} 帮助  Esc 关闭编辑器  :w 保存",
-                    app.state.global.status, dock, help
-                )
-            } else if matches!(
-                app.state.main.preview.presentation,
-                PreviewPresentation::Overlay | PreviewPresentation::Fullscreen
-            ) {
-                format!(
-                    ": {}  {} 命令  {} 帮助  Esc 关闭预览  f 全屏",
-                    app.state.global.status, dock, help
-                )
-            } else {
-                format!(
-                    ": {}  {} 命令  {} 帮助  {}",
-                    app.state.global.status,
-                    dock,
-                    help,
-                    memo_list_dock_hint(app)
-                )
-            }
-        }
-    };
-    base
+    let current = current_interface_label(app);
+    let exit = exit_hint(app);
+    let nav = nav_hint(app);
+    let right = format!("{} 帮助  {} 退出  {}", help, exit, nav);
+    (current, right)
 }
 
-fn memo_list_dock_hint(app: &App) -> &'static str {
-    if app.state.main.memo_search.editing {
-        "Enter 应用搜索  Backspace 删除  Esc 取消"
-    } else if app.state.main.memo_search.applied.is_some() {
-        "/ 重新搜索  Esc 清除搜索  Enter/Space 打开预览"
-    } else {
-        "Tab 切换区域  / 搜索  Enter/Space 打开预览"
+fn current_interface_label(app: &App) -> String {
+    match app.state.global.overlays.top() {
+        Some(Overlay::Help(_)) => "帮助".to_string(),
+        Some(Overlay::Confirm(_)) => "确认".to_string(),
+        Some(Overlay::TagPicker(_)) => {
+            if app.ui.main.tag_state.is_search_active() {
+                "标签搜索".to_string()
+            } else {
+                "标签选择".to_string()
+            }
+        }
+        None => match app.state.global.screen {
+            Screen::Login => "登录".to_string(),
+            Screen::Register => "注册".to_string(),
+            Screen::Workspace => {
+                if app.editor_visible() {
+                    editor_dock_label(app)
+                } else if app.preview_focus_active() {
+                    "预览".to_string()
+                } else if app.state.main.focus == crate::app::Focus::Sidebar {
+                    if app.ui.main.tag_state.is_search_active() {
+                        "标签搜索".to_string()
+                    } else {
+                        "标签".to_string()
+                    }
+                } else if app.state.main.memo_search.editing {
+                    "笔记搜索".to_string()
+                } else {
+                    "笔记".to_string()
+                }
+            }
+        },
     }
+}
+
+fn editor_dock_label(app: &App) -> String {
+    if app.state.editor.vim.mode() == ratatui_vi::ViMode::Cmdline {
+        format!(
+            "编辑器 {}{}",
+            app.state.editor.vim.cmdline_prefix().unwrap_or(':'),
+            app.state.editor.vim.cmdline()
+        )
+    } else {
+        "编辑器".to_string()
+    }
+}
+
+fn exit_hint(app: &App) -> String {
+    match app.state.global.overlays.top() {
+        Some(Overlay::Help(_)) => app.config.keymap.overlay.help.close.display(),
+        Some(Overlay::Confirm(_)) => app.config.keymap.overlay.confirm.no.display(),
+        Some(Overlay::TagPicker(_)) => "Esc".to_string(),
+        None => match app.state.global.screen {
+            Screen::Login => app.config.keymap.screen.login.quit.display(),
+            Screen::Register => app.config.keymap.screen.register.back_to_login.display(),
+            Screen::Workspace => {
+                if app.editor_visible() {
+                    app.config.keymap.screen.editor.exit_editor_normal.display()
+                } else if app.preview_focus_active() {
+                    app.config.keymap.overlay.memo_preview.close.display()
+                } else if app.state.main.focus == crate::app::Focus::Sidebar
+                    || app.state.main.memo_search.editing
+                {
+                    app.config.keymap.screen.main.focus_memos.display()
+                } else {
+                    app.config.keymap.screen.main.quit.display()
+                }
+            }
+        },
+    }
+}
+
+fn nav_hint(app: &App) -> String {
+    match app.state.global.overlays.top() {
+        Some(Overlay::Help(_)) => combine_keys([
+            Some(app.config.keymap.overlay.help.scroll_down.display()),
+            Some(app.config.keymap.overlay.help.scroll_up.display()),
+        ]),
+        Some(Overlay::Confirm(_)) => app.config.keymap.overlay.confirm.yes.display(),
+        Some(Overlay::TagPicker(_)) => "j/k".to_string(),
+        None => match app.state.global.screen {
+            Screen::Login | Screen::Register => "Tab".to_string(),
+            Screen::Workspace => {
+                if app.editor_visible() {
+                    "h/j/k/l".to_string()
+                } else if app.preview_focus_active() {
+                    combine_keys([
+                        Some(app.config.keymap.overlay.memo_preview.scroll_down.display()),
+                        Some(app.config.keymap.overlay.memo_preview.scroll_up.display()),
+                    ])
+                } else if app.state.main.focus == crate::app::Focus::Sidebar
+                {
+                    "j/k".to_string()
+                } else if app.state.main.memo_search.editing {
+                    "输入".to_string()
+                } else {
+                    combine_keys([
+                        Some(app.config.keymap.main.memos.down.display()),
+                        Some(app.config.keymap.main.memos.up.display()),
+                    ])
+                }
+            }
+        },
+    }
+}
+
+fn combine_keys<const N: usize>(keys: [Option<String>; N]) -> String {
+    let mut unique = Vec::new();
+    for key in keys.into_iter().flatten() {
+        let key = key.trim().to_string();
+        if !key.is_empty() && !unique.contains(&key) {
+            unique.push(key);
+        }
+    }
+    unique.join(" / ")
 }
 
 fn memo_preview_area(
@@ -435,18 +506,21 @@ fn memo_preview_title(
     created_at: Option<&str>,
     fullscreen: bool,
 ) -> String {
-    let title_prefix = match position_text {
-        Some(position_text) => format!("预览 {}", position_text),
-        None => "预览".to_string(),
-    };
-    let title_prefix = if fullscreen {
-        format!("{}（全屏）", title_prefix)
+    let mut parts = Vec::new();
+    if let Some(position_text) = position_text {
+        parts.push(position_text.to_string());
+    }
+    if let Some(created_at) = created_at.filter(|created_at| !created_at.trim().is_empty()) {
+        parts.push(created_at.to_string());
+    }
+    if fullscreen {
+        parts.push("全屏".to_string());
+    }
+
+    if parts.is_empty() {
+        " 正文 ".to_string()
     } else {
-        title_prefix
-    };
-    match created_at.filter(|created_at| !created_at.trim().is_empty()) {
-        Some(created_at) => format!(" {} · {} ", title_prefix, created_at),
-        None => format!(" {} ", title_prefix),
+        format!(" {} ", parts.join(" · "))
     }
 }
 
@@ -479,20 +553,100 @@ fn centered_rect_max_width(cfg: &UiCenteredRectMaxWidthConfig, bounds: Rect) -> 
 
 #[cfg(test)]
 mod tests {
+    use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyEventState, KeyModifiers};
+    use url::Url;
+
+    use crate::api::ApiClient;
+    use crate::app::{App, AppState, EditorPresentation, Screen};
+    use crate::config;
+
     use super::*;
+
+    fn app_for_test() -> App {
+        let api = ApiClient::new(Url::parse("http://localhost:8000/").unwrap()).unwrap();
+        App::new_for_test(api, config::AppConfig::default(), AppState::default())
+    }
+
+    fn key(code: KeyCode) -> KeyEvent {
+        KeyEvent {
+            code,
+            modifiers: KeyModifiers::empty(),
+            kind: KeyEventKind::Press,
+            state: KeyEventState::empty(),
+        }
+    }
 
     #[test]
     fn memo_preview_title_uses_created_time_in_top_border() {
         assert_eq!(
             memo_preview_title(Some("2/10"), Some("2026-01-20"), false),
-            " 预览 2/10 · 2026-01-20 "
+            " 2/10 · 2026-01-20 "
         );
         assert_eq!(
             memo_preview_title(Some("2/10"), Some("2026-01-20"), true),
-            " 预览 2/10（全屏） · 2026-01-20 "
+            " 2/10 · 2026-01-20 · 全屏 "
         );
-        assert_eq!(memo_preview_title(None, Some(""), false), " 预览 ");
-        assert_eq!(memo_preview_title(None, None, false), " 预览 ");
+        assert_eq!(memo_preview_title(None, Some(""), false), " 正文 ");
+        assert_eq!(memo_preview_title(None, None, false), " 正文 ");
+    }
+
+    #[test]
+    fn login_dock_shows_screen_and_minimal_shortcuts() {
+        let app = app_for_test();
+
+        let (left, right) = command_dock_collapsed_text(&app);
+
+        assert_eq!(left, "登录");
+        assert!(right.contains(&format!(
+            "{} 帮助",
+            app.config.keymap.global.toggle_help.display()
+        )));
+        assert!(right.contains(&format!(
+            "{} 退出",
+            app.config.keymap.screen.login.quit.display()
+        )));
+        assert!(right.contains("Tab"));
+    }
+
+    #[test]
+    fn memo_list_dock_shows_focus_and_navigation() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Workspace;
+
+        let (left, right) = command_dock_collapsed_text(&app);
+
+        assert_eq!(left, "笔记");
+        assert!(right.contains(&format!(
+            "{} 帮助",
+            app.config.keymap.global.toggle_help.display()
+        )));
+        assert!(right.contains(&format!(
+            "{} 退出",
+            app.config.keymap.screen.main.quit.display()
+        )));
+        assert!(right.contains("j / k"));
+    }
+
+    #[test]
+    fn editor_dock_shows_current_ex_command() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Workspace;
+        app.state.editor.presentation = EditorPresentation::Overlay;
+        let _ = app.state.editor.vim.handle_key(key(KeyCode::Char(':')).into());
+        let _ = app.state.editor.vim.handle_key(key(KeyCode::Char('w')).into());
+
+        let (left, right) = command_dock_collapsed_text(&app);
+
+        assert_eq!(left, "编辑器 :w");
+        assert!(right.contains(&format!(
+            "{} 帮助",
+            app.config.keymap.global.toggle_help.display()
+        )));
+        assert!(right.contains(&format!(
+            "{} 退出",
+            app.config.keymap.screen.editor.exit_editor_normal.display()
+        )));
+        assert!(right.contains("h/j/k/l"));
     }
 
     #[test]

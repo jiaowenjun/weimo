@@ -1,3 +1,4 @@
+pub(super) mod chrome;
 pub(super) mod command_dock;
 pub(super) mod editor;
 pub(super) mod login;

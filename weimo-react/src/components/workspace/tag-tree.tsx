@@ -9,7 +9,15 @@ import type { TagTree as TagTreeNode } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/store/ui-store";
 
-function TagNode({ node, depth = 0 }: { node: TagTreeNode; depth?: number }) {
+function TagNode({
+  node,
+  depth = 0,
+  onSelectTag,
+}: {
+  node: TagTreeNode;
+  depth?: number;
+  onSelectTag?: () => void;
+}) {
   const selectedTag = useUiStore((state) => state.selectedTag);
   const setSelectedTag = useUiStore((state) => state.setSelectedTag);
   const [expanded, setExpanded] = useState(true);
@@ -22,8 +30,10 @@ function TagNode({ node, depth = 0 }: { node: TagTreeNode; depth?: number }) {
     <div className="space-y-1">
       <div
         className={cn(
-          "flex items-center gap-1 rounded-2xl px-2 py-1.5 text-sm transition-colors",
-          isSelected ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent hover:text-foreground",
+          "flex items-center gap-1 rounded-[1rem] px-2 py-1.5 text-sm transition-colors",
+          isSelected
+            ? "bg-background text-foreground"
+            : "text-muted-foreground hover:bg-background/70 hover:text-foreground",
         )}
         style={{ paddingLeft: `${depth * 14 + 8}px` }}
       >
@@ -43,58 +53,47 @@ function TagNode({ node, depth = 0 }: { node: TagTreeNode; depth?: number }) {
         <button
           type="button"
           className="flex-1 truncate text-left"
-          onClick={() => setSelectedTag(node.tag)}
+          onClick={() => {
+            setSelectedTag(node.tag);
+            onSelectTag?.();
+          }}
         >
           {label}
         </button>
       </div>
 
-      {expanded ? node.children.map((child) => <TagNode key={child.tag} node={child} depth={depth + 1} />) : null}
+      {expanded
+        ? node.children.map((child) => (
+            <TagNode
+              key={child.tag}
+              node={child}
+              depth={depth + 1}
+              onSelectTag={onSelectTag}
+            />
+          ))
+        : null}
     </div>
   );
 }
 
-export function TagTree() {
+export function TagTree({ onSelectTag }: { onSelectTag?: () => void }) {
   const { data, isLoading } = useTagTreeQuery();
-  const selectedTag = useUiStore((state) => state.selectedTag);
-  const setSelectedTag = useUiStore((state) => state.setSelectedTag);
 
   return (
-    <section className="rounded-[2rem] border border-border/70 bg-panel-soft px-4 py-4 shadow-soft">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <div>
-          <p className="text-xs uppercase tracking-[0.28em] text-muted-foreground">
-            Tag Tree
-          </p>
-          <h2 className="mt-1 text-lg font-semibold tracking-[-0.02em]">筛选上下文</h2>
-        </div>
-        <button
-          type="button"
-          onClick={() => setSelectedTag("")}
-          className={cn(
-            "rounded-full px-3 py-1.5 text-xs transition-colors",
-            selectedTag === ""
-              ? "bg-primary text-primary-foreground"
-              : "border border-border/70 text-muted-foreground hover:bg-accent hover:text-foreground",
-          )}
-        >
-          全部笔记
-        </button>
-      </div>
-
+    <section>
       {isLoading ? (
         <div className="space-y-2">
-          <Skeleton className="h-8 rounded-full" />
-          <Skeleton className="h-8 rounded-full" />
-          <Skeleton className="h-8 rounded-full" />
-          <Skeleton className="h-8 rounded-full" />
+          <Skeleton className="h-8 rounded-xl" />
+          <Skeleton className="h-8 rounded-xl" />
+          <Skeleton className="h-8 rounded-xl" />
+          <Skeleton className="h-8 rounded-xl" />
         </div>
       ) : null}
 
       {!isLoading && data ? (
         <div className="space-y-1">
           {data.children.map((node) => (
-            <TagNode key={node.tag} node={node} />
+            <TagNode key={node.tag} node={node} onSelectTag={onSelectTag} />
           ))}
         </div>
       ) : null}

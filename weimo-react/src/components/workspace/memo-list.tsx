@@ -46,18 +46,18 @@ export function MemoList({
     : "先在上方快速记录里写下一段 Markdown，或从左侧标签树切换到其他上下文。";
 
   return (
-    <ScrollArea className="h-full rounded-[2rem] border border-border/70 bg-panel px-4 py-4 shadow-soft">
-      <div className="space-y-4 pr-2">
+    <ScrollArea className="min-h-0 flex-1">
+      <div className="space-y-3 py-4 pr-3">
         {isLoading ? (
           <>
-            <Skeleton className="h-24 w-full rounded-[1.75rem]" />
-            <Skeleton className="h-24 w-full rounded-[1.75rem]" />
-            <Skeleton className="h-24 w-full rounded-[1.75rem]" />
+            <Skeleton className="h-28 w-full rounded-[1.5rem]" />
+            <Skeleton className="h-28 w-full rounded-[1.5rem]" />
+            <Skeleton className="h-28 w-full rounded-[1.5rem]" />
           </>
         ) : null}
 
         {!isLoading && isEmpty ? (
-          <div className="flex min-h-[320px] flex-col items-center justify-center rounded-[1.75rem] border border-dashed border-border px-6 text-center">
+          <div className="flex min-h-[320px] flex-col items-center justify-center rounded-[1.5rem] border border-dashed border-border/80 bg-background/56 px-6 text-center">
             <NotebookPen className="h-10 w-10 text-muted-foreground" />
             <h3 className="mt-5 text-lg font-semibold">
               {hasSearchContext ? "没有筛选结果" : "暂无笔记"}
@@ -83,7 +83,7 @@ export function MemoList({
         {!isLoading && !isEmpty ? ids.map((id) => <MemoCard key={id} id={id} />) : null}
 
         {!isLoading && !isEmpty ? (
-          <div className="flex justify-center pt-2 pb-6">
+          <div className="flex justify-center py-4">
             {hasMore ? (
               <Button variant="outline" onClick={onLoadMore}>
                 加载更多

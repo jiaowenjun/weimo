@@ -1,28 +1,31 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 
 import { useCreateMemoMutation } from "@/hooks/use-weimo-data";
 import { parseMemoEditorContent } from "@/lib/memo";
 import { toUserMessage } from "@/lib/error";
-import { MarkdownEditor } from "@/components/workspace/markdown-editor";
+import {
+  MarkdownEditor,
+  type MarkdownEditorHandle,
+} from "@/components/workspace/markdown-editor";
 
 export function MemoComposer() {
   const createMemoMutation = useCreateMemoMutation();
-  const [draft, setDraft] = useState("");
+  const editorRef = useRef<MarkdownEditorHandle>(null);
   const [expanded, setExpanded] = useState(false);
 
-  async function handleSave() {
-    if (!draft.trim()) {
+  async function handleSave(markdown: string) {
+    if (!markdown.trim()) {
       toast.error("请先输入笔记内容");
       return;
     }
 
     try {
-      await createMemoMutation.mutateAsync(parseMemoEditorContent(draft));
-      setDraft("");
+      await createMemoMutation.mutateAsync(parseMemoEditorContent(markdown));
+      editorRef.current?.clear();
       setExpanded(false);
       toast.success("笔记已保存");
     } catch (error) {
@@ -38,8 +41,7 @@ export function MemoComposer() {
     >
       <div className="pr-3">
         <MarkdownEditor
-          value={draft}
-          onChange={setDraft}
+          ref={editorRef}
           onSave={handleSave}
           saving={createMemoMutation.isPending}
           mode="composer"

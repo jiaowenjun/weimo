@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { MoreVertical, PencilLine, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -38,14 +38,7 @@ export function MemoCard({ id }: { id: MemoId }) {
   const deleteMemoMutation = useDeleteMemoMutation();
   const setSelectedTag = useUiStore((state) => state.setSelectedTag);
   const [isEditing, setIsEditing] = useState(false);
-  const [draft, setDraft] = useState("");
   const [deleteOpen, setDeleteOpen] = useState(false);
-
-  useEffect(() => {
-    if (memo && !isEditing) {
-      setDraft(appendTagsToContent(memo.content, memo.tags));
-    }
-  }, [memo, isEditing]);
 
   if (isLoading) {
     return (
@@ -66,9 +59,9 @@ export function MemoCard({ id }: { id: MemoId }) {
     );
   }
 
-  async function handleSave() {
+  async function handleSave(markdown: string) {
     try {
-      await updateMemoMutation.mutateAsync(parseMemoEditorContent(draft));
+      await updateMemoMutation.mutateAsync(parseMemoEditorContent(markdown));
       setIsEditing(false);
       toast.success("已保存");
     } catch (error) {
@@ -94,17 +87,12 @@ export function MemoCard({ id }: { id: MemoId }) {
           <span>{formatMemoTimestamp(memo.createdAt)}</span>
         </div>
         <MarkdownEditor
-          value={draft}
-          onChange={setDraft}
+          initialContent={appendTagsToContent(memo.content, memo.tags)}
           onSave={handleSave}
-          onCancel={() => {
-            setDraft(appendTagsToContent(memo.content, memo.tags));
-            setIsEditing(false);
-          }}
+          onCancel={() => setIsEditing(false)}
           saving={updateMemoMutation.isPending}
           autoFocus
           mode="editor"
-          previewMode="toggle"
           saveLabel="保存修改"
         />
       </article>

@@ -180,6 +180,124 @@
   @apply h-auto max-w-full rounded-2xl;
 }
 
+/* Tiptap editor: mirror markdown-body typography inside editable surface */
+.tiptap {
+  @apply min-w-0 space-y-3 text-[15px] leading-7 text-foreground;
+}
+
+.tiptap:focus {
+  @apply outline-none;
+}
+
+.tiptap p.is-editor-empty:first-child::before {
+  @apply pointer-events-none float-left h-0 text-muted-foreground/90;
+  content: attr(data-placeholder);
+}
+
+.tiptap h1,
+.tiptap h2,
+.tiptap h3 {
+  @apply font-semibold tracking-tight text-foreground;
+}
+
+.tiptap h1 {
+  @apply text-xl;
+}
+
+.tiptap h2 {
+  @apply text-lg;
+}
+
+.tiptap h3 {
+  @apply text-base;
+}
+
+.tiptap p,
+.tiptap ul,
+.tiptap ol,
+.tiptap blockquote,
+.tiptap table,
+.tiptap pre {
+  @apply m-0;
+}
+
+.tiptap ul,
+.tiptap ol {
+  @apply pl-5;
+}
+
+.tiptap li {
+  @apply my-1;
+}
+
+.tiptap a {
+  @apply text-primary underline underline-offset-4;
+  overflow-wrap: anywhere;
+}
+
+.tiptap blockquote {
+  @apply border-l-2 border-border pl-4 italic text-muted-foreground;
+}
+
+.tiptap code {
+  @apply rounded-md bg-muted px-1.5 py-0.5 font-mono text-[0.9em];
+}
+
+.tiptap :where(h1, h2, h3, p, li, blockquote, td, th) {
+  overflow-wrap: anywhere;
+}
+
+.tiptap :not(pre) > code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.tiptap pre {
+  @apply overflow-x-auto rounded-2xl border border-border bg-panel-soft px-4 py-3;
+}
+
+.tiptap pre code {
+  @apply bg-transparent p-0;
+}
+
+.tiptap table {
+  @apply w-full table-fixed border-collapse overflow-hidden rounded-2xl border border-border;
+}
+
+.tiptap th,
+.tiptap td {
+  @apply border border-border px-3 py-2 text-left;
+}
+
+.tiptap img {
+  @apply h-auto max-w-full rounded-2xl;
+}
+
+.tiptap ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0;
+}
+
+.tiptap ul[data-type="taskList"] li {
+  @apply flex items-start gap-2;
+}
+
+.tiptap ul[data-type="taskList"] li > label {
+  @apply mt-1 shrink-0;
+}
+
+.tiptap .ProseMirror-selectednode {
+  @apply rounded-lg ring-2 ring-primary/40;
+}
+
+.tiptap .tiptap-mathematics-render {
+  @apply inline-block align-middle;
+}
+
+.tiptap .tiptap-mathematics-render[data-type="block-math"] {
+  @apply my-2 block w-full overflow-x-auto;
+}
+
 .heat-cell {
   @apply h-3.5 w-3.5 cursor-pointer rounded-[5px] border border-black/5 p-0 transition-transform duration-200 hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
 }

@@ -1,18 +1,74 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bold, Check, Code, Eye, EyeOff, Italic, X } from "lucide-react";
+import { Bold, Check, Code, Italic, X } from "lucide-react";
+import { Extension } from "@tiptap/core";
+import { Mathematics } from "@tiptap/extension-mathematics";
+import Placeholder from "@tiptap/extension-placeholder";
+import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
+import TaskItem from "@tiptap/extension-task-item";
+import TaskList from "@tiptap/extension-task-list";
+import { Markdown } from "@tiptap/markdown";
+import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
+import { BubbleMenu } from "@tiptap/react/menus";
+import StarterKit from "@tiptap/starter-kit";
 
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { MarkdownPreview } from "@/components/workspace/markdown-preview";
 import { cn } from "@/lib/utils";
 
+export interface MarkdownEditorHandle {
+  getMarkdown: () => string;
+  clear: () => void;
+  focus: () => void;
+}
+
+type InteractionContext = {
+  saving: boolean;
+  onSave: (markdown: string) => void;
+  onCancel?: () => void;
+};
+
+const SaveKeymap = Extension.create<{
+  getInteraction: () => InteractionContext;
+}>({
+  name: "weimoSaveKeymap",
+  addOptions() {
+    return {
+      getInteraction: () =>
+        ({
+          saving: false,
+          onSave: () => {},
+        }) satisfies InteractionContext,
+    };
+  },
+  addKeyboardShortcuts() {
+    return {
+      "Mod-s": () => {
+        const ctx = this.options.getInteraction();
+        if (ctx.saving) return true;
+        ctx.onSave(this.editor.getMarkdown());
+        return true;
+      },
+      Escape: () => {
+        const ctx = this.options.getInteraction();
+        if (!ctx.onCancel) return false;
+        ctx.onCancel();
+        return true;
+      },
+    };
+  },
+});
+
 interface MarkdownEditorProps {
-  value: string;
-  onChange: (value: string) => void;
-  onSave: () => void;
+  initialContent?: string;
+  onSave: (markdown: string) => void;
   onCancel?: () => void;
   placeholder?: string;
   autoFocus?: boolean;
@@ -21,254 +77,291 @@ interface MarkdownEditorProps {
   mode?: "composer" | "editor";
   expanded?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
-  previewMode?: "toggle" | "hidden";
   saveLabel?: string;
 }
 
-export function MarkdownEditor({
-  value,
-  onChange,
-  onSave,
-  onCancel,
-  placeholder,
-  autoFocus = false,
-  saving = false,
-  className,
-  mode = "editor",
-  expanded,
-  onExpandedChange,
-  previewMode = "toggle",
-  saveLabel = "保存",
-}: MarkdownEditorProps) {
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const [hasFocus, setHasFocus] = useState(autoFocus);
-  const [showPreview, setShowPreview] = useState(false);
-  const [internalExpanded, setInternalExpanded] = useState(autoFocus);
-  const isComposer = mode === "composer";
-  const isExpanded = mode === "editor" ? true : expanded ?? internalExpanded;
-  const showControls = mode === "editor" || isExpanded || value.trim().length > 0;
-
-  function setExpanded(nextExpanded: boolean) {
-    onExpandedChange?.(nextExpanded);
-    if (expanded === undefined) {
-      setInternalExpanded(nextExpanded);
-    }
-  }
-
-  useEffect(() => {
-    if (autoFocus) {
-      setExpanded(true);
-      textareaRef.current?.focus();
-    }
-  }, [autoFocus]);
-
-  useEffect(() => {
-    const textarea = textareaRef.current;
-    if (!textarea) return;
-
-    if (!isComposer) {
-      textarea.style.height = "";
-      textarea.style.overflowY = "";
-      return;
-    }
-
-    textarea.style.height = "0px";
-    const nextHeight = Math.min(Math.max(textarea.scrollHeight, 44), showControls ? 160 : 72);
-    textarea.style.height = `${nextHeight}px`;
-    textarea.style.overflowY = textarea.scrollHeight > nextHeight ? "auto" : "hidden";
-  }, [value, isComposer, showControls]);
-
-  function wrapSelection(wrapper: string) {
-    const textarea = textareaRef.current;
-    if (!textarea) return;
-
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const selectedText = value.slice(start, end) || "文本";
-    const nextValue = `${value.slice(0, start)}${wrapper}${selectedText}${wrapper}${value.slice(end)}`;
-
-    onChange(nextValue);
-
-    requestAnimationFrame(() => {
-      textarea.focus();
-      textarea.setSelectionRange(
-        start + wrapper.length,
-        start + wrapper.length + selectedText.length,
-      );
+export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
+  function MarkdownEditor(
+    {
+      initialContent = "",
+      onSave,
+      onCancel,
+      placeholder,
+      autoFocus = false,
+      saving = false,
+      className,
+      mode = "editor",
+      expanded,
+      onExpandedChange,
+      saveLabel = "保存",
+    },
+    ref,
+  ) {
+    const [hasFocus, setHasFocus] = useState(autoFocus);
+    const [internalExpanded, setInternalExpanded] = useState(autoFocus);
+    const [isEmpty, setIsEmpty] = useState(!initialContent.trim());
+    const interactionRef = useRef<InteractionContext>({
+      saving,
+      onSave,
+      onCancel,
     });
-  }
 
-  function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
-    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "b") {
-      event.preventDefault();
-      wrapSelection("**");
-      return;
+    const isComposer = mode === "composer";
+    const isExpanded = mode === "editor" ? true : (expanded ?? internalExpanded);
+    const showControls = mode === "editor" || isExpanded || !isEmpty;
+
+    function setExpanded(nextExpanded: boolean) {
+      onExpandedChange?.(nextExpanded);
+      if (expanded === undefined) {
+        setInternalExpanded(nextExpanded);
+      }
     }
 
-    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "i") {
-      event.preventDefault();
-      wrapSelection("*");
-      return;
+    interactionRef.current = { saving, onSave, onCancel };
+
+    const editor = useEditor({
+      extensions: [
+        StarterKit,
+        Markdown.configure({
+          markedOptions: { gfm: true },
+        }),
+        Mathematics.configure({
+          katexOptions: { throwOnError: false },
+        }),
+        Table.configure({
+          resizable: false,
+        }),
+        TableRow,
+        TableHeader,
+        TableCell,
+        TaskList,
+        TaskItem.configure({
+          nested: true,
+        }),
+        Placeholder.configure({
+          placeholder: placeholder ?? "",
+        }),
+        SaveKeymap.configure({
+          getInteraction: () => interactionRef.current,
+        }),
+      ],
+      content: initialContent,
+      contentType: "markdown",
+      immediatelyRender: false,
+      editorProps: {
+        attributes: {
+          class:
+            "tiptap min-w-0 px-1 py-1 text-[15px] leading-7 text-foreground outline-none focus:outline-none",
+        },
+      },
+      onFocus: () => {
+        setHasFocus(true);
+        setExpanded(true);
+      },
+      onBlur: () => setHasFocus(false),
+      onCreate: ({ editor: created }) => {
+        setIsEmpty(created.isEmpty);
+      },
+      onUpdate: ({ editor: current }) => {
+        setIsEmpty(current.isEmpty);
+      },
+    });
+
+    useEffect(() => {
+      if (autoFocus && editor) {
+        setExpanded(true);
+        editor.commands.focus("end");
+      }
+    }, [autoFocus, editor]);
+
+    useImperativeHandle(
+      ref,
+      () => ({
+        getMarkdown: () => editor?.getMarkdown() ?? "",
+        clear: () => {
+          if (!editor) return;
+          editor.commands.clearContent();
+          setIsEmpty(true);
+        },
+        focus: () => {
+          editor?.commands.focus();
+        },
+      }),
+      [editor],
+    );
+
+    const toolbarState = useEditorState({
+      editor,
+      selector: ({ editor: current }) =>
+        current
+          ? {
+              bold: current.isActive("bold"),
+              italic: current.isActive("italic"),
+              code: current.isActive("code"),
+            }
+          : null,
+    });
+
+    function handleSaveClick() {
+      if (!editor || saving) return;
+      onSave(editor.getMarkdown());
     }
 
-    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "e") {
-      event.preventDefault();
-      wrapSelection("`");
-      return;
+    if (!editor) {
+      return (
+        <div
+          className={cn(
+            "rounded-[1.5rem] border border-border/70 bg-panel-soft/68 px-4 py-4",
+            className,
+          )}
+        >
+          <div className="min-h-[120px] animate-pulse rounded-xl bg-muted/30" />
+        </div>
+      );
     }
 
-    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
-      event.preventDefault();
-      if (!saving) onSave();
-      return;
-    }
-
-    if (event.key === "Escape" && onCancel) {
-      event.preventDefault();
-      onCancel();
-    }
-  }
-
-  return (
-    <div
-      className={cn(
-        "rounded-[1.5rem] border border-border/70 bg-panel-soft/68 px-4 py-4 transition-colors",
-        (hasFocus || showControls) && "border-primary/30 bg-panel-soft/78",
-        className,
-      )}
-    >
-      <Textarea
-        ref={textareaRef}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        onFocus={() => {
-          setHasFocus(true);
-          setExpanded(true);
-        }}
-        onBlur={() => setHasFocus(false)}
-        onKeyDown={handleKeyDown}
-        placeholder={placeholder}
+    return (
+      <div
         className={cn(
-          "resize-none border-none px-1 py-1 shadow-none placeholder:text-muted-foreground/90",
-          isComposer ? "min-h-0" : showControls ? "min-h-[220px]" : "min-h-[128px]",
+          "rounded-[1.5rem] border border-border/70 bg-panel-soft/68 px-4 py-4 transition-colors",
+          (hasFocus || showControls) && "border-primary/30 bg-panel-soft/78",
+          className,
         )}
-      />
-
-      <AnimatePresence initial={false}>
-        {showControls ? (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
-            className="overflow-hidden"
+      >
+        <BubbleMenu
+          editor={editor}
+          className="bubble-menu flex items-center gap-0.5 rounded-[1rem] border border-border/80 bg-panel/95 p-1 shadow-md backdrop-blur-sm"
+        >
+          <Button
+            size="icon"
+            variant={toolbarState?.bold ? "secondary" : "ghost"}
+            type="button"
+            className="h-8 w-8"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => editor.chain().focus().toggleBold().run()}
+            title="粗体"
           >
-            <div
-              className={cn(
-                "border-t border-border/70",
-                isComposer ? "mt-3 space-y-3 pt-3" : "mt-4 space-y-4 pt-4",
-              )}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-1">
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    type="button"
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => wrapSelection("**")}
-                    title="粗体 (⌘B / Ctrl+B)"
-                  >
-                    <Bold />
-                  </Button>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    type="button"
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => wrapSelection("*")}
-                    title="斜体 (⌘I / Ctrl+I)"
-                  >
-                    <Italic />
-                  </Button>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    type="button"
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => wrapSelection("`")}
-                    title="行内代码 (⌘E / Ctrl+E)"
-                  >
-                    <Code />
-                  </Button>
-                </div>
+            <Bold className="h-4 w-4" />
+          </Button>
+          <Button
+            size="icon"
+            variant={toolbarState?.italic ? "secondary" : "ghost"}
+            type="button"
+            className="h-8 w-8"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => editor.chain().focus().toggleItalic().run()}
+            title="斜体"
+          >
+            <Italic className="h-4 w-4" />
+          </Button>
+          <Button
+            size="icon"
+            variant={toolbarState?.code ? "secondary" : "ghost"}
+            type="button"
+            className="h-8 w-8"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => editor.chain().focus().toggleCode().run()}
+            title="行内代码"
+          >
+            <Code className="h-4 w-4" />
+          </Button>
+        </BubbleMenu>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  {previewMode === "toggle" ? (
+        <div
+          className={cn(
+            isComposer
+              ? showControls
+                ? "min-h-[120px]"
+                : "min-h-[44px]"
+              : showControls
+                ? "min-h-[220px]"
+                : "min-h-[128px]",
+          )}
+        >
+          <EditorContent editor={editor} />
+        </div>
+
+        <AnimatePresence initial={false}>
+          {showControls ? (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.2, ease: "easeOut" }}
+              className="overflow-hidden"
+            >
+              <div
+                className={cn(
+                  "border-t border-border/70",
+                  isComposer ? "mt-3 space-y-3 pt-3" : "mt-4 space-y-4 pt-4",
+                )}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-1">
+                    <Button
+                      size="icon"
+                      variant={toolbarState?.bold ? "secondary" : "ghost"}
+                      type="button"
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => editor.chain().focus().toggleBold().run()}
+                      title="粗体 (⌘B / Ctrl+B)"
+                    >
+                      <Bold />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant={toolbarState?.italic ? "secondary" : "ghost"}
+                      type="button"
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => editor.chain().focus().toggleItalic().run()}
+                      title="斜体 (⌘I / Ctrl+I)"
+                    >
+                      <Italic />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant={toolbarState?.code ? "secondary" : "ghost"}
+                      type="button"
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => editor.chain().focus().toggleCode().run()}
+                      title="行内代码 (⌘E / Ctrl+E)"
+                    >
+                      <Code />
+                    </Button>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {onCancel ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={onCancel}
+                      >
+                        <X />
+                        取消
+                      </Button>
+                    ) : null}
                     <Button
                       type="button"
                       size="sm"
-                      variant="ghost"
                       onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => setShowPreview((current) => !current)}
+                      onClick={handleSaveClick}
+                      disabled={saving}
                     >
-                      {showPreview ? <EyeOff /> : <Eye />}
-                      {showPreview ? "隐藏预览" : "显示预览"}
+                      <Check />
+                      {saving ? "保存中…" : saveLabel}
                     </Button>
-                  ) : null}
-                  {onCancel ? (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={onCancel}
-                    >
-                      <X />
-                      取消
-                    </Button>
-                  ) : null}
-                  <Button
-                    type="button"
-                    size="sm"
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={onSave}
-                    disabled={saving}
-                  >
-                    <Check />
-                    {saving ? "保存中…" : saveLabel}
-                  </Button>
+                  </div>
                 </div>
               </div>
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+      </div>
+    );
+  },
+);
 
-              {previewMode === "toggle" ? (
-                <AnimatePresence initial={false}>
-                  {showPreview ? (
-                    <motion.div
-                      initial={{ opacity: 0, y: -8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -6 }}
-                      transition={{ duration: 0.18, ease: "easeOut" }}
-                      className="rounded-[1.25rem] border border-border/70 bg-background/72 px-4 py-4"
-                    >
-                      <p className="mb-3 text-xs uppercase tracking-[0.28em] text-muted-foreground">
-                        Preview
-                      </p>
-                      {value.trim() ? (
-                        <MarkdownPreview content={value} />
-                      ) : (
-                        <p className="text-sm leading-7 text-muted-foreground">
-                          输入 Markdown 后，这里会显示当前预览。
-                        </p>
-                      )}
-                    </motion.div>
-                  ) : null}
-                </AnimatePresence>
-              ) : null}
-            </div>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
-    </div>
-  );
-}
+MarkdownEditor.displayName = "MarkdownEditor";

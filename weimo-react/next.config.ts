@@ -6,6 +6,7 @@ const backendOrigin = (
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  allowedDevOrigins: ["192.168.100.161"],
   async rewrites() {
     return [
       {

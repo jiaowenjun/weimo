@@ -28,7 +28,6 @@ pub trait ApiPort {
     async fn get_me(&mut self) -> Result<User>;
     async fn get_stats(&mut self) -> Result<Stats>;
     async fn get_tag_meta(&mut self) -> Result<TreeMeta>;
-    async fn get_memo_ids(&mut self, tag: Option<&str>) -> Result<Vec<MemoId>>;
     async fn search_memo_ids(&mut self, query: &MemoSearchQuery) -> Result<Vec<MemoId>>;
     async fn get_memo(&mut self, id: MemoId) -> Result<Memo>;
     async fn get_memos_batch(&mut self, ids: &[MemoId]) -> Result<Vec<Memo>>;

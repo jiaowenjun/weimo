@@ -127,10 +127,6 @@ impl ApiPort for ApiClient {
         ApiClient::get_tag_meta(self).await
     }
 
-    async fn get_memo_ids(&mut self, tag: Option<&str>) -> Result<Vec<MemoId>> {
-        ApiClient::get_memo_ids(self, tag).await
-    }
-
     async fn search_memo_ids(&mut self, query: &MemoSearchQuery) -> Result<Vec<MemoId>> {
         ApiClient::search_memo_ids(self, query).await
     }

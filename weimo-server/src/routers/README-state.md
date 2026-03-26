@@ -38,7 +38,7 @@ AppState 提供了以下主要功能组：
 
 ### 笔记管理
 
-- `get_memo_ids` - 获取笔记 ID 列表
+- `search_memo_ids` - 按统一过滤条件获取笔记 ID 列表
 - `get_memo` - 获取单个笔记
 - `get_memos` - 批量获取笔记
 - `create_memo` - 创建笔记

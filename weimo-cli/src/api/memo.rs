@@ -6,18 +6,6 @@ use super::client::ApiClient;
 use super::mapper;
 
 impl ApiClient {
-    pub async fn get_memo_ids(&mut self, tag: Option<&str>) -> Result<Vec<MemoId>> {
-        let mut url = self.url("memo/ids")?;
-        if let Some(tag) = tag {
-            let tag = tag.replace('/', "|");
-            url.query_pairs_mut().append_pair("tag", &tag);
-        }
-        let res = self.send_authed(|c| c.get(url.clone())).await?;
-        let mut ids: Vec<MemoId> = Self::parse_json(res).await?;
-        ids.sort_by(|a, b| b.cmp(a));
-        Ok(ids)
-    }
-
     pub async fn search_memo_ids(&mut self, query: &MemoSearchQuery) -> Result<Vec<MemoId>> {
         let url = self.url("memo/search")?;
         let res = self

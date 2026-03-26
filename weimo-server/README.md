@@ -106,7 +106,6 @@ cargo run -p weimo-server -- --storage "/path/to/storage"
 | 当前用户 | `PATCH` | `/me/{nickname}` | Bearer | 通过路径参数更新昵称；空响应体 |
 | 当前用户 | `GET` | `/me/stats` | Bearer | 响应：`Stats` |
 | 笔记 | `POST` | `/memo` | Bearer | 请求体：`MemoCreate`；响应：`MemoId` |
-| 笔记 | `GET` | `/memo/ids?tag=...` | Bearer | 兼容旧接口；响应：`MemoId[]` |
 | 笔记 | `POST` | `/memo/search` | Bearer | 请求体：`MemoSearchQuery`；响应：`MemoId[]` |
 | 笔记 | `POST` | `/memo/batch` | Bearer | 请求体：`MemoId[]`；响应：`Memo[]` |
 | 笔记 | `GET` | `/memo/{id}` | Bearer | 响应：`Memo` |

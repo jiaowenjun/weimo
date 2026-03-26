@@ -229,17 +229,13 @@ impl CommandWorker {
         &mut self,
         filter: &MemoListFilter,
     ) -> anyhow::Result<Vec<MemoId>> {
-        if let Some(text) = filter.text.as_deref() {
-            let query = MemoSearchQuery {
-                tag: filter.tag.clone(),
-                text: Some(MemoTextFilter {
-                    contains: text.to_string(),
-                }),
-            };
-            self.services.api.search_memo_ids(&query).await
-        } else {
-            self.services.api.get_memo_ids(filter.tag.as_deref()).await
-        }
+        let query = MemoSearchQuery {
+            tag: filter.tag.clone(),
+            text: filter.text.as_ref().map(|text| MemoTextFilter {
+                contains: text.clone(),
+            }),
+        };
+        self.services.api.search_memo_ids(&query).await
     }
 
     async fn load_next_page(
@@ -326,10 +322,6 @@ mod tests {
         }
 
         async fn get_tag_meta(&mut self) -> anyhow::Result<TreeMeta> {
-            bail!("unused")
-        }
-
-        async fn get_memo_ids(&mut self, _tag: Option<&str>) -> anyhow::Result<Vec<MemoId>> {
             bail!("unused")
         }
 
@@ -464,14 +456,6 @@ mod tests {
             bail!("unused")
         }
 
-        async fn get_memo_ids(&mut self, tag: Option<&str>) -> anyhow::Result<Vec<MemoId>> {
-            self.calls
-                .lock()
-                .expect("calls mutex poisoned")
-                .push(format!("tag:{}", tag.unwrap_or("")));
-            Ok(vec![1, 2])
-        }
-
         async fn search_memo_ids(
             &mut self,
             query: &MemoSearchQuery,
@@ -511,7 +495,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn memo_list_filter_without_text_uses_tag_ids_api() {
+    async fn memo_list_filter_without_text_uses_search_api_with_tag_only_filter() {
         let calls = Arc::new(Mutex::new(Vec::new()));
         let services = AppServices {
             api: Box::new(FilterAwareApi {
@@ -529,10 +513,10 @@ mod tests {
             .await
             .unwrap();
 
-        assert_eq!(ids, vec![1, 2]);
+        assert_eq!(ids, vec![9, 8]);
         assert_eq!(
             *calls.lock().expect("calls mutex poisoned"),
-            vec!["tag:work/rust".to_string()]
+            vec!["search:work/rust:".to_string()]
         );
     }
 
@@ -559,6 +543,29 @@ mod tests {
         assert_eq!(
             *calls.lock().expect("calls mutex poisoned"),
             vec!["search:work/rust:axum".to_string()]
+        );
+    }
+
+    #[tokio::test]
+    async fn memo_list_filter_without_tag_or_text_uses_empty_search_query() {
+        let calls = Arc::new(Mutex::new(Vec::new()));
+        let services = AppServices {
+            api: Box::new(FilterAwareApi {
+                calls: Arc::clone(&calls),
+            }),
+            session_store: Box::new(InMemorySessionStore::default()),
+        };
+        let mut worker = CommandWorker { services };
+
+        let ids = worker
+            .load_memo_ids_for_filter(&MemoListFilter::default())
+            .await
+            .unwrap();
+
+        assert_eq!(ids, vec![9, 8]);
+        assert_eq!(
+            *calls.lock().expect("calls mutex poisoned"),
+            vec!["search::".to_string()]
         );
     }
 
@@ -602,10 +609,6 @@ mod tests {
             bail!("unused")
         }
 
-        async fn get_memo_ids(&mut self, _tag: Option<&str>) -> anyhow::Result<Vec<MemoId>> {
-            bail!("memo ids failed")
-        }
-
         async fn search_memo_ids(
             &mut self,
             _query: &MemoSearchQuery,
@@ -647,6 +650,6 @@ mod tests {
             .await
             .unwrap_err();
 
-        assert!(err.to_string().contains("memo ids failed"));
+        assert!(err.to_string().contains("search failed"));
     }
 }

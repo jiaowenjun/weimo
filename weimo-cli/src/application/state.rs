@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use std::ops::Deref;
 use std::time::Instant;
 
-use crate::model::{Memo, MemoId, Stats, TreeMeta, User};
+use crate::model::{Memo, MemoId, TreeMeta, User};
 use ratatui::text::Text;
 use ratatui_command_palette::PaletteState;
 use ratatui_vi::{SourceHighlightHook, ViEditor};
@@ -120,7 +120,6 @@ pub struct RegisterState {
 pub struct MainState {
     pub focus: Focus,
     pub sidebar_visible: bool,
-    pub stats: Option<Stats>,
     pub tag_meta: Option<TreeMeta>,
     pub selected_tag: String,
     pub memo_search: MemoSearchState,
@@ -240,7 +239,6 @@ impl Default for AppState {
             main: MainState {
                 focus: Focus::MemoList,
                 sidebar_visible: true,
-                stats: None,
                 tag_meta: None,
                 selected_tag: String::new(),
                 memo_search: MemoSearchState::default(),

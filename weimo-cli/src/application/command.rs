@@ -1,4 +1,4 @@
-use crate::model::{Memo, MemoCreate, MemoId, Stats, TreeMeta, User, UserCreate, UserLogin};
+use crate::model::{Memo, MemoCreate, MemoId, TreeMeta, User, UserCreate, UserLogin};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct MemoListFilter {
@@ -110,7 +110,6 @@ impl From<MemoPayload> for Memo {
 #[derive(Debug, Clone)]
 pub struct RefreshAllData {
     pub me: Option<User>,
-    pub stats: Option<Stats>,
     pub tag_meta: Option<TreeMeta>,
     pub memo_ids: Vec<MemoId>,
     pub first_page_ids: Vec<MemoId>,

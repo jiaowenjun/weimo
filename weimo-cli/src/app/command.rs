@@ -67,7 +67,7 @@ pub const ALL_COMMANDS: &[Command] = &[
     Command::new_static(
         "toggle_sidebar",
         "显示/隐藏左侧边栏",
-        Some("显示或隐藏左侧边栏（统计面板 + 标签树）"),
+        Some("显示或隐藏左侧边栏（标签树）"),
         Some("布局"),
         Some("p"),
     ),

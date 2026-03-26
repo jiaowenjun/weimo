@@ -5,7 +5,7 @@ use url::Url;
 
 use crate::application::ApiPort;
 use crate::model::{
-    Memo, MemoCreate, MemoId, MemoSearchQuery, Stats, Token, TreeMeta, User, UserCreate, UserLogin,
+    Memo, MemoCreate, MemoId, MemoSearchQuery, Token, TreeMeta, User, UserCreate, UserLogin,
 };
 
 pub struct ApiClient {
@@ -117,10 +117,6 @@ impl ApiPort for ApiClient {
 
     async fn get_me(&mut self) -> Result<User> {
         ApiClient::get_me(self).await
-    }
-
-    async fn get_stats(&mut self) -> Result<Stats> {
-        ApiClient::get_stats(self).await
     }
 
     async fn get_tag_meta(&mut self) -> Result<TreeMeta> {

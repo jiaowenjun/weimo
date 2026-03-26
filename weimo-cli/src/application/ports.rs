@@ -5,7 +5,7 @@ use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 
 use crate::model::{
-    Memo, MemoCreate, MemoId, MemoSearchQuery, Stats, Token, TreeMeta, User, UserCreate, UserLogin,
+    Memo, MemoCreate, MemoId, MemoSearchQuery, Token, TreeMeta, User, UserCreate, UserLogin,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -26,7 +26,6 @@ pub trait ApiPort {
     async fn register(&mut self, info: UserCreate) -> Result<User>;
     async fn refresh(&mut self) -> Result<Token>;
     async fn get_me(&mut self) -> Result<User>;
-    async fn get_stats(&mut self) -> Result<Stats>;
     async fn get_tag_meta(&mut self) -> Result<TreeMeta>;
     async fn search_memo_ids(&mut self, query: &MemoSearchQuery) -> Result<Vec<MemoId>>;
     async fn get_memo(&mut self, id: MemoId) -> Result<Memo>;

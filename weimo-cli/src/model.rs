@@ -67,14 +67,6 @@ pub struct MemoTextFilter {
     pub contains: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
-pub struct Stats {
-    pub note_count: usize,
-    pub tag_count: usize,
-    pub word_count: usize,
-    pub daily_note_count: Vec<(u32, usize)>,
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TreeMeta {
     pub label: String,

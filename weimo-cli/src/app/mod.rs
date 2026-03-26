@@ -831,7 +831,6 @@ impl App {
             } => match result {
                 Ok(data) => {
                     self.state.global.me = data.me;
-                    self.state.main.stats = data.stats;
                     self.state.main.tag_meta = data.tag_meta;
                     self.rebuild_tag_tree(keep_selected);
                     self.reset_memos(data.memo_ids);
@@ -990,7 +989,6 @@ impl App {
         self.state.global.overlays = Default::default();
 
         self.state.global.me = None;
-        self.state.main.stats = None;
         self.state.main.tag_meta = None;
         self.state.main.selected_tag.clear();
         self.state.main.memo_search.editing = false;

@@ -4,7 +4,6 @@ use std::time::Instant;
 use crate::app::{App, AppState, Confirm, Focus, MarkdownHighlighter, MemoListEntry, Overlay};
 use crate::application::StatusMessage;
 use crate::domain::tag_completion::{self, TagCompletionSession};
-use crate::model::Stats;
 use ratatui_vi::{CursorBlink, ViEditor, ViMode};
 
 pub struct LoginVm<'a> {
@@ -46,7 +45,6 @@ impl<'a> RegisterVm<'a> {
 }
 
 pub struct MainVm<'a> {
-    pub stats: Option<&'a Stats>,
     pub focus: Focus,
     pub sidebar_visible: bool,
     pub selected_tag: &'a str,

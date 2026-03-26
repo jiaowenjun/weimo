@@ -76,7 +76,6 @@ toggle_help = { default = "Ctrl+H" }
 
 [ui.main]
 sidebar_width = 30
-stats_panel_height = 3
 
 [ui.command_dock]
 compact_max_width = 79
@@ -108,7 +107,7 @@ padding = 2
 
 `Workspace` 中的主要 pane 是：
 
-- `Sidebar`：顶部摘要、标签树
+- `Sidebar`：标签树
 - `Memo List`
 - `Preview`
 

@@ -44,15 +44,11 @@ pub struct UiConfig {
 #[serde(default)]
 pub struct UiMainConfig {
     pub sidebar_width: u16,
-    pub stats_panel_height: u16,
 }
 
 impl Default for UiMainConfig {
     fn default() -> Self {
-        Self {
-            sidebar_width: 30,
-            stats_panel_height: 3,
-        }
+        Self { sidebar_width: 30 }
     }
 }
 
@@ -762,7 +758,6 @@ mod tests {
         assert!(path.exists());
         assert_eq!(std::fs::read_to_string(&path).unwrap(), DEFAULT_CONFIG_TOML);
         assert_eq!(cfg.ui.main.sidebar_width, 30);
-        assert_eq!(cfg.ui.main.stats_panel_height, 3);
         assert_eq!(cfg.ui.overlay.tag_picker.percent_x, 62);
         assert_eq!(cfg.ui.command_dock.compact_max_width, 79);
         assert_eq!(cfg.ui.memo_preview.centered.max_height, 30);
@@ -867,7 +862,6 @@ mod tests {
         );
         let cfg2: AppConfig = toml::from_str(&text).unwrap();
         assert_eq!(cfg2.ui.main.sidebar_width, 30);
-        assert_eq!(cfg2.ui.main.stats_panel_height, 3);
 
         restore_env("XDG_CONFIG_HOME", prev_xdg);
         restore_env("HOME", prev_home);
@@ -1031,34 +1025,7 @@ sidebar_width = 40
 
         let cfg = load_or_init_config().unwrap();
         assert_eq!(cfg.ui.main.sidebar_width, 40);
-        assert_eq!(cfg.ui.main.stats_panel_height, 3);
         assert_eq!(cfg.ui.login.form_height, 9);
-
-        restore_env("XDG_CONFIG_HOME", prev_xdg);
-        restore_env("HOME", prev_home);
-    }
-
-    #[test]
-    #[serial]
-    fn load_or_init_keeps_explicit_stats_panel_height() {
-        let xdg = tempdir().unwrap();
-        let prev_xdg = set_env("XDG_CONFIG_HOME", Some(xdg.path().to_str().unwrap()));
-        let prev_home = set_env("HOME", Some("/nope"));
-
-        let path = xdg.path().join(APP_DIR_NAME).join("config.toml");
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(
-            &path,
-            r#"
-[ui.main]
-stats_panel_height = 7
-"#,
-        )
-        .unwrap();
-
-        let cfg = load_or_init_config().unwrap();
-        assert_eq!(cfg.ui.main.stats_panel_height, 7);
-        assert_eq!(cfg.ui.main.sidebar_width, 30);
 
         restore_env("XDG_CONFIG_HOME", prev_xdg);
         restore_env("HOME", prev_home);

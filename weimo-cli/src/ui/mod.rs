@@ -177,7 +177,6 @@ fn draw_workspace(
     let workspace_area = workspace_split[0];
 
     let main_vm = vm::MainVm {
-        stats: app.state.main.stats.as_ref(),
         focus: app.state.main.focus,
         sidebar_visible: app.state.main.sidebar_visible,
         selected_tag: &app.state.main.selected_tag,

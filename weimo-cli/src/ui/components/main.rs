@@ -1,7 +1,7 @@
 use ratatui::{
     layout::{Constraint, Direction, Layout, Rect},
     prelude::Frame,
-    text::{Line, Span, Text},
+    text::{Line, Span},
     widgets::{List, ListItem, Paragraph},
 };
 
@@ -10,7 +10,6 @@ use ratatui_tree::{TreeState, TreeWidget};
 
 use crate::app::{Focus, MemoListEntry};
 use crate::config::UiConfig;
-use crate::model::Stats;
 use crate::ui::vm::MainVm;
 
 use super::{chrome, tag_view};
@@ -76,14 +75,7 @@ pub(crate) fn draw(
         .split(ctx.area);
 
     if sidebar_width > 0 {
-        draw_sidebar(
-            f,
-            &vm,
-            tag_state,
-            body[0],
-            ctx.ui,
-            ctx.suppress_focus_highlight,
-        );
+        draw_sidebar(f, &vm, tag_state, body[0], ctx.suppress_focus_highlight);
     }
     draw_content(f, &vm, memos_state, body[1], ctx.suppress_focus_highlight);
 }
@@ -93,7 +85,6 @@ fn draw_sidebar(
     vm: &MainVm<'_>,
     tag_state: &mut TreeState<String, ()>,
     area: Rect,
-    ui: &UiConfig,
     suppress_focus_highlight: bool,
 ) {
     let focused = !suppress_focus_highlight && vm.focus == Focus::Sidebar;
@@ -104,16 +95,9 @@ fn draw_sidebar(
     let inner = block.inner(area);
     f.render_widget(block, area);
 
-    let meta_height = ui.main.stats_panel_height.min(inner.height.max(1));
-    let rows = Layout::default()
-        .direction(Direction::Vertical)
-        .constraints([Constraint::Length(meta_height), Constraint::Min(0)])
-        .split(inner);
-
-    f.render_widget(Paragraph::new(stats_text(vm.stats)), rows[0]);
     f.render_stateful_widget(
         TreeWidget::default().highlight_style(chrome::selected_style()),
-        rows[1],
+        inner,
         tag_state,
     );
 }
@@ -210,33 +194,15 @@ fn memo_search_bar(vm: &MainVm<'_>) -> Paragraph<'static> {
     ]))
 }
 
-fn stats_text(stats: Option<&Stats>) -> Text<'static> {
-    match stats {
-        Some(stats) => Text::from(vec![Line::from(vec![
-            Span::styled(format!("{}", stats.note_count), chrome::selected_style()),
-            Span::styled(" 笔记  ", chrome::muted_style()),
-            Span::styled(format!("{}", stats.tag_count), chrome::selected_style()),
-            Span::styled(" 标签  ", chrome::muted_style()),
-            Span::styled(format!("{}", stats.word_count), chrome::selected_style()),
-            Span::styled(" 字", chrome::muted_style()),
-        ])]),
-        None => Text::from(vec![Line::from(Span::styled(
-            "暂无统计",
-            chrome::muted_style(),
-        ))]),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::chrome;
     use super::{
         memo_list_line, memo_list_title, memo_list_visible_rows_in_panel, sidebar_allowed_by_width,
-        sidebar_width, stats_text,
+        sidebar_width,
     };
     use crate::app::{Focus, MemoListEntry};
     use crate::config::UiConfig;
-    use crate::model::Stats;
     use crate::ui::vm::MainVm;
     use ratatui::{
         layout::Rect,
@@ -244,47 +210,10 @@ mod tests {
     };
 
     #[test]
-    fn stats_panel_shows_note_tag_and_word_count_on_separate_lines() {
-        let stats = Stats {
-            note_count: 12,
-            tag_count: 7,
-            word_count: 3456,
-            daily_note_count: Vec::new(),
-        };
-
-        let text = stats_text(Some(&stats));
-
-        assert_eq!(text.lines.len(), 1);
-        assert_eq!(
-            text.lines[0],
-            Line::from(vec![
-                Span::styled("12", chrome::selected_style()),
-                Span::styled(" 笔记  ", chrome::muted_style()),
-                Span::styled("7", chrome::selected_style()),
-                Span::styled(" 标签  ", chrome::muted_style()),
-                Span::styled("3456", chrome::selected_style()),
-                Span::styled(" 字", chrome::muted_style()),
-            ])
-        );
-    }
-
-    #[test]
-    fn stats_panel_empty_state_stays_single_line() {
-        let text = stats_text(None);
-
-        assert_eq!(text.lines.len(), 1);
-        assert_eq!(
-            text.lines[0],
-            Line::from(Span::styled("暂无统计", chrome::muted_style()))
-        );
-    }
-
-    #[test]
     fn memo_list_rows_use_full_right_panel_height() {
         let area = Rect::new(0, 0, 100, 20);
         let ui = UiConfig::default();
 
-        assert_eq!(ui.main.stats_panel_height, 3);
         assert_eq!(super::memo_list_visible_rows(area, &ui), 18);
     }
 
@@ -300,7 +229,6 @@ mod tests {
     fn sidebar_width_is_zero_when_hidden() {
         let ui = UiConfig::default();
         let vm = MainVm {
-            stats: None,
             focus: Focus::MemoList,
             sidebar_visible: false,
             selected_tag: "",
@@ -317,7 +245,6 @@ mod tests {
     fn sidebar_width_is_zero_when_screen_is_too_narrow() {
         let ui = UiConfig::default();
         let vm = MainVm {
-            stats: None,
             focus: Focus::MemoList,
             sidebar_visible: true,
             selected_tag: "",

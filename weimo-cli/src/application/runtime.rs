@@ -181,7 +181,6 @@ impl CommandWorker {
         page_size: usize,
     ) -> anyhow::Result<RefreshAllData> {
         let me = self.services.api.get_me().await.ok();
-        let stats = self.services.api.get_stats().await.ok();
         let tag_meta = self.services.api.get_tag_meta().await.ok();
         let memo_ids = self.load_memo_ids_for_filter(filter).await?;
         let first_page_ids = memo_ids.iter().take(page_size).copied().collect::<Vec<_>>();
@@ -195,7 +194,6 @@ impl CommandWorker {
             .collect();
         Ok(RefreshAllData {
             me,
-            stats,
             tag_meta,
             memo_ids,
             first_page_ids,
@@ -277,8 +275,7 @@ mod tests {
     use crate::application::ports::InMemorySessionStore;
     use crate::application::{AppEvent, Command, CommandToken};
     use crate::model::{
-        Memo, MemoCreate, MemoId, MemoSearchQuery, Stats, Token, TreeMeta, User, UserCreate,
-        UserLogin,
+        Memo, MemoCreate, MemoId, MemoSearchQuery, Token, TreeMeta, User, UserCreate, UserLogin,
     };
 
     use super::*;
@@ -314,10 +311,6 @@ mod tests {
         }
 
         async fn get_me(&mut self) -> anyhow::Result<User> {
-            bail!("unused")
-        }
-
-        async fn get_stats(&mut self) -> anyhow::Result<Stats> {
             bail!("unused")
         }
 
@@ -445,10 +438,6 @@ mod tests {
         }
 
         async fn get_me(&mut self) -> anyhow::Result<User> {
-            bail!("unused")
-        }
-
-        async fn get_stats(&mut self) -> anyhow::Result<Stats> {
             bail!("unused")
         }
 
@@ -598,10 +587,6 @@ mod tests {
         }
 
         async fn get_me(&mut self) -> anyhow::Result<User> {
-            bail!("unused")
-        }
-
-        async fn get_stats(&mut self) -> anyhow::Result<Stats> {
             bail!("unused")
         }
 

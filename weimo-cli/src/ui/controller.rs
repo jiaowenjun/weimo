@@ -50,7 +50,6 @@ fn actions_for_key(app: &App, key: KeyEvent) -> Vec<Action> {
             return Vec::new();
         }
         Some(Overlay::TagPicker(_)) => return Vec::new(),
-        Some(Overlay::Palette(_) | Overlay::MemoPreview(_)) => {}
         None => {}
     }
 

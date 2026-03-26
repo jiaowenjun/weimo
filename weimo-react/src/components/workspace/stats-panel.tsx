@@ -4,6 +4,7 @@ import { ChartColumn, Flame, PenSquare } from "lucide-react";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { useStatsQuery } from "@/hooks/use-weimo-data";
+import { cn } from "@/lib/utils";
 import { buildHeatmapDays, buildHeatmapMonthLabels, getHeatmapLevel } from "@/lib/heatmap";
 import { getWordCountDisplay } from "@/lib/memo";
 
@@ -25,7 +26,15 @@ function StatsMetric({
   );
 }
 
-function Heatmap({ data }: { data: Array<[number, number]> }) {
+function Heatmap({
+  activeDate,
+  data,
+  onSelectDate,
+}: {
+  activeDate: string;
+  data: Array<[number, number]>;
+  onSelectDate: (date: string) => void;
+}) {
   const cells = buildHeatmapDays(data);
   const labels = buildHeatmapMonthLabels(cells);
 
@@ -33,10 +42,18 @@ function Heatmap({ data }: { data: Array<[number, number]> }) {
     <div className="rounded-[1.5rem] border border-border/70 bg-panel px-4 py-4">
       <div className="grid grid-flow-col grid-rows-7 gap-1">
         {cells.map((cell) => (
-          <div
+          <button
             key={cell.date}
-            title={`${cell.date}：${cell.count} 条`}
-            className={`heat-cell heat-level-${getHeatmapLevel(cell.count)}`}
+            type="button"
+            title={`${cell.date}：${cell.count} 条，点击查看当天笔记`}
+            aria-label={`${cell.date}，${cell.count} 条笔记，点击按日筛选`}
+            aria-pressed={activeDate === cell.date}
+            className={cn(
+              "heat-cell",
+              `heat-level-${getHeatmapLevel(cell.count)}`,
+              activeDate === cell.date ? "heat-cell-active" : "",
+            )}
+            onClick={() => onSelectDate(cell.date)}
           />
         ))}
       </div>
@@ -52,11 +69,21 @@ function Heatmap({ data }: { data: Array<[number, number]> }) {
           </span>
         ))}
       </div>
+
+      <p className="mt-4 text-xs leading-6 text-muted-foreground">
+        点击热力格可按日筛选笔记。
+      </p>
     </div>
   );
 }
 
-export function StatsPanel() {
+export function StatsPanel({
+  activeDate,
+  onSelectDate,
+}: {
+  activeDate: string;
+  onSelectDate: (date: string) => void;
+}) {
   const { data: stats, isLoading } = useStatsQuery();
 
   if (isLoading) {
@@ -101,7 +128,7 @@ export function StatsPanel() {
         />
       </div>
 
-      <Heatmap data={stats.daily_note_count} />
+      <Heatmap activeDate={activeDate} data={stats.daily_note_count} onSelectDate={onSelectDate} />
     </section>
   );
 }

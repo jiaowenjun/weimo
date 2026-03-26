@@ -23,14 +23,9 @@ form_height = 9
 title_height = 3
 form_height = 11
 
-[ui.status_bar]
-# 兼容旧版的宽度分档配置；命令栏会复用 compact 阈值
-compact_max_width = 79
-medium_max_width = 119
-min_gap = 2
-
 [ui.command_dock]
 # 命令栏：默认折叠为 1 行，展开后按宽度切换高度
+compact_max_width = 79
 collapsed_height = 1
 expanded_height = 7
 compact_expanded_height = 5
@@ -76,11 +71,6 @@ button_left_percent = 48
 button_gap_percent = 4
 button_right_percent = 48
 
-[ui.overlay.palette]
-# 命令面板（Ctrl+P）：宽高占屏比例
-width = 78
-height = 58
-
 [ui.overlay.expanded_clear]
 # Overlay 背景清理扩展边距（用于减少残影/重绘瑕疵）
 top = 1
@@ -108,7 +98,7 @@ padding = 1
 
 # 快捷键（keymap）
 # - 统一写法：table（必须有 default，可选按 OS 覆盖）
-#   - 示例：open_palette = { macos = "Cmd+P", default = "Ctrl+P" }
+#   - 示例：focus_command_dock = { macos = "Cmd+P", default = "Ctrl+P" }
 #   - 多键绑定：open_preview = { default = ["Space"] }
 #   - 序列键（空格分隔）：jump_top = { default = "g g" }
 # - 可用 OS key：macos/mac、windows/win、linux、unix
@@ -117,8 +107,6 @@ padding = 1
 # 全局（任意界面生效）
 quit = { default = "Ctrl+C" }
 focus_command_dock = { default = "Ctrl+P" }
-# 兼容旧字段；若仍使用旧配置，程序会迁移到 focus_command_dock
-open_palette = { default = "Ctrl+P" }
 toggle_help = { default = "Ctrl+H" }
 
 [keymap.overlay.confirm]

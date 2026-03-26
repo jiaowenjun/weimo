@@ -163,7 +163,7 @@ mod tests {
     use url::Url;
 
     use crate::api::ApiClient;
-    use crate::app::{AppState, Screen};
+    use crate::app::{AppState, EditorPresentation, Screen};
     use crate::config;
     use crate::model::TreeMeta;
 
@@ -172,6 +172,11 @@ mod tests {
     fn app_for_test() -> App {
         let api = ApiClient::new(Url::parse("http://localhost:8000/").unwrap()).unwrap();
         App::new_for_test(api, config::AppConfig::default(), AppState::default())
+    }
+
+    fn show_editor(app: &mut App) {
+        app.state.global.screen = Screen::Workspace;
+        app.state.editor.presentation = EditorPresentation::Overlay;
     }
 
     fn key(code: KeyCode) -> KeyEvent {
@@ -241,7 +246,7 @@ mod tests {
     #[test]
     fn enter_accepts_top_level_tag_completion() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Editor;
+        show_editor(&mut app);
         app.state.main.tag_meta = Some(sample_tag_meta());
         app.state.editor.vim = ratatui_vi::ViEditor::from_text("#do");
         enter_insert_end(&mut app.state.editor.vim);
@@ -272,7 +277,7 @@ mod tests {
     #[test]
     fn space_after_auto_appended_slash_removes_the_slash() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Editor;
+        show_editor(&mut app);
         app.state.main.tag_meta = Some(sample_tag_meta());
         app.state.editor.vim = ratatui_vi::ViEditor::from_text("#do");
         enter_insert_end(&mut app.state.editor.vim);
@@ -290,7 +295,7 @@ mod tests {
     #[test]
     fn tab_cycles_then_enter_accepts_next_tag_completion() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Editor;
+        show_editor(&mut app);
         app.state.main.tag_meta = Some(sample_tag_meta());
         app.state.editor.vim = ratatui_vi::ViEditor::from_text("#d");
         enter_insert_end(&mut app.state.editor.vim);
@@ -316,7 +321,7 @@ mod tests {
     #[test]
     fn enter_accepts_nested_tag_completion_after_slash() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Editor;
+        show_editor(&mut app);
         app.state.main.tag_meta = Some(sample_tag_meta());
         app.state.editor.vim = ratatui_vi::ViEditor::from_text("#docs/se");
         enter_insert_end(&mut app.state.editor.vim);
@@ -341,7 +346,7 @@ mod tests {
     #[test]
     fn backtab_no_longer_cycles_tag_completion() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Editor;
+        show_editor(&mut app);
         app.state.main.tag_meta = Some(sample_tag_meta());
         app.state.editor.vim = ratatui_vi::ViEditor::from_text("#d");
         enter_insert_end(&mut app.state.editor.vim);

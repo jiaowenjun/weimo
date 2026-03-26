@@ -4,7 +4,9 @@ use reqwest::{Client, Response};
 use url::Url;
 
 use crate::application::ApiPort;
-use crate::model::{Memo, MemoCreate, MemoId, Stats, Token, TreeMeta, User, UserCreate, UserLogin};
+use crate::model::{
+    Memo, MemoCreate, MemoId, MemoSearchQuery, Stats, Token, TreeMeta, User, UserCreate, UserLogin,
+};
 
 pub struct ApiClient {
     pub(super) base_url: Url,
@@ -127,6 +129,10 @@ impl ApiPort for ApiClient {
 
     async fn get_memo_ids(&mut self, tag: Option<&str>) -> Result<Vec<MemoId>> {
         ApiClient::get_memo_ids(self, tag).await
+    }
+
+    async fn search_memo_ids(&mut self, query: &MemoSearchQuery) -> Result<Vec<MemoId>> {
+        ApiClient::search_memo_ids(self, query).await
     }
 
     async fn get_memo(&mut self, id: MemoId) -> Result<Memo> {

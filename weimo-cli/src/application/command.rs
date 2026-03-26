@@ -1,5 +1,18 @@
 use crate::model::{Memo, MemoCreate, MemoId, Stats, TreeMeta, User, UserCreate, UserLogin};
 
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct MemoListFilter {
+    pub tag: Option<String>,
+    pub text: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MemoListLoadReason {
+    TagChanged,
+    SearchApplied,
+    SearchCleared,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CommandToken {
     pub epoch: u64,
@@ -23,12 +36,13 @@ pub enum Command {
     RefreshAll {
         token: CommandToken,
         keep_selected: Option<String>,
-        selected_tag: Option<String>,
+        filter: MemoListFilter,
         page_size: usize,
     },
-    LoadMemoIds {
+    LoadMemoList {
         token: CommandToken,
-        tag: Option<String>,
+        filter: MemoListFilter,
+        reason: MemoListLoadReason,
         page_size: usize,
     },
     LoadNextPage {
@@ -104,7 +118,7 @@ pub struct RefreshAllData {
 }
 
 #[derive(Debug, Clone)]
-pub struct LoadMemoIdsData {
+pub struct LoadMemoListData {
     pub memo_ids: Vec<MemoId>,
     pub first_page_ids: Vec<MemoId>,
     pub first_page_memos: Vec<MemoPayload>,
@@ -137,9 +151,10 @@ pub enum CommandResult {
         keep_selected: Option<String>,
         result: Result<RefreshAllData, String>,
     },
-    LoadMemoIds {
+    LoadMemoList {
         token: CommandToken,
-        result: Result<LoadMemoIdsData, String>,
+        reason: MemoListLoadReason,
+        result: Result<LoadMemoListData, String>,
     },
     LoadNextPage {
         token: CommandToken,
@@ -177,7 +192,7 @@ impl CommandResult {
             | Self::Login { token, .. }
             | Self::Register { token, .. }
             | Self::RefreshAll { token, .. }
-            | Self::LoadMemoIds { token, .. }
+            | Self::LoadMemoList { token, .. }
             | Self::LoadNextPage { token, .. }
             | Self::LoadMemo { token, .. }
             | Self::CreateMemo { token, .. }

@@ -134,7 +134,25 @@ fn help_sections(vm: HelpVm, keymap: &KeymapConfig) -> Vec<HelpSection> {
         HelpContext::MainTags {
             search_active: true,
         } => sections.push(tag_search_help_section()),
-        HelpContext::MainMemos { sidebar_visible } => sections.extend([
+        HelpContext::MainMemos {
+            sidebar_visible: _,
+            search_editing: true,
+            ..
+        } => sections.push(memo_search_help_section(true)),
+        HelpContext::MainMemos {
+            sidebar_visible,
+            search_applied: true,
+            ..
+        } => sections.extend([
+            main_memos_actions_section(keymap, sidebar_visible),
+            memo_list_help_section(keymap, sidebar_visible),
+            memo_search_help_section(false),
+        ]),
+        HelpContext::MainMemos {
+            sidebar_visible,
+            search_editing: false,
+            search_applied: false,
+        } => sections.extend([
             main_memos_actions_section(keymap, sidebar_visible),
             memo_list_help_section(keymap, sidebar_visible),
         ]),
@@ -174,12 +192,6 @@ fn global_help_section(context: HelpContext, keymap: &KeymapConfig) -> HelpSecti
         }
         _ => None,
     };
-    let command_dock_key = if !keymap.global.focus_command_dock.is_empty() {
-        keymap.global.focus_command_dock.display()
-    } else {
-        keymap.global.open_palette.display()
-    };
-
     HelpSection {
         title: "通用",
         items: vec![
@@ -187,7 +199,10 @@ fn global_help_section(context: HelpContext, keymap: &KeymapConfig) -> HelpSecti
                 combine_key_displays([Some(keymap.global.quit.display()), local_quit].into_iter()),
                 "退出程序",
             ),
-            HelpItem::new(command_dock_key, "聚焦 / 展开命令栏"),
+            HelpItem::new(
+                keymap.global.focus_command_dock.display(),
+                "聚焦 / 展开命令栏",
+            ),
             HelpItem::new(keymap.global.toggle_help.display(), "打开 / 关闭帮助"),
         ],
     }
@@ -366,6 +381,7 @@ fn memo_list_help_section(keymap: &KeymapConfig, sidebar_visible: bool) -> HelpS
             ),
             "跳到顶部 / 底部",
         ),
+        HelpItem::new("/", "搜索笔记"),
         HelpItem::new(keymap.main.memos.open_preview.display(), "打开预览"),
     ];
     if sidebar_visible && !keymap.main.memos.focus_tags.is_empty() {
@@ -377,6 +393,27 @@ fn memo_list_help_section(keymap: &KeymapConfig, sidebar_visible: bool) -> HelpS
 
     HelpSection {
         title: "笔记列表",
+        items,
+    }
+}
+
+fn memo_search_help_section(editing: bool) -> HelpSection {
+    let items = if editing {
+        vec![
+            HelpItem::new("输入 / Backspace", "输入搜索条件"),
+            HelpItem::new("Enter", "应用搜索"),
+            HelpItem::new("Esc", "取消搜索"),
+        ]
+    } else {
+        vec![
+            HelpItem::new("/", "修改搜索条件"),
+            HelpItem::new("Esc", "清除搜索"),
+            HelpItem::new("Enter / Space", "打开当前笔记预览"),
+        ]
+    };
+
+    HelpSection {
+        title: "笔记搜索",
         items,
     }
 }
@@ -399,7 +436,10 @@ fn memo_preview_actions_section(keymap: &KeymapConfig) -> HelpSection {
     HelpSection {
         title: "预览操作",
         items: vec![
-            HelpItem::new(keymap.overlay.memo_preview.close.display(), "关闭预览 / 返回列表"),
+            HelpItem::new(
+                keymap.overlay.memo_preview.close.display(),
+                "关闭预览 / 返回列表",
+            ),
             HelpItem::new(
                 keymap.overlay.memo_preview.fullscreen.display(),
                 "全屏 / 退出全屏",
@@ -849,6 +889,10 @@ fn help_context_label(context: HelpContext) -> &'static str {
         HelpContext::MainTags {
             search_active: true,
         } => "主界面·标签搜索",
+        HelpContext::MainMemos {
+            search_editing: true,
+            ..
+        } => "主界面·笔记搜索",
         HelpContext::MainMemos { .. } => "主界面·笔记",
         HelpContext::TagPicker {
             search_active: false,
@@ -944,6 +988,8 @@ mod tests {
             HelpVm {
                 context: HelpContext::MainMemos {
                     sidebar_visible: true,
+                    search_editing: false,
+                    search_applied: false,
                 },
             },
             &cfg.keymap,
@@ -963,7 +1009,8 @@ mod tests {
             actions
                 .items
                 .iter()
-                .any(|item| item.keys == "Tab / Shift+Tab" && item.desc_lines[0].text == "切换工作区窗格")
+                .any(|item| item.keys == "Tab / Shift+Tab"
+                    && item.desc_lines[0].text == "切换工作区窗格")
         );
 
         let memo_list = sections
@@ -975,6 +1022,30 @@ mod tests {
                 .items
                 .iter()
                 .all(|item| item.desc_lines[0].text != "返回标签树")
+        );
+    }
+
+    #[test]
+    fn help_sections_for_active_memo_search_focus_on_search_controls() {
+        let cfg = AppConfig::default();
+        let sections = help_sections(
+            HelpVm {
+                context: HelpContext::MainMemos {
+                    sidebar_visible: true,
+                    search_editing: true,
+                    search_applied: false,
+                },
+            },
+            &cfg.keymap,
+        );
+
+        let titles: Vec<&str> = sections.iter().map(|section| section.title).collect();
+        assert_eq!(titles, vec!["通用", "笔记搜索"]);
+        assert!(
+            sections[1]
+                .items
+                .iter()
+                .any(|item| item.keys == "Enter" && item.desc_lines[0].text == "应用搜索")
         );
     }
 

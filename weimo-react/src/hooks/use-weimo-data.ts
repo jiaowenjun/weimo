@@ -13,14 +13,20 @@ import {
   getTagTree,
   updateMemo,
 } from "@/lib/api/weimo";
-import type { MemoId, MemoPayload, UserCreate, UserLogin } from "@/lib/types";
+import type {
+  MemoId,
+  MemoPayload,
+  MemoSearchQuery,
+  UserCreate,
+  UserLogin,
+} from "@/lib/types";
 import { useAuthStore } from "@/store/auth-store";
 
 export const queryKeys = {
   me: ["me"] as const,
   stats: ["stats"] as const,
   tagTree: ["tag-tree"] as const,
-  memoIds: (tag: string) => ["memo-ids", tag] as const,
+  memoIds: (search: MemoSearchQuery) => ["memo-ids", search] as const,
   memo: (id: MemoId) => ["memo", id] as const,
 };
 
@@ -57,13 +63,13 @@ export function useTagTreeQuery(enabled = true) {
   });
 }
 
-export function useMemoIdsQuery(tag: string, enabled = true) {
+export function useMemoIdsQuery(search: MemoSearchQuery, enabled = true) {
   const token = useAuthStore((state) => state.accessToken);
   const hydrated = useAuthStore((state) => state.hydrated);
 
   return useQuery({
-    queryKey: queryKeys.memoIds(tag),
-    queryFn: () => getMemoIds(tag),
+    queryKey: queryKeys.memoIds(search),
+    queryFn: () => getMemoIds(search),
     enabled: enabled && hydrated && Boolean(token),
   });
 }

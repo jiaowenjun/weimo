@@ -53,7 +53,7 @@ async fn main() -> Result<()> {
         .direction(Direction::Vertical)
         .constraints([Constraint::Min(0), Constraint::Length(1)])
         .split(area);
-    let m = ui::measure_main_layout(chunks[0], &app.config.ui);
+    let m = ui::measure_main_layout(chunks[0], &app.config.ui, app.memo_search_bar_visible());
     app.handle_event(AppEvent::Rendered(
         ui::UiMeasurements {
             main: Some(m),

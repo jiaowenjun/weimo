@@ -3,8 +3,8 @@ use std::collections::HashMap;
 use std::time::Instant;
 
 use crate::model::{Memo, MemoId, Stats, TreeMeta, User};
-use ratatui_command_palette::PaletteState;
 use ratatui::text::Text;
+use ratatui_command_palette::PaletteState;
 use ratatui_vi::{SourceHighlightHook, ViEditor};
 
 use crate::app::{
@@ -62,6 +62,7 @@ pub struct MainState {
     pub stats: Option<Stats>,
     pub tag_meta: Option<TreeMeta>,
     pub selected_tag: String,
+    pub memo_search: MemoSearchState,
     pub memos: Vec<MemoListEntry>,
     pub selected_memo_row: Option<usize>,
     pub memo_cache: HashMap<MemoId, Memo>,
@@ -88,7 +89,6 @@ pub struct EditorState {
 pub struct CommandDockState {
     pub expanded: bool,
     pub palette: PaletteState,
-    pub activity: String,
 }
 
 impl Default for CommandDockState {
@@ -96,7 +96,6 @@ impl Default for CommandDockState {
         Self {
             expanded: false,
             palette: PaletteState::new(Vec::new()),
-            activity: String::new(),
         }
     }
 }
@@ -107,6 +106,13 @@ pub struct PreviewState {
     pub max_scroll: u16,
     pub pending_load: Option<MemoId>,
     pub pending_open_after_page_load: Option<MemoId>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct MemoSearchState {
+    pub editing: bool,
+    pub draft: String,
+    pub applied: Option<String>,
 }
 
 impl Default for PreviewState {
@@ -176,6 +182,7 @@ impl Default for AppState {
                 stats: None,
                 tag_meta: None,
                 selected_tag: String::new(),
+                memo_search: MemoSearchState::default(),
                 memos: Vec::new(),
                 selected_memo_row: None,
                 memo_cache: HashMap::new(),

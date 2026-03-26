@@ -441,17 +441,17 @@ mod tests {
     fn key_bindings_deserializes_os_table_and_picks_platform() {
         #[derive(serde::Deserialize)]
         struct Wrap {
-            open_palette: KeyBindings,
+            focus_command_dock: KeyBindings,
         }
 
         let w: Wrap = toml::from_str(
             r#"
-open_palette = { default = "Ctrl+P", macos = "Cmd+P" }
+focus_command_dock = { default = "Ctrl+P", macos = "Cmd+P" }
 "#,
         )
         .unwrap();
 
-        let got = w.open_palette.display();
+        let got = w.focus_command_dock.display();
         if cfg!(target_os = "macos") {
             assert_eq!(got, "Super+P");
         } else {

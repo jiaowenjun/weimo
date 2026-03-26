@@ -124,26 +124,34 @@ def test_stats(token):
 
 
 def test_memo_ids(token):
-    url = f"{BASE_URL}/memo/ids"
+    url = f"{BASE_URL}/memo/search"
     headers = {"Authorization": f"Bearer {token}"}
     try:
-        response = requests.get(url, headers=headers)
+        response = requests.post(url, json={}, headers=headers)
         assert response.status_code == 200
-        print_result("获取备忘录ID列表", url, response, True, headers=headers)
+        print_result("获取备忘录ID列表", url, response, True, req_body={}, headers=headers)
         return True, response.json()
     except Exception as e:
-        print_result("获取备忘录ID列表", url, response, False, str(e), headers=headers)
+        print_result(
+            "获取备忘录ID列表", url, response, False, str(e), req_body={}, headers=headers
+        )
         return False, None
 
 
 def test_memo_ids_with_tag(token, tag):
-    url = f"{BASE_URL}/memo/ids?tag={tag}"
+    url = f"{BASE_URL}/memo/search"
     headers = {"Authorization": f"Bearer {token}"}
+    payload = {"tag": tag}
     try:
-        response = requests.get(url, headers=headers)
+        response = requests.post(url, json=payload, headers=headers)
         assert response.status_code == 200
         print_result(
-            f"获取标签'{tag}'的备忘录ID列表", url, response, True, headers=headers
+            f"获取标签'{tag}'的备忘录ID列表",
+            url,
+            response,
+            True,
+            req_body=payload,
+            headers=headers,
         )
         return True, response.json()
     except Exception as e:
@@ -153,26 +161,25 @@ def test_memo_ids_with_tag(token, tag):
             response,
             False,
             str(e),
+            req_body=payload,
             headers=headers,
         )
         return False, None
 
 
 def test_memo_ids_with_nested_tag(token, nested_tag):
-    # 对多级标签进行URL编码
-    import urllib.parse
-
-    encoded_tag = urllib.parse.quote(nested_tag)
-    url = f"{BASE_URL}/memo/ids?tag={encoded_tag}"
+    url = f"{BASE_URL}/memo/search"
     headers = {"Authorization": f"Bearer {token}"}
+    payload = {"tag": nested_tag}
     try:
-        response = requests.get(url, headers=headers)
+        response = requests.post(url, json=payload, headers=headers)
         assert response.status_code == 200
         print_result(
             f"获取多级标签'{nested_tag}'的备忘录ID列表",
             url,
             response,
             True,
+            req_body=payload,
             headers=headers,
         )
         return True, response.json()
@@ -183,6 +190,7 @@ def test_memo_ids_with_nested_tag(token, nested_tag):
             response,
             False,
             str(e),
+            req_body=payload,
             headers=headers,
         )
         return False, None

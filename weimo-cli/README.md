@@ -12,6 +12,7 @@
   - 支持中文 / 拼音 / 分类过滤
 - 宽屏预览停靠、窄屏预览浮层
 - 宽屏编辑器浮层、命令驱动的编辑器全屏模式
+- `Memo List` 内 `/` 触发的全文搜索，默认继承当前标签范围
 - 标签选择浮层、帮助浮层、确认对话框
 - 本地会话保存与自动登录恢复
 
@@ -61,8 +62,6 @@ WEIMO_API_BASE_URL="http://localhost:8000" cargo run -p weimo-cli
 - `$XDG_CONFIG_HOME/weimo-cli/config.toml`
 - 或 `~/.config/weimo-cli/config.toml`
 
-升级后如果本地仍保留旧的 `weimo-tui` 配置或会话目录，程序会自动从旧目录读取并迁移到新目录。
-
 本地会话保存在同目录下的 `session.json`。
 
 常用配置项：
@@ -76,6 +75,7 @@ focus_command_dock = { default = "Ctrl+P" }
 toggle_help = { default = "Ctrl+H" }
 
 [ui.command_dock]
+compact_max_width = 79
 collapsed_height = 1
 expanded_height = 7
 compact_expanded_height = 5
@@ -88,11 +88,6 @@ preview_dock_width_ratio = { num = 2, den = 5 }
 overlay_width_ratio = { num = 4, den = 5 }
 overlay_height_ratio = { num = 41, den = 50 }
 ```
-
-兼容性说明：
-
-- 旧键位字段 `keymap.global.open_palette` 会自动迁移到 `focus_command_dock`
-- 旧 `ui.status_bar` 与 `ui.overlay.palette` 会自动映射到新的 `ui.command_dock`
 
 完整默认模板见 [`config.toml`](./config.toml)。
 
@@ -136,6 +131,7 @@ overlay_height_ratio = { num = 41, den = 50 }
 
 - `Tab / Shift+Tab`：在当前可见 pane 间循环
 - `t`：聚焦标签树；若侧栏不可见则打开标签选择浮层
+- `/`：在当前标签范围内搜索笔记全文；若当前标签为空则搜索全部笔记
 - `Enter / Space`：打开当前笔记预览
 - `n`：新建笔记
 - `e`：编辑当前笔记
@@ -156,6 +152,9 @@ overlay_height_ratio = { num = 41, den = 50 }
 - `PageUp / PageDown`：翻页
 - `g g`：跳到顶部
 - `G`：跳到当前已加载列表底部
+- `/`：进入笔记搜索输入态
+- `Enter`：应用当前搜索
+- `Esc`：取消搜索输入；若当前已应用搜索则清除搜索
 - `Enter / Space`：打开预览
 
 ### 预览
@@ -204,6 +203,11 @@ overlay_height_ratio = { num = 41, den = 50 }
 4. `Editor`
 5. `Preview Docked`
 6. 返回 `Memo List`
+
+补充：
+
+- `Memo List` 已应用搜索时，`Esc` 会先清除搜索，再回到普通列表
+- `Memo List` 搜索输入态下，`Esc` 只取消当前输入，不影响已应用结果
 
 ## 本地会话
 

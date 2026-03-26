@@ -57,6 +57,33 @@ export interface MemoPayload {
   tags: Tag[];
 }
 
+export type MemoDateFilter =
+  | {
+      kind: "day";
+      year: number;
+      month: number;
+      day: number;
+    }
+  | {
+      kind: "month";
+      year: number;
+      month: number;
+    }
+  | {
+      kind: "year";
+      year: number;
+    };
+
+export interface MemoTextFilter {
+  contains: string;
+}
+
+export interface MemoSearchQuery {
+  tag?: Tag;
+  created_at?: MemoDateFilter;
+  text?: MemoTextFilter;
+}
+
 export interface TagTree {
   tag: Tag;
   children: TagTree[];

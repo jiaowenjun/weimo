@@ -21,7 +21,7 @@ mod util;
 use crate::application::runtime::AppServices;
 pub use crate::application::{
     Action, AppEvent, AppState, Command, CommandResult, CommandToken, Effect, MarkdownHighlighter,
-    MemoListEntry, RenderFeedback, SaveOnSuccess,
+    MemoListEntry, MemoListFilter, MemoListLoadReason, RenderFeedback, SaveOnSuccess,
 };
 pub(crate) use overlay::Overlay;
 
@@ -30,7 +30,6 @@ pub enum Screen {
     Login,
     Register,
     Workspace,
-    Editor,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -191,12 +190,13 @@ impl App {
             Effect::RefreshAll => Some(Command::RefreshAll {
                 token,
                 keep_selected: self.selected_tag_in_list(),
-                selected_tag: self.selected_tag_query(),
+                filter: self.current_memo_filter(),
                 page_size: self.memo_page_size(),
             }),
-            Effect::LoadMemoIds { tag } => Some(Command::LoadMemoIds {
+            Effect::LoadMemoList { filter, reason } => Some(Command::LoadMemoList {
                 token,
-                tag,
+                filter,
+                reason,
                 page_size: self.memo_page_size(),
             }),
             Effect::LoadNextPage { desired_select } => {
@@ -235,11 +235,15 @@ impl App {
         util::memo_page_size(self.layout.main.memo_list_visible_rows)
     }
 
-    fn selected_tag_query(&self) -> Option<String> {
-        if self.state.main.selected_tag.is_empty() {
-            None
-        } else {
-            Some(self.state.main.selected_tag.clone())
+    pub(crate) fn memo_search_bar_visible(&self) -> bool {
+        self.state.main.memo_search.editing || self.state.main.memo_search.applied.is_some()
+    }
+
+    fn current_memo_filter(&self) -> MemoListFilter {
+        MemoListFilter {
+            tag: (!self.state.main.selected_tag.is_empty())
+                .then(|| self.state.main.selected_tag.clone()),
+            text: self.state.main.memo_search.applied.clone(),
         }
     }
 
@@ -307,11 +311,7 @@ impl App {
     }
 
     pub(crate) fn command_dock_binding(&self) -> &crate::keymap::KeyBindings {
-        if !self.config.keymap.global.focus_command_dock.is_empty() {
-            &self.config.keymap.global.focus_command_dock
-        } else {
-            &self.config.keymap.global.open_palette
-        }
+        &self.config.keymap.global.focus_command_dock
     }
 
     pub(crate) fn command_dock_expanded(&self) -> bool {
@@ -335,7 +335,8 @@ impl App {
     }
 
     fn open_command_dock(&mut self) {
-        self.state.global.command_dock.palette = palette::PaletteState::new(self.palette_commands());
+        self.state.global.command_dock.palette =
+            palette::PaletteState::new(self.palette_commands());
         self.state.global.command_dock.expanded = true;
     }
 
@@ -409,7 +410,8 @@ impl App {
         if focus == Focus::Sidebar && !self.sidebar_effective_visible() {
             return;
         }
-        if focus == Focus::Preview && self.state.main.preview.presentation != PreviewPresentation::Docked
+        if focus == Focus::Preview
+            && self.state.main.preview.presentation != PreviewPresentation::Docked
         {
             return;
         }
@@ -610,10 +612,7 @@ impl App {
                     self.open_command_dock();
                 }
             }
-            Action::CloseCommandDock => {
-                self.close_command_dock();
-            }
-            Action::CommandDockHandle(key) | Action::PaletteHandle(key) => {
+            Action::CommandDockHandle(key) => {
                 let km = &self.config.keymap.overlay.palette;
                 let palette_action = {
                     let palette = &mut self.state.global.command_dock.palette;
@@ -644,7 +643,8 @@ impl App {
                     None => {}
                     Some(PaletteAction::Close) => self.close_command_dock(),
                     Some(PaletteAction::Submit(selected_id)) => {
-                        let should_close_preview = self.should_close_preview_after_palette_accept(&selected_id);
+                        let should_close_preview =
+                            self.should_close_preview_after_palette_accept(&selected_id);
                         self.close_command_dock();
                         let actions = self.run_palette_item(&selected_id);
                         self.dispatch(actions)?;
@@ -654,18 +654,11 @@ impl App {
                     }
                 }
             }
-            Action::OpenPalette => {
-                self.open_command_dock();
-            }
             Action::OpenMemoPreview(id) => {
                 self.clear_pending_g();
                 self.open_memo_preview_overlay(id);
             }
             Action::CloseMemoPreview => {
-                self.clear_pending_g();
-                self.close_memo_preview_overlay();
-            }
-            Action::ClosePreview => {
                 self.clear_pending_g();
                 self.close_memo_preview_overlay();
             }
@@ -757,7 +750,7 @@ impl App {
             }
             Action::FocusNextPane => self.focus_next_pane(),
             Action::FocusPrevPane => self.focus_prev_pane(),
-            Action::FocusPane(focus) | Action::SetFocus(focus) => {
+            Action::SetFocus(focus) => {
                 self.set_main_focus(focus);
             }
             Action::StartCreateMemo => {
@@ -773,33 +766,15 @@ impl App {
                 self.close_command_dock();
                 self.prompt_delete_selected();
             }
-            Action::OpenEditorOverlay => {
-                if self.editor_visible() {
-                    self.state.editor.presentation = EditorPresentation::Overlay;
-                }
-            }
             Action::OpenEditorFullscreen => {
                 if self.editor_visible() {
                     self.state.editor.presentation = EditorPresentation::Fullscreen;
-                }
-            }
-            Action::CloseEditor => {
-                self.state.editor.presentation = EditorPresentation::Hidden;
-                self.state.main.focus = self.state.editor.return_focus;
-                if let Some(presentation) = self.state.editor.restore_preview.take() {
-                    self.state.main.preview.presentation = presentation;
                 }
             }
             Action::RestoreEditorOverlay => {
                 if self.editor_visible() && self.layout.main.editor_overlay_allowed_by_width {
                     self.state.editor.presentation = EditorPresentation::Overlay;
                 }
-            }
-            Action::SetPreviewPresentation(presentation) => {
-                self.state.main.preview.presentation = presentation;
-            }
-            Action::SetEditorPresentation(presentation) => {
-                self.state.editor.presentation = presentation;
             }
             Action::ScreenKey(key) => match self.state.global.screen {
                 Screen::Login => screens::login::on_key(self, key)?,
@@ -811,7 +786,6 @@ impl App {
                         screens::main::on_key(self, key)?;
                     }
                 }
-                Screen::Editor => screens::editor::on_key(self, key)?,
             },
         }
         Ok(())
@@ -877,7 +851,7 @@ impl App {
                 }
                 Err(e) => self.set_status_err("刷新失败", e),
             },
-            CommandResult::LoadMemoIds { result, .. } => match result {
+            CommandResult::LoadMemoList { result, reason, .. } => match result {
                 Ok(data) => {
                     self.reset_memos(data.memo_ids);
                     let loaded_until = data.first_page_ids.len();
@@ -888,9 +862,20 @@ impl App {
                         0,
                     );
                     self.sync_selected_memo_with_selected_row();
-                    self.state.global.status = "已切换标签".to_string();
+                    self.state.global.status = match reason {
+                        MemoListLoadReason::TagChanged => "已切换标签".to_string(),
+                        MemoListLoadReason::SearchApplied => "已应用搜索".to_string(),
+                        MemoListLoadReason::SearchCleared => "已清除搜索".to_string(),
+                    };
                 }
-                Err(e) => self.set_status_err("切换标签失败", e),
+                Err(e) => {
+                    let ctx = match reason {
+                        MemoListLoadReason::TagChanged => "切换标签失败",
+                        MemoListLoadReason::SearchApplied => "搜索失败",
+                        MemoListLoadReason::SearchCleared => "清除搜索失败",
+                    };
+                    self.set_status_err(ctx, e);
+                }
             },
             CommandResult::LoadNextPage { result, .. } => match result {
                 Ok(data) => {
@@ -902,7 +887,8 @@ impl App {
                     );
                     self.sync_selected_memo_with_selected_row();
                     if self.preview_is_visible() {
-                        if let Some(id) = self.state.main.preview.pending_open_after_page_load.take()
+                        if let Some(id) =
+                            self.state.main.preview.pending_open_after_page_load.take()
                         {
                             self.open_memo_preview_overlay(id);
                         }
@@ -1023,6 +1009,9 @@ impl App {
         self.state.main.stats = None;
         self.state.main.tag_meta = None;
         self.state.main.selected_tag.clear();
+        self.state.main.memo_search.editing = false;
+        self.state.main.memo_search.draft.clear();
+        self.state.main.memo_search.applied = None;
         self.ui.main.tag_state = ratatui_tree::TreeState::default();
 
         self.state.main.memos.clear();
@@ -1055,15 +1044,69 @@ impl App {
             return Ok(());
         };
         self.state.main.selected_tag = tag;
-        let q = if self.state.main.selected_tag.is_empty() {
-            None
-        } else {
-            Some(self.state.main.selected_tag.to_string())
-        };
         self.state.global.status = "切换标签中...".to_string();
         self.bump_command_epoch();
-        self.enqueue(Effect::LoadMemoIds { tag: q });
+        self.enqueue(Effect::LoadMemoList {
+            filter: self.current_memo_filter(),
+            reason: MemoListLoadReason::TagChanged,
+        });
         Ok(())
+    }
+
+    pub(crate) fn open_memo_search(&mut self) {
+        self.state.main.memo_search.editing = true;
+        self.state.main.memo_search.draft = self
+            .state
+            .main
+            .memo_search
+            .applied
+            .clone()
+            .unwrap_or_default();
+        self.state.global.status = "搜索笔记".to_string();
+    }
+
+    pub(crate) fn cancel_memo_search_editing(&mut self) {
+        self.state.main.memo_search.editing = false;
+        self.state.main.memo_search.draft = self
+            .state
+            .main
+            .memo_search
+            .applied
+            .clone()
+            .unwrap_or_default();
+        self.state.global.status = "已取消搜索输入".to_string();
+    }
+
+    pub(crate) fn apply_memo_search(&mut self) {
+        let query = self.state.main.memo_search.draft.trim().to_string();
+        self.state.main.memo_search.editing = false;
+        self.state.main.memo_search.draft = query.clone();
+        let reason = if query.is_empty() {
+            self.state.main.memo_search.applied = None;
+            self.state.global.status = "清除搜索中...".to_string();
+            MemoListLoadReason::SearchCleared
+        } else {
+            self.state.main.memo_search.applied = Some(query);
+            self.state.global.status = "搜索中...".to_string();
+            MemoListLoadReason::SearchApplied
+        };
+        self.bump_command_epoch();
+        self.enqueue(Effect::LoadMemoList {
+            filter: self.current_memo_filter(),
+            reason,
+        });
+    }
+
+    pub(crate) fn clear_memo_search(&mut self) {
+        self.state.main.memo_search.editing = false;
+        self.state.main.memo_search.draft.clear();
+        self.state.main.memo_search.applied = None;
+        self.state.global.status = "清除搜索中...".to_string();
+        self.bump_command_epoch();
+        self.enqueue(Effect::LoadMemoList {
+            filter: self.current_memo_filter(),
+            reason: MemoListLoadReason::SearchCleared,
+        });
     }
 
     fn selected_tag_in_list(&self) -> Option<String> {
@@ -1176,15 +1219,14 @@ impl App {
         } else {
             self.state.main.focus
         };
-        self.state.editor.restore_preview = if self.state.main.preview.presentation
-            != PreviewPresentation::Hidden
-        {
-            let presentation = self.state.main.preview.presentation;
-            self.state.main.preview.presentation = PreviewPresentation::Hidden;
-            Some(presentation)
-        } else {
-            None
-        };
+        self.state.editor.restore_preview =
+            if self.state.main.preview.presentation != PreviewPresentation::Hidden {
+                let presentation = self.state.main.preview.presentation;
+                self.state.main.preview.presentation = PreviewPresentation::Hidden;
+                Some(presentation)
+            } else {
+                None
+            };
         let initial = if self.state.main.selected_tag.is_empty() {
             "".to_string()
         } else {
@@ -1215,15 +1257,14 @@ impl App {
         } else {
             self.state.main.focus
         };
-        self.state.editor.restore_preview = if self.state.main.preview.presentation
-            != PreviewPresentation::Hidden
-        {
-            let presentation = self.state.main.preview.presentation;
-            self.state.main.preview.presentation = PreviewPresentation::Hidden;
-            Some(presentation)
-        } else {
-            None
-        };
+        self.state.editor.restore_preview =
+            if self.state.main.preview.presentation != PreviewPresentation::Hidden {
+                let presentation = self.state.main.preview.presentation;
+                self.state.main.preview.presentation = PreviewPresentation::Hidden;
+                Some(presentation)
+            } else {
+                None
+            };
         let tags = memo::tags_line(&memo.tags);
         let content = memo.content.trim().to_string();
         let text = if tags.is_empty() {
@@ -1360,6 +1401,31 @@ mod tests {
     fn show_editor(app: &mut App) {
         app.state.global.screen = Screen::Workspace;
         app.state.editor.presentation = EditorPresentation::Overlay;
+    }
+
+    fn move_command_selection_to(app: &mut App, target: &str, next_key: KeyEvent) {
+        let steps = app
+            .state
+            .global
+            .command_dock
+            .palette
+            .filtered_indices()
+            .len()
+            .max(1);
+        for _ in 0..steps {
+            if app
+                .state
+                .global
+                .command_dock
+                .palette
+                .selected_id()
+                .is_some_and(|id| id == target)
+            {
+                return;
+            }
+            app.dispatch([Action::CommandDockHandle(next_key)]).unwrap();
+        }
+        panic!("command not found in dock: {target}");
     }
 
     #[test]
@@ -1618,7 +1684,10 @@ mod tests {
         );
 
         app.dispatch([Action::OpenMemoPreview(1)]).unwrap();
-        assert_eq!(app.state.main.preview.presentation, PreviewPresentation::Overlay);
+        assert_eq!(
+            app.state.main.preview.presentation,
+            PreviewPresentation::Overlay
+        );
         assert_eq!(app.state.main.preview.pending_load, None);
 
         app.dispatch([Action::ToggleMemoPreviewFullscreen]).unwrap();
@@ -1688,13 +1757,34 @@ mod tests {
         assert_eq!(app.state.main.focus, Focus::MemoList);
         assert_eq!(app.state.main.selected_tag, "a");
         match app.effects.pop_front() {
-            Some(Effect::LoadMemoIds { tag }) => assert_eq!(tag.as_deref(), Some("a")),
+            Some(Effect::LoadMemoList { filter, reason }) => {
+                assert_eq!(filter.tag.as_deref(), Some("a"));
+                assert_eq!(reason, MemoListLoadReason::TagChanged);
+            }
             other => panic!("unexpected cmd: {:?}", other),
         }
     }
 
     #[test]
-    fn palette_select_tag_closes_preview_and_focuses_tags_when_sidebar_is_visible() {
+    fn activating_selected_tag_preserves_applied_search_filter() {
+        let mut app = app_for_test();
+        setup_simple_tag_tree(&mut app);
+        app.state.main.memo_search.applied = Some("axum".to_string());
+
+        app.dispatch([Action::ActivateSelectedTag]).unwrap();
+
+        match app.effects.pop_front() {
+            Some(Effect::LoadMemoList { filter, reason }) => {
+                assert_eq!(filter.tag.as_deref(), Some("a"));
+                assert_eq!(filter.text.as_deref(), Some("axum"));
+                assert_eq!(reason, MemoListLoadReason::TagChanged);
+            }
+            other => panic!("unexpected cmd: {:?}", other),
+        }
+    }
+
+    #[test]
+    fn command_dock_select_tag_closes_preview_and_focuses_tags_when_sidebar_is_visible() {
         let mut app = app_for_test();
         app.state.global.screen = Screen::Workspace;
         app.state.main.memo_cache.insert(
@@ -1710,12 +1800,9 @@ mod tests {
         app.dispatch([Action::OpenMemoPreview(1)]).unwrap();
         assert!(app.preview_is_visible());
 
-        app.dispatch([Action::OpenPalette]).unwrap();
-        for _ in 0..8 {
-            app.dispatch([Action::PaletteHandle(key(KeyCode::Down))])
-                .unwrap();
-        }
-        app.dispatch([Action::PaletteHandle(key(KeyCode::Enter))])
+        app.dispatch([Action::ToggleCommandDock]).unwrap();
+        move_command_selection_to(&mut app, "select_tag", key(KeyCode::Down));
+        app.dispatch([Action::CommandDockHandle(key(KeyCode::Enter))])
             .unwrap();
 
         assert_eq!(app.state.main.focus, Focus::Sidebar);
@@ -1725,7 +1812,7 @@ mod tests {
     }
 
     #[test]
-    fn palette_select_tag_closes_preview_and_opens_picker_when_sidebar_is_hidden() {
+    fn command_dock_select_tag_closes_preview_and_opens_picker_when_sidebar_is_hidden() {
         let mut app = app_for_test();
         app.state.global.screen = Screen::Workspace;
         app.state.main.sidebar_visible = false;
@@ -1742,12 +1829,9 @@ mod tests {
         app.dispatch([Action::OpenMemoPreview(1)]).unwrap();
         assert!(app.preview_is_visible());
 
-        app.dispatch([Action::OpenPalette]).unwrap();
-        for _ in 0..8 {
-            app.dispatch([Action::PaletteHandle(key(KeyCode::Down))])
-                .unwrap();
-        }
-        app.dispatch([Action::PaletteHandle(key(KeyCode::Enter))])
+        app.dispatch([Action::ToggleCommandDock]).unwrap();
+        move_command_selection_to(&mut app, "select_tag", key(KeyCode::Down));
+        app.dispatch([Action::CommandDockHandle(key(KeyCode::Enter))])
             .unwrap();
 
         assert_eq!(app.state.main.focus, Focus::MemoList);
@@ -1757,7 +1841,7 @@ mod tests {
     }
 
     #[test]
-    fn palette_uses_configured_overlay_keymap() {
+    fn command_dock_uses_configured_keymap() {
         let mut app = app_for_test();
         app.state.global.screen = Screen::Workspace;
         app.config.keymap.overlay.palette.accept = "Ctrl+O".parse().unwrap();
@@ -1766,31 +1850,28 @@ mod tests {
         app.config.keymap.overlay.palette.down = "j".parse().unwrap();
         app.config.keymap.overlay.palette.backspace = "Ctrl+H".parse().unwrap();
 
-        app.dispatch([Action::OpenPalette]).unwrap();
-        app.dispatch([Action::PaletteHandle(key(KeyCode::Char('j')))])
-            .unwrap();
-        app.dispatch([Action::PaletteHandle(key(KeyCode::Char('j')))])
-            .unwrap();
-        app.dispatch([Action::PaletteHandle(key_mod(
+        app.dispatch([Action::ToggleCommandDock]).unwrap();
+        move_command_selection_to(&mut app, "toggle_help", key(KeyCode::Char('j')));
+        app.dispatch([Action::CommandDockHandle(key_mod(
             KeyCode::Char('o'),
             KeyModifiers::CONTROL,
         ))])
         .unwrap();
 
-        assert!(!app.state.global.overlays.has_palette());
+        assert!(!app.command_dock_expanded());
         assert!(matches!(
             app.state.global.overlays.top(),
             Some(Overlay::Help(_))
         ));
 
-        app.dispatch([Action::OpenPalette]).unwrap();
-        app.dispatch([Action::PaletteHandle(key_mod(
+        app.dispatch([Action::ToggleCommandDock]).unwrap();
+        app.dispatch([Action::CommandDockHandle(key_mod(
             KeyCode::Char('w'),
             KeyModifiers::CONTROL,
         ))])
         .unwrap();
 
-        assert!(!app.state.global.overlays.has_palette());
+        assert!(!app.command_dock_expanded());
     }
 
     #[test]
@@ -1835,12 +1916,18 @@ mod tests {
 
         app.on_key(key(KeyCode::Char('l'))).unwrap();
         assert_eq!(app.state.main.selected_memo_row, Some(1));
-        assert_eq!(app.state.main.preview.presentation, PreviewPresentation::Overlay);
+        assert_eq!(
+            app.state.main.preview.presentation,
+            PreviewPresentation::Overlay
+        );
         assert_eq!(app.state.main.memo.as_ref().map(|m| m.id), Some(2));
 
         app.on_key(key(KeyCode::Char('h'))).unwrap();
         assert_eq!(app.state.main.selected_memo_row, Some(0));
-        assert_eq!(app.state.main.preview.presentation, PreviewPresentation::Overlay);
+        assert_eq!(
+            app.state.main.preview.presentation,
+            PreviewPresentation::Overlay
+        );
         assert_eq!(app.state.main.memo.as_ref().map(|m| m.id), Some(1));
     }
 

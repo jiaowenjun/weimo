@@ -11,7 +11,6 @@ use crate::keymap::{KeyBindings, KeyChord, KeyCombo};
 
 const DEFAULT_CONFIG_TOML: &str = include_str!("../config.toml");
 const APP_DIR_NAME: &str = "weimo-cli";
-const LEGACY_APP_DIR_NAME: &str = "weimo-tui";
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -33,7 +32,6 @@ pub struct UiConfig {
     pub main: UiMainConfig,
     pub login: UiLoginConfig,
     pub register: UiRegisterConfig,
-    pub status_bar: UiStatusBarConfig,
     pub command_dock: UiCommandDockConfig,
     pub workspace: UiWorkspaceConfig,
     pub editor: UiEditorConfig,
@@ -92,25 +90,8 @@ impl Default for UiRegisterConfig {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
-pub struct UiStatusBarConfig {
-    pub compact_max_width: u16,
-    pub medium_max_width: u16,
-    pub min_gap: u16,
-}
-
-impl Default for UiStatusBarConfig {
-    fn default() -> Self {
-        Self {
-            compact_max_width: 79,
-            medium_max_width: 119,
-            min_gap: 2,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(default)]
 pub struct UiCommandDockConfig {
+    pub compact_max_width: u16,
     pub collapsed_height: u16,
     pub expanded_height: u16,
     pub compact_expanded_height: u16,
@@ -119,6 +100,7 @@ pub struct UiCommandDockConfig {
 impl Default for UiCommandDockConfig {
     fn default() -> Self {
         Self {
+            compact_max_width: 79,
             collapsed_height: 1,
             expanded_height: 7,
             compact_expanded_height: 5,
@@ -153,10 +135,7 @@ impl Default for UiEditorConfig {
     fn default() -> Self {
         Self {
             overlay_width_ratio: UiRatio { num: 4, den: 5 },
-            overlay_height_ratio: UiRatio {
-                num: 41,
-                den: 50,
-            },
+            overlay_height_ratio: UiRatio { num: 41, den: 50 },
         }
     }
 }
@@ -167,7 +146,6 @@ pub struct UiOverlayConfig {
     pub help: UiHelpOverlayConfig,
     pub tag_picker: UiTagPickerOverlayConfig,
     pub confirm: UiConfirmOverlayConfig,
-    pub palette: UiPaletteOverlayConfig,
     pub expanded_clear: UiExpandedClearConfig,
 }
 
@@ -229,22 +207,6 @@ impl Default for UiConfirmOverlayConfig {
             button_left_percent: 48,
             button_gap_percent: 4,
             button_right_percent: 48,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(default)]
-pub struct UiPaletteOverlayConfig {
-    pub width: u16,
-    pub height: u16,
-}
-
-impl Default for UiPaletteOverlayConfig {
-    fn default() -> Self {
-        Self {
-            width: 78,
-            height: 58,
         }
     }
 }
@@ -335,7 +297,6 @@ pub struct KeymapConfig {
 #[serde(default)]
 pub struct KeymapGlobal {
     pub quit: KeyBindings,
-    pub open_palette: KeyBindings,
     pub focus_command_dock: KeyBindings,
     pub toggle_help: KeyBindings,
 }
@@ -344,7 +305,6 @@ impl Default for KeymapGlobal {
     fn default() -> Self {
         Self {
             quit: keys([chord(KeyCode::Char('c'), KeyModifiers::CONTROL)]),
-            open_palette: keys([chord(KeyCode::Char('p'), KeyModifiers::CONTROL)]),
             focus_command_dock: keys([chord(KeyCode::Char('p'), KeyModifiers::CONTROL)]),
             toggle_help: keys([chord(KeyCode::Char('h'), KeyModifiers::CONTROL)]),
         }
@@ -643,19 +603,15 @@ fn keys<const N: usize>(items: [KeyCombo; N]) -> KeyBindings {
 
 pub fn load_or_init_config() -> Result<AppConfig> {
     let path = config_file()?;
-    migrate_legacy_config_if_needed(&path)?;
     let data = match fs::read_to_string(&path) {
         Ok(v) => v,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             write_default_config_file(&path, DEFAULT_CONFIG_TOML)?;
-            return toml::from_str(DEFAULT_CONFIG_TOML)
-                .map(normalize_legacy_config)
-                .context("解析默认配置模板失败");
+            return toml::from_str(DEFAULT_CONFIG_TOML).context("解析默认配置模板失败");
         }
         Err(e) => return Err(e).with_context(|| format!("读取配置文件失败: {}", path.display())),
     };
     toml::from_str::<AppConfig>(&data)
-        .map(normalize_legacy_config)
         .with_context(|| format!("解析配置文件失败: {}", path.display()))
 }
 
@@ -703,82 +659,12 @@ fn normalize_base_url(raw: &str) -> Result<Url> {
     Ok(base_url)
 }
 
-fn normalize_legacy_config(cfg: AppConfig) -> AppConfig {
-    normalize_legacy_focus_command_dock(normalize_legacy_focus_tags(
-        normalize_legacy_focus_memos(normalize_legacy_toggle_help(
-            normalize_legacy_stats_panel_height(cfg),
-        )),
-    ))
-}
-
-fn normalize_legacy_stats_panel_height(mut cfg: AppConfig) -> AppConfig {
-    if cfg.ui.main.stats_panel_height == 3 {
-        cfg.ui.main.stats_panel_height = 5;
-    }
-    cfg
-}
-
-fn normalize_legacy_toggle_help(mut cfg: AppConfig) -> AppConfig {
-    let legacy_question_only = keys([chord(KeyCode::Char('?'), KeyModifiers::empty())]);
-    let legacy_question_and_f1 = keys([
-        chord(KeyCode::Char('?'), KeyModifiers::empty()),
-        chord(KeyCode::F(1), KeyModifiers::empty()),
-    ]);
-
-    if cfg.keymap.global.toggle_help.0.as_slice() == legacy_question_only.0.as_slice()
-        || cfg.keymap.global.toggle_help.0.as_slice() == legacy_question_and_f1.0.as_slice()
-    {
-        cfg.keymap.global.toggle_help = keys([chord(KeyCode::Char('h'), KeyModifiers::CONTROL)]);
-    }
-
-    cfg
-}
-
-fn normalize_legacy_focus_tags(mut cfg: AppConfig) -> AppConfig {
-    let legacy_focus_tags = keys([chord(KeyCode::Esc, KeyModifiers::empty())]);
-
-    if cfg.keymap.main.memos.focus_tags.0.as_slice() == legacy_focus_tags.0.as_slice() {
-        cfg.keymap.main.memos.focus_tags = KeyBindings::default();
-    }
-
-    cfg
-}
-
-fn normalize_legacy_focus_memos(mut cfg: AppConfig) -> AppConfig {
-    let legacy_focus_memos = keys([chord(KeyCode::Char('m'), KeyModifiers::empty())]);
-
-    if cfg.keymap.screen.main.focus_memos.0.as_slice() == legacy_focus_memos.0.as_slice() {
-        cfg.keymap.screen.main.focus_memos = keys([chord(KeyCode::Esc, KeyModifiers::empty())]);
-    }
-
-    cfg
-}
-
-fn normalize_legacy_focus_command_dock(mut cfg: AppConfig) -> AppConfig {
-    let default = KeymapGlobal::default();
-    if cfg.keymap.global.focus_command_dock.is_empty()
-        || cfg.keymap.global.focus_command_dock.0.as_slice()
-            == default.focus_command_dock.0.as_slice()
-    {
-        cfg.keymap.global.focus_command_dock = cfg.keymap.global.open_palette.clone();
-    }
-    cfg
-}
-
 fn config_file() -> Result<PathBuf> {
     Ok(config_dir()?.join("config.toml"))
 }
 
-fn legacy_config_file() -> Result<PathBuf> {
-    Ok(legacy_config_dir()?.join("config.toml"))
-}
-
 fn config_dir() -> Result<PathBuf> {
     named_config_dir(APP_DIR_NAME)
-}
-
-fn legacy_config_dir() -> Result<PathBuf> {
-    named_config_dir(LEGACY_APP_DIR_NAME)
 }
 
 fn named_config_dir(app_dir_name: &str) -> Result<PathBuf> {
@@ -789,21 +675,6 @@ fn named_config_dir(app_dir_name: &str) -> Result<PathBuf> {
     }
     let home = env::var("HOME").context("未设置 HOME 环境变量")?;
     Ok(PathBuf::from(home).join(".config").join(app_dir_name))
-}
-
-fn migrate_legacy_config_if_needed(path: &Path) -> Result<()> {
-    if path.exists() {
-        return Ok(());
-    }
-
-    let legacy_path = legacy_config_file()?;
-    if !legacy_path.exists() {
-        return Ok(());
-    }
-
-    let data = fs::read_to_string(&legacy_path)
-        .with_context(|| format!("读取旧配置文件失败: {}", legacy_path.display()))?;
-    write_default_config_file(path, &data)
 }
 
 fn write_default_config_file(path: &Path, data: &str) -> Result<()> {
@@ -899,6 +770,7 @@ mod tests {
         assert_eq!(cfg.ui.main.sidebar_width, 34);
         assert_eq!(cfg.ui.main.stats_panel_height, 5);
         assert_eq!(cfg.ui.overlay.tag_picker.percent_x, 62);
+        assert_eq!(cfg.ui.command_dock.compact_max_width, 79);
         assert_eq!(cfg.ui.memo_preview.centered.max_height, 30);
         assert_eq!(cfg.ui.markdown_preview.padding, 1);
 
@@ -1009,36 +881,6 @@ mod tests {
 
     #[test]
     #[serial]
-    fn load_or_init_migrates_legacy_weimo_tui_config() {
-        let xdg = tempdir().unwrap();
-        let prev_xdg = set_env("XDG_CONFIG_HOME", Some(xdg.path().to_str().unwrap()));
-        let prev_home = set_env("HOME", Some("/nope"));
-
-        let legacy_path = xdg.path().join(LEGACY_APP_DIR_NAME).join("config.toml");
-        std::fs::create_dir_all(legacy_path.parent().unwrap()).unwrap();
-        std::fs::write(
-            &legacy_path,
-            r#"
-[api]
-base_url = "http://legacy.example.com"
-"#,
-        )
-        .unwrap();
-
-        let cfg = load_or_init_config().unwrap();
-        let new_path = xdg.path().join(APP_DIR_NAME).join("config.toml");
-
-        assert!(new_path.exists());
-        assert_eq!(
-            cfg.api.base_url.as_deref(),
-            Some("http://legacy.example.com")
-        );
-
-        restore_env("XDG_CONFIG_HOME", prev_xdg);
-        restore_env("HOME", prev_home);
-    }
-
-    #[test]
     fn default_keymap_prefers_vi_navigation_bindings() {
         let cfg = AppConfig::default();
 
@@ -1189,7 +1031,7 @@ sidebar_width = 40
 
     #[test]
     #[serial]
-    fn load_or_init_ignores_removed_current_tag_height_and_normalizes_compact_stats_height() {
+    fn load_or_init_keeps_explicit_stats_panel_height() {
         let xdg = tempdir().unwrap();
         let prev_xdg = set_env("XDG_CONFIG_HOME", Some(xdg.path().to_str().unwrap()));
         let prev_home = set_env("HOME", Some("/nope"));
@@ -1200,121 +1042,14 @@ sidebar_width = 40
             &path,
             r#"
 [ui.main]
-current_tag_panel_height = 5
-stats_panel_height = 3
+stats_panel_height = 7
 "#,
         )
         .unwrap();
 
         let cfg = load_or_init_config().unwrap();
-        assert_eq!(cfg.ui.main.stats_panel_height, 5);
+        assert_eq!(cfg.ui.main.stats_panel_height, 7);
         assert_eq!(cfg.ui.main.sidebar_width, 34);
-
-        restore_env("XDG_CONFIG_HOME", prev_xdg);
-        restore_env("HOME", prev_home);
-    }
-
-    #[test]
-    #[serial]
-    fn load_or_init_normalizes_legacy_help_binding_to_ctrl_h() {
-        let xdg = tempdir().unwrap();
-        let prev_xdg = set_env("XDG_CONFIG_HOME", Some(xdg.path().to_str().unwrap()));
-        let prev_home = set_env("HOME", Some("/nope"));
-
-        let path = xdg.path().join(APP_DIR_NAME).join("config.toml");
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(
-            &path,
-            r#"
-[keymap.global]
-toggle_help = { default = "?" }
-"#,
-        )
-        .unwrap();
-
-        let cfg = load_or_init_config().unwrap();
-        assert!(
-            cfg.keymap
-                .global
-                .toggle_help
-                .matches_any_chord(KeyEvent::new(KeyCode::Char('h'), KeyModifiers::CONTROL))
-        );
-        assert!(
-            !cfg.keymap
-                .global
-                .toggle_help
-                .matches_any_chord(KeyEvent::new(KeyCode::Char('?'), KeyModifiers::NONE))
-        );
-
-        restore_env("XDG_CONFIG_HOME", prev_xdg);
-        restore_env("HOME", prev_home);
-    }
-
-    #[test]
-    #[serial]
-    fn load_or_init_removes_legacy_memo_focus_tags_escape_binding() {
-        let xdg = tempdir().unwrap();
-        let prev_xdg = set_env("XDG_CONFIG_HOME", Some(xdg.path().to_str().unwrap()));
-        let prev_home = set_env("HOME", Some("/nope"));
-
-        let path = xdg.path().join(APP_DIR_NAME).join("config.toml");
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(
-            &path,
-            r#"
-[keymap.main.memos]
-focus_tags = { default = "Esc" }
-"#,
-        )
-        .unwrap();
-
-        let cfg = load_or_init_config().unwrap();
-        assert!(cfg.keymap.main.memos.focus_tags.is_empty());
-        assert!(
-            !cfg.keymap
-                .main
-                .memos
-                .focus_tags
-                .matches_any_chord(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE))
-        );
-
-        restore_env("XDG_CONFIG_HOME", prev_xdg);
-        restore_env("HOME", prev_home);
-    }
-
-    #[test]
-    #[serial]
-    fn load_or_init_normalizes_legacy_focus_memos_binding_to_esc() {
-        let xdg = tempdir().unwrap();
-        let prev_xdg = set_env("XDG_CONFIG_HOME", Some(xdg.path().to_str().unwrap()));
-        let prev_home = set_env("HOME", Some("/nope"));
-
-        let path = xdg.path().join(APP_DIR_NAME).join("config.toml");
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(
-            &path,
-            r#"
-[keymap.screen.main]
-focus_memos = { default = "m" }
-"#,
-        )
-        .unwrap();
-
-        let cfg = load_or_init_config().unwrap();
-        assert!(
-            cfg.keymap
-                .screen
-                .main
-                .focus_memos
-                .matches_any_chord(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE))
-        );
-        assert!(
-            !cfg.keymap
-                .screen
-                .main
-                .focus_memos
-                .matches_any_chord(KeyEvent::new(KeyCode::Char('m'), KeyModifiers::NONE))
-        );
 
         restore_env("XDG_CONFIG_HOME", prev_xdg);
         restore_env("HOME", prev_home);

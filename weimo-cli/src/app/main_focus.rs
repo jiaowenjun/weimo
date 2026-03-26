@@ -1,9 +1,41 @@
 use anyhow::Result;
-use crossterm::event::KeyEvent;
+use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 
 use super::{Action, App, Focus};
 
 impl App {
+    pub(crate) fn on_key_memo_search(&mut self, key: KeyEvent) -> Result<()> {
+        if key.kind != KeyEventKind::Press {
+            return Ok(());
+        }
+
+        match key.code {
+            KeyCode::Esc => {
+                self.clear_pending_g();
+                self.cancel_memo_search_editing();
+            }
+            KeyCode::Enter => {
+                self.clear_pending_g();
+                self.apply_memo_search();
+            }
+            KeyCode::Backspace => {
+                self.clear_pending_g();
+                self.state.main.memo_search.draft.pop();
+            }
+            KeyCode::Char(ch)
+                if !key
+                    .modifiers
+                    .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT | KeyModifiers::META) =>
+            {
+                self.clear_pending_g();
+                self.state.main.memo_search.draft.push(ch);
+            }
+            _ => {}
+        }
+
+        Ok(())
+    }
+
     pub(crate) fn on_key_tags(&mut self, key: KeyEvent) -> Result<()> {
         if self.ui.main.tag_state.is_search_active() {
             let Some(ev) = self.ui.main.tag_state.handle_default_key(key) else {
@@ -33,6 +65,16 @@ impl App {
     }
 
     pub(crate) fn on_key_memos(&mut self, key: KeyEvent) -> Result<()> {
+        if key.kind != KeyEventKind::Press {
+            return Ok(());
+        }
+
+        if matches!(key.code, KeyCode::Char('/')) && key.modifiers.is_empty() {
+            self.clear_pending_g();
+            self.open_memo_search();
+            return Ok(());
+        }
+
         let km = self.config.keymap.main.memos.clone();
         if let Some(ch) = km.jump_top.repeated_double_press_chord()
             && ch.matches(key)
@@ -210,6 +252,55 @@ mod tests {
     }
 
     #[test]
+    fn slash_opens_memo_search_with_existing_query() {
+        let mut app = app_for_test();
+        app.state.main.focus = Focus::MemoList;
+        app.state.main.memo_search.applied = Some("axum".to_string());
+
+        app.on_key_memos(key(KeyCode::Char('/'))).unwrap();
+
+        assert!(app.state.main.memo_search.editing);
+        assert_eq!(app.state.main.memo_search.draft, "axum");
+    }
+
+    #[test]
+    fn memo_search_typing_and_enter_apply_search() {
+        let mut app = app_for_test();
+        app.state.main.focus = Focus::MemoList;
+        app.open_memo_search();
+
+        app.on_key_memo_search(key(KeyCode::Char('a'))).unwrap();
+        app.on_key_memo_search(key(KeyCode::Char('x'))).unwrap();
+        app.on_key_memo_search(key(KeyCode::Enter)).unwrap();
+
+        assert!(!app.state.main.memo_search.editing);
+        assert_eq!(app.state.main.memo_search.applied.as_deref(), Some("ax"));
+        match app.effects.pop_front() {
+            Some(crate::app::Effect::LoadMemoList { filter, reason }) => {
+                assert_eq!(filter.text.as_deref(), Some("ax"));
+                assert_eq!(reason, crate::app::MemoListLoadReason::SearchApplied);
+            }
+            other => panic!("unexpected effect: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn memo_search_escape_discards_draft() {
+        let mut app = app_for_test();
+        app.state.main.focus = Focus::MemoList;
+        app.state.main.memo_search.applied = Some("keep".to_string());
+        app.open_memo_search();
+        app.on_key_memo_search(key(KeyCode::Char('x'))).unwrap();
+
+        app.on_key_memo_search(key(KeyCode::Esc)).unwrap();
+
+        assert!(!app.state.main.memo_search.editing);
+        assert_eq!(app.state.main.memo_search.applied.as_deref(), Some("keep"));
+        assert_eq!(app.state.main.memo_search.draft, "keep");
+        assert!(app.effects.is_empty());
+    }
+
+    #[test]
     fn memos_jump_top_sequence_can_be_overridden_by_config() {
         let mut app = app_for_test();
         fill_memos(&mut app, 20);
@@ -300,7 +391,10 @@ mod tests {
 
         app.on_key_memos(key(KeyCode::Char(' '))).unwrap();
 
-        assert_eq!(app.state.main.preview.presentation, PreviewPresentation::Overlay);
+        assert_eq!(
+            app.state.main.preview.presentation,
+            PreviewPresentation::Overlay
+        );
         assert_eq!(app.state.main.preview.pending_load, Some(42));
     }
 
@@ -317,7 +411,10 @@ mod tests {
 
         app.on_key_memos(key(KeyCode::Enter)).unwrap();
 
-        assert_eq!(app.state.main.preview.presentation, PreviewPresentation::Overlay);
+        assert_eq!(
+            app.state.main.preview.presentation,
+            PreviewPresentation::Overlay
+        );
         assert_eq!(app.state.main.preview.pending_load, Some(42));
     }
 

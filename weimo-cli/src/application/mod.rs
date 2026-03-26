@@ -7,7 +7,7 @@ pub mod runtime;
 pub mod state;
 
 pub use action::Action;
-pub use command::{Command, CommandResult, CommandToken};
+pub use command::{Command, CommandResult, CommandToken, MemoListFilter, MemoListLoadReason};
 pub use effect::Effect;
 pub use event::{AppEvent, RenderFeedback};
 pub use ports::{ApiPort, Session, SessionStore};

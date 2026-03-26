@@ -48,8 +48,19 @@ impl From<UiMeasurements> for RenderFeedback {
 pub(crate) fn measure_main_layout(
     content_area: Rect,
     ui: &crate::config::UiConfig,
+    memo_search_bar_visible: bool,
 ) -> MainLayoutMeasurements {
-    let memo_list_visible_rows = components::main::memo_list_visible_rows(content_area, ui);
+    let sidebar_width = if components::main::sidebar_allowed_by_width(content_area.width) {
+        ui.main.sidebar_width
+    } else {
+        0
+    };
+    let body = Layout::default()
+        .direction(Direction::Horizontal)
+        .constraints([Constraint::Length(sidebar_width), Constraint::Min(0)])
+        .split(content_area);
+    let memo_list_visible_rows =
+        components::main::memo_list_visible_rows_in_panel(body[1], memo_search_bar_visible);
     let sidebar_allowed_by_width = components::main::sidebar_allowed_by_width(content_area.width);
     let preview_dock_allowed_by_width =
         components::main::preview_dock_allowed_by_width(content_area.width, ui);
@@ -91,18 +102,13 @@ pub fn draw(f: &mut Frame<'_>, app: &mut App) -> UiMeasurements {
             &app.config.ui,
         ),
         Screen::Workspace => {
-            measurements.main = Some(measure_main_layout(content_area, &app.config.ui));
+            measurements.main = Some(measure_main_layout(
+                content_area,
+                &app.config.ui,
+                app.memo_search_bar_visible(),
+            ));
             draw_workspace(f, app, content_area, &mut measurements);
         }
-        Screen::Editor => components::editor::draw(
-            f,
-            vm::EditorVm::new(&app.state),
-            overlay_active,
-            content_area,
-            &mut app.ui.editor.textarea_cache,
-            &app.config.ui,
-            &app.config.keymap,
-        ),
     }
 
     let collapsed_text = command_dock_collapsed_text(app);
@@ -139,13 +145,17 @@ pub fn draw(f: &mut Frame<'_>, app: &mut App) -> UiMeasurements {
                     &app.config.ui,
                 );
             }
-            crate::app::Overlay::Palette(_) | crate::app::Overlay::MemoPreview(_) => {}
         }
     }
     measurements
 }
 
-fn draw_workspace(f: &mut Frame<'_>, app: &mut App, content_area: Rect, measurements: &mut UiMeasurements) {
+fn draw_workspace(
+    f: &mut Frame<'_>,
+    app: &mut App,
+    content_area: Rect,
+    measurements: &mut UiMeasurements,
+) {
     app.ui
         .main
         .memos_state
@@ -172,6 +182,12 @@ fn draw_workspace(f: &mut Frame<'_>, app: &mut App, content_area: Rect, measurem
         focus: app.state.main.focus,
         sidebar_visible: app.state.main.sidebar_visible,
         selected_tag: &app.state.main.selected_tag,
+        memo_search_text: if app.state.main.memo_search.editing {
+            Some(app.state.main.memo_search.draft.as_str())
+        } else {
+            app.state.main.memo_search.applied.as_deref()
+        },
+        memo_search_editing: app.state.main.memo_search.editing,
         memos: &app.state.main.memos,
         memo_total: app.state.main.memo_ids_all.len(),
     };
@@ -248,12 +264,7 @@ fn draw_workspace(f: &mut Frame<'_>, app: &mut App, content_area: Rect, measurem
     }
 }
 
-fn draw_overlay_clear(
-    f: &mut Frame<'_>,
-    bounds: Rect,
-    area: Rect,
-    ui: &crate::config::UiConfig,
-) {
+fn draw_overlay_clear(f: &mut Frame<'_>, bounds: Rect, area: Rect, ui: &crate::config::UiConfig) {
     let ec = &ui.overlay.expanded_clear;
     f.render_widget(
         ExpandedClear::new(Clear)
@@ -347,7 +358,7 @@ fn editor_overlay_area(content_area: Rect, ui: &crate::config::UiConfig) -> Rect
 
 fn command_dock_height(width: u16, app: &App) -> u16 {
     if app.command_dock_expanded() {
-        if width <= app.config.ui.status_bar.compact_max_width {
+        if width <= app.config.ui.command_dock.compact_max_width {
             app.config.ui.command_dock.compact_expanded_height
         } else {
             app.config.ui.command_dock.expanded_height
@@ -369,7 +380,7 @@ fn command_dock_collapsed_text(app: &App) -> String {
             ": {}  {} 命令  {} 帮助  Enter 提交",
             app.state.global.status, dock, help
         ),
-        Screen::Workspace | Screen::Editor => {
+        Screen::Workspace => {
             if app.editor_visible() {
                 format!(
                     ": {}  {} 命令  {} 帮助  Esc 关闭编辑器  :w 保存",
@@ -385,13 +396,26 @@ fn command_dock_collapsed_text(app: &App) -> String {
                 )
             } else {
                 format!(
-                    ": {}  {} 命令  {} 帮助  Tab 切换区域  Enter/Space 打开预览",
-                    app.state.global.status, dock, help
+                    ": {}  {} 命令  {} 帮助  {}",
+                    app.state.global.status,
+                    dock,
+                    help,
+                    memo_list_dock_hint(app)
                 )
             }
         }
     };
     base
+}
+
+fn memo_list_dock_hint(app: &App) -> &'static str {
+    if app.state.main.memo_search.editing {
+        "Enter 应用搜索  Backspace 删除  Esc 取消"
+    } else if app.state.main.memo_search.applied.is_some() {
+        "/ 重新搜索  Esc 清除搜索  Enter/Space 打开预览"
+    } else {
+        "Tab 切换区域  / 搜索  Enter/Space 打开预览"
+    }
 }
 
 fn memo_preview_area(

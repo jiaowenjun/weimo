@@ -45,6 +45,7 @@ fn sidebar_width(vm: &MainVm<'_>, ui: &UiConfig, area_width: u16) -> u16 {
     }
 }
 
+#[cfg(test)]
 pub(crate) fn memo_list_visible_rows(area: Rect, ui: &UiConfig) -> u16 {
     let body = Layout::default()
         .direction(Direction::Horizontal)
@@ -53,7 +54,13 @@ pub(crate) fn memo_list_visible_rows(area: Rect, ui: &UiConfig) -> u16 {
             Constraint::Min(0),
         ])
         .split(area);
-    body[1].height.saturating_sub(2)
+    memo_list_visible_rows_in_panel(body[1], false)
+}
+
+pub(crate) fn memo_list_visible_rows_in_panel(area: Rect, search_bar_visible: bool) -> u16 {
+    area.height
+        .saturating_sub(2)
+        .saturating_sub(u16::from(search_bar_visible))
 }
 
 pub(crate) fn draw(
@@ -130,6 +137,7 @@ fn draw_content(
     suppress_focus_highlight: bool,
 ) {
     let memo_items: Vec<ListItem> = vm.memos.iter().map(memo_list_item).collect();
+    let search_bar_visible = vm.memo_search_editing || vm.memo_search_text.is_some();
 
     let memos_border_style = if !suppress_focus_highlight && vm.focus == Focus::MemoList {
         Style::default().fg(Color::Yellow)
@@ -138,20 +146,41 @@ fn draw_content(
     };
 
     let memo_title = memo_list_title(vm.selected_tag, memos_state.selected(), vm.memo_total);
-    let memo_list = List::new(memo_items)
-        .block(
-            Block::default()
-                .borders(Borders::ALL)
-                .border_type(BorderType::Rounded)
-                .border_style(memos_border_style)
-                .title(memo_title),
-        )
-        .highlight_style(
-            Style::default()
-                .add_modifier(Modifier::BOLD)
-                .bg(Color::Blue),
-        );
-    f.render_stateful_widget(memo_list, area, memos_state);
+    let block = Block::default()
+        .borders(Borders::ALL)
+        .border_type(BorderType::Rounded)
+        .border_style(memos_border_style)
+        .title(memo_title);
+    let inner = block.inner(area);
+    f.render_widget(block, area);
+
+    let content_rows = if search_bar_visible {
+        Layout::default()
+            .direction(Direction::Vertical)
+            .constraints([Constraint::Length(1), Constraint::Min(0)])
+            .split(inner)
+    } else {
+        Layout::default()
+            .direction(Direction::Vertical)
+            .constraints([Constraint::Min(0)])
+            .split(inner)
+    };
+
+    if search_bar_visible {
+        f.render_widget(memo_search_bar(vm), content_rows[0]);
+    }
+
+    let list_area = if search_bar_visible {
+        content_rows[1]
+    } else {
+        content_rows[0]
+    };
+    let memo_list = List::new(memo_items).highlight_style(
+        Style::default()
+            .add_modifier(Modifier::BOLD)
+            .bg(Color::Blue),
+    );
+    f.render_stateful_widget(memo_list, list_area, memos_state);
 }
 
 fn memo_list_item(entry: &MemoListEntry) -> ListItem<'static> {
@@ -177,6 +206,19 @@ fn memo_list_title(selected_tag: &str, selected_row: Option<usize>, total: usize
     format!(" 笔记列表 · {} ({}/{}) ", tag_text, current, total)
 }
 
+fn memo_search_bar(vm: &MainVm<'_>) -> Paragraph<'static> {
+    let text = vm.memo_search_text.unwrap_or("");
+    let style = if vm.memo_search_editing {
+        Style::default().add_modifier(Modifier::BOLD)
+    } else {
+        Style::default().fg(Color::DarkGray)
+    };
+    Paragraph::new(Line::from(vec![
+        Span::styled("搜索: ", Style::default().add_modifier(Modifier::BOLD)),
+        Span::styled(text.to_string(), style),
+    ]))
+}
+
 fn stats_text(stats: Option<&Stats>) -> Text<'static> {
     match stats {
         Some(stats) => Text::from(vec![
@@ -191,7 +233,8 @@ fn stats_text(stats: Option<&Stats>) -> Text<'static> {
 #[cfg(test)]
 mod tests {
     use super::{
-        memo_list_line, memo_list_title, sidebar_allowed_by_width, sidebar_width, stats_text,
+        memo_list_line, memo_list_title, memo_list_visible_rows_in_panel, sidebar_allowed_by_width,
+        sidebar_width, stats_text,
     };
     use crate::app::{Focus, MemoListEntry};
     use crate::config::UiConfig;
@@ -238,6 +281,14 @@ mod tests {
     }
 
     #[test]
+    fn memo_list_rows_leave_room_for_search_bar() {
+        let area = Rect::new(0, 0, 66, 20);
+
+        assert_eq!(memo_list_visible_rows_in_panel(area, false), 18);
+        assert_eq!(memo_list_visible_rows_in_panel(area, true), 17);
+    }
+
+    #[test]
     fn sidebar_width_is_zero_when_hidden() {
         let ui = UiConfig::default();
         let vm = MainVm {
@@ -245,6 +296,8 @@ mod tests {
             focus: Focus::MemoList,
             sidebar_visible: false,
             selected_tag: "",
+            memo_search_text: None,
+            memo_search_editing: false,
             memos: &[],
             memo_total: 0,
         };
@@ -260,6 +313,8 @@ mod tests {
             focus: Focus::MemoList,
             sidebar_visible: true,
             selected_tag: "",
+            memo_search_text: None,
+            memo_search_editing: false,
             memos: &[],
             memo_total: 0,
         };

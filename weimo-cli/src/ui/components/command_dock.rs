@@ -16,12 +16,7 @@ pub(crate) fn draw_collapsed(f: &mut Frame<'_>, area: Rect, text: &str) {
     f.render_widget(Paragraph::new(text).style(style), area);
 }
 
-pub(crate) fn draw_expanded(
-    f: &mut Frame<'_>,
-    area: Rect,
-    palette: &PaletteState,
-    hint: &str,
-) {
+pub(crate) fn draw_expanded(f: &mut Frame<'_>, area: Rect, palette: &PaletteState, hint: &str) {
     let block = Block::default()
         .borders(Borders::ALL)
         .border_type(BorderType::Rounded)
@@ -93,7 +88,10 @@ pub(crate) fn draw_expanded(
             .unwrap_or_default();
         let text = format!("{}{}{}{}", category, cmd.name, desc, shortcut);
         if i == selected {
-            lines.push(Line::from(Span::styled(format!("> {}", text), selected_style)));
+            lines.push(Line::from(Span::styled(
+                format!("> {}", text),
+                selected_style,
+            )));
         } else {
             lines.push(Line::from(format!("  {}", text)));
         }

@@ -4,7 +4,8 @@ use ratatui_vi::ViMode;
 
 use crate::config::KeymapConfig;
 
-use super::{Action, AppState, Screen};
+use super::Action;
+use crate::application::AppState;
 
 pub const ALL_COMMANDS: &[Command] = &[
     Command::new_static(
@@ -13,13 +14,6 @@ pub const ALL_COMMANDS: &[Command] = &[
         Some("退出 weimo-cli"),
         Some("全局"),
         Some("Ctrl+C"),
-    ),
-    Command::new_static(
-        "open_palette",
-        "命令栏",
-        Some("聚焦并展开命令栏"),
-        Some("全局"),
-        Some("Ctrl+P"),
     ),
     Command::new_static(
         "toggle_help",
@@ -132,13 +126,6 @@ pub fn shortcuts_for_command(id: &str, keymap: &KeymapConfig) -> Vec<String> {
 
     match id {
         "quit" => combos(&keymap.global.quit),
-        "open_palette" => {
-            if !keymap.global.focus_command_dock.is_empty() {
-                combos(&keymap.global.focus_command_dock)
-            } else {
-                combos(&keymap.global.open_palette)
-            }
-        }
         "toggle_help" => combos(&keymap.global.toggle_help),
         "refresh_all" => combos(&keymap.screen.main.refresh),
         "new_memo" => combos(&keymap.screen.main.new_memo),
@@ -166,20 +153,6 @@ pub fn shortcuts_text_for_command(id: &str, keymap: &KeymapConfig) -> String {
     shortcuts_for_command(id, keymap).join(" / ")
 }
 
-pub fn command_available_on(id: &str, screen: Screen) -> bool {
-    match id {
-        "quit" | "open_palette" | "toggle_help" => true,
-        "refresh_all" | "new_memo" | "edit_memo" | "delete_memo" | "logout" | "toggle_sidebar"
-        | "select_tag" | "focus_memos" => screen == Screen::Workspace,
-        "editor_save"
-        | "editor_save_quit"
-        | "editor_quit"
-        | "open_editor_fullscreen"
-        | "restore_editor_overlay" => screen == Screen::Editor,
-        _ => false,
-    }
-}
-
 pub fn command_available(id: &str, state: &AppState) -> bool {
     if matches!(
         id,
@@ -191,7 +164,12 @@ pub fn command_available(id: &str, state: &AppState) -> bool {
     ) {
         return state.editor.presentation != crate::app::EditorPresentation::Hidden;
     }
-    command_available_on(id, state.global.screen)
+    match id {
+        "quit" | "toggle_help" => true,
+        "refresh_all" | "new_memo" | "edit_memo" | "delete_memo" | "logout" | "toggle_sidebar"
+        | "select_tag" | "focus_memos" => state.global.screen == crate::app::Screen::Workspace,
+        _ => false,
+    }
 }
 
 pub fn run_command(id: &str, state: &AppState) -> Vec<Action> {
@@ -205,7 +183,6 @@ pub fn run_command(id: &str, state: &AppState) -> Vec<Action> {
 
     match id {
         "quit" => vec![Action::Quit],
-        "open_palette" => vec![Action::OpenPalette],
         "toggle_help" => vec![Action::ToggleHelp],
         "refresh_all" => vec![Action::RefreshAll],
         "new_memo" => vec![Action::StartCreateMemo],
@@ -260,6 +237,7 @@ fn key(code: KeyCode) -> KeyEvent {
 
 #[cfg(test)]
 mod tests {
+    use crate::app::{EditorPresentation, Screen};
     use crate::config::AppConfig;
 
     use super::*;
@@ -276,29 +254,23 @@ mod tests {
     }
 
     #[test]
-    fn command_available_on_main_screen() {
-        assert!(command_available_on("quit", Screen::Workspace));
-        assert!(command_available_on("new_memo", Screen::Workspace));
-        assert!(command_available_on("toggle_sidebar", Screen::Workspace));
-        assert!(command_available_on("select_tag", Screen::Workspace));
-        assert!(!command_available_on("editor_save", Screen::Workspace));
-    }
+    fn command_available_respects_workspace_and_editor_state() {
+        let mut state = AppState::default();
+        state.global.screen = Screen::Workspace;
+        assert!(command_available("quit", &state));
+        assert!(command_available("new_memo", &state));
+        assert!(command_available("toggle_sidebar", &state));
+        assert!(command_available("select_tag", &state));
+        assert!(!command_available("editor_save", &state));
 
-    #[test]
-    fn command_available_on_editor_screen() {
-        assert!(command_available_on("quit", Screen::Editor));
-        assert!(!command_available_on("new_memo", Screen::Editor));
-        assert!(command_available_on("editor_save", Screen::Editor));
+        state.editor.presentation = EditorPresentation::Overlay;
+        assert!(command_available("editor_save", &state));
     }
 
     #[test]
     fn run_command_returns_correct_actions() {
         let state = AppState::default();
         assert_eq!(run_command("quit", &state), vec![Action::Quit]);
-        assert_eq!(
-            run_command("open_palette", &state),
-            vec![Action::OpenPalette]
-        );
         assert_eq!(run_command("refresh_all", &state), vec![Action::RefreshAll]);
         assert_eq!(
             run_command("toggle_sidebar", &state),

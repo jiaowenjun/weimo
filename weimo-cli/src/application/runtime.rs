@@ -1,9 +1,11 @@
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 
-use crate::application::command::{LoadMemoIdsData, LoadNextPageData, RefreshAllData};
+use crate::application::command::{
+    LoadMemoListData, LoadNextPageData, MemoListFilter, RefreshAllData,
+};
 use crate::application::{ApiPort, Command, CommandResult, Session, SessionStore};
-use crate::model::MemoId;
+use crate::model::{MemoId, MemoSearchQuery, MemoTextFilter};
 
 pub struct AppServices {
     pub api: Box<dyn ApiPort + Send>,
@@ -99,24 +101,26 @@ impl CommandWorker {
             Command::RefreshAll {
                 token,
                 keep_selected,
-                selected_tag,
+                filter,
                 page_size,
             } => CommandResult::RefreshAll {
                 token,
                 keep_selected,
                 result: self
-                    .load_main_data(selected_tag.as_deref(), page_size)
+                    .load_main_data(&filter, page_size)
                     .await
                     .map_err(stringify),
             },
-            Command::LoadMemoIds {
+            Command::LoadMemoList {
                 token,
-                tag,
+                filter,
+                reason,
                 page_size,
-            } => CommandResult::LoadMemoIds {
+            } => CommandResult::LoadMemoList {
                 token,
+                reason,
                 result: self
-                    .load_memo_ids(tag.as_deref(), page_size)
+                    .load_memo_list(&filter, page_size)
                     .await
                     .map_err(stringify),
             },
@@ -173,18 +177,13 @@ impl CommandWorker {
 
     async fn load_main_data(
         &mut self,
-        selected_tag: Option<&str>,
+        filter: &MemoListFilter,
         page_size: usize,
     ) -> anyhow::Result<RefreshAllData> {
         let me = self.services.api.get_me().await.ok();
         let stats = self.services.api.get_stats().await.ok();
         let tag_meta = self.services.api.get_tag_meta().await.ok();
-        let memo_ids = self
-            .services
-            .api
-            .get_memo_ids(selected_tag)
-            .await
-            .unwrap_or_default();
+        let memo_ids = self.load_memo_ids_for_filter(filter).await?;
         let first_page_ids = memo_ids.iter().take(page_size).copied().collect::<Vec<_>>();
         let first_page_memos = self
             .services
@@ -204,17 +203,12 @@ impl CommandWorker {
         })
     }
 
-    async fn load_memo_ids(
+    async fn load_memo_list(
         &mut self,
-        tag: Option<&str>,
+        filter: &MemoListFilter,
         page_size: usize,
-    ) -> anyhow::Result<LoadMemoIdsData> {
-        let memo_ids = self
-            .services
-            .api
-            .get_memo_ids(tag)
-            .await
-            .unwrap_or_default();
+    ) -> anyhow::Result<LoadMemoListData> {
+        let memo_ids = self.load_memo_ids_for_filter(filter).await?;
         let first_page_ids = memo_ids.iter().take(page_size).copied().collect::<Vec<_>>();
         let first_page_memos = self
             .services
@@ -224,11 +218,28 @@ impl CommandWorker {
             .into_iter()
             .map(Into::into)
             .collect();
-        Ok(LoadMemoIdsData {
+        Ok(LoadMemoListData {
             memo_ids,
             first_page_ids,
             first_page_memos,
         })
+    }
+
+    async fn load_memo_ids_for_filter(
+        &mut self,
+        filter: &MemoListFilter,
+    ) -> anyhow::Result<Vec<MemoId>> {
+        if let Some(text) = filter.text.as_deref() {
+            let query = MemoSearchQuery {
+                tag: filter.tag.clone(),
+                text: Some(MemoTextFilter {
+                    contains: text.to_string(),
+                }),
+            };
+            self.services.api.search_memo_ids(&query).await
+        } else {
+            self.services.api.get_memo_ids(filter.tag.as_deref()).await
+        }
     }
 
     async fn load_next_page(
@@ -270,7 +281,8 @@ mod tests {
     use crate::application::ports::InMemorySessionStore;
     use crate::application::{AppEvent, Command, CommandToken};
     use crate::model::{
-        Memo, MemoCreate, MemoId, Stats, Token, TreeMeta, User, UserCreate, UserLogin,
+        Memo, MemoCreate, MemoId, MemoSearchQuery, Stats, Token, TreeMeta, User, UserCreate,
+        UserLogin,
     };
 
     use super::*;
@@ -318,6 +330,13 @@ mod tests {
         }
 
         async fn get_memo_ids(&mut self, _tag: Option<&str>) -> anyhow::Result<Vec<MemoId>> {
+            bail!("unused")
+        }
+
+        async fn search_memo_ids(
+            &mut self,
+            _query: &MemoSearchQuery,
+        ) -> anyhow::Result<Vec<MemoId>> {
             bail!("unused")
         }
 
@@ -401,5 +420,233 @@ mod tests {
             other => panic!("unexpected second event: {other:?}"),
         }
         assert_eq!(*calls.lock().expect("calls mutex poisoned"), vec![1, 2]);
+    }
+
+    struct FilterAwareApi {
+        calls: Arc<Mutex<Vec<String>>>,
+    }
+
+    #[async_trait]
+    impl ApiPort for FilterAwareApi {
+        fn base_url_string(&self) -> String {
+            String::new()
+        }
+
+        fn set_access_token(&mut self, _token: Option<String>) {}
+
+        fn set_refresh_token(&mut self, _token: Option<String>) {}
+
+        fn refresh_token(&self) -> Option<&str> {
+            None
+        }
+
+        async fn login(&mut self, _info: UserLogin) -> anyhow::Result<Token> {
+            bail!("unused")
+        }
+
+        async fn register(&mut self, _info: UserCreate) -> anyhow::Result<User> {
+            bail!("unused")
+        }
+
+        async fn refresh(&mut self) -> anyhow::Result<Token> {
+            bail!("unused")
+        }
+
+        async fn get_me(&mut self) -> anyhow::Result<User> {
+            bail!("unused")
+        }
+
+        async fn get_stats(&mut self) -> anyhow::Result<Stats> {
+            bail!("unused")
+        }
+
+        async fn get_tag_meta(&mut self) -> anyhow::Result<TreeMeta> {
+            bail!("unused")
+        }
+
+        async fn get_memo_ids(&mut self, tag: Option<&str>) -> anyhow::Result<Vec<MemoId>> {
+            self.calls
+                .lock()
+                .expect("calls mutex poisoned")
+                .push(format!("tag:{}", tag.unwrap_or("")));
+            Ok(vec![1, 2])
+        }
+
+        async fn search_memo_ids(
+            &mut self,
+            query: &MemoSearchQuery,
+        ) -> anyhow::Result<Vec<MemoId>> {
+            let tag = query.tag.as_deref().unwrap_or("");
+            let text = query
+                .text
+                .as_ref()
+                .map(|value| value.contains.as_str())
+                .unwrap_or("");
+            self.calls
+                .lock()
+                .expect("calls mutex poisoned")
+                .push(format!("search:{tag}:{text}"));
+            Ok(vec![9, 8])
+        }
+
+        async fn get_memo(&mut self, _id: MemoId) -> anyhow::Result<Memo> {
+            bail!("unused")
+        }
+
+        async fn get_memos_batch(&mut self, _ids: &[MemoId]) -> anyhow::Result<Vec<Memo>> {
+            Ok(Vec::new())
+        }
+
+        async fn create_memo(&mut self, _info: MemoCreate) -> anyhow::Result<MemoId> {
+            bail!("unused")
+        }
+
+        async fn update_memo(&mut self, _id: MemoId, _info: MemoCreate) -> anyhow::Result<MemoId> {
+            bail!("unused")
+        }
+
+        async fn delete_memo(&mut self, _id: MemoId) -> anyhow::Result<MemoId> {
+            bail!("unused")
+        }
+    }
+
+    #[tokio::test]
+    async fn memo_list_filter_without_text_uses_tag_ids_api() {
+        let calls = Arc::new(Mutex::new(Vec::new()));
+        let services = AppServices {
+            api: Box::new(FilterAwareApi {
+                calls: Arc::clone(&calls),
+            }),
+            session_store: Box::new(InMemorySessionStore::default()),
+        };
+        let mut worker = CommandWorker { services };
+
+        let ids = worker
+            .load_memo_ids_for_filter(&MemoListFilter {
+                tag: Some("work/rust".to_string()),
+                text: None,
+            })
+            .await
+            .unwrap();
+
+        assert_eq!(ids, vec![1, 2]);
+        assert_eq!(
+            *calls.lock().expect("calls mutex poisoned"),
+            vec!["tag:work/rust".to_string()]
+        );
+    }
+
+    #[tokio::test]
+    async fn memo_list_filter_with_text_uses_search_api() {
+        let calls = Arc::new(Mutex::new(Vec::new()));
+        let services = AppServices {
+            api: Box::new(FilterAwareApi {
+                calls: Arc::clone(&calls),
+            }),
+            session_store: Box::new(InMemorySessionStore::default()),
+        };
+        let mut worker = CommandWorker { services };
+
+        let ids = worker
+            .load_memo_ids_for_filter(&MemoListFilter {
+                tag: Some("work/rust".to_string()),
+                text: Some("axum".to_string()),
+            })
+            .await
+            .unwrap();
+
+        assert_eq!(ids, vec![9, 8]);
+        assert_eq!(
+            *calls.lock().expect("calls mutex poisoned"),
+            vec!["search:work/rust:axum".to_string()]
+        );
+    }
+
+    struct FailingMemoListApi;
+
+    #[async_trait]
+    impl ApiPort for FailingMemoListApi {
+        fn base_url_string(&self) -> String {
+            String::new()
+        }
+
+        fn set_access_token(&mut self, _token: Option<String>) {}
+
+        fn set_refresh_token(&mut self, _token: Option<String>) {}
+
+        fn refresh_token(&self) -> Option<&str> {
+            None
+        }
+
+        async fn login(&mut self, _info: UserLogin) -> anyhow::Result<Token> {
+            bail!("unused")
+        }
+
+        async fn register(&mut self, _info: UserCreate) -> anyhow::Result<User> {
+            bail!("unused")
+        }
+
+        async fn refresh(&mut self) -> anyhow::Result<Token> {
+            bail!("unused")
+        }
+
+        async fn get_me(&mut self) -> anyhow::Result<User> {
+            bail!("unused")
+        }
+
+        async fn get_stats(&mut self) -> anyhow::Result<Stats> {
+            bail!("unused")
+        }
+
+        async fn get_tag_meta(&mut self) -> anyhow::Result<TreeMeta> {
+            bail!("unused")
+        }
+
+        async fn get_memo_ids(&mut self, _tag: Option<&str>) -> anyhow::Result<Vec<MemoId>> {
+            bail!("memo ids failed")
+        }
+
+        async fn search_memo_ids(
+            &mut self,
+            _query: &MemoSearchQuery,
+        ) -> anyhow::Result<Vec<MemoId>> {
+            bail!("search failed")
+        }
+
+        async fn get_memo(&mut self, _id: MemoId) -> anyhow::Result<Memo> {
+            bail!("unused")
+        }
+
+        async fn get_memos_batch(&mut self, _ids: &[MemoId]) -> anyhow::Result<Vec<Memo>> {
+            bail!("unused")
+        }
+
+        async fn create_memo(&mut self, _info: MemoCreate) -> anyhow::Result<MemoId> {
+            bail!("unused")
+        }
+
+        async fn update_memo(&mut self, _id: MemoId, _info: MemoCreate) -> anyhow::Result<MemoId> {
+            bail!("unused")
+        }
+
+        async fn delete_memo(&mut self, _id: MemoId) -> anyhow::Result<MemoId> {
+            bail!("unused")
+        }
+    }
+
+    #[tokio::test]
+    async fn load_main_data_propagates_memo_list_errors() {
+        let services = AppServices {
+            api: Box::new(FailingMemoListApi),
+            session_store: Box::new(InMemorySessionStore::default()),
+        };
+        let mut worker = CommandWorker { services };
+
+        let err = worker
+            .load_main_data(&MemoListFilter::default(), 20)
+            .await
+            .unwrap_err();
+
+        assert!(err.to_string().contains("memo ids failed"));
     }
 }

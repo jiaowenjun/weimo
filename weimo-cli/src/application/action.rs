@@ -2,7 +2,7 @@ use std::time::Instant;
 
 use crossterm::event::KeyEvent;
 
-use crate::app::{EditorPresentation, Focus, PreviewPresentation};
+use crate::app::Focus;
 use crate::model::MemoId;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -17,12 +17,9 @@ pub enum Action {
     SelectTag,
     ActivateSelectedTag,
     ToggleCommandDock,
-    CloseCommandDock,
     CommandDockHandle(KeyEvent),
     ConfirmYes,
     ConfirmNo,
-    OpenPalette,
-    PaletteHandle(KeyEvent),
     OpenMemoPreview(MemoId),
     CloseMemoPreview,
     ToggleMemoPreviewFullscreen,
@@ -35,14 +32,8 @@ pub enum Action {
     MemoPreviewJumpLastLoaded,
     FocusNextPane,
     FocusPrevPane,
-    FocusPane(Focus),
-    ClosePreview,
-    SetPreviewPresentation(PreviewPresentation),
-    OpenEditorOverlay,
     OpenEditorFullscreen,
-    CloseEditor,
     RestoreEditorOverlay,
-    SetEditorPresentation(EditorPresentation),
     Quit,
     RefreshAll,
     Logout,

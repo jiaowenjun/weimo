@@ -5,9 +5,8 @@
 适用范围：
 
 - `weimo-cli/src/ui/components/command_dock.rs`
-- `weimo-cli/src/ui/components/status_bar.rs`
 - `weimo-cli/src/ui/mod.rs`
-- `weimo-cli/src/config.rs` 中与 `ui.command_dock`、`ui.workspace`、`ui.editor`、`ui.status_bar` 相关的配置
+- `weimo-cli/src/config.rs` 中与 `ui.command_dock`、`ui.workspace`、`ui.editor` 相关的配置
 - 底栏提示、命令栏高度、层级与显隐相关测试
 
 ## 修改流程
@@ -71,6 +70,12 @@
 - 不展示长句说明
 - 不重复帮助浮层已完整列出的说明
 
+### Memo Search 提示
+
+- `Memo List` 普通态下，折叠提示应包含 `/ 搜索`
+- `Memo List` 搜索输入态下，折叠提示应优先展示 `Enter 应用搜索`、`Backspace 删除`、`Esc 取消`
+- `Memo List` 已应用搜索时，折叠提示应优先展示 `/ 重新搜索`、`Esc 清除搜索`
+
 ## 展开态规则
 
 ### 布局
@@ -111,6 +116,9 @@
 
 - `Tab / Shift+Tab` 只遍历当前可见 pane
 - `t` 在侧栏可见时聚焦标签树；侧栏不可见时打开 `TagPicker`
+- `Memo List` 按 `/` 进入笔记搜索输入态
+- 搜索输入态吞掉工作区单键操作；`r`、`n`、`e`、`d`、分页和打开预览都不应生效
+- 搜索结果直接复用当前 `Memo List`，不创建新的 pane 或 overlay
 - `Enter / Space` 从列表打开预览
 - 从列表或预览进入编辑器时，若之前预览可见，需暂时隐藏并在退出编辑器后恢复
 - `Preview Fullscreen` 在使用 `h / l` 切换笔记时必须保持全屏态
@@ -125,6 +133,11 @@
 4. `Editor`
 5. `Preview Docked`
 6. 返回 `Memo List`
+
+Memo List 额外规则：
+
+- 搜索输入态下，`Esc` 只取消当前输入，不清除已应用结果
+- 已应用搜索且当前不在输入态时，`Esc` 先清除搜索，再恢复普通列表
 
 编辑器内额外规则：
 

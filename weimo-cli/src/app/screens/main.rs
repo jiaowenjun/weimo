@@ -17,6 +17,18 @@ pub(crate) fn on_key(app: &mut App, key: KeyEvent) -> Result<()> {
         if !keep {
             app.state.main.pending_g_at = None;
         }
+
+        if app.state.main.memo_search.editing {
+            return app.on_key_memo_search(key);
+        }
+
+        if matches!(key.code, KeyCode::Esc)
+            && key.modifiers.is_empty()
+            && app.state.main.memo_search.applied.is_some()
+        {
+            app.clear_memo_search();
+            return Ok(());
+        }
     }
 
     if app.state.main.focus == Focus::Sidebar && app.ui.main.tag_state.is_search_active() {
@@ -211,7 +223,40 @@ mod tests {
         assert_eq!(app.state.main.focus, Focus::MemoList);
         let effect = app.effects.pop_front().unwrap();
         match effect {
-            Effect::LoadMemoIds { tag } => assert_eq!(tag.as_deref(), Some("docs/search")),
+            Effect::LoadMemoList { filter, reason } => {
+                assert_eq!(filter.tag.as_deref(), Some("docs/search"));
+                assert_eq!(reason, crate::app::MemoListLoadReason::TagChanged);
+            }
+            other => panic!("unexpected effect: {:?}", other),
+        }
+    }
+
+    #[test]
+    fn memo_search_editing_swallows_main_screen_single_key_shortcuts() {
+        let mut app = app_for_test();
+        app.state.main.focus = Focus::MemoList;
+        app.open_memo_search();
+
+        on_key(&mut app, key(KeyCode::Char('r'))).unwrap();
+
+        assert_eq!(app.state.main.memo_search.draft, "r");
+        assert!(app.effects.is_empty());
+    }
+
+    #[test]
+    fn esc_clears_applied_memo_search_before_focus_shortcut() {
+        let mut app = app_for_test();
+        app.state.main.focus = Focus::MemoList;
+        app.state.main.memo_search.applied = Some("axum".to_string());
+
+        on_key(&mut app, key(KeyCode::Esc)).unwrap();
+
+        assert!(app.state.main.memo_search.applied.is_none());
+        match app.effects.pop_front() {
+            Some(Effect::LoadMemoList { filter, reason }) => {
+                assert_eq!(filter.text, None);
+                assert_eq!(reason, crate::app::MemoListLoadReason::SearchCleared);
+            }
             other => panic!("unexpected effect: {:?}", other),
         }
     }

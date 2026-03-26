@@ -7,11 +7,6 @@ use crate::data::{Claims, Memo, MemoCreate, MemoDb, MemoId, MemoSearchQuery, Mem
 use crate::error::WeimoResult;
 use crate::routers::AppState;
 
-#[derive(Debug, Deserialize)]
-pub struct MemoIdsQuery {
-    pub tag: Option<String>,
-}
-
 pub fn memo_router<U: UserDb + 'static, M: MemoDb + 'static>(state: AppState<U, M>) -> Router {
     Router::new()
         .route("/", post(create_memo))
@@ -22,24 +17,31 @@ pub fn memo_router<U: UserDb + 'static, M: MemoDb + 'static>(state: AppState<U, 
         .with_state(state)
 }
 
+#[derive(Debug, Default, Deserialize)]
+struct MemoIdsQuery {
+    tag: Option<String>,
+}
+
 async fn get_memo_ids<U: UserDb, M: MemoDb>(
     State(state): State<AppState<U, M>>,
     claims: Claims,
-    Query(query): Query<MemoIdsQuery>,
+    Query(params): Query<MemoIdsQuery>,
 ) -> WeimoResult<Json<Vec<MemoId>>> {
-    let tag = query.tag.unwrap_or_default().replace("|", "/");
-    tracing::debug!("收到笔记列表请求: username={}, tag='{}'", claims.sub, tag);
+    let query = MemoSearchQuery {
+        tag: params
+            .tag
+            .map(|tag| tag.replace('|', "/"))
+            .filter(|tag| !tag.is_empty()),
+        ..MemoSearchQuery::default()
+    };
+    tracing::debug!(
+        "收到兼容笔记ID请求: username={}, query={:?}",
+        claims.sub,
+        query
+    );
     let user = state.get_user(&claims.sub).await?;
-    let ids = state
-        .search_memo_ids(
-            user.username(),
-            &MemoSearchQuery {
-                tag: Some(tag),
-                ..MemoSearchQuery::default()
-            },
-        )
-        .await?;
-    tracing::debug!("笔记列表请求成功: {} 条笔记", ids.len());
+    let ids = state.search_memo_ids(user.username(), &query).await?;
+    tracing::debug!("兼容笔记ID请求成功: {} 条笔记", ids.len());
     Ok(Json(ids))
 }
 
@@ -183,7 +185,18 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_get_memo_ids_keeps_legacy_tag_behavior() {
+    async fn test_get_memo_ids_compat_without_tag_returns_all_ids() {
+        let state = setup_state().await;
+
+        let Json(ids) = get_memo_ids(State(state), test_claims(), Query(MemoIdsQuery::default()))
+            .await
+            .unwrap();
+
+        assert_eq!(ids, vec![2, 1]);
+    }
+
+    #[tokio::test]
+    async fn test_get_memo_ids_compat_converts_pipe_tag_separator() {
         let state = setup_state().await;
 
         let Json(ids) = get_memo_ids(
@@ -207,6 +220,7 @@ mod tests {
             State(state),
             test_claims(),
             Json(MemoSearchQuery {
+                tag: Some("work/rust".to_string()),
                 text: Some(MemoTextFilter {
                     contains: "axum".to_string(),
                 }),

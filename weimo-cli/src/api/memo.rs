@@ -1,6 +1,6 @@
 use anyhow::Result;
 
-use crate::model::{Memo, MemoCreate, MemoDto, MemoId};
+use crate::model::{Memo, MemoCreate, MemoDto, MemoId, MemoSearchQuery};
 
 use super::client::ApiClient;
 use super::mapper;
@@ -16,6 +16,14 @@ impl ApiClient {
         let mut ids: Vec<MemoId> = Self::parse_json(res).await?;
         ids.sort_by(|a, b| b.cmp(a));
         Ok(ids)
+    }
+
+    pub async fn search_memo_ids(&mut self, query: &MemoSearchQuery) -> Result<Vec<MemoId>> {
+        let url = self.url("memo/search")?;
+        let res = self
+            .send_authed(|c| c.post(url.clone()).json(query))
+            .await?;
+        Self::parse_json(res).await
     }
 
     pub async fn get_memo(&mut self, id: MemoId) -> Result<Memo> {
@@ -55,5 +63,37 @@ impl ApiClient {
         let url = self.url(&format!("memo/{}", id))?;
         let res = self.send_authed(|c| c.delete(url.clone())).await?;
         Self::parse_json(res).await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+    use url::Url;
+
+    use super::*;
+    use crate::model::MemoTextFilter;
+
+    #[test]
+    fn search_query_serializes_to_search_endpoint_payload() {
+        let client = ApiClient::new(Url::parse("http://localhost:8000/").unwrap()).unwrap();
+        let query = MemoSearchQuery {
+            tag: Some("work/rust".to_string()),
+            text: Some(MemoTextFilter {
+                contains: "axum".to_string(),
+            }),
+        };
+
+        let url = client.url("memo/search").unwrap();
+        let payload = serde_json::to_value(&query).unwrap();
+
+        assert_eq!(url.as_str(), "http://localhost:8000/memo/search");
+        assert_eq!(
+            payload,
+            json!({
+                "tag": "work/rust",
+                "text": { "contains": "axum" }
+            })
+        );
     }
 }

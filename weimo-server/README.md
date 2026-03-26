@@ -106,7 +106,7 @@ cargo run -p weimo-server -- --storage "/path/to/storage"
 | 当前用户 | `PATCH` | `/me/{nickname}` | Bearer | 通过路径参数更新昵称；空响应体 |
 | 当前用户 | `GET` | `/me/stats` | Bearer | 响应：`Stats` |
 | 笔记 | `POST` | `/memo` | Bearer | 请求体：`MemoCreate`；响应：`MemoId` |
-| 笔记 | `GET` | `/memo/ids?tag=<tag>` | Bearer | 响应：`MemoId[]`；兼容旧接口，`tag` 可选 |
+| 笔记 | `GET` | `/memo/ids?tag=...` | Bearer | 兼容旧接口；响应：`MemoId[]` |
 | 笔记 | `POST` | `/memo/search` | Bearer | 请求体：`MemoSearchQuery`；响应：`MemoId[]` |
 | 笔记 | `POST` | `/memo/batch` | Bearer | 请求体：`MemoId[]`；响应：`Memo[]` |
 | 笔记 | `GET` | `/memo/{id}` | Bearer | 响应：`Memo` |
@@ -117,12 +117,11 @@ cargo run -p weimo-server -- --storage "/path/to/storage"
 
 标签路径中如果需要把 `/` 放进 URL 路径参数，可以使用 `|` 代替。例如：
 
-- 查询某个标签下的笔记：`GET /memo/ids?tag=work|rust`
 - 重命名标签：`PUT /tag/work|rust`
 
 ## Memo 搜索
 
-新增统一搜索入口 `POST /memo/search`，用于组合标签、日期和全文条件。返回值仍然是 `MemoId[]`，可以继续配合 `/memo/batch` 获取详情。
+统一搜索入口 `POST /memo/search` 用于组合标签、日期和全文条件。返回值仍然是 `MemoId[]`，可以继续配合 `/memo/batch` 获取详情。
 
 `MemoSearchQuery` 结构：
 
@@ -148,4 +147,3 @@ cargo run -p weimo-server -- --storage "/path/to/storage"
 - `text.contains` 为大小写不敏感的简单包含匹配
 - 多个条件使用 `AND` 组合
 - 结果默认按创建时间倒序，若创建时间相同则按 `MemoId` 倒序
-- `GET /memo/ids?tag=...` 仅保留为兼容入口，内部复用同一套搜索实现

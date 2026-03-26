@@ -49,6 +49,8 @@ pub struct MainVm<'a> {
     pub focus: Focus,
     pub sidebar_visible: bool,
     pub selected_tag: &'a str,
+    pub memo_search_text: Option<&'a str>,
+    pub memo_search_editing: bool,
     pub memos: &'a [MemoListEntry],
     pub memo_total: usize,
 }
@@ -111,6 +113,8 @@ pub enum HelpContext {
     },
     MainMemos {
         sidebar_visible: bool,
+        search_editing: bool,
+        search_applied: bool,
     },
     TagPicker {
         search_active: bool,
@@ -148,21 +152,21 @@ impl HelpVm {
                     } else if app.preview_focus_active() {
                         HelpContext::MemoPreview
                     } else {
-                    let sidebar_visible =
-                        app.state.main.sidebar_visible && app.layout.main.sidebar_allowed_by_width;
-                    if app.state.main.focus == Focus::Sidebar && sidebar_visible {
-                        HelpContext::MainTags {
-                            search_active: app.ui.main.tag_state.is_search_active(),
+                        let sidebar_visible = app.state.main.sidebar_visible
+                            && app.layout.main.sidebar_allowed_by_width;
+                        if app.state.main.focus == Focus::Sidebar && sidebar_visible {
+                            HelpContext::MainTags {
+                                search_active: app.ui.main.tag_state.is_search_active(),
+                            }
+                        } else {
+                            HelpContext::MainMemos {
+                                sidebar_visible,
+                                search_editing: app.state.main.memo_search.editing,
+                                search_applied: app.state.main.memo_search.applied.is_some(),
+                            }
                         }
-                    } else {
-                        HelpContext::MainMemos { sidebar_visible }
-                    }
                     }
                 }
-                crate::app::Screen::Editor => HelpContext::Editor {
-                    mode: app.state.editor.vim.mode(),
-                    tag_completion_active: editor_tag_completion_active(&app.state),
-                },
             },
         };
 
@@ -200,9 +204,9 @@ mod tests {
     use std::time::Duration;
 
     use crate::api::ApiClient;
+    use crate::app::Screen;
     use crate::config;
     use crate::model::TreeMeta;
-    use crate::{app::Screen, app::palette::PaletteState};
     use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
     use ratatui_vi::ViMode;
     use url::Url;
@@ -307,11 +311,9 @@ mod tests {
         let _down = app.config.keymap.overlay.palette.down.display();
         let _backspace = app.config.keymap.overlay.palette.backspace.display();
 
-        let commands = app.palette_commands();
-        let p = PaletteState::new(commands);
-        app.state.global.overlays.open_palette(p);
+        app.state.global.command_dock.expanded = true;
 
-        assert!(app.state.global.overlays.has_palette());
+        assert!(app.command_dock_expanded());
     }
 
     #[test]
@@ -364,6 +366,24 @@ mod tests {
             HelpContext::Editor {
                 mode: ViMode::Insert,
                 tag_completion_active: true,
+            }
+        );
+    }
+
+    #[test]
+    fn help_vm_marks_memo_search_state_when_search_is_active() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Workspace;
+        app.state.main.memo_search.applied = Some("axum".to_string());
+
+        let vm = HelpVm::new(&app);
+
+        assert_eq!(
+            vm.context,
+            HelpContext::MainMemos {
+                sidebar_visible: true,
+                search_editing: false,
+                search_applied: true,
             }
         );
     }

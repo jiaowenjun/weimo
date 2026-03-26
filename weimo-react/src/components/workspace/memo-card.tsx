@@ -107,12 +107,17 @@ export function MemoCard({ id }: { id: MemoId }) {
   return (
     <>
       <article
-        className="rounded-[1.75rem] border border-border/70 bg-panel px-5 py-5 shadow-soft transition-transform duration-200 hover:-translate-y-0.5"
+        className="group relative overflow-hidden rounded-[1.75rem] border border-border/70 bg-panel px-5 py-5 shadow-soft transition-[background-color,border-color,box-shadow] duration-200 hover:border-primary/25 hover:bg-panel-soft/70 hover:shadow-pane focus-within:border-primary/30 focus-within:bg-panel-soft/75 focus-within:shadow-pane"
         onDoubleClick={() => setIsEditing(true)}
       >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-5 left-0 w-1 rounded-r-full bg-primary/0 transition-colors duration-200 group-hover:bg-primary/55 group-focus-within:bg-primary/65"
+        />
+
         <MarkdownPreview content={memo.content} />
 
-        <div className="mt-5 flex flex-col gap-3 border-t border-border/70 pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-5 flex flex-col gap-3 border-t border-border/70 pt-4 transition-colors duration-200 group-hover:border-primary/20 group-focus-within:border-primary/25 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-2">
             {memo.tags.map((tag) => (
               <button
@@ -127,7 +132,7 @@ export function MemoCard({ id }: { id: MemoId }) {
           </div>
 
           <div className="flex items-center justify-between gap-3 sm:justify-end">
-            <span className="text-xs text-muted-foreground">
+            <span className="text-xs text-muted-foreground transition-colors duration-200 group-hover:text-foreground/70 group-focus-within:text-foreground/75">
               {formatMemoTimestamp(memo.createdAt)}
             </span>
 

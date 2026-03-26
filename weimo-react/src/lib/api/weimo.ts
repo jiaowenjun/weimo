@@ -2,7 +2,16 @@
 
 import { apiClient } from "@/lib/api/client";
 import { mapMemo } from "@/lib/memo";
-import type { Memo, MemoDto, MemoId, MemoPayload, Stats, TagTree, User } from "@/lib/types";
+import type {
+  Memo,
+  MemoDto,
+  MemoId,
+  MemoPayload,
+  MemoSearchQuery,
+  Stats,
+  TagTree,
+  User,
+} from "@/lib/types";
 
 export async function getMe() {
   const { data } = await apiClient.get<User>("/me");
@@ -19,10 +28,22 @@ export async function getTagTree() {
   return data;
 }
 
-export async function getMemoIds(tag: string) {
-  const safeTag = tag.replaceAll("/", "|");
-  const query = safeTag ? `?tag=${encodeURIComponent(safeTag)}` : "";
-  const { data } = await apiClient.get<MemoId[]>(`/memo/ids${query}`);
+export async function getMemoIds(search: MemoSearchQuery = {}) {
+  const payload: MemoSearchQuery = {};
+
+  if (search.tag?.trim()) {
+    payload.tag = search.tag;
+  }
+
+  if (search.created_at) {
+    payload.created_at = search.created_at;
+  }
+
+  if (search.text?.contains.trim()) {
+    payload.text = { contains: search.text.contains.trim() };
+  }
+
+  const { data } = await apiClient.post<MemoId[]>("/memo/search", payload);
   return [...data].sort((left, right) => right - left);
 }
 

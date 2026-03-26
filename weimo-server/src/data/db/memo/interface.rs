@@ -1,4 +1,4 @@
-use crate::data::{Memo, MemoCreate, MemoId, MemoUpdate};
+use crate::data::{Memo, MemoCreate, MemoId, MemoSearchQuery, MemoUpdate};
 use crate::error::WeimoResult;
 
 /// 异步笔记数据库操作接口
@@ -47,4 +47,33 @@ pub trait MemoDb: Send + Sync + Clone {
 
     /// 获取用户所有笔记的 ID 列表，失败返回空列表
     async fn get_ids(&self, user: &str) -> Vec<MemoId>;
+
+    /// 统一搜索接口
+    async fn search_ids(
+        &self,
+        user: &str,
+        query: &MemoSearchQuery,
+        candidates: Option<&[MemoId]>,
+    ) -> WeimoResult<Vec<MemoId>> {
+        query.validate()?;
+
+        let ids = match candidates {
+            Some(ids) => ids.to_vec(),
+            None => self.get_ids(user).await,
+        };
+
+        let mut matched = Vec::new();
+        for id in ids {
+            let memo = self.get(user, &id).await?;
+            if query.matches(&memo) {
+                matched.push((id, memo.create_t_utc()));
+            }
+        }
+
+        matched.sort_unstable_by(|(left_id, left_ct), (right_id, right_ct)| {
+            right_ct.cmp(left_ct).then_with(|| right_id.cmp(left_id))
+        });
+
+        Ok(matched.into_iter().map(|(id, _)| id).collect())
+    }
 }

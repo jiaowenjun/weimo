@@ -6,6 +6,8 @@ use super::CommandResult;
 pub struct RenderFeedback {
     pub memo_list_visible_rows: Option<u16>,
     pub sidebar_allowed_by_width: Option<bool>,
+    pub preview_dock_allowed_by_width: Option<bool>,
+    pub editor_overlay_allowed_by_width: Option<bool>,
     pub help_max_scroll: Option<u16>,
     pub memo_preview_max_scroll: Option<u16>,
 }

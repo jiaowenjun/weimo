@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use crate::data::{Db, MemoDb, UserDb};
-use crate::data::{Memo, MemoCreate, MemoId, MemoUpdate, Stats, User, UserCreate};
+use crate::data::{Memo, MemoCreate, MemoId, MemoSearchQuery, MemoUpdate, Stats, User, UserCreate};
 use crate::data::{TagTree, TreeMeta};
 use crate::error::{WeimoError, WeimoResult};
 
@@ -94,8 +94,25 @@ impl MemoManager {
         db.get_memos(&self.username, ids).await
     }
 
-    pub fn get_memo_ids(&self, tag: &str) -> WeimoResult<Vec<&MemoId>> {
-        self.tag_tree.get_memo_ids(tag)
+    pub async fn search_memo_ids<U: UserDb, M: MemoDb>(
+        &self,
+        db: &Db<U, M>,
+        query: &MemoSearchQuery,
+    ) -> WeimoResult<Vec<MemoId>> {
+        if let Some(tag) = query.tag.as_deref().filter(|tag| !tag.is_empty()) {
+            let candidates = self
+                .tag_tree
+                .get_memo_ids(tag)?
+                .into_iter()
+                .copied()
+                .collect::<Vec<_>>();
+
+            return db
+                .search_memo_ids(&self.username, query, Some(&candidates))
+                .await;
+        }
+
+        db.search_memo_ids(&self.username, query, None).await
     }
 
     pub async fn upd_tag<U: UserDb, M: MemoDb>(
@@ -210,11 +227,16 @@ impl<U: UserDb, M: MemoDb> DataManager<U, M> {
             .await
     }
 
-    pub fn get_memo_ids(&self, username: &str, tag: &str) -> WeimoResult<Vec<&MemoId>> {
+    pub async fn search_memo_ids(
+        &self,
+        username: &str,
+        query: &MemoSearchQuery,
+    ) -> WeimoResult<Vec<MemoId>> {
         self.memo_managers
             .get(username)
             .ok_or(WeimoError::UserNotFound(username.to_string()))?
-            .get_memo_ids(tag)
+            .search_memo_ids(&self.db, query)
+            .await
     }
 
     pub async fn upd_tag(

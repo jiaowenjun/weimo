@@ -66,12 +66,20 @@ impl App {
             return;
         }
 
+        if self.preview_is_visible() {
+            self.state.main.preview.scroll = 0;
+        }
+
         if let Some(memo) = self.state.main.memo_cache.get(&id).cloned() {
             self.state.main.memo = Some(memo);
+            self.state.main.preview.pending_load = None;
             return;
         }
 
         self.state.main.memo = None;
+        if self.preview_is_visible() {
+            self.state.main.preview.pending_load = Some(id);
+        }
         self.enqueue(Effect::LoadMemo { id });
     }
 

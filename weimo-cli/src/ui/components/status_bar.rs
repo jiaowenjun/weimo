@@ -143,7 +143,7 @@ fn segments_for_state(
     let right_segments = match state.global.screen {
         Screen::Login => login_segments(keymap),
         Screen::Register => register_segments(keymap),
-        Screen::Main => main_segments(state, keymap, props),
+        Screen::Workspace => main_segments(state, keymap, props),
         Screen::Editor => editor_segments(state, keymap),
     };
     segments.extend(right_segments);
@@ -300,9 +300,9 @@ fn current_view_label(state: &AppState) -> &'static str {
     match state.global.screen {
         Screen::Login => "登录",
         Screen::Register => "注册",
-        Screen::Main => match state.main.focus {
-            Focus::Tags => "标签",
-            Focus::Memos => "笔记",
+        Screen::Workspace => match state.main.focus {
+            Focus::Sidebar => "标签",
+            Focus::MemoList => "笔记",
         },
         Screen::Editor => "编辑器",
     }
@@ -509,7 +509,7 @@ fn main_segments(
     props: StatusBarProps,
 ) -> Vec<StatusBarSegment> {
     match state.main.focus {
-        Focus::Tags if props.tag_search_active => vec![
+        Focus::Sidebar if props.tag_search_active => vec![
             segment(
                 shortcut(&keymap.global.toggle_help, "帮助"),
                 StatusBarLane::Right,
@@ -535,7 +535,7 @@ fn main_segments(
                 StatusBarProfile::Medium,
             ),
         ],
-        Focus::Tags => vec![
+        Focus::Sidebar => vec![
             segment(
                 shortcut(&keymap.global.toggle_help, "帮助"),
                 StatusBarLane::Right,
@@ -573,7 +573,7 @@ fn main_segments(
                 StatusBarProfile::Medium,
             ),
         ],
-        Focus::Memos => {
+        Focus::MemoList => {
             let mut segments = vec![
                 segment(
                     shortcut(&keymap.global.toggle_help, "帮助"),
@@ -1127,8 +1127,8 @@ mod tests {
     #[test]
     fn tag_picker_overlay_uses_tag_picker_status_bar() {
         let mut state = AppState::default();
-        state.global.screen = Screen::Main;
-        state.main.focus = Focus::Memos;
+        state.global.screen = Screen::Workspace;
+        state.main.focus = Focus::MemoList;
         state.global.overlays.open_tag_picker();
         let keymap = KeymapConfig::default();
 
@@ -1152,8 +1152,8 @@ mod tests {
     #[test]
     fn tag_picker_search_uses_search_status_bar() {
         let mut state = AppState::default();
-        state.global.screen = Screen::Main;
-        state.main.focus = Focus::Memos;
+        state.global.screen = Screen::Workspace;
+        state.main.focus = Focus::MemoList;
         state.global.overlays.open_tag_picker();
 
         let text = status_bar_text(
@@ -1175,7 +1175,7 @@ mod tests {
     #[test]
     fn preview_overlay_uses_preview_status_bar() {
         let mut state = AppState::default();
-        state.global.screen = Screen::Main;
+        state.global.screen = Screen::Workspace;
         state.main.memo_ids_all = vec![1, 2, 3];
         state.global.overlays.open_memo_preview(2);
         let keymap = KeymapConfig::default();
@@ -1204,7 +1204,7 @@ mod tests {
     #[test]
     fn preview_overlay_compact_width_keeps_help_and_close() {
         let mut state = AppState::default();
-        state.global.screen = Screen::Main;
+        state.global.screen = Screen::Workspace;
         state.main.memo_ids_all = vec![1, 2, 3];
         state.global.overlays.open_memo_preview(2);
         let keymap = KeymapConfig::default();
@@ -1233,8 +1233,8 @@ mod tests {
     #[test]
     fn main_screen_left_only_shows_current_view() {
         let mut state = AppState::default();
-        state.global.screen = Screen::Main;
-        state.main.focus = Focus::Memos;
+        state.global.screen = Screen::Workspace;
+        state.main.focus = Focus::MemoList;
         state.main.selected_tag = "docs/search".to_string();
         state.main.selected_memo_row = Some(1);
         state.main.memo_ids_all = vec![1, 2, 3, 4];
@@ -1259,8 +1259,8 @@ mod tests {
     #[test]
     fn main_memos_status_bar_uses_t_for_tags_by_default() {
         let mut state = AppState::default();
-        state.global.screen = Screen::Main;
-        state.main.focus = Focus::Memos;
+        state.global.screen = Screen::Workspace;
+        state.main.focus = Focus::MemoList;
         let keymap = KeymapConfig::default();
 
         let text = status_bar_text(
@@ -1280,8 +1280,8 @@ mod tests {
     #[test]
     fn main_tags_show_quit_as_second_priority_shortcut() {
         let mut state = AppState::default();
-        state.global.screen = Screen::Main;
-        state.main.focus = Focus::Tags;
+        state.global.screen = Screen::Workspace;
+        state.main.focus = Focus::Sidebar;
         let keymap = KeymapConfig::default();
 
         let text = status_bar_text(
@@ -1313,8 +1313,8 @@ mod tests {
     #[test]
     fn main_memos_show_panel_nav_as_third_priority_shortcut() {
         let mut state = AppState::default();
-        state.global.screen = Screen::Main;
-        state.main.focus = Focus::Memos;
+        state.global.screen = Screen::Workspace;
+        state.main.focus = Focus::MemoList;
         let keymap = KeymapConfig::default();
 
         let text = status_bar_text(
@@ -1346,8 +1346,8 @@ mod tests {
     #[test]
     fn main_tag_search_keeps_current_view_on_left() {
         let mut state = AppState::default();
-        state.global.screen = Screen::Main;
-        state.main.focus = Focus::Tags;
+        state.global.screen = Screen::Workspace;
+        state.main.focus = Focus::Sidebar;
 
         let text = status_bar_text(
             &state,
@@ -1463,8 +1463,8 @@ mod tests {
     #[test]
     fn status_text_no_longer_affects_status_bar() {
         let mut state = AppState::default();
-        state.global.screen = Screen::Main;
-        state.main.focus = Focus::Memos;
+        state.global.screen = Screen::Workspace;
+        state.main.focus = Focus::MemoList;
 
         let first = status_bar_text(
             &state,
@@ -1529,8 +1529,8 @@ mod tests {
     #[test]
     fn main_memos_tight_width_keeps_help() {
         let mut state = AppState::default();
-        state.global.screen = Screen::Main;
-        state.main.focus = Focus::Memos;
+        state.global.screen = Screen::Workspace;
+        state.main.focus = Focus::MemoList;
         let keymap = KeymapConfig::default();
 
         let text = status_bar_text(
@@ -1555,8 +1555,8 @@ mod tests {
     #[test]
     fn main_memos_medium_width_keeps_help_then_quit() {
         let mut state = AppState::default();
-        state.global.screen = Screen::Main;
-        state.main.focus = Focus::Memos;
+        state.global.screen = Screen::Workspace;
+        state.main.focus = Focus::MemoList;
         let keymap = KeymapConfig::default();
 
         let text = status_bar_text(
@@ -1584,8 +1584,8 @@ mod tests {
     #[test]
     fn fit_never_overflows_or_wraps() {
         let mut state = AppState::default();
-        state.global.screen = Screen::Main;
-        state.main.focus = Focus::Memos;
+        state.global.screen = Screen::Workspace;
+        state.main.focus = Focus::MemoList;
 
         let text = status_bar_text(
             &state,

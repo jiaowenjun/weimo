@@ -3,10 +3,13 @@ use std::collections::HashMap;
 use std::time::Instant;
 
 use crate::model::{Memo, MemoId, Stats, TreeMeta, User};
+use ratatui_command_palette::PaletteState;
 use ratatui::text::Text;
 use ratatui_vi::{SourceHighlightHook, ViEditor};
 
-use crate::app::{EditKind, Focus, Screen, overlay::OverlayStack};
+use crate::app::{
+    EditKind, EditorPresentation, Focus, PreviewPresentation, Screen, overlay::OverlayStack,
+};
 
 pub type MarkdownHighlighter = SourceHighlightHook<for<'a> fn(&'a str) -> Text<'a>>;
 
@@ -36,6 +39,7 @@ pub struct GlobalState {
     pub should_quit: bool,
     pub overlays: OverlayStack,
     pub status: String,
+    pub command_dock: CommandDockState,
     pub me: Option<User>,
 }
 
@@ -62,6 +66,7 @@ pub struct MainState {
     pub selected_memo_row: Option<usize>,
     pub memo_cache: HashMap<MemoId, Memo>,
     pub memo: Option<Memo>,
+    pub preview: PreviewState,
     pub pending_open_overlay_preview: Option<MemoId>,
     pub pending_open_overlay_preview_after_page_load: Option<MemoId>,
     pub memo_ids_all: Vec<MemoId>,
@@ -71,10 +76,49 @@ pub struct MainState {
 
 pub struct EditorState {
     pub edit_kind: EditKind,
+    pub presentation: EditorPresentation,
+    pub return_focus: Focus,
+    pub restore_preview: Option<PreviewPresentation>,
     pub save_on_success: SaveOnSuccess,
     pub vim: ViEditor,
     pub markdown_highlighter: RefCell<MarkdownHighlighter>,
     pub tag_completion: EditorTagCompletionState,
+}
+
+pub struct CommandDockState {
+    pub expanded: bool,
+    pub palette: PaletteState,
+    pub activity: String,
+}
+
+impl Default for CommandDockState {
+    fn default() -> Self {
+        Self {
+            expanded: false,
+            palette: PaletteState::new(Vec::new()),
+            activity: String::new(),
+        }
+    }
+}
+
+pub struct PreviewState {
+    pub presentation: PreviewPresentation,
+    pub scroll: u16,
+    pub max_scroll: u16,
+    pub pending_load: Option<MemoId>,
+    pub pending_open_after_page_load: Option<MemoId>,
+}
+
+impl Default for PreviewState {
+    fn default() -> Self {
+        Self {
+            presentation: PreviewPresentation::Hidden,
+            scroll: 0,
+            max_scroll: 0,
+            pending_load: None,
+            pending_open_after_page_load: None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default)]
@@ -112,6 +156,7 @@ impl Default for AppState {
                 should_quit: false,
                 overlays: OverlayStack::default(),
                 status: "未登录".to_string(),
+                command_dock: CommandDockState::default(),
                 me: None,
             },
             login: LoginState {
@@ -126,7 +171,7 @@ impl Default for AppState {
                 focus: 0,
             },
             main: MainState {
-                focus: Focus::Memos,
+                focus: Focus::MemoList,
                 sidebar_visible: true,
                 stats: None,
                 tag_meta: None,
@@ -135,6 +180,7 @@ impl Default for AppState {
                 selected_memo_row: None,
                 memo_cache: HashMap::new(),
                 memo: None,
+                preview: PreviewState::default(),
                 pending_open_overlay_preview: None,
                 pending_open_overlay_preview_after_page_load: None,
                 memo_ids_all: Vec::new(),
@@ -143,6 +189,9 @@ impl Default for AppState {
             },
             editor: EditorState {
                 edit_kind: EditKind::Create,
+                presentation: EditorPresentation::Hidden,
+                return_focus: Focus::MemoList,
+                restore_preview: None,
                 save_on_success: SaveOnSuccess::Stay,
                 vim: ViEditor::default(),
                 markdown_highlighter: RefCell::new(SourceHighlightHook::new(

@@ -136,19 +136,27 @@ impl HelpVm {
             Some(Overlay::TagPicker(_)) => HelpContext::TagPicker {
                 search_active: app.ui.main.tag_state.is_search_active(),
             },
-            Some(Overlay::MemoPreview(_)) => HelpContext::MemoPreview,
             _ => match app.state.global.screen {
                 crate::app::Screen::Login => HelpContext::Login,
                 crate::app::Screen::Register => HelpContext::Register,
-                crate::app::Screen::Main => {
+                crate::app::Screen::Workspace => {
+                    if app.editor_visible() {
+                        HelpContext::Editor {
+                            mode: app.state.editor.vim.mode(),
+                            tag_completion_active: editor_tag_completion_active(&app.state),
+                        }
+                    } else if app.preview_focus_active() {
+                        HelpContext::MemoPreview
+                    } else {
                     let sidebar_visible =
                         app.state.main.sidebar_visible && app.layout.main.sidebar_allowed_by_width;
-                    if app.state.main.focus == Focus::Tags && sidebar_visible {
+                    if app.state.main.focus == Focus::Sidebar && sidebar_visible {
                         HelpContext::MainTags {
                             search_active: app.ui.main.tag_state.is_search_active(),
                         }
                     } else {
                         HelpContext::MainMemos { sidebar_visible }
+                    }
                     }
                 }
                 crate::app::Screen::Editor => HelpContext::Editor {
@@ -286,7 +294,7 @@ mod tests {
     #[test]
     fn palette_hint_follows_keymap() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Main;
+        app.state.global.screen = Screen::Workspace;
 
         app.config.keymap.overlay.palette.accept = "Ctrl+O".parse().unwrap();
         app.config.keymap.overlay.palette.close = "Ctrl+W".parse().unwrap();
@@ -309,7 +317,7 @@ mod tests {
     #[test]
     fn help_vm_uses_tag_picker_context_when_help_is_open_above_it() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Main;
+        app.state.global.screen = Screen::Workspace;
         app.state.global.overlays.open_tag_picker();
         app.state.global.overlays.push_help();
 
@@ -326,8 +334,8 @@ mod tests {
     #[test]
     fn help_vm_uses_memo_preview_context_when_help_is_open_above_it() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Main;
-        app.state.global.overlays.open_memo_preview(42);
+        app.state.global.screen = Screen::Workspace;
+        app.state.main.preview.presentation = crate::app::PreviewPresentation::Overlay;
         app.state.global.overlays.push_help();
 
         let vm = HelpVm::new(&app);
@@ -338,7 +346,8 @@ mod tests {
     #[test]
     fn help_vm_detects_editor_tag_completion_without_overlay_blocking() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Editor;
+        app.state.global.screen = Screen::Workspace;
+        app.state.editor.presentation = crate::app::EditorPresentation::Overlay;
         app.state.main.tag_meta = Some(sample_tag_meta());
         app.state.editor.vim = ratatui_vi::ViEditor::from_text("#do");
         let _ = app

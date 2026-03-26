@@ -11,14 +11,14 @@ impl App {
             };
             if matches!(ev, ratatui_tree::TreeEvent::Activated { .. }) {
                 self.select_tag()?;
-                self.state.main.focus = Focus::Memos;
+                self.state.main.focus = Focus::MemoList;
             }
             return Ok(());
         }
 
         let km = &self.config.keymap.screen.main;
         if km.focus_memos.matches_any_chord(key) {
-            self.state.main.focus = Focus::Memos;
+            self.state.main.focus = Focus::MemoList;
             return Ok(());
         }
 
@@ -27,7 +27,7 @@ impl App {
         };
         if matches!(ev, ratatui_tree::TreeEvent::Activated { .. }) {
             self.select_tag()?;
-            self.state.main.focus = Focus::Memos;
+            self.state.main.focus = Focus::MemoList;
         }
         Ok(())
     }
@@ -109,7 +109,7 @@ impl App {
 
         if km.focus_tags.matches_any_chord(key) {
             self.clear_pending_g();
-            self.state.main.focus = Focus::Tags;
+            self.state.main.focus = Focus::Sidebar;
             return Ok(());
         }
 
@@ -124,7 +124,7 @@ mod tests {
     use url::Url;
 
     use crate::api::ApiClient;
-    use crate::app::{App, MemoListEntry, Overlay};
+    use crate::app::{App, MemoListEntry, PreviewPresentation};
     use crate::config;
     use crate::keymap::KeyBindings;
     use crate::model::TreeMeta;
@@ -288,7 +288,7 @@ mod tests {
     }
 
     #[test]
-    fn memos_space_opens_preview_overlay() {
+    fn memos_space_opens_preview() {
         let mut app = app_for_test();
         app.state.main.memos = vec![MemoListEntry {
             id: 42,
@@ -300,14 +300,12 @@ mod tests {
 
         app.on_key_memos(key(KeyCode::Char(' '))).unwrap();
 
-        let Some(Overlay::MemoPreview(p)) = app.state.global.overlays.top() else {
-            panic!("expected memo preview overlay");
-        };
-        assert_eq!(p.memo_id, 42);
+        assert_eq!(app.state.main.preview.presentation, PreviewPresentation::Overlay);
+        assert_eq!(app.state.main.preview.pending_load, Some(42));
     }
 
     #[test]
-    fn memos_enter_no_longer_opens_preview_overlay_by_default() {
+    fn memos_enter_opens_preview() {
         let mut app = app_for_test();
         app.state.main.memos = vec![MemoListEntry {
             id: 42,
@@ -319,17 +317,18 @@ mod tests {
 
         app.on_key_memos(key(KeyCode::Enter)).unwrap();
 
-        assert!(app.state.global.overlays.top().is_none());
+        assert_eq!(app.state.main.preview.presentation, PreviewPresentation::Overlay);
+        assert_eq!(app.state.main.preview.pending_load, Some(42));
     }
 
     #[test]
     fn memos_esc_no_longer_focuses_tags_by_default() {
         let mut app = app_for_test();
-        app.state.main.focus = Focus::Memos;
+        app.state.main.focus = Focus::MemoList;
 
         app.on_key_memos(key(KeyCode::Esc)).unwrap();
 
-        assert_eq!(app.state.main.focus, Focus::Memos);
+        assert_eq!(app.state.main.focus, Focus::MemoList);
     }
 
     #[test]

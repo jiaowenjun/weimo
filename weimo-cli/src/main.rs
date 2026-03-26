@@ -27,7 +27,7 @@ mod model;
 mod persist;
 mod ui;
 
-use app::{App, Screen};
+use app::{App, EditorPresentation};
 use application::{AppEvent, runtime::spawn_command_worker};
 
 #[derive(Parser)]
@@ -109,7 +109,7 @@ async fn run_app(
         app.handle_event(AppEvent::Rendered(measurements.into()))?;
         dispatch_pending_commands(app, &command_tx)?;
 
-        let in_editor = app.state.global.screen == Screen::Editor;
+        let in_editor = app.state.editor.presentation != EditorPresentation::Hidden;
         if in_editor {
             let mode = app.state.editor.vim.mode();
             if !last_in_editor || last_editor_mode != Some(mode) {

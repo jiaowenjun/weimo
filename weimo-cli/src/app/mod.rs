@@ -29,14 +29,32 @@ pub(crate) use overlay::Overlay;
 pub enum Screen {
     Login,
     Register,
-    Main,
+    Workspace,
     Editor,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Focus {
-    Tags,
-    Memos,
+pub enum WorkspacePane {
+    Sidebar,
+    MemoList,
+    Preview,
+}
+
+pub type Focus = WorkspacePane;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PreviewPresentation {
+    Hidden,
+    Docked,
+    Overlay,
+    Fullscreen,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EditorPresentation {
+    Hidden,
+    Overlay,
+    Fullscreen,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -231,8 +249,26 @@ impl App {
         }
         if let Some(sidebar_allowed) = feedback.sidebar_allowed_by_width {
             self.layout.main.sidebar_allowed_by_width = sidebar_allowed;
-            if !sidebar_allowed && self.state.main.focus == Focus::Tags {
-                self.state.main.focus = Focus::Memos;
+            if !sidebar_allowed && self.state.main.focus == Focus::Sidebar {
+                self.state.main.focus = Focus::MemoList;
+            }
+        }
+        if let Some(preview_allowed) = feedback.preview_dock_allowed_by_width {
+            self.layout.main.preview_dock_allowed_by_width = preview_allowed;
+            if self.preview_is_visible()
+                && self.state.main.preview.presentation != PreviewPresentation::Fullscreen
+            {
+                self.state.main.preview.presentation = if preview_allowed {
+                    PreviewPresentation::Docked
+                } else {
+                    PreviewPresentation::Overlay
+                };
+            }
+        }
+        if let Some(editor_allowed) = feedback.editor_overlay_allowed_by_width {
+            self.layout.main.editor_overlay_allowed_by_width = editor_allowed;
+            if !editor_allowed && self.state.editor.presentation == EditorPresentation::Overlay {
+                self.state.editor.presentation = EditorPresentation::Fullscreen;
             }
         }
         if let Some(max_scroll) = feedback.help_max_scroll
@@ -241,11 +277,9 @@ impl App {
             h.max_scroll = max_scroll;
             h.scroll = h.scroll.min(max_scroll);
         }
-        if let Some(max_scroll) = feedback.memo_preview_max_scroll
-            && let Some(p) = self.state.global.overlays.memo_preview_mut()
-        {
-            p.max_scroll = max_scroll;
-            p.scroll = p.scroll.min(max_scroll);
+        if let Some(max_scroll) = feedback.memo_preview_max_scroll {
+            self.state.main.preview.max_scroll = max_scroll;
+            self.state.main.preview.scroll = self.state.main.preview.scroll.min(max_scroll);
         }
         Ok(())
     }
@@ -272,10 +306,54 @@ impl App {
         command::run_command(item, &self.state)
     }
 
+    pub(crate) fn command_dock_binding(&self) -> &crate::keymap::KeyBindings {
+        if !self.config.keymap.global.focus_command_dock.is_empty() {
+            &self.config.keymap.global.focus_command_dock
+        } else {
+            &self.config.keymap.global.open_palette
+        }
+    }
+
+    pub(crate) fn command_dock_expanded(&self) -> bool {
+        self.state.global.command_dock.expanded
+    }
+
+    pub(crate) fn editor_visible(&self) -> bool {
+        self.state.editor.presentation != EditorPresentation::Hidden
+    }
+
+    pub(crate) fn preview_is_visible(&self) -> bool {
+        self.state.main.preview.presentation != PreviewPresentation::Hidden
+    }
+
+    pub(crate) fn preview_focus_active(&self) -> bool {
+        matches!(
+            self.state.main.preview.presentation,
+            PreviewPresentation::Overlay | PreviewPresentation::Fullscreen
+        ) || (self.state.main.preview.presentation == PreviewPresentation::Docked
+            && self.state.main.focus == Focus::Preview)
+    }
+
+    fn open_command_dock(&mut self) {
+        self.state.global.command_dock.palette = palette::PaletteState::new(self.palette_commands());
+        self.state.global.command_dock.expanded = true;
+    }
+
+    fn close_command_dock(&mut self) {
+        self.state.global.command_dock.expanded = false;
+    }
+
     fn close_memo_preview_overlay(&mut self) {
-        self.state.global.overlays.close_memo_preview();
+        self.state.main.preview.presentation = PreviewPresentation::Hidden;
+        self.state.main.preview.scroll = 0;
+        self.state.main.preview.max_scroll = 0;
+        self.state.main.preview.pending_load = None;
+        self.state.main.preview.pending_open_after_page_load = None;
         self.state.main.pending_open_overlay_preview = None;
         self.state.main.pending_open_overlay_preview_after_page_load = None;
+        if self.state.main.focus == Focus::Preview {
+            self.state.main.focus = Focus::MemoList;
+        }
     }
 
     fn should_close_preview_after_palette_accept(&self, cmd: &str) -> bool {
@@ -286,6 +364,26 @@ impl App {
         self.state.main.sidebar_visible && self.layout.main.sidebar_allowed_by_width
     }
 
+    fn preview_default_presentation(&self) -> PreviewPresentation {
+        if self.layout.main.preview_dock_allowed_by_width {
+            PreviewPresentation::Docked
+        } else {
+            PreviewPresentation::Overlay
+        }
+    }
+
+    fn visible_panes(&self) -> Vec<Focus> {
+        let mut panes = Vec::new();
+        if self.sidebar_effective_visible() {
+            panes.push(Focus::Sidebar);
+        }
+        panes.push(Focus::MemoList);
+        if self.state.main.preview.presentation == PreviewPresentation::Docked {
+            panes.push(Focus::Preview);
+        }
+        panes
+    }
+
     fn reset_editor_render_cache(&mut self) {
         self.ui.editor.textarea_cache = ratatui_vi::TextareaCache::default();
     }
@@ -293,9 +391,9 @@ impl App {
     fn toggle_sidebar(&mut self) {
         self.state.main.sidebar_visible = !self.state.main.sidebar_visible;
         if self.sidebar_effective_visible() {
-            self.state.main.focus = Focus::Tags;
-        } else if self.state.main.focus == Focus::Tags {
-            self.state.main.focus = Focus::Memos;
+            self.state.main.focus = Focus::Sidebar;
+        } else if self.state.main.focus == Focus::Sidebar {
+            self.state.main.focus = Focus::MemoList;
         }
         self.state.global.status =
             if self.state.main.sidebar_visible && !self.layout.main.sidebar_allowed_by_width {
@@ -308,10 +406,44 @@ impl App {
     }
 
     fn set_main_focus(&mut self, focus: Focus) {
-        if focus == Focus::Tags && !self.sidebar_effective_visible() {
+        if focus == Focus::Sidebar && !self.sidebar_effective_visible() {
+            return;
+        }
+        if focus == Focus::Preview && self.state.main.preview.presentation != PreviewPresentation::Docked
+        {
             return;
         }
         self.state.main.focus = focus;
+    }
+
+    fn focus_next_pane(&mut self) {
+        let panes = self.visible_panes();
+        if panes.is_empty() {
+            return;
+        }
+        let current_idx = panes
+            .iter()
+            .position(|pane| *pane == self.state.main.focus)
+            .unwrap_or(0);
+        let next = panes[(current_idx + 1) % panes.len()];
+        self.state.main.focus = next;
+    }
+
+    fn focus_prev_pane(&mut self) {
+        let panes = self.visible_panes();
+        if panes.is_empty() {
+            return;
+        }
+        let current_idx = panes
+            .iter()
+            .position(|pane| *pane == self.state.main.focus)
+            .unwrap_or(0);
+        let prev = if current_idx == 0 {
+            panes[panes.len() - 1]
+        } else {
+            panes[current_idx - 1]
+        };
+        self.state.main.focus = prev;
     }
 
     pub fn dispatch<I: IntoIterator<Item = Action>>(&mut self, actions: I) -> Result<()> {
@@ -322,25 +454,18 @@ impl App {
     }
 
     fn open_memo_preview_overlay(&mut self, id: MemoId) {
-        let preserve_fullscreen = self
-            .state
-            .global
-            .overlays
-            .memo_preview()
-            .map(|preview| preview.fullscreen)
-            .unwrap_or(false);
-        self.state.global.overlays.close_memo_preview();
-        self.state.global.overlays.open_memo_preview(id);
-        if preserve_fullscreen && let Some(preview) = self.state.global.overlays.memo_preview_mut()
-        {
-            preview.fullscreen = true;
+        if self.state.main.preview.presentation == PreviewPresentation::Hidden {
+            self.state.main.preview.presentation = self.preview_default_presentation();
         }
+        self.state.main.preview.pending_open_after_page_load = None;
         self.state.main.pending_open_overlay_preview_after_page_load = None;
 
         if self.state.main.memo_cache.contains_key(&id) {
+            self.state.main.preview.pending_load = None;
             self.state.main.pending_open_overlay_preview = None;
             self.state.global.status = "已打开预览".to_string();
         } else {
+            self.state.main.preview.pending_load = Some(id);
             self.state.main.pending_open_overlay_preview = Some(id);
             self.state.global.status = "加载中...".to_string();
             self.enqueue(Effect::LoadMemo { id });
@@ -348,9 +473,8 @@ impl App {
     }
 
     fn memo_preview_jump_by(&mut self, delta: i32) {
-        let cur_id = match self.state.global.overlays.top() {
-            Some(Overlay::MemoPreview(p)) => p.memo_id,
-            _ => return,
+        let Some(cur_id) = self.selected_memo_id() else {
+            return;
         };
         let total = self.state.main.memo_ids_all.len();
         if total == 0 {
@@ -387,6 +511,7 @@ impl App {
         let Some(id) = self.state.main.memo_ids_all.get(desired_idx).copied() else {
             return;
         };
+        self.state.main.preview.pending_open_after_page_load = Some(id);
         self.state.main.pending_open_overlay_preview_after_page_load = Some(id);
         self.state.global.status = "加载中...".to_string();
         self.enqueue(Effect::LoadNextPage {
@@ -397,6 +522,7 @@ impl App {
     fn dispatch_one(&mut self, action: Action) -> Result<()> {
         match action {
             Action::ToggleHelp => {
+                self.close_command_dock();
                 self.state.global.overlays.toggle_help();
             }
             Action::CloseHelp => {
@@ -404,6 +530,7 @@ impl App {
             }
             Action::OpenTagPicker => {
                 self.clear_pending_g();
+                self.close_command_dock();
                 self.state.global.overlays.open_tag_picker();
                 self.state.global.status = "选择标签".to_string();
             }
@@ -416,7 +543,7 @@ impl App {
                 self.clear_pending_g();
                 if self.sidebar_effective_visible() {
                     self.state.global.overlays.close_tag_picker();
-                    self.set_main_focus(Focus::Tags);
+                    self.set_main_focus(Focus::Sidebar);
                 } else {
                     self.dispatch([Action::OpenTagPicker])?;
                 }
@@ -425,7 +552,7 @@ impl App {
                 self.clear_pending_g();
                 self.select_tag()?;
                 self.state.global.overlays.close_tag_picker();
-                self.state.main.focus = Focus::Memos;
+                self.state.main.focus = Focus::MemoList;
             }
             Action::HelpScrollBy(delta) => {
                 if let Some(h) = self.state.global.overlays.help_mut() {
@@ -460,8 +587,13 @@ impl App {
                 match confirm {
                     Confirm::DeleteMemo { id } => self.delete_memo_by_id(id)?,
                     Confirm::DiscardEditor => {
-                        self.state.global.screen = Screen::Main;
+                        self.state.editor.presentation = EditorPresentation::Hidden;
+                        self.state.main.focus = self.state.editor.return_focus;
+                        if let Some(presentation) = self.state.editor.restore_preview.take() {
+                            self.state.main.preview.presentation = presentation;
+                        }
                         self.state.editor.vim = ViEditor::default();
+                        self.state.editor.tag_completion.reset();
                         self.reset_editor_render_cache();
                         self.state.global.status = "已取消".to_string();
                     }
@@ -471,62 +603,59 @@ impl App {
                 self.state.global.overlays.clear_confirm();
                 self.state.global.status = "已取消".to_string();
             }
-            Action::OpenPalette => {
-                if !self.state.global.overlays.has_palette() {
-                    let commands = self.palette_commands();
-                    let p = palette::PaletteState::new(commands);
-                    self.state.global.overlays.open_palette(p);
+            Action::ToggleCommandDock => {
+                if self.command_dock_expanded() {
+                    self.close_command_dock();
+                } else {
+                    self.open_command_dock();
                 }
             }
-            Action::PaletteHandle(key) => {
+            Action::CloseCommandDock => {
+                self.close_command_dock();
+            }
+            Action::CommandDockHandle(key) | Action::PaletteHandle(key) => {
                 let km = &self.config.keymap.overlay.palette;
-                let palette_action = self.state.global.overlays.palette_mut().and_then(|p| {
+                let palette_action = {
+                    let palette = &mut self.state.global.command_dock.palette;
                     if km.close.matches_any_chord(key) {
-                        return Some(PaletteAction::Close);
-                    }
-                    if km.accept.matches_any_chord(key) {
-                        return p
+                        Some(PaletteAction::Close)
+                    } else if km.accept.matches_any_chord(key) {
+                        palette
                             .selected_id()
-                            .map(|selected_id| PaletteAction::Submit(selected_id.to_string()));
+                            .map(|selected_id| PaletteAction::Submit(selected_id.to_string()))
+                    } else if km.up.matches_any_chord(key) {
+                        palette.move_up();
+                        None
+                    } else if km.down.matches_any_chord(key) {
+                        palette.move_down();
+                        None
+                    } else if km.backspace.matches_any_chord(key) {
+                        palette.backspace();
+                        None
+                    } else {
+                        if let Some(ch) = palette_input_char(key) {
+                            palette.input_char(ch);
+                        }
+                        None
                     }
-                    if km.up.matches_any_chord(key) {
-                        p.move_up();
-                        return None;
-                    }
-                    if km.down.matches_any_chord(key) {
-                        p.move_down();
-                        return None;
-                    }
-                    if km.backspace.matches_any_chord(key) {
-                        p.backspace();
-                        return None;
-                    }
-                    if let Some(ch) = palette_input_char(key) {
-                        p.input_char(ch);
-                    }
-                    None
-                });
+                };
 
                 match palette_action {
                     None => {}
-                    Some(PaletteAction::Close) => {
-                        self.state.global.overlays.close_palette();
-                    }
+                    Some(PaletteAction::Close) => self.close_command_dock(),
                     Some(PaletteAction::Submit(selected_id)) => {
-                        let should_close_preview = if self.state.global.overlays.has_memo_preview()
-                        {
-                            self.should_close_preview_after_palette_accept(&selected_id)
-                        } else {
-                            false
-                        };
-                        self.state.global.overlays.close_palette();
+                        let should_close_preview = self.should_close_preview_after_palette_accept(&selected_id);
+                        self.close_command_dock();
                         let actions = self.run_palette_item(&selected_id);
                         self.dispatch(actions)?;
-                        if should_close_preview && self.state.global.overlays.has_memo_preview() {
+                        if should_close_preview && self.preview_is_visible() {
                             self.close_memo_preview_overlay();
                         }
                     }
                 }
+            }
+            Action::OpenPalette => {
+                self.open_command_dock();
             }
             Action::OpenMemoPreview(id) => {
                 self.clear_pending_g();
@@ -536,43 +665,48 @@ impl App {
                 self.clear_pending_g();
                 self.close_memo_preview_overlay();
             }
+            Action::ClosePreview => {
+                self.clear_pending_g();
+                self.close_memo_preview_overlay();
+            }
             Action::ToggleMemoPreviewFullscreen => {
                 self.clear_pending_g();
-                if let Some(p) = self.state.global.overlays.memo_preview_mut() {
-                    p.fullscreen = !p.fullscreen;
+                self.state.main.preview.presentation = match self.state.main.preview.presentation {
+                    PreviewPresentation::Hidden => PreviewPresentation::Hidden,
+                    PreviewPresentation::Fullscreen => self.preview_default_presentation(),
+                    PreviewPresentation::Docked | PreviewPresentation::Overlay => {
+                        PreviewPresentation::Fullscreen
+                    }
+                };
+                if self.state.main.preview.presentation == PreviewPresentation::Docked {
+                    self.state.main.focus = Focus::Preview;
                 }
             }
             Action::MemoPreviewScrollBy(delta) => {
                 self.clear_pending_g();
-                if let Some(p) = self.state.global.overlays.memo_preview_mut() {
-                    let max = if p.max_scroll == 0 {
-                        u16::MAX
-                    } else {
-                        p.max_scroll
-                    } as i32;
-                    let cur = p.scroll as i32;
-                    let next = (cur + delta).clamp(0, max);
-                    p.scroll = next as u16;
-                }
+                let max = if self.state.main.preview.max_scroll == 0 {
+                    u16::MAX
+                } else {
+                    self.state.main.preview.max_scroll
+                } as i32;
+                let cur = self.state.main.preview.scroll as i32;
+                let next = (cur + delta).clamp(0, max);
+                self.state.main.preview.scroll = next as u16;
             }
             Action::MemoPreviewScrollTop => {
                 self.clear_pending_g();
-                if let Some(p) = self.state.global.overlays.memo_preview_mut() {
-                    p.scroll = 0;
-                }
+                self.state.main.preview.scroll = 0;
             }
             Action::MemoPreviewScrollBottom => {
                 self.clear_pending_g();
-                if let Some(p) = self.state.global.overlays.memo_preview_mut() {
-                    p.scroll = if p.max_scroll == 0 {
-                        u16::MAX
-                    } else {
-                        p.max_scroll
-                    };
-                }
+                self.state.main.preview.scroll = if self.state.main.preview.max_scroll == 0 {
+                    u16::MAX
+                } else {
+                    self.state.main.preview.max_scroll
+                };
             }
             Action::MemoPreviewGPressed(now) => {
-                if !self.state.global.overlays.has_memo_preview() {
+                if !self.preview_is_visible() {
                     return Ok(());
                 }
                 use std::time::Duration;
@@ -593,7 +727,7 @@ impl App {
                 self.memo_preview_jump_by(1);
             }
             Action::MemoPreviewJumpLastLoaded => {
-                if !self.state.global.overlays.has_memo_preview() {
+                if !self.preview_is_visible() {
                     return Ok(());
                 }
                 self.clear_pending_g();
@@ -611,50 +745,72 @@ impl App {
             }
             Action::RefreshAll => {
                 self.clear_pending_g();
-                self.state.global.overlays.close_memo_preview();
-                self.state.main.pending_open_overlay_preview = None;
-                self.state.main.pending_open_overlay_preview_after_page_load = None;
                 self.refresh_all()?;
             }
             Action::Logout => {
                 self.clear_pending_g();
-                self.state.global.overlays.close_memo_preview();
-                self.state.main.pending_open_overlay_preview = None;
-                self.state.main.pending_open_overlay_preview_after_page_load = None;
                 self.logout();
             }
             Action::ToggleSidebar => {
                 self.clear_pending_g();
                 self.toggle_sidebar();
             }
-            Action::SetFocus(focus) => {
+            Action::FocusNextPane => self.focus_next_pane(),
+            Action::FocusPrevPane => self.focus_prev_pane(),
+            Action::FocusPane(focus) | Action::SetFocus(focus) => {
                 self.set_main_focus(focus);
             }
             Action::StartCreateMemo => {
                 self.clear_pending_g();
-                self.state.global.overlays.close_memo_preview();
-                self.state.main.pending_open_overlay_preview = None;
-                self.state.main.pending_open_overlay_preview_after_page_load = None;
                 self.start_create_memo();
             }
             Action::StartEditMemo => {
                 self.clear_pending_g();
-                self.state.global.overlays.close_memo_preview();
-                self.state.main.pending_open_overlay_preview = None;
-                self.state.main.pending_open_overlay_preview_after_page_load = None;
                 self.start_edit_memo();
             }
             Action::PromptDeleteSelected => {
                 self.clear_pending_g();
-                self.state.global.overlays.close_memo_preview();
-                self.state.main.pending_open_overlay_preview = None;
-                self.state.main.pending_open_overlay_preview_after_page_load = None;
+                self.close_command_dock();
                 self.prompt_delete_selected();
+            }
+            Action::OpenEditorOverlay => {
+                if self.editor_visible() {
+                    self.state.editor.presentation = EditorPresentation::Overlay;
+                }
+            }
+            Action::OpenEditorFullscreen => {
+                if self.editor_visible() {
+                    self.state.editor.presentation = EditorPresentation::Fullscreen;
+                }
+            }
+            Action::CloseEditor => {
+                self.state.editor.presentation = EditorPresentation::Hidden;
+                self.state.main.focus = self.state.editor.return_focus;
+                if let Some(presentation) = self.state.editor.restore_preview.take() {
+                    self.state.main.preview.presentation = presentation;
+                }
+            }
+            Action::RestoreEditorOverlay => {
+                if self.editor_visible() && self.layout.main.editor_overlay_allowed_by_width {
+                    self.state.editor.presentation = EditorPresentation::Overlay;
+                }
+            }
+            Action::SetPreviewPresentation(presentation) => {
+                self.state.main.preview.presentation = presentation;
+            }
+            Action::SetEditorPresentation(presentation) => {
+                self.state.editor.presentation = presentation;
             }
             Action::ScreenKey(key) => match self.state.global.screen {
                 Screen::Login => screens::login::on_key(self, key)?,
                 Screen::Register => screens::register::on_key(self, key)?,
-                Screen::Main => screens::main::on_key(self, key)?,
+                Screen::Workspace => {
+                    if self.editor_visible() {
+                        screens::editor::on_key(self, key)?;
+                    } else {
+                        screens::main::on_key(self, key)?;
+                    }
+                }
                 Screen::Editor => screens::editor::on_key(self, key)?,
             },
         }
@@ -745,17 +901,13 @@ impl App {
                         data.desired_select,
                     );
                     self.sync_selected_memo_with_selected_row();
-                    if self.state.global.overlays.has_memo_preview() {
-                        if let Some(id) = self
-                            .state
-                            .main
-                            .pending_open_overlay_preview_after_page_load
-                            .take()
+                    if self.preview_is_visible() {
+                        if let Some(id) = self.state.main.preview.pending_open_after_page_load.take()
                         {
                             self.open_memo_preview_overlay(id);
                         }
                     } else {
-                        self.state.main.pending_open_overlay_preview_after_page_load = None;
+                        self.state.main.preview.pending_open_after_page_load = None;
                     }
                 }
                 Err(e) => self.set_status_err("加载列表失败", e),
@@ -767,7 +919,10 @@ impl App {
                     if self.selected_memo_id() == Some(id) {
                         self.state.main.memo = Some(memo);
                     }
-                    if self.state.main.pending_open_overlay_preview == Some(id) {
+                    if self.state.main.preview.pending_load == Some(id)
+                        || self.state.main.pending_open_overlay_preview == Some(id)
+                    {
+                        self.state.main.preview.pending_load = None;
                         self.state.main.pending_open_overlay_preview = None;
                         self.state.global.status = "已打开预览".to_string();
                     }
@@ -777,7 +932,10 @@ impl App {
                     if self.selected_memo_id() == Some(id) {
                         self.state.main.memo = None;
                     }
-                    if self.state.main.pending_open_overlay_preview == Some(id) {
+                    if self.state.main.preview.pending_load == Some(id)
+                        || self.state.main.pending_open_overlay_preview == Some(id)
+                    {
+                        self.state.main.preview.pending_load = None;
                         self.state.main.pending_open_overlay_preview = None;
                     }
                 }
@@ -791,7 +949,11 @@ impl App {
                             self.state.editor.edit_kind = EditKind::Update(id);
                         }
                         SaveOnSuccess::Exit => {
-                            self.state.global.screen = Screen::Main;
+                            self.state.editor.presentation = EditorPresentation::Hidden;
+                            self.state.main.focus = self.state.editor.return_focus;
+                            if let Some(presentation) = self.state.editor.restore_preview.take() {
+                                self.state.main.preview.presentation = presentation;
+                            }
                             self.enqueue(Effect::RefreshAll);
                             self.enqueue(Effect::LoadMemo { id });
                         }
@@ -808,7 +970,11 @@ impl App {
                     self.state.global.status = "已更新笔记".to_string();
                     self.state.editor.vim.clear_dirty();
                     if self.state.editor.save_on_success == SaveOnSuccess::Exit {
-                        self.state.global.screen = Screen::Main;
+                        self.state.editor.presentation = EditorPresentation::Hidden;
+                        self.state.main.focus = self.state.editor.return_focus;
+                        if let Some(presentation) = self.state.editor.restore_preview.take() {
+                            self.state.main.preview.presentation = presentation;
+                        }
                         self.enqueue(Effect::RefreshAll);
                         self.enqueue(Effect::LoadMemo { id });
                     }
@@ -839,8 +1005,8 @@ impl App {
     }
 
     fn enter_main(&mut self) {
-        self.state.global.screen = Screen::Main;
-        self.state.main.focus = Focus::Memos;
+        self.state.global.screen = Screen::Workspace;
+        self.state.main.focus = Focus::MemoList;
         self.bump_command_epoch();
         self.enqueue(Effect::RefreshAll);
         self.state.global.status = "已进入主界面".to_string();
@@ -864,14 +1030,23 @@ impl App {
         self.ui.main.memos_state.select(None);
         self.state.main.memo_cache.clear();
         self.state.main.memo = None;
+        self.state.main.preview.presentation = PreviewPresentation::Hidden;
+        self.state.main.preview.scroll = 0;
+        self.state.main.preview.max_scroll = 0;
+        self.state.main.preview.pending_load = None;
+        self.state.main.preview.pending_open_after_page_load = None;
         self.state.main.memo_ids_all.clear();
         self.state.main.memos_loaded = 0;
 
         self.state.editor.edit_kind = EditKind::Create;
+        self.state.editor.presentation = EditorPresentation::Hidden;
+        self.state.editor.return_focus = Focus::MemoList;
+        self.state.editor.restore_preview = None;
         self.state.editor.save_on_success = SaveOnSuccess::Stay;
         self.state.editor.vim = ViEditor::default();
         self.state.editor.tag_completion.reset();
         self.reset_editor_render_cache();
+        self.close_command_dock();
         self.state.login.password.clear();
     }
 
@@ -996,6 +1171,20 @@ impl App {
 
     fn start_create_memo(&mut self) {
         self.state.editor.edit_kind = EditKind::Create;
+        self.state.editor.return_focus = if self.preview_focus_active() {
+            Focus::Preview
+        } else {
+            self.state.main.focus
+        };
+        self.state.editor.restore_preview = if self.state.main.preview.presentation
+            != PreviewPresentation::Hidden
+        {
+            let presentation = self.state.main.preview.presentation;
+            self.state.main.preview.presentation = PreviewPresentation::Hidden;
+            Some(presentation)
+        } else {
+            None
+        };
         let initial = if self.state.main.selected_tag.is_empty() {
             "".to_string()
         } else {
@@ -1006,7 +1195,12 @@ impl App {
         self.state.editor.vim.buffer_mut().set_cursor(0, 0);
         self.reset_editor_render_cache();
         self.state.editor.markdown_highlighter.borrow_mut().reset();
-        self.state.global.screen = Screen::Editor;
+        self.state.editor.presentation = if self.layout.main.editor_overlay_allowed_by_width {
+            EditorPresentation::Overlay
+        } else {
+            EditorPresentation::Fullscreen
+        };
+        self.close_command_dock();
         self.state.global.status = "新建笔记".to_string();
     }
 
@@ -1016,6 +1210,20 @@ impl App {
             return;
         };
         self.state.editor.edit_kind = EditKind::Update(memo.id);
+        self.state.editor.return_focus = if self.preview_focus_active() {
+            Focus::Preview
+        } else {
+            self.state.main.focus
+        };
+        self.state.editor.restore_preview = if self.state.main.preview.presentation
+            != PreviewPresentation::Hidden
+        {
+            let presentation = self.state.main.preview.presentation;
+            self.state.main.preview.presentation = PreviewPresentation::Hidden;
+            Some(presentation)
+        } else {
+            None
+        };
         let tags = memo::tags_line(&memo.tags);
         let content = memo.content.trim().to_string();
         let text = if tags.is_empty() {
@@ -1027,7 +1235,12 @@ impl App {
         self.state.editor.tag_completion.reset();
         self.reset_editor_render_cache();
         self.state.editor.markdown_highlighter.borrow_mut().reset();
-        self.state.global.screen = Screen::Editor;
+        self.state.editor.presentation = if self.layout.main.editor_overlay_allowed_by_width {
+            EditorPresentation::Overlay
+        } else {
+            EditorPresentation::Fullscreen
+        };
+        self.close_command_dock();
         self.state.global.status = "编辑笔记".to_string();
     }
 
@@ -1142,6 +1355,11 @@ mod tests {
             kind: KeyEventKind::Press,
             state: KeyEventState::empty(),
         }
+    }
+
+    fn show_editor(app: &mut App) {
+        app.state.global.screen = Screen::Workspace;
+        app.state.editor.presentation = EditorPresentation::Overlay;
     }
 
     #[test]
@@ -1320,7 +1538,7 @@ mod tests {
     #[test]
     fn stale_command_result_is_ignored_after_logout_bumps_epoch() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Main;
+        app.state.global.screen = Screen::Workspace;
         app.state.main.selected_memo_row = Some(0);
         app.state.main.memos = vec![MemoListEntry {
             id: 42,
@@ -1359,18 +1577,18 @@ mod tests {
     #[test]
     fn toggle_sidebar_hides_sidebar_and_returns_focus_to_memos() {
         let mut app = app_for_test();
-        app.state.main.focus = Focus::Tags;
+        app.state.main.focus = Focus::Sidebar;
 
         app.dispatch([Action::ToggleSidebar]).unwrap();
 
         assert!(!app.state.main.sidebar_visible);
-        assert_eq!(app.state.main.focus, Focus::Memos);
+        assert_eq!(app.state.main.focus, Focus::MemoList);
         assert_eq!(app.state.global.status, "已隐藏左侧边栏");
 
         app.dispatch([Action::ToggleSidebar]).unwrap();
 
         assert!(app.state.main.sidebar_visible);
-        assert_eq!(app.state.main.focus, Focus::Tags);
+        assert_eq!(app.state.main.focus, Focus::Sidebar);
         assert_eq!(app.state.global.status, "已显示左侧边栏");
     }
 
@@ -1378,15 +1596,15 @@ mod tests {
     fn set_focus_tags_is_ignored_when_sidebar_is_hidden() {
         let mut app = app_for_test();
         app.state.main.sidebar_visible = false;
-        app.state.main.focus = Focus::Memos;
+        app.state.main.focus = Focus::MemoList;
 
-        app.dispatch([Action::SetFocus(Focus::Tags)]).unwrap();
+        app.dispatch([Action::SetFocus(Focus::Sidebar)]).unwrap();
 
-        assert_eq!(app.state.main.focus, Focus::Memos);
+        assert_eq!(app.state.main.focus, Focus::MemoList);
     }
 
     #[test]
-    fn open_memo_preview_pushes_overlay_and_toggles_fullscreen() {
+    fn open_memo_preview_opens_preview_and_toggles_fullscreen() {
         let mut app = app_for_test();
         app.state.main.memo_cache.insert(
             1,
@@ -1400,25 +1618,20 @@ mod tests {
         );
 
         app.dispatch([Action::OpenMemoPreview(1)]).unwrap();
-        let (memo_id, fullscreen) = {
-            let p = app.state.global.overlays.memo_preview_mut().unwrap();
-            (p.memo_id, p.fullscreen)
-        };
-        assert_eq!(memo_id, 1);
-        assert!(!fullscreen);
+        assert_eq!(app.state.main.preview.presentation, PreviewPresentation::Overlay);
+        assert_eq!(app.state.main.preview.pending_load, None);
 
         app.dispatch([Action::ToggleMemoPreviewFullscreen]).unwrap();
-        let fullscreen = {
-            let p = app.state.global.overlays.memo_preview_mut().unwrap();
-            p.fullscreen
-        };
-        assert!(fullscreen);
+        assert_eq!(
+            app.state.main.preview.presentation,
+            PreviewPresentation::Fullscreen
+        );
     }
 
     #[test]
-    fn memo_preview_overlay_ctrl_p_opens_palette() {
+    fn memo_preview_ctrl_p_opens_command_dock() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Main;
+        app.state.global.screen = Screen::Workspace;
         app.state.main.memo_cache.insert(
             1,
             Memo {
@@ -1430,22 +1643,22 @@ mod tests {
             },
         );
         app.dispatch([Action::OpenMemoPreview(1)]).unwrap();
-        assert!(app.state.global.overlays.has_memo_preview());
+        assert!(app.preview_is_visible());
 
         app.on_key(key_mod(KeyCode::Char('p'), KeyModifiers::CONTROL))
             .unwrap();
-        assert!(app.state.global.overlays.has_palette());
-        assert!(app.state.global.overlays.has_memo_preview());
+        assert!(app.command_dock_expanded());
+        assert!(app.preview_is_visible());
     }
 
     #[test]
     fn select_tag_focuses_tags_when_sidebar_is_visible() {
         let mut app = app_for_test();
-        app.state.main.focus = Focus::Memos;
+        app.state.main.focus = Focus::MemoList;
 
         app.dispatch([Action::SelectTag]).unwrap();
 
-        assert_eq!(app.state.main.focus, Focus::Tags);
+        assert_eq!(app.state.main.focus, Focus::Sidebar);
         assert!(!app.state.global.overlays.has_tag_picker());
     }
 
@@ -1453,11 +1666,11 @@ mod tests {
     fn select_tag_opens_picker_when_sidebar_is_hidden() {
         let mut app = app_for_test();
         app.state.main.sidebar_visible = false;
-        app.state.main.focus = Focus::Memos;
+        app.state.main.focus = Focus::MemoList;
 
         app.dispatch([Action::SelectTag]).unwrap();
 
-        assert_eq!(app.state.main.focus, Focus::Memos);
+        assert_eq!(app.state.main.focus, Focus::MemoList);
         assert!(app.state.global.overlays.has_tag_picker());
         assert_eq!(app.state.global.status, "选择标签");
     }
@@ -1466,13 +1679,13 @@ mod tests {
     fn activate_selected_tag_closes_picker_and_switches_to_memos() {
         let mut app = app_for_test();
         setup_simple_tag_tree(&mut app);
-        app.state.main.focus = Focus::Tags;
+        app.state.main.focus = Focus::Sidebar;
         app.dispatch([Action::OpenTagPicker]).unwrap();
 
         app.dispatch([Action::ActivateSelectedTag]).unwrap();
 
         assert!(!app.state.global.overlays.has_tag_picker());
-        assert_eq!(app.state.main.focus, Focus::Memos);
+        assert_eq!(app.state.main.focus, Focus::MemoList);
         assert_eq!(app.state.main.selected_tag, "a");
         match app.effects.pop_front() {
             Some(Effect::LoadMemoIds { tag }) => assert_eq!(tag.as_deref(), Some("a")),
@@ -1483,7 +1696,7 @@ mod tests {
     #[test]
     fn palette_select_tag_closes_preview_and_focuses_tags_when_sidebar_is_visible() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Main;
+        app.state.global.screen = Screen::Workspace;
         app.state.main.memo_cache.insert(
             1,
             Memo {
@@ -1495,7 +1708,7 @@ mod tests {
             },
         );
         app.dispatch([Action::OpenMemoPreview(1)]).unwrap();
-        assert!(app.state.global.overlays.has_memo_preview());
+        assert!(app.preview_is_visible());
 
         app.dispatch([Action::OpenPalette]).unwrap();
         for _ in 0..8 {
@@ -1505,16 +1718,16 @@ mod tests {
         app.dispatch([Action::PaletteHandle(key(KeyCode::Enter))])
             .unwrap();
 
-        assert_eq!(app.state.main.focus, Focus::Tags);
-        assert!(!app.state.global.overlays.has_palette());
-        assert!(!app.state.global.overlays.has_memo_preview());
+        assert_eq!(app.state.main.focus, Focus::Sidebar);
+        assert!(!app.command_dock_expanded());
+        assert!(!app.preview_is_visible());
         assert!(!app.state.global.overlays.has_tag_picker());
     }
 
     #[test]
     fn palette_select_tag_closes_preview_and_opens_picker_when_sidebar_is_hidden() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Main;
+        app.state.global.screen = Screen::Workspace;
         app.state.main.sidebar_visible = false;
         app.state.main.memo_cache.insert(
             1,
@@ -1527,7 +1740,7 @@ mod tests {
             },
         );
         app.dispatch([Action::OpenMemoPreview(1)]).unwrap();
-        assert!(app.state.global.overlays.has_memo_preview());
+        assert!(app.preview_is_visible());
 
         app.dispatch([Action::OpenPalette]).unwrap();
         for _ in 0..8 {
@@ -1537,16 +1750,16 @@ mod tests {
         app.dispatch([Action::PaletteHandle(key(KeyCode::Enter))])
             .unwrap();
 
-        assert_eq!(app.state.main.focus, Focus::Memos);
-        assert!(!app.state.global.overlays.has_palette());
-        assert!(!app.state.global.overlays.has_memo_preview());
+        assert_eq!(app.state.main.focus, Focus::MemoList);
+        assert!(!app.command_dock_expanded());
+        assert!(!app.preview_is_visible());
         assert!(app.state.global.overlays.has_tag_picker());
     }
 
     #[test]
     fn palette_uses_configured_overlay_keymap() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Main;
+        app.state.global.screen = Screen::Workspace;
         app.config.keymap.overlay.palette.accept = "Ctrl+O".parse().unwrap();
         app.config.keymap.overlay.palette.close = "Ctrl+W".parse().unwrap();
         app.config.keymap.overlay.palette.up = "k".parse().unwrap();
@@ -1581,9 +1794,9 @@ mod tests {
     }
 
     #[test]
-    fn memo_preview_overlay_h_l_jumps_and_syncs_selection() {
+    fn memo_preview_h_l_jumps_and_syncs_selection() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Main;
+        app.state.global.screen = Screen::Workspace;
         app.state.main.memo_ids_all = vec![1, 2, 3];
         app.state.main.memos_loaded = 3;
         app.state.main.memos = vec![
@@ -1622,35 +1835,19 @@ mod tests {
 
         app.on_key(key(KeyCode::Char('l'))).unwrap();
         assert_eq!(app.state.main.selected_memo_row, Some(1));
-        assert_eq!(
-            app.state
-                .global
-                .overlays
-                .memo_preview_mut()
-                .unwrap()
-                .memo_id,
-            2
-        );
+        assert_eq!(app.state.main.preview.presentation, PreviewPresentation::Overlay);
         assert_eq!(app.state.main.memo.as_ref().map(|m| m.id), Some(2));
 
         app.on_key(key(KeyCode::Char('h'))).unwrap();
         assert_eq!(app.state.main.selected_memo_row, Some(0));
-        assert_eq!(
-            app.state
-                .global
-                .overlays
-                .memo_preview_mut()
-                .unwrap()
-                .memo_id,
-            1
-        );
+        assert_eq!(app.state.main.preview.presentation, PreviewPresentation::Overlay);
         assert_eq!(app.state.main.memo.as_ref().map(|m| m.id), Some(1));
     }
 
     #[test]
-    fn memo_preview_overlay_h_l_keeps_fullscreen() {
+    fn memo_preview_h_l_keeps_fullscreen() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Main;
+        app.state.global.screen = Screen::Workspace;
         app.state.main.memo_ids_all = vec![1, 2, 3];
         app.state.main.memos_loaded = 3;
         app.state.main.memos = vec![
@@ -1689,18 +1886,24 @@ mod tests {
         app.dispatch([Action::ToggleMemoPreviewFullscreen]).unwrap();
 
         app.on_key(key(KeyCode::Char('l'))).unwrap();
-        assert!(app.state.global.overlays.memo_preview().unwrap().fullscreen);
-        assert_eq!(app.state.global.overlays.memo_preview().unwrap().memo_id, 2);
+        assert_eq!(
+            app.state.main.preview.presentation,
+            PreviewPresentation::Fullscreen
+        );
+        assert_eq!(app.state.main.memo.as_ref().map(|m| m.id), Some(2));
 
         app.on_key(key(KeyCode::Char('h'))).unwrap();
-        assert!(app.state.global.overlays.memo_preview().unwrap().fullscreen);
-        assert_eq!(app.state.global.overlays.memo_preview().unwrap().memo_id, 1);
+        assert_eq!(
+            app.state.main.preview.presentation,
+            PreviewPresentation::Fullscreen
+        );
+        assert_eq!(app.state.main.memo.as_ref().map(|m| m.id), Some(1));
     }
 
     #[test]
     fn memo_preview_overlay_l_enqueues_load_next_page_when_not_loaded() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Main;
+        app.state.global.screen = Screen::Workspace;
         app.state.main.memo_ids_all = vec![1, 2];
         app.state.main.memos_loaded = 1;
         app.state.main.memos = vec![MemoListEntry {
@@ -1734,9 +1937,9 @@ mod tests {
     }
 
     #[test]
-    fn memo_preview_overlay_e_enters_editor_and_closes_overlay() {
+    fn memo_preview_e_enters_editor_and_closes_preview() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Main;
+        app.state.global.screen = Screen::Workspace;
         let memo = Memo {
             id: 1,
             ct: "ct".to_string(),
@@ -1747,17 +1950,18 @@ mod tests {
         app.state.main.memo = Some(memo.clone());
         app.state.main.memo_cache.insert(1, memo);
         app.dispatch([Action::OpenMemoPreview(1)]).unwrap();
-        assert!(app.state.global.overlays.has_memo_preview());
+        assert!(app.preview_is_visible());
 
         app.on_key(key(KeyCode::Char('e'))).unwrap();
-        assert_eq!(app.state.global.screen, Screen::Editor);
-        assert!(!app.state.global.overlays.has_memo_preview());
+        assert_eq!(app.state.global.screen, Screen::Workspace);
+        assert_eq!(app.state.editor.presentation, EditorPresentation::Overlay);
+        assert!(!app.preview_is_visible());
     }
 
     #[test]
-    fn memo_preview_overlay_d_prompts_delete_and_closes_overlay() {
+    fn memo_preview_d_prompts_delete_above_preview() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Main;
+        app.state.global.screen = Screen::Workspace;
         let memo = Memo {
             id: 1,
             ct: "ct".to_string(),
@@ -1768,17 +1972,17 @@ mod tests {
         app.state.main.memo = Some(memo.clone());
         app.state.main.memo_cache.insert(1, memo);
         app.dispatch([Action::OpenMemoPreview(1)]).unwrap();
-        assert!(app.state.global.overlays.has_memo_preview());
+        assert!(app.preview_is_visible());
 
         app.on_key(key(KeyCode::Char('d'))).unwrap();
-        assert!(!app.state.global.overlays.has_memo_preview());
+        assert!(app.preview_is_visible());
         assert!(app.state.global.overlays.has_confirm());
     }
 
     #[test]
-    fn start_edit_memo_closes_memo_preview_overlay() {
+    fn start_edit_memo_closes_preview() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Main;
+        app.state.global.screen = Screen::Workspace;
         let memo = Memo {
             id: 1,
             ct: "ct".to_string(),
@@ -1789,17 +1993,18 @@ mod tests {
         app.state.main.memo = Some(memo.clone());
         app.state.main.memo_cache.insert(1, memo);
         app.dispatch([Action::OpenMemoPreview(1)]).unwrap();
-        assert!(app.state.global.overlays.has_memo_preview());
+        assert!(app.preview_is_visible());
 
         app.dispatch([Action::StartEditMemo]).unwrap();
-        assert_eq!(app.state.global.screen, Screen::Editor);
-        assert!(!app.state.global.overlays.has_memo_preview());
+        assert_eq!(app.state.global.screen, Screen::Workspace);
+        assert_eq!(app.state.editor.presentation, EditorPresentation::Overlay);
+        assert!(!app.preview_is_visible());
     }
 
     #[test]
-    fn refresh_all_closes_memo_preview_overlay_and_enqueues_cmd() {
+    fn refresh_all_keeps_preview_visible_and_enqueues_cmd() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Main;
+        app.state.global.screen = Screen::Workspace;
         app.state.main.memo_cache.insert(
             1,
             Memo {
@@ -1811,10 +2016,10 @@ mod tests {
             },
         );
         app.dispatch([Action::OpenMemoPreview(1)]).unwrap();
-        assert!(app.state.global.overlays.has_memo_preview());
+        assert!(app.preview_is_visible());
 
         app.dispatch([Action::RefreshAll]).unwrap();
-        assert!(!app.state.global.overlays.has_memo_preview());
+        assert!(app.preview_is_visible());
         match app.effects.pop_front() {
             Some(Effect::RefreshAll) => {}
             other => panic!("unexpected cmd: {:?}", other),
@@ -1822,9 +2027,9 @@ mod tests {
     }
 
     #[test]
-    fn logout_closes_memo_preview_overlay() {
+    fn logout_closes_preview() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Main;
+        app.state.global.screen = Screen::Workspace;
         app.state.main.memo_cache.insert(
             1,
             Memo {
@@ -1836,10 +2041,10 @@ mod tests {
             },
         );
         app.dispatch([Action::OpenMemoPreview(1)]).unwrap();
-        assert!(app.state.global.overlays.has_memo_preview());
+        assert!(app.preview_is_visible());
 
         app.dispatch([Action::Logout]).unwrap();
-        assert!(!app.state.global.overlays.has_memo_preview());
+        assert!(!app.preview_is_visible());
         assert_eq!(app.state.global.screen, Screen::Login);
     }
 
@@ -1949,6 +2154,7 @@ mod tests {
 
     fn fill_loaded_memos(app: &mut App, ids: &[MemoId]) {
         app.state.main.memo_ids_all = ids.to_vec();
+        app.state.main.memos_loaded = ids.len();
         app.state.main.memos = ids
             .iter()
             .map(|&id| MemoListEntry {
@@ -1957,8 +2163,21 @@ mod tests {
                 preview: String::new(),
             })
             .collect();
+        for &id in ids {
+            app.state.main.memo_cache.insert(
+                id,
+                Memo {
+                    id,
+                    ct: String::new(),
+                    mt: String::new(),
+                    tags: vec![],
+                    content: format!("memo {}", id),
+                },
+            );
+        }
         app.state.main.selected_memo_row = Some(0);
         app.ui.main.memos_state.select(Some(0));
+        app.sync_selected_memo_with_selected_row();
     }
 
     #[test]
@@ -1969,7 +2188,8 @@ mod tests {
         fill_loaded_memos(&mut app, &[1, 2, 3, 4, 5]);
         app.state.main.selected_memo_row = Some(3);
         app.ui.main.memos_state.select(Some(3));
-        app.state.global.overlays.open_memo_preview(4);
+        app.sync_selected_memo_with_selected_row();
+        app.dispatch([Action::OpenMemoPreview(4)]).unwrap();
 
         let t0 = Instant::now();
         app.dispatch([Action::MemoPreviewGPressed(t0)]).unwrap();
@@ -1979,25 +2199,21 @@ mod tests {
             .unwrap();
         assert_eq!(app.state.main.selected_memo_row, Some(0));
         assert!(app.state.main.pending_g_at.is_none());
-        match app.state.global.overlays.top() {
-            Some(Overlay::MemoPreview(p)) => assert_eq!(p.memo_id, 1),
-            other => panic!("expected memo preview overlay, got: {:?}", other),
-        }
+        assert_eq!(app.state.main.memo.as_ref().map(|m| m.id), Some(1));
+        assert!(app.preview_is_visible());
     }
 
     #[test]
     fn memo_preview_g_jumps_to_last_loaded_memo() {
         let mut app = app_for_test();
         fill_loaded_memos(&mut app, &[10, 9, 8]);
-        app.state.global.overlays.open_memo_preview(10);
+        app.dispatch([Action::OpenMemoPreview(10)]).unwrap();
 
         app.dispatch([Action::MemoPreviewJumpLastLoaded]).unwrap();
 
         assert_eq!(app.state.main.selected_memo_row, Some(2));
-        match app.state.global.overlays.top() {
-            Some(Overlay::MemoPreview(p)) => assert_eq!(p.memo_id, 8),
-            other => panic!("expected memo preview overlay, got: {:?}", other),
-        }
+        assert_eq!(app.state.main.memo.as_ref().map(|m| m.id), Some(8));
+        assert!(app.preview_is_visible());
     }
 
     #[test]
@@ -2006,7 +2222,7 @@ mod tests {
 
         let mut app = app_for_test();
         fill_loaded_memos(&mut app, &[1, 2, 3]);
-        app.state.global.overlays.open_memo_preview(2);
+        app.dispatch([Action::OpenMemoPreview(2)]).unwrap();
 
         app.dispatch([Action::MemoPreviewGPressed(Instant::now())])
             .unwrap();
@@ -2019,11 +2235,13 @@ mod tests {
     #[test]
     fn start_create_memo_includes_selected_tag() {
         let mut app = app_for_test();
+        app.state.global.screen = Screen::Workspace;
         app.state.main.selected_tag = "t".to_string();
 
         app.start_create_memo();
 
-        assert_eq!(app.state.global.screen, Screen::Editor);
+        assert_eq!(app.state.global.screen, Screen::Workspace);
+        assert_eq!(app.state.editor.presentation, EditorPresentation::Overlay);
         assert!(app.state.editor.vim.buffer().text().contains("#t"));
         assert_eq!(app.state.editor.vim.buffer().cursor(), (0, 0));
         assert!(!app.state.editor.vim.dirty());
@@ -2036,6 +2254,7 @@ mod tests {
     #[test]
     fn start_edit_memo_appends_tags_on_last_paragraph() {
         let mut app = app_for_test();
+        app.state.global.screen = Screen::Workspace;
         app.state.main.memo = Some(Memo {
             id: 7,
             ct: "ct".to_string(),
@@ -2046,7 +2265,8 @@ mod tests {
 
         app.start_edit_memo();
 
-        assert_eq!(app.state.global.screen, Screen::Editor);
+        assert_eq!(app.state.global.screen, Screen::Workspace);
+        assert_eq!(app.state.editor.presentation, EditorPresentation::Overlay);
         assert_eq!(app.state.global.status, "编辑笔记");
         assert!(app.state.editor.vim.buffer().text().contains("\n\n#a #b"));
         match app.state.editor.edit_kind {
@@ -2067,14 +2287,15 @@ mod tests {
     #[test]
     fn editor_esc_does_not_exit_only_switches_mode() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Editor;
+        show_editor(&mut app);
         app.state.editor.vim = ViEditor::from_text("a");
         app.on_key(key(KeyCode::Char('i'))).unwrap();
         app.on_key(key(KeyCode::Char('x'))).unwrap();
 
         app.on_key(key(KeyCode::Esc)).unwrap();
 
-        assert_eq!(app.state.global.screen, Screen::Editor);
+        assert_eq!(app.state.global.screen, Screen::Workspace);
+        assert_eq!(app.state.editor.presentation, EditorPresentation::Overlay);
         assert_eq!(app.state.editor.vim.mode(), ratatui_vi::ViMode::Normal);
         assert!(!app.state.global.overlays.has_confirm());
     }
@@ -2082,18 +2303,19 @@ mod tests {
     #[test]
     fn editor_esc_exits_in_normal_when_not_dirty() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Editor;
+        show_editor(&mut app);
         app.state.editor.vim = ViEditor::from_text("hello");
 
         app.on_key(key(KeyCode::Esc)).unwrap();
 
-        assert_eq!(app.state.global.screen, Screen::Main);
+        assert_eq!(app.state.global.screen, Screen::Workspace);
+        assert_eq!(app.state.editor.presentation, EditorPresentation::Hidden);
     }
 
     #[test]
     fn editor_esc_in_normal_opens_discard_confirm_when_dirty() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Editor;
+        show_editor(&mut app);
         app.state.editor.vim = ViEditor::from_text("a");
 
         app.on_key(key(KeyCode::Char('i'))).unwrap();
@@ -2104,7 +2326,8 @@ mod tests {
 
         app.on_key(key(KeyCode::Esc)).unwrap();
 
-        assert_eq!(app.state.global.screen, Screen::Editor);
+        assert_eq!(app.state.global.screen, Screen::Workspace);
+        assert_eq!(app.state.editor.presentation, EditorPresentation::Overlay);
         assert!(matches!(
             app.state.global.overlays.top(),
             Some(Overlay::Confirm(Confirm::DiscardEditor))
@@ -2114,7 +2337,7 @@ mod tests {
     #[test]
     fn confirm_overlay_y_and_n_no_longer_trigger_default_actions() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Editor;
+        show_editor(&mut app);
         app.state.editor.vim = ViEditor::from_text("a");
 
         app.on_key(key(KeyCode::Char('i'))).unwrap();
@@ -2127,14 +2350,16 @@ mod tests {
         ));
 
         app.on_key(key(KeyCode::Char('y'))).unwrap();
-        assert_eq!(app.state.global.screen, Screen::Editor);
+        assert_eq!(app.state.global.screen, Screen::Workspace);
+        assert_eq!(app.state.editor.presentation, EditorPresentation::Overlay);
         assert!(matches!(
             app.state.global.overlays.top(),
             Some(Overlay::Confirm(Confirm::DiscardEditor))
         ));
 
         app.on_key(key(KeyCode::Char('n'))).unwrap();
-        assert_eq!(app.state.global.screen, Screen::Editor);
+        assert_eq!(app.state.global.screen, Screen::Workspace);
+        assert_eq!(app.state.editor.presentation, EditorPresentation::Overlay);
         assert!(matches!(
             app.state.global.overlays.top(),
             Some(Overlay::Confirm(Confirm::DiscardEditor))
@@ -2144,7 +2369,7 @@ mod tests {
     #[test]
     fn confirm_overlay_enter_and_esc_remain_default_actions() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Editor;
+        show_editor(&mut app);
         app.state.editor.vim = ViEditor::from_text("a");
 
         app.on_key(key(KeyCode::Char('i'))).unwrap();
@@ -2157,7 +2382,8 @@ mod tests {
         ));
 
         app.on_key(key(KeyCode::Esc)).unwrap();
-        assert_eq!(app.state.global.screen, Screen::Editor);
+        assert_eq!(app.state.global.screen, Screen::Workspace);
+        assert_eq!(app.state.editor.presentation, EditorPresentation::Overlay);
         assert!(!app.state.global.overlays.has_confirm());
 
         app.on_key(key(KeyCode::Esc)).unwrap();
@@ -2167,14 +2393,15 @@ mod tests {
         ));
 
         app.on_key(key(KeyCode::Enter)).unwrap();
-        assert_eq!(app.state.global.screen, Screen::Main);
+        assert_eq!(app.state.global.screen, Screen::Workspace);
+        assert_eq!(app.state.editor.presentation, EditorPresentation::Hidden);
         assert!(!app.state.global.overlays.has_confirm());
     }
 
     #[test]
     fn editor_dd_deletes_current_line_and_sets_dirty() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Editor;
+        show_editor(&mut app);
         app.state.editor.vim = ViEditor::from_text("a\nb\nc");
         app.state.editor.vim.buffer_mut().set_cursor(1, 0);
 
@@ -2188,7 +2415,7 @@ mod tests {
     #[test]
     fn editor_gg_and_g_jump_to_first_and_last_line() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Editor;
+        show_editor(&mut app);
         app.state.editor.vim = ViEditor::from_text("a\nb\nc");
         app.state.editor.vim.buffer_mut().set_cursor(2, 0);
 
@@ -2203,7 +2430,7 @@ mod tests {
     #[test]
     fn editor_o_inserts_line_below_and_enters_insert() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Editor;
+        show_editor(&mut app);
         app.state.editor.vim = ViEditor::from_text("a\nc");
         app.state.editor.vim.buffer_mut().set_cursor(0, 0);
 
@@ -2218,20 +2445,21 @@ mod tests {
     #[test]
     fn editor_cmdline_q_exits_when_not_dirty() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Editor;
+        show_editor(&mut app);
         app.state.editor.vim = ViEditor::from_text("hello");
 
         app.on_key(key(KeyCode::Char(':'))).unwrap();
         app.on_key(key(KeyCode::Char('q'))).unwrap();
         app.on_key(key(KeyCode::Enter)).unwrap();
 
-        assert_eq!(app.state.global.screen, Screen::Main);
+        assert_eq!(app.state.global.screen, Screen::Workspace);
+        assert_eq!(app.state.editor.presentation, EditorPresentation::Hidden);
     }
 
     #[test]
     fn editor_cmdline_wq_enqueues_save() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Editor;
+        show_editor(&mut app);
         app.state.editor.edit_kind = EditKind::Create;
         app.state.editor.vim = ViEditor::from_text("hello");
 
@@ -2254,7 +2482,7 @@ mod tests {
     #[test]
     fn editor_cmdline_w_enqueues_save_without_exit_intent() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Editor;
+        show_editor(&mut app);
         app.state.editor.edit_kind = EditKind::Create;
         app.state.editor.vim = ViEditor::from_text("hello");
 
@@ -2276,7 +2504,7 @@ mod tests {
     #[test]
     fn editor_command_save_from_insert_does_not_insert_cmdline() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Editor;
+        show_editor(&mut app);
         app.state.editor.edit_kind = EditKind::Create;
         app.state.editor.vim = ViEditor::from_text("hello");
 
@@ -2301,7 +2529,7 @@ mod tests {
     #[test]
     fn editor_command_save_quit_from_insert_does_not_insert_cmdline() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Editor;
+        show_editor(&mut app);
         app.state.editor.edit_kind = EditKind::Create;
         app.state.editor.vim = ViEditor::from_text("hello");
 
@@ -2327,7 +2555,7 @@ mod tests {
     #[test]
     fn editor_command_quit_from_insert_exits_when_not_dirty() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Editor;
+        show_editor(&mut app);
         app.state.editor.vim = ViEditor::from_text("hello");
 
         app.on_key(key(KeyCode::Char('i'))).unwrap();
@@ -2338,13 +2566,14 @@ mod tests {
         app.dispatch(actions).unwrap();
 
         assert_eq!(app.state.editor.vim.buffer().text(), "hello");
-        assert_eq!(app.state.global.screen, Screen::Main);
+        assert_eq!(app.state.global.screen, Screen::Workspace);
+        assert_eq!(app.state.editor.presentation, EditorPresentation::Hidden);
     }
 
     #[test]
     fn editor_insert_mode_inserts_question_mark_and_ctrl_h_opens_help() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Editor;
+        show_editor(&mut app);
         app.state.editor.vim = ViEditor::from_text("hello");
 
         app.on_key(key(KeyCode::Char('A'))).unwrap();
@@ -2364,7 +2593,7 @@ mod tests {
     #[test]
     fn editor_word_motions_w_and_e_move_within_line() {
         let mut app = app_for_test();
-        app.state.global.screen = Screen::Editor;
+        show_editor(&mut app);
         app.state.editor.vim = ViEditor::from_text("hi there you");
         app.state.editor.vim.buffer_mut().set_cursor(0, 0);
 

@@ -7,6 +7,8 @@ pub struct LayoutCache {
 pub struct MainLayoutCache {
     pub memo_list_visible_rows: u16,
     pub sidebar_allowed_by_width: bool,
+    pub preview_dock_allowed_by_width: bool,
+    pub editor_overlay_allowed_by_width: bool,
 }
 
 impl Default for MainLayoutCache {
@@ -14,6 +16,8 @@ impl Default for MainLayoutCache {
         Self {
             memo_list_visible_rows: 0,
             sidebar_allowed_by_width: true,
+            preview_dock_allowed_by_width: false,
+            editor_overlay_allowed_by_width: true,
         }
     }
 }

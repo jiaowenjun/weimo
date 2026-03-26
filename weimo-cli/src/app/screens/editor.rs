@@ -5,7 +5,7 @@ use ratatui_vi::{ViEffect, ViMode};
 
 use crate::domain::tag_completion;
 
-use super::super::{App, Confirm, SaveOnSuccess, Screen};
+use super::super::{App, Confirm, EditorPresentation, SaveOnSuccess};
 
 pub(crate) fn on_key(app: &mut App, key: KeyEvent) -> Result<()> {
     let km = &app.config.keymap.screen.editor;
@@ -17,7 +17,11 @@ pub(crate) fn on_key(app: &mut App, key: KeyEvent) -> Result<()> {
                 .overlays
                 .push_confirm(Confirm::DiscardEditor);
         } else {
-            app.state.global.screen = Screen::Main;
+            app.state.editor.presentation = EditorPresentation::Hidden;
+            app.state.main.focus = app.state.editor.return_focus;
+            if let Some(presentation) = app.state.editor.restore_preview.take() {
+                app.state.main.preview.presentation = presentation;
+            }
             app.state.global.status = "已退出编辑器".to_string();
         }
         return Ok(());
@@ -40,7 +44,11 @@ pub(crate) fn on_key(app: &mut App, key: KeyEvent) -> Result<()> {
                 return app.save_editor();
             }
             ViEffect::RequestExit => {
-                app.state.global.screen = Screen::Main;
+                app.state.editor.presentation = EditorPresentation::Hidden;
+                app.state.main.focus = app.state.editor.return_focus;
+                if let Some(presentation) = app.state.editor.restore_preview.take() {
+                    app.state.main.preview.presentation = presentation;
+                }
                 app.state.global.status = "已退出编辑器".to_string();
             }
             ViEffect::OpenConfirmDiscard => {
@@ -155,7 +163,7 @@ mod tests {
     use url::Url;
 
     use crate::api::ApiClient;
-    use crate::app::AppState;
+    use crate::app::{AppState, Screen};
     use crate::config;
     use crate::model::TreeMeta;
 

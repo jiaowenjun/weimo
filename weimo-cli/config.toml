@@ -10,7 +10,7 @@
 
 [ui.main]
 # 主界面布局
-sidebar_width = 30
+sidebar_width = 34
 stats_panel_height = 5
 
 [ui.login]
@@ -24,10 +24,35 @@ title_height = 3
 form_height = 11
 
 [ui.status_bar]
-# 底部状态栏：按窗口宽度切换展示密度，并控制上下文组与动作组间距
+# 兼容旧版的宽度分档配置；命令栏会复用 compact 阈值
 compact_max_width = 79
 medium_max_width = 119
 min_gap = 2
+
+[ui.command_dock]
+# 命令栏：默认折叠为 1 行，展开后按宽度切换高度
+collapsed_height = 1
+expanded_height = 7
+compact_expanded_height = 5
+
+[ui.workspace]
+# 工作区：宽屏时右侧可停靠预览面板
+preview_dock_min_width = 120
+
+[ui.workspace.preview_dock_width_ratio]
+num = 2
+den = 5
+
+[ui.editor]
+# 编辑器浮层尺寸比例
+
+[ui.editor.overlay_width_ratio]
+num = 4
+den = 5
+
+[ui.editor.overlay_height_ratio]
+num = 41
+den = 50
 
 [ui.overlay.help]
 # 帮助浮层：宽高占屏比例（percent_x/percent_y），以及双栏展示阈值
@@ -91,6 +116,8 @@ padding = 1
 [keymap.global]
 # 全局（任意界面生效）
 quit = { default = "Ctrl+C" }
+focus_command_dock = { default = "Ctrl+P" }
+# 兼容旧字段；若仍使用旧配置，程序会迁移到 focus_command_dock
 open_palette = { default = "Ctrl+P" }
 toggle_help = { default = "Ctrl+H" }
 
@@ -178,4 +205,4 @@ page_up = { default = "PageUp" }
 page_down = { default = "PageDown" }
 up = { default = ["k"] }
 down = { default = ["j"] }
-open_preview = { default = ["Space"] }
+open_preview = { default = ["Space", "Enter"] }

@@ -148,6 +148,7 @@ impl MemoDb for MdMemos {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::data::{MemoDateFilter, MemoSearchQuery, MemoTextFilter};
     use tempfile::tempdir;
 
     /// 用于测试的辅助函数，创建临时目录和AsyncMemoFile实例
@@ -155,6 +156,33 @@ mod tests {
         let temp_dir = tempdir().expect("无法创建临时目录");
         let memo_file = MdMemos::new(temp_dir.path()).await;
         (temp_dir, memo_file)
+    }
+
+    async fn save_test_memo(
+        memo_file: &MdMemos,
+        user: &str,
+        id: MemoId,
+        ct: &str,
+        tags: &[&str],
+        content: &str,
+    ) {
+        let tags = if tags.is_empty() {
+            "tags: []".to_string()
+        } else {
+            let items = tags
+                .iter()
+                .map(|tag| format!("  - {tag}"))
+                .collect::<Vec<_>>()
+                .join("\n");
+            format!("tags:\n{items}")
+        };
+
+        let markdown = format!("---\nid: {id}\nct: {ct}\nmt: {ct}\n{tags}\n---\n\n{content}");
+        let memo = Memo::parse_markdown(&markdown).expect("测试 Memo 应该可以正常解析");
+        memo_file
+            .save_memo(user, &memo)
+            .await
+            .expect("测试 Memo 应该可以正常写入");
     }
 
     #[tokio::test]
@@ -434,5 +462,337 @@ mod tests {
 
         assert!(memo_file.get(user2, memo2.id()).await.is_ok());
         assert!(memo_file.get(user2, memo1.id()).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn test_search_ids_by_day() {
+        let (_temp_dir, memo_file) = setup().await;
+        let user = "test_user";
+
+        save_test_memo(
+            &memo_file,
+            user,
+            1,
+            "2026-03-25T08:00:00Z",
+            &["work/rust"],
+            "Axum search",
+        )
+        .await;
+        save_test_memo(
+            &memo_file,
+            user,
+            2,
+            "2026-03-24T08:00:00Z",
+            &["work/go"],
+            "Tower note",
+        )
+        .await;
+
+        let ids = memo_file
+            .search_ids(
+                user,
+                &MemoSearchQuery {
+                    created_at: Some(MemoDateFilter::Day {
+                        year: 2026,
+                        month: 3,
+                        day: 25,
+                    }),
+                    ..MemoSearchQuery::default()
+                },
+                None,
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(ids, vec![1]);
+    }
+
+    #[tokio::test]
+    async fn test_search_ids_by_month() {
+        let (_temp_dir, memo_file) = setup().await;
+        let user = "test_user";
+
+        save_test_memo(
+            &memo_file,
+            user,
+            1,
+            "2026-03-25T08:00:00Z",
+            &["work/rust"],
+            "Axum search",
+        )
+        .await;
+        save_test_memo(
+            &memo_file,
+            user,
+            2,
+            "2026-03-10T08:00:00Z",
+            &["work/go"],
+            "Tower note",
+        )
+        .await;
+        save_test_memo(
+            &memo_file,
+            user,
+            3,
+            "2026-02-28T08:00:00Z",
+            &["personal"],
+            "Archive",
+        )
+        .await;
+
+        let ids = memo_file
+            .search_ids(
+                user,
+                &MemoSearchQuery {
+                    created_at: Some(MemoDateFilter::Month {
+                        year: 2026,
+                        month: 3,
+                    }),
+                    ..MemoSearchQuery::default()
+                },
+                None,
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(ids, vec![1, 2]);
+    }
+
+    #[tokio::test]
+    async fn test_search_ids_by_year() {
+        let (_temp_dir, memo_file) = setup().await;
+        let user = "test_user";
+
+        save_test_memo(
+            &memo_file,
+            user,
+            1,
+            "2026-03-25T08:00:00Z",
+            &["work/rust"],
+            "Axum search",
+        )
+        .await;
+        save_test_memo(
+            &memo_file,
+            user,
+            2,
+            "2026-01-10T08:00:00Z",
+            &["work/go"],
+            "Tower note",
+        )
+        .await;
+        save_test_memo(
+            &memo_file,
+            user,
+            3,
+            "2025-12-31T23:59:59Z",
+            &["personal"],
+            "Archive",
+        )
+        .await;
+
+        let ids = memo_file
+            .search_ids(
+                user,
+                &MemoSearchQuery {
+                    created_at: Some(MemoDateFilter::Year { year: 2026 }),
+                    ..MemoSearchQuery::default()
+                },
+                None,
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(ids, vec![1, 2]);
+    }
+
+    #[tokio::test]
+    async fn test_search_ids_by_text() {
+        let (_temp_dir, memo_file) = setup().await;
+        let user = "test_user";
+
+        save_test_memo(
+            &memo_file,
+            user,
+            1,
+            "2026-03-25T08:00:00Z",
+            &["work/rust"],
+            "Axum search",
+        )
+        .await;
+        save_test_memo(
+            &memo_file,
+            user,
+            2,
+            "2026-03-24T08:00:00Z",
+            &["work/go"],
+            "tower note",
+        )
+        .await;
+        save_test_memo(
+            &memo_file,
+            user,
+            3,
+            "2025-12-31T23:59:59Z",
+            &["personal"],
+            "Learning AXUM",
+        )
+        .await;
+
+        let ids = memo_file
+            .search_ids(
+                user,
+                &MemoSearchQuery {
+                    text: Some(MemoTextFilter {
+                        contains: "axum".to_string(),
+                    }),
+                    ..MemoSearchQuery::default()
+                },
+                None,
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(ids, vec![1, 3]);
+    }
+
+    #[tokio::test]
+    async fn test_search_ids_with_combined_filters() {
+        let (_temp_dir, memo_file) = setup().await;
+        let user = "test_user";
+
+        save_test_memo(
+            &memo_file,
+            user,
+            1,
+            "2026-03-25T08:00:00Z",
+            &["work/rust"],
+            "Axum search",
+        )
+        .await;
+        save_test_memo(
+            &memo_file,
+            user,
+            2,
+            "2026-03-24T08:00:00Z",
+            &["work/go"],
+            "Axum search",
+        )
+        .await;
+        save_test_memo(
+            &memo_file,
+            user,
+            3,
+            "2026-02-24T08:00:00Z",
+            &["work/rust"],
+            "Axum search",
+        )
+        .await;
+
+        let ids = memo_file
+            .search_ids(
+                user,
+                &MemoSearchQuery {
+                    tag: Some("work/rust".to_string()),
+                    created_at: Some(MemoDateFilter::Month {
+                        year: 2026,
+                        month: 3,
+                    }),
+                    text: Some(MemoTextFilter {
+                        contains: "axum".to_string(),
+                    }),
+                },
+                None,
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(ids, vec![1]);
+    }
+
+    #[tokio::test]
+    async fn test_search_ids_returns_empty_for_empty_candidates() {
+        let (_temp_dir, memo_file) = setup().await;
+        let user = "test_user";
+
+        save_test_memo(
+            &memo_file,
+            user,
+            1,
+            "2026-03-25T08:00:00Z",
+            &["work/rust"],
+            "Axum search",
+        )
+        .await;
+
+        let ids = memo_file
+            .search_ids(user, &MemoSearchQuery::default(), Some(&[]))
+            .await
+            .unwrap();
+
+        assert!(ids.is_empty());
+    }
+
+    #[tokio::test]
+    async fn test_search_ids_orders_by_create_time_then_id_desc() {
+        let (_temp_dir, memo_file) = setup().await;
+        let user = "test_user";
+
+        save_test_memo(
+            &memo_file,
+            user,
+            10,
+            "2026-03-25T08:00:00Z",
+            &["work/rust"],
+            "First",
+        )
+        .await;
+        save_test_memo(
+            &memo_file,
+            user,
+            11,
+            "2026-03-25T08:00:00Z",
+            &["work/rust"],
+            "Second",
+        )
+        .await;
+        save_test_memo(
+            &memo_file,
+            user,
+            9,
+            "2026-03-24T08:00:00Z",
+            &["work/rust"],
+            "Third",
+        )
+        .await;
+
+        let ids = memo_file
+            .search_ids(user, &MemoSearchQuery::default(), None)
+            .await
+            .unwrap();
+
+        assert_eq!(ids, vec![11, 10, 9]);
+    }
+
+    #[tokio::test]
+    async fn test_search_ids_rejects_invalid_query() {
+        let (_temp_dir, memo_file) = setup().await;
+        let user = "test_user";
+
+        let result = memo_file
+            .search_ids(
+                user,
+                &MemoSearchQuery {
+                    created_at: Some(MemoDateFilter::Month {
+                        year: 2026,
+                        month: 13,
+                    }),
+                    ..MemoSearchQuery::default()
+                },
+                None,
+            )
+            .await;
+
+        assert!(matches!(result, Err(WeimoError::InvalidSearchQuery(_))));
     }
 }

@@ -22,10 +22,19 @@ pub(crate) struct DrawCtx<'a> {
     pub suppress_focus_highlight: bool,
 }
 
-pub(crate) const MIN_SCREEN_WIDTH_FOR_SIDEBAR: u16 = 80;
+pub(crate) const MIN_SCREEN_WIDTH_FOR_SIDEBAR: u16 = 90;
+pub(crate) const MIN_SCREEN_WIDTH_FOR_EDITOR_OVERLAY: u16 = 90;
 
 pub(crate) fn sidebar_allowed_by_width(width: u16) -> bool {
     width >= MIN_SCREEN_WIDTH_FOR_SIDEBAR
+}
+
+pub(crate) fn preview_dock_allowed_by_width(width: u16, ui: &UiConfig) -> bool {
+    width >= ui.workspace.preview_dock_min_width
+}
+
+pub(crate) fn editor_overlay_allowed_by_width(width: u16) -> bool {
+    width >= MIN_SCREEN_WIDTH_FOR_EDITOR_OVERLAY
 }
 
 fn sidebar_width(vm: &MainVm<'_>, ui: &UiConfig, area_width: u16) -> u16 {
@@ -97,7 +106,7 @@ fn draw_sidebar(
     );
     f.render_widget(stats_block, chunks[0]);
 
-    let border_style = if !suppress_focus_highlight && vm.focus == Focus::Tags {
+    let border_style = if !suppress_focus_highlight && vm.focus == Focus::Sidebar {
         Style::default().fg(Color::Yellow)
     } else {
         Style::default()
@@ -122,7 +131,7 @@ fn draw_content(
 ) {
     let memo_items: Vec<ListItem> = vm.memos.iter().map(memo_list_item).collect();
 
-    let memos_border_style = if !suppress_focus_highlight && vm.focus == Focus::Memos {
+    let memos_border_style = if !suppress_focus_highlight && vm.focus == Focus::MemoList {
         Style::default().fg(Color::Yellow)
     } else {
         Style::default()
@@ -233,7 +242,7 @@ mod tests {
         let ui = UiConfig::default();
         let vm = MainVm {
             stats: None,
-            focus: Focus::Memos,
+            focus: Focus::MemoList,
             sidebar_visible: false,
             selected_tag: "",
             memos: &[],
@@ -248,7 +257,7 @@ mod tests {
         let ui = UiConfig::default();
         let vm = MainVm {
             stats: None,
-            focus: Focus::Memos,
+            focus: Focus::MemoList,
             sidebar_visible: true,
             selected_tag: "",
             memos: &[],

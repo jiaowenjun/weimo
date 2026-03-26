@@ -34,6 +34,9 @@ pub struct UiConfig {
     pub login: UiLoginConfig,
     pub register: UiRegisterConfig,
     pub status_bar: UiStatusBarConfig,
+    pub command_dock: UiCommandDockConfig,
+    pub workspace: UiWorkspaceConfig,
+    pub editor: UiEditorConfig,
     pub overlay: UiOverlayConfig,
     pub memo_preview: UiMemoPreviewConfig,
     pub markdown_preview: UiMarkdownPreviewConfig,
@@ -101,6 +104,59 @@ impl Default for UiStatusBarConfig {
             compact_max_width: 79,
             medium_max_width: 119,
             min_gap: 2,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct UiCommandDockConfig {
+    pub collapsed_height: u16,
+    pub expanded_height: u16,
+    pub compact_expanded_height: u16,
+}
+
+impl Default for UiCommandDockConfig {
+    fn default() -> Self {
+        Self {
+            collapsed_height: 1,
+            expanded_height: 7,
+            compact_expanded_height: 5,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct UiWorkspaceConfig {
+    pub preview_dock_min_width: u16,
+    pub preview_dock_width_ratio: UiRatio,
+}
+
+impl Default for UiWorkspaceConfig {
+    fn default() -> Self {
+        Self {
+            preview_dock_min_width: 120,
+            preview_dock_width_ratio: UiRatio { num: 2, den: 5 },
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct UiEditorConfig {
+    pub overlay_width_ratio: UiRatio,
+    pub overlay_height_ratio: UiRatio,
+}
+
+impl Default for UiEditorConfig {
+    fn default() -> Self {
+        Self {
+            overlay_width_ratio: UiRatio { num: 4, den: 5 },
+            overlay_height_ratio: UiRatio {
+                num: 41,
+                den: 50,
+            },
         }
     }
 }
@@ -280,6 +336,7 @@ pub struct KeymapConfig {
 pub struct KeymapGlobal {
     pub quit: KeyBindings,
     pub open_palette: KeyBindings,
+    pub focus_command_dock: KeyBindings,
     pub toggle_help: KeyBindings,
 }
 
@@ -288,6 +345,7 @@ impl Default for KeymapGlobal {
         Self {
             quit: keys([chord(KeyCode::Char('c'), KeyModifiers::CONTROL)]),
             open_palette: keys([chord(KeyCode::Char('p'), KeyModifiers::CONTROL)]),
+            focus_command_dock: keys([chord(KeyCode::Char('p'), KeyModifiers::CONTROL)]),
             toggle_help: keys([chord(KeyCode::Char('h'), KeyModifiers::CONTROL)]),
         }
     }
@@ -555,7 +613,10 @@ impl Default for KeymapMainMemos {
             page_down: keys([chord(KeyCode::PageDown, KeyModifiers::empty())]),
             up: keys([chord(KeyCode::Char('k'), KeyModifiers::empty())]),
             down: keys([chord(KeyCode::Char('j'), KeyModifiers::empty())]),
-            open_preview: keys([chord(KeyCode::Char(' '), KeyModifiers::empty())]),
+            open_preview: keys([
+                chord(KeyCode::Char(' '), KeyModifiers::empty()),
+                chord(KeyCode::Enter, KeyModifiers::empty()),
+            ]),
             focus_tags: KeyBindings::default(),
         }
     }
@@ -643,9 +704,11 @@ fn normalize_base_url(raw: &str) -> Result<Url> {
 }
 
 fn normalize_legacy_config(cfg: AppConfig) -> AppConfig {
-    normalize_legacy_focus_tags(normalize_legacy_focus_memos(normalize_legacy_toggle_help(
-        normalize_legacy_stats_panel_height(cfg),
-    )))
+    normalize_legacy_focus_command_dock(normalize_legacy_focus_tags(
+        normalize_legacy_focus_memos(normalize_legacy_toggle_help(
+            normalize_legacy_stats_panel_height(cfg),
+        )),
+    ))
 }
 
 fn normalize_legacy_stats_panel_height(mut cfg: AppConfig) -> AppConfig {
@@ -688,6 +751,17 @@ fn normalize_legacy_focus_memos(mut cfg: AppConfig) -> AppConfig {
         cfg.keymap.screen.main.focus_memos = keys([chord(KeyCode::Esc, KeyModifiers::empty())]);
     }
 
+    cfg
+}
+
+fn normalize_legacy_focus_command_dock(mut cfg: AppConfig) -> AppConfig {
+    let default = KeymapGlobal::default();
+    if cfg.keymap.global.focus_command_dock.is_empty()
+        || cfg.keymap.global.focus_command_dock.0.as_slice()
+            == default.focus_command_dock.0.as_slice()
+    {
+        cfg.keymap.global.focus_command_dock = cfg.keymap.global.open_palette.clone();
+    }
     cfg
 }
 
@@ -907,7 +981,7 @@ mod tests {
                 .iter()
                 .filter_map(toml::Value::as_str)
                 .collect::<Vec<_>>(),
-            vec!["Space"]
+            vec!["Space", "Enter"]
         );
         assert_eq!(
             v["ui"]["memo_preview"]["centered"]["max_width_ratio"]["num"].as_integer(),
@@ -1077,7 +1151,7 @@ base_url = "http://legacy.example.com"
                 .matches_any_chord(KeyEvent::new(KeyCode::Char(' '), KeyModifiers::NONE))
         );
         assert!(
-            !cfg.keymap
+            cfg.keymap
                 .main
                 .memos
                 .open_preview

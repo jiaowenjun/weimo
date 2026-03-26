@@ -1,4 +1,4 @@
-use crate::data::{Memo, MemoCreate, MemoId, MemoUpdate, User, UserCreate};
+use crate::data::{Memo, MemoCreate, MemoId, MemoSearchQuery, MemoUpdate, User, UserCreate};
 use crate::data::{MemoDb, UserDb};
 use crate::error::{WeimoError, WeimoResult};
 
@@ -88,6 +88,16 @@ impl<U: UserDb, M: MemoDb> Db<U, M> {
             return Vec::new();
         }
         self.memo_db.get_ids(username).await
+    }
+
+    pub async fn search_memo_ids(
+        &self,
+        username: &str,
+        query: &MemoSearchQuery,
+        candidates: Option<&[MemoId]>,
+    ) -> WeimoResult<Vec<MemoId>> {
+        self.check_user_exists(username).await?;
+        self.memo_db.search_ids(username, query, candidates).await
     }
 }
 

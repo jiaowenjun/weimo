@@ -2,8 +2,8 @@ use std::sync::Arc;
 use tokio::sync::Mutex;
 
 use crate::data::{
-    DataManager, Memo, MemoCreate, MemoDb, MemoId, MemoUpdate, Stats, TreeMeta, User, UserCreate,
-    UserDb,
+    DataManager, Memo, MemoCreate, MemoDb, MemoId, MemoSearchQuery, MemoUpdate, Stats, TreeMeta,
+    User, UserCreate, UserDb,
 };
 use crate::error::WeimoResult;
 
@@ -47,12 +47,12 @@ impl<U: UserDb, M: MemoDb> AppState<U, M> {
         self.dm.lock().await.get_stats(username)
     }
 
-    pub async fn get_memo_ids(&self, username: &str, tag: &str) -> WeimoResult<Vec<MemoId>> {
-        self.dm
-            .lock()
-            .await
-            .get_memo_ids(username, tag)
-            .map(|ids| ids.iter().map(|&id| *id).collect())
+    pub async fn search_memo_ids(
+        &self,
+        username: &str,
+        query: &MemoSearchQuery,
+    ) -> WeimoResult<Vec<MemoId>> {
+        self.dm.lock().await.search_memo_ids(username, query).await
     }
 
     pub async fn get_memo(&self, username: &str, id: &MemoId) -> WeimoResult<Memo> {

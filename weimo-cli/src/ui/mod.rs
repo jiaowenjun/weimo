@@ -2,13 +2,12 @@ use ratatui::{
     layout::{Constraint, Direction, Layout, Rect},
     prelude::Frame,
     style::{Color, Style},
-    widgets::{Clear, StatefulWidget},
+    widgets::Clear,
 };
 
-use ratatui_command_palette::{CommandPalette, palette_rect};
 use ratatui_expanded_clear::ExpandedClear;
 
-use crate::app::{App, Screen};
+use crate::app::{App, EditorPresentation, PreviewPresentation, Screen};
 use crate::application::RenderFeedback;
 use crate::config::UiCenteredRectMaxWidthConfig;
 
@@ -22,6 +21,8 @@ mod vm;
 pub(crate) struct MainLayoutMeasurements {
     pub memo_list_visible_rows: u16,
     pub sidebar_allowed_by_width: bool,
+    pub preview_dock_allowed_by_width: bool,
+    pub editor_overlay_allowed_by_width: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -36,6 +37,8 @@ impl From<UiMeasurements> for RenderFeedback {
         Self {
             memo_list_visible_rows: value.main.map(|m| m.memo_list_visible_rows),
             sidebar_allowed_by_width: value.main.map(|m| m.sidebar_allowed_by_width),
+            preview_dock_allowed_by_width: value.main.map(|m| m.preview_dock_allowed_by_width),
+            editor_overlay_allowed_by_width: value.main.map(|m| m.editor_overlay_allowed_by_width),
             help_max_scroll: value.help_max_scroll,
             memo_preview_max_scroll: value.memo_preview_max_scroll,
         }
@@ -48,21 +51,28 @@ pub(crate) fn measure_main_layout(
 ) -> MainLayoutMeasurements {
     let memo_list_visible_rows = components::main::memo_list_visible_rows(content_area, ui);
     let sidebar_allowed_by_width = components::main::sidebar_allowed_by_width(content_area.width);
+    let preview_dock_allowed_by_width =
+        components::main::preview_dock_allowed_by_width(content_area.width, ui);
+    let editor_overlay_allowed_by_width =
+        components::main::editor_overlay_allowed_by_width(content_area.width);
     MainLayoutMeasurements {
         memo_list_visible_rows,
         sidebar_allowed_by_width,
+        preview_dock_allowed_by_width,
+        editor_overlay_allowed_by_width,
     }
 }
 
 pub fn draw(f: &mut Frame<'_>, app: &mut App) -> UiMeasurements {
     let overlay_active = app.state.global.overlays.is_active();
     let size = f.area();
+    let dock_height = command_dock_height(size.width, app);
     let chunks = Layout::default()
         .direction(Direction::Vertical)
-        .constraints([Constraint::Min(0), Constraint::Length(1)])
+        .constraints([Constraint::Min(0), Constraint::Length(dock_height)])
         .split(size);
     let content_area = chunks[0];
-    let status_area = chunks[1];
+    let dock_area = chunks[1];
     let mut measurements = UiMeasurements::default();
 
     match app.state.global.screen {
@@ -80,46 +90,9 @@ pub fn draw(f: &mut Frame<'_>, app: &mut App) -> UiMeasurements {
             content_area,
             &app.config.ui,
         ),
-        Screen::Main => {
-            measurements.main = Some(MainLayoutMeasurements {
-                memo_list_visible_rows: components::main::memo_list_visible_rows(
-                    content_area,
-                    &app.config.ui,
-                ),
-                sidebar_allowed_by_width: components::main::sidebar_allowed_by_width(
-                    content_area.width,
-                ),
-            });
-            let preview_focused = matches!(
-                app.state.global.overlays.top(),
-                Some(crate::app::Overlay::MemoPreview(_))
-            );
-            app.ui
-                .main
-                .memos_state
-                .select(app.state.main.selected_memo_row);
-            let tag_state = &mut app.ui.main.tag_state;
-            let memos_state = &mut app.ui.main.memos_state;
-
-            let main_vm = vm::MainVm {
-                stats: app.state.main.stats.as_ref(),
-                focus: app.state.main.focus,
-                sidebar_visible: app.state.main.sidebar_visible,
-                selected_tag: &app.state.main.selected_tag,
-                memos: &app.state.main.memos,
-                memo_total: app.state.main.memo_ids_all.len(),
-            };
-            components::main::draw(
-                f,
-                main_vm,
-                tag_state,
-                memos_state,
-                components::main::DrawCtx {
-                    area: content_area,
-                    ui: &app.config.ui,
-                    suppress_focus_highlight: preview_focused,
-                },
-            );
+        Screen::Workspace => {
+            measurements.main = Some(measure_main_layout(content_area, &app.config.ui));
+            draw_workspace(f, app, content_area, &mut measurements);
         }
         Screen::Editor => components::editor::draw(
             f,
@@ -132,31 +105,15 @@ pub fn draw(f: &mut Frame<'_>, app: &mut App) -> UiMeasurements {
         ),
     }
 
-    components::status_bar::draw(
-        f,
-        &app.state,
-        status_area,
-        &app.config.ui,
-        &app.config.keymap,
-        components::status_bar::StatusBarProps {
-            tag_search_active: app.ui.main.tag_state.is_search_active(),
-        },
-    );
-
-    // Handle palette overlay separately to avoid borrow issues
-    if app.state.global.overlays.has_palette()
-        && let Some(p) = app.state.global.overlays.palette_mut()
-    {
-        let bounds = f.area();
-        let palette_area = palette_rect(bounds);
-        let ec = &app.config.ui.overlay.expanded_clear;
-        f.render_widget(
-            ExpandedClear::new(Clear)
-                .bounds(bounds)
-                .expand(ec.top, ec.right, ec.bottom, ec.left),
-            palette_area,
+    let collapsed_text = command_dock_collapsed_text(app);
+    components::command_dock::draw_collapsed(f, dock_area, &collapsed_text);
+    if app.command_dock_expanded() {
+        components::command_dock::draw_expanded(
+            f,
+            dock_area,
+            &app.state.global.command_dock.palette,
+            "Enter 执行 · Esc 关闭 · Tab/方向键 导航",
         );
-        CommandPalette.render(bounds, f.buffer_mut(), p);
     }
 
     for overlay in app.state.global.overlays.iter() {
@@ -182,92 +139,259 @@ pub fn draw(f: &mut Frame<'_>, app: &mut App) -> UiMeasurements {
                     &app.config.ui,
                 );
             }
-            crate::app::Overlay::Palette(_) => {
-                // Palette is handled above
-            }
-            crate::app::Overlay::MemoPreview(p) => {
-                let area = memo_preview_area(
-                    p.fullscreen,
-                    content_area,
-                    &app.config.ui.memo_preview.centered,
-                );
-                let ec = &app.config.ui.overlay.expanded_clear;
-                f.render_widget(
-                    ExpandedClear::new(Clear)
-                        .bounds(content_area)
-                        .expand(ec.top, ec.right, ec.bottom, ec.left),
-                    area,
-                );
-                let markdown = app
-                    .state
-                    .main
-                    .memo_cache
-                    .get(&p.memo_id)
-                    .map(crate::app::App::preview_markdown_source);
-                let empty_hint = if app.state.main.pending_open_overlay_preview == Some(p.memo_id) {
-                    "加载中..."
-                } else {
-                    "暂无内容"
-                };
-                let padding = app.config.ui.markdown_preview.padding;
-                let metrics = components::markdown_preview::measure(
-                    area,
-                    padding,
-                    markdown.as_deref(),
-                    empty_hint,
-                );
-                let visible = components::markdown_preview::visible_rows(area, padding);
-                let max_scroll = metrics.total_rows.saturating_sub(visible);
-                measurements.memo_preview_max_scroll = Some(max_scroll);
-                let total = app.state.main.memo_ids_all.len();
-                let position = app
-                    .state
-                    .main
-                    .memo_ids_all
-                    .iter()
-                    .position(|&id| id == p.memo_id);
-                let position_text = position
-                    .map(|idx| {
-                        if total > 0 {
-                            Some(format!("{}/{}", idx + 1, total))
-                        } else {
-                            None
-                        }
-                    })
-                    .unwrap_or(None);
-                let created_at = app
-                    .state
-                    .main
-                    .memo_cache
-                    .get(&p.memo_id)
-                    .map(|memo| memo.ct.as_str());
-                let title = memo_preview_title(position_text.as_deref(), created_at, p.fullscreen);
-                let scroll = p.scroll.min(max_scroll);
-                let border_style = if matches!(
-                    app.state.global.overlays.top(),
-                    Some(crate::app::Overlay::MemoPreview(_))
-                ) {
-                    Style::default().fg(Color::Yellow)
-                } else {
-                    Style::default()
-                };
-                components::markdown_preview::draw(
-                    f,
-                    area,
-                    components::markdown_preview::DrawArgs {
-                        title: &title,
-                        footer: None,
-                        border_style,
-                        markdown: markdown.as_deref(),
-                        empty_hint,
-                        scroll,
-                        padding,
-                    },
-                );
-            }
+            crate::app::Overlay::Palette(_) | crate::app::Overlay::MemoPreview(_) => {}
         }
     }
     measurements
+}
+
+fn draw_workspace(f: &mut Frame<'_>, app: &mut App, content_area: Rect, measurements: &mut UiMeasurements) {
+    app.ui
+        .main
+        .memos_state
+        .select(app.state.main.selected_memo_row);
+
+    let preview_docked = app.state.main.preview.presentation == PreviewPresentation::Docked
+        && app.layout.main.preview_dock_allowed_by_width;
+    let workspace_split = if preview_docked {
+        let preview_width = preview_dock_width(content_area, &app.config.ui);
+        Layout::default()
+            .direction(Direction::Horizontal)
+            .constraints([Constraint::Min(0), Constraint::Length(preview_width)])
+            .split(content_area)
+    } else {
+        Layout::default()
+            .direction(Direction::Horizontal)
+            .constraints([Constraint::Min(0), Constraint::Length(0)])
+            .split(content_area)
+    };
+    let workspace_area = workspace_split[0];
+
+    let main_vm = vm::MainVm {
+        stats: app.state.main.stats.as_ref(),
+        focus: app.state.main.focus,
+        sidebar_visible: app.state.main.sidebar_visible,
+        selected_tag: &app.state.main.selected_tag,
+        memos: &app.state.main.memos,
+        memo_total: app.state.main.memo_ids_all.len(),
+    };
+    let suppress_focus_highlight = app.editor_visible()
+        || matches!(
+            app.state.main.preview.presentation,
+            PreviewPresentation::Overlay | PreviewPresentation::Fullscreen
+        );
+    components::main::draw(
+        f,
+        main_vm,
+        &mut app.ui.main.tag_state,
+        &mut app.ui.main.memos_state,
+        components::main::DrawCtx {
+            area: workspace_area,
+            ui: &app.config.ui,
+            suppress_focus_highlight,
+        },
+    );
+
+    if preview_docked {
+        let area = workspace_split[1];
+        measurements.memo_preview_max_scroll = Some(draw_preview_panel(
+            f,
+            app,
+            area,
+            false,
+            app.state.main.focus == crate::app::Focus::Preview,
+        ));
+    }
+
+    match app.state.main.preview.presentation {
+        PreviewPresentation::Overlay => {
+            let area = memo_preview_area(false, content_area, &app.config.ui.memo_preview.centered);
+            draw_overlay_clear(f, content_area, area, &app.config.ui);
+            measurements.memo_preview_max_scroll =
+                Some(draw_preview_panel(f, app, area, false, true));
+        }
+        PreviewPresentation::Fullscreen => {
+            let area = memo_preview_area(true, content_area, &app.config.ui.memo_preview.centered);
+            draw_overlay_clear(f, content_area, area, &app.config.ui);
+            measurements.memo_preview_max_scroll =
+                Some(draw_preview_panel(f, app, area, true, true));
+        }
+        PreviewPresentation::Hidden | PreviewPresentation::Docked => {}
+    }
+
+    match app.state.editor.presentation {
+        EditorPresentation::Hidden => {}
+        EditorPresentation::Overlay => {
+            let area = editor_overlay_area(content_area, &app.config.ui);
+            draw_overlay_clear(f, content_area, area, &app.config.ui);
+            components::editor::draw(
+                f,
+                vm::EditorVm::new(&app.state),
+                app.state.global.overlays.is_active() || app.command_dock_expanded(),
+                area,
+                &mut app.ui.editor.textarea_cache,
+                &app.config.ui,
+                &app.config.keymap,
+            );
+        }
+        EditorPresentation::Fullscreen => {
+            components::editor::draw(
+                f,
+                vm::EditorVm::new(&app.state),
+                app.state.global.overlays.is_active() || app.command_dock_expanded(),
+                content_area,
+                &mut app.ui.editor.textarea_cache,
+                &app.config.ui,
+                &app.config.keymap,
+            );
+        }
+    }
+}
+
+fn draw_overlay_clear(
+    f: &mut Frame<'_>,
+    bounds: Rect,
+    area: Rect,
+    ui: &crate::config::UiConfig,
+) {
+    let ec = &ui.overlay.expanded_clear;
+    f.render_widget(
+        ExpandedClear::new(Clear)
+            .bounds(bounds)
+            .expand(ec.top, ec.right, ec.bottom, ec.left),
+        area,
+    );
+}
+
+fn draw_preview_panel(
+    f: &mut Frame<'_>,
+    app: &App,
+    area: Rect,
+    fullscreen: bool,
+    focused: bool,
+) -> u16 {
+    let markdown = app
+        .state
+        .main
+        .memo
+        .as_ref()
+        .map(crate::app::App::preview_markdown_source);
+    let empty_hint = if app.state.main.preview.pending_load.is_some() {
+        "加载中..."
+    } else {
+        "暂无内容"
+    };
+    let padding = app.config.ui.markdown_preview.padding;
+    let metrics =
+        components::markdown_preview::measure(area, padding, markdown.as_deref(), empty_hint);
+    let visible = components::markdown_preview::visible_rows(area, padding);
+    let max_scroll = metrics.total_rows.saturating_sub(visible);
+    let title = memo_preview_title(
+        preview_position_text(app).as_deref(),
+        app.state.main.memo.as_ref().map(|memo| memo.ct.as_str()),
+        fullscreen,
+    );
+    let border_style = if focused {
+        Style::default().fg(Color::Yellow)
+    } else {
+        Style::default()
+    };
+    components::markdown_preview::draw(
+        f,
+        area,
+        components::markdown_preview::DrawArgs {
+            title: &title,
+            footer: None,
+            border_style,
+            markdown: markdown.as_deref(),
+            empty_hint,
+            scroll: app.state.main.preview.scroll.min(max_scroll),
+            padding,
+        },
+    );
+    max_scroll
+}
+
+fn preview_position_text(app: &App) -> Option<String> {
+    let total = app.state.main.memo_ids_all.len();
+    let selected_id = app.selected_memo_id()?;
+    let idx = app
+        .state
+        .main
+        .memo_ids_all
+        .iter()
+        .position(|id| *id == selected_id)?;
+    Some(format!("{}/{}", idx + 1, total))
+}
+
+fn preview_dock_width(content_area: Rect, ui: &crate::config::UiConfig) -> u16 {
+    let ratio = ui.workspace.preview_dock_width_ratio;
+    let den = ratio.den.max(1) as u32;
+    let num = ratio.num as u32;
+    (((content_area.width as u32) * num) / den).max(28) as u16
+}
+
+fn editor_overlay_area(content_area: Rect, ui: &crate::config::UiConfig) -> Rect {
+    let width_ratio = ui.editor.overlay_width_ratio;
+    let height_ratio = ui.editor.overlay_height_ratio;
+    let width = (((content_area.width as u32) * width_ratio.num as u32)
+        / width_ratio.den.max(1) as u32) as u16;
+    let height = (((content_area.height as u32) * height_ratio.num as u32)
+        / height_ratio.den.max(1) as u32) as u16;
+    let width = width.max(1).min(content_area.width);
+    let height = height.max(1).min(content_area.height);
+    let x = content_area.x + (content_area.width.saturating_sub(width) / 2);
+    let y = content_area.y + (content_area.height.saturating_sub(height) / 2);
+    Rect::new(x, y, width, height)
+}
+
+fn command_dock_height(width: u16, app: &App) -> u16 {
+    if app.command_dock_expanded() {
+        if width <= app.config.ui.status_bar.compact_max_width {
+            app.config.ui.command_dock.compact_expanded_height
+        } else {
+            app.config.ui.command_dock.expanded_height
+        }
+    } else {
+        app.config.ui.command_dock.collapsed_height
+    }
+}
+
+fn command_dock_collapsed_text(app: &App) -> String {
+    let dock = app.command_dock_binding().display();
+    let help = app.config.keymap.global.toggle_help.display();
+    let base = match app.state.global.screen {
+        Screen::Login => format!(
+            ": {}  {} 命令  {} 帮助  Enter 提交",
+            app.state.global.status, dock, help
+        ),
+        Screen::Register => format!(
+            ": {}  {} 命令  {} 帮助  Enter 提交",
+            app.state.global.status, dock, help
+        ),
+        Screen::Workspace | Screen::Editor => {
+            if app.editor_visible() {
+                format!(
+                    ": {}  {} 命令  {} 帮助  Esc 关闭编辑器  :w 保存",
+                    app.state.global.status, dock, help
+                )
+            } else if matches!(
+                app.state.main.preview.presentation,
+                PreviewPresentation::Overlay | PreviewPresentation::Fullscreen
+            ) {
+                format!(
+                    ": {}  {} 命令  {} 帮助  Esc 关闭预览  f 全屏",
+                    app.state.global.status, dock, help
+                )
+            } else {
+                format!(
+                    ": {}  {} 命令  {} 帮助  Tab 切换区域  Enter/Space 打开预览",
+                    app.state.global.status, dock, help
+                )
+            }
+        }
+    };
+    base
 }
 
 fn memo_preview_area(

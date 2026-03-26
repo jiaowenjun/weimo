@@ -1,10 +1,10 @@
 use anyhow::Result;
-use crossterm::event::KeyEvent;
+use crossterm::event::{KeyCode, KeyEvent};
 
 use super::super::{App, Focus};
 
 pub(crate) fn on_key(app: &mut App, key: KeyEvent) -> Result<()> {
-    if app.state.main.focus == Focus::Memos {
+    if app.state.main.focus == Focus::MemoList {
         let keep = app
             .config
             .keymap
@@ -19,19 +19,23 @@ pub(crate) fn on_key(app: &mut App, key: KeyEvent) -> Result<()> {
         }
     }
 
-    if app.state.main.focus == Focus::Tags && app.ui.main.tag_state.is_search_active() {
+    if app.state.main.focus == Focus::Sidebar && app.ui.main.tag_state.is_search_active() {
         return app.on_key_tags(key);
     }
 
     let km = &app.config.keymap.screen.main;
-    if km.quit.matches_any_chord(key) {
+    if matches!(key.code, KeyCode::Tab) && key.modifiers.is_empty() {
+        app.dispatch([crate::app::Action::FocusNextPane])?;
+    } else if matches!(key.code, KeyCode::BackTab) {
+        app.dispatch([crate::app::Action::FocusPrevPane])?;
+    } else if km.quit.matches_any_chord(key) {
         app.state.global.should_quit = true;
     } else if km.toggle_sidebar.matches_any_chord(key) {
         app.dispatch([crate::app::Action::ToggleSidebar])?;
     } else if km.select_tag.matches_any_chord(key) {
         app.dispatch([crate::app::Action::SelectTag])?;
     } else if km.focus_memos.matches_any_chord(key) {
-        app.state.main.focus = Focus::Memos;
+        app.state.main.focus = Focus::MemoList;
     } else if km.refresh.matches_any_chord(key) {
         app.refresh_all()?;
     } else if km.new_memo.matches_any_chord(key) {
@@ -47,8 +51,9 @@ pub(crate) fn on_key(app: &mut App, key: KeyEvent) -> Result<()> {
         app.logout();
     } else {
         match app.state.main.focus {
-            Focus::Tags => app.on_key_tags(key)?,
-            Focus::Memos => app.on_key_memos(key)?,
+            Focus::Sidebar => app.on_key_tags(key)?,
+            Focus::MemoList => app.on_key_memos(key)?,
+            Focus::Preview => {}
         }
     }
     Ok(())
@@ -118,42 +123,42 @@ mod tests {
             app.state.main.tag_meta.as_ref(),
             Some("refresh".to_string()),
         );
-        app.state.main.focus = Focus::Tags;
+        app.state.main.focus = Focus::Sidebar;
     }
 
     #[test]
-    fn tab_and_backtab_do_not_move_from_tags_to_memos() {
+    fn tab_and_backtab_cycle_from_tags_to_memos() {
         let mut app = app_for_test();
-        app.state.main.focus = Focus::Tags;
+        app.state.main.focus = Focus::Sidebar;
 
         on_key(&mut app, key(KeyCode::Tab)).unwrap();
-        assert_eq!(app.state.main.focus, Focus::Tags);
+        assert_eq!(app.state.main.focus, Focus::MemoList);
 
-        app.state.main.focus = Focus::Tags;
+        app.state.main.focus = Focus::Sidebar;
         on_key(&mut app, key(KeyCode::BackTab)).unwrap();
-        assert_eq!(app.state.main.focus, Focus::Tags);
+        assert_eq!(app.state.main.focus, Focus::MemoList);
     }
 
     #[test]
     fn esc_moves_from_tags_to_memos() {
         let mut app = app_for_test();
-        app.state.main.focus = Focus::Tags;
+        app.state.main.focus = Focus::Sidebar;
 
         on_key(&mut app, key(KeyCode::Esc)).unwrap();
 
-        assert_eq!(app.state.main.focus, Focus::Memos);
+        assert_eq!(app.state.main.focus, Focus::MemoList);
     }
 
     #[test]
-    fn tab_and_backtab_do_not_move_from_memos_to_tags() {
+    fn tab_and_backtab_cycle_from_memos_to_tags() {
         let mut app = app_for_test();
-        app.state.main.focus = Focus::Memos;
+        app.state.main.focus = Focus::MemoList;
 
         on_key(&mut app, key(KeyCode::Tab)).unwrap();
-        assert_eq!(app.state.main.focus, Focus::Memos);
+        assert_eq!(app.state.main.focus, Focus::Sidebar);
 
         on_key(&mut app, key(KeyCode::BackTab)).unwrap();
-        assert_eq!(app.state.main.focus, Focus::Memos);
+        assert_eq!(app.state.main.focus, Focus::MemoList);
     }
 
     #[test]
@@ -170,7 +175,7 @@ mod tests {
     #[test]
     fn l_logs_out_to_login_screen() {
         let mut app = app_for_test();
-        app.state.global.screen = crate::app::Screen::Main;
+        app.state.global.screen = crate::app::Screen::Workspace;
         on_key(&mut app, key(KeyCode::Char('L'))).unwrap();
         assert_eq!(app.state.global.screen, crate::app::Screen::Login);
         assert!(app.state.global.status.contains("退出"));
@@ -203,7 +208,7 @@ mod tests {
         on_key(&mut app, key(KeyCode::Enter)).unwrap();
 
         assert_eq!(app.state.main.selected_tag, "docs/search");
-        assert_eq!(app.state.main.focus, Focus::Memos);
+        assert_eq!(app.state.main.focus, Focus::MemoList);
         let effect = app.effects.pop_front().unwrap();
         match effect {
             Effect::LoadMemoIds { tag } => assert_eq!(tag.as_deref(), Some("docs/search")),
@@ -220,31 +225,31 @@ mod tests {
 
         on_key(&mut app, key(KeyCode::Char('p'))).unwrap();
         assert!(app.state.main.sidebar_visible);
-        assert_eq!(app.state.main.focus, Focus::Tags);
+        assert_eq!(app.state.main.focus, Focus::Sidebar);
     }
 
     #[test]
     fn hidden_sidebar_opens_tag_picker_on_t_and_still_ignores_tab_toggle() {
         let mut app = app_for_test();
         app.state.main.sidebar_visible = false;
-        app.state.main.focus = Focus::Memos;
+        app.state.main.focus = Focus::MemoList;
 
         on_key(&mut app, key(KeyCode::Char('t'))).unwrap();
-        assert_eq!(app.state.main.focus, Focus::Memos);
+        assert_eq!(app.state.main.focus, Focus::MemoList);
         assert!(app.state.global.overlays.has_tag_picker());
 
         on_key(&mut app, key(KeyCode::Tab)).unwrap();
-        assert_eq!(app.state.main.focus, Focus::Memos);
+        assert_eq!(app.state.main.focus, Focus::MemoList);
     }
 
     #[test]
     fn t_focuses_tags_when_sidebar_is_visible() {
         let mut app = app_for_test();
-        app.state.main.focus = Focus::Memos;
+        app.state.main.focus = Focus::MemoList;
 
         on_key(&mut app, key(KeyCode::Char('t'))).unwrap();
 
-        assert_eq!(app.state.main.focus, Focus::Tags);
+        assert_eq!(app.state.main.focus, Focus::Sidebar);
         assert!(!app.state.global.overlays.has_tag_picker());
     }
 
@@ -252,11 +257,11 @@ mod tests {
     fn t_opens_tag_picker_when_sidebar_is_hidden() {
         let mut app = app_for_test();
         app.state.main.sidebar_visible = false;
-        app.state.main.focus = Focus::Memos;
+        app.state.main.focus = Focus::MemoList;
 
         on_key(&mut app, key(KeyCode::Char('t'))).unwrap();
 
-        assert_eq!(app.state.main.focus, Focus::Memos);
+        assert_eq!(app.state.main.focus, Focus::MemoList);
         assert!(app.state.global.overlays.has_tag_picker());
     }
 
@@ -265,11 +270,11 @@ mod tests {
         let mut app = app_for_test();
         app.layout.main.sidebar_allowed_by_width = false;
         app.state.main.sidebar_visible = true;
-        app.state.main.focus = Focus::Memos;
+        app.state.main.focus = Focus::MemoList;
 
         on_key(&mut app, key(KeyCode::Char('t'))).unwrap();
 
-        assert_eq!(app.state.main.focus, Focus::Memos);
+        assert_eq!(app.state.main.focus, Focus::MemoList);
         assert!(app.state.global.overlays.has_tag_picker());
     }
 }

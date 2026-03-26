@@ -2,26 +2,27 @@
 
 ## 概述
 
-Memo 路由模块负责处理笔记相关的所有操作，包括创建、获取、更新和删除笔记。该模块提供了完整的 CRUD 功能，支持按标签筛选笔记以及批量获取笔记。
+Memo 路由模块负责处理笔记相关的所有操作，包括创建、获取、更新和删除笔记。该模块提供了完整的 CRUD 功能，支持统一搜索、按标签兼容筛选以及批量获取笔记。
 
 ## 路由列表
 
 认证要求：需*访问令牌*
 
-| 路径     | 方法   | 功能描述       |
-| -------- | ------ | -------------- |
-| `/`      | POST   | 创建新笔记     |
-| `/ids`   | GET    | 获取笔记ID列表 |
-| `/{id}`  | GET    | 获取单个笔记   |
-| `/{id}`  | PUT    | 更新笔记       |
-| `/{id}`  | DELETE | 删除笔记       |
-| `/batch` | POST   | 批量获取笔记   |
+| 路径      | 方法 | 功能描述 |
+| --------- | ---- | -------- |
+| `/`       | POST | 创建新笔记 |
+| `/ids`    | GET  | 获取笔记ID列表（兼容旧接口） |
+| `/search` | POST | 统一搜索笔记ID |
+| `/{id}`   | GET  | 获取单个笔记 |
+| `/{id}`   | PUT  | 更新笔记 |
+| `/{id}`   | DELETE | 删除笔记 |
+| `/batch`  | POST | 批量获取笔记 |
 
 ## 功能详解
 
 ### 获取笔记ID列表
 
-此接口用于获取用户的笔记ID列表，支持按标签筛选。
+此接口用于获取用户的笔记ID列表，兼容旧的按标签筛选调用。
 
 **请求参数：**
 
@@ -32,6 +33,36 @@ Memo 路由模块负责处理笔记相关的所有操作，包括创建、获取
 
 - 成功：返回笔记ID数组
 - 失败：返回相应的错误信息
+
+### 统一搜索笔记ID
+
+此接口用于执行新的统一搜索能力，支持标签、按日/月/年、全文和组合搜索。
+
+**请求体：**
+
+```json
+{
+  "tag": "work/rust",
+  "created_at": {
+    "kind": "month",
+    "year": 2026,
+    "month": 3
+  },
+  "text": {
+    "contains": "axum"
+  }
+}
+```
+
+**搜索规则：**
+
+- `tag` 使用 `/` 作为路径分隔符
+- `created_at.kind` 支持 `day`、`month`、`year`
+- 日期筛选基于笔记创建时间 `ct_utc`
+- `text.contains` 为大小写不敏感的简单包含匹配
+- 多个条件按 `AND` 组合
+- 返回结果按创建时间倒序，若创建时间相同则按 `MemoId` 倒序
+- 非法日期或月份会返回 `400`
 
 ### 获取单个笔记
 
@@ -111,6 +142,32 @@ struct MemoIdsQuery {
 }
 ```
 
+### MemoSearchQuery
+
+用于统一搜索笔记的请求体：
+
+```rust
+struct MemoSearchQuery {
+    tag: Option<String>,
+    created_at: Option<MemoDateFilter>,
+    text: Option<MemoTextFilter>,
+}
+```
+
+```rust
+enum MemoDateFilter {
+    Day { year: i32, month: u8, day: u8 },
+    Month { year: i32, month: u8 },
+    Year { year: i32 },
+}
+```
+
+```rust
+struct MemoTextFilter {
+    contains: String,
+}
+```
+
 ### MemoCreate
 
 用于创建新笔记的数据结构：
@@ -149,11 +206,10 @@ struct Memo {
 
 ## 错误处理
 
-| 错误类型        | 触发条件       | 返回状态码 |
-| --------------- | -------------- | ---------- |
-| `MemoNotFound`  | 笔记不存在     | 404        |
-| `InvalidMemoId` | 笔记ID格式无效 | 400        |
-| `AccessDenied`  | 无权访问该笔记 | 403        |
+| 错误类型 | 触发条件 | 返回状态码 |
+| -------- | -------- | ---------- |
+| `MemoNotFound` | 笔记不存在 | 404 |
+| `InvalidSearchQuery` | 搜索条件非法 | 400 |
 
 ## 最佳实践
 

@@ -14,7 +14,8 @@ impl MdDb {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::data::{MemoCreate, MemoUpdate, UserCreate};
+    use crate::data::{MemoCreate, MemoSearchQuery, MemoTextFilter, MemoUpdate, UserCreate};
+    use crate::error::WeimoError;
     use tokio::fs;
 
     async fn setup_temp_dir() -> tempfile::TempDir {
@@ -316,6 +317,27 @@ mod tests {
         // 尝试删除不存在的笔记
         let result = db.delete_memo("test_user", &123).await;
         assert!(result.is_err());
+    }
+
+    #[tokio::test]
+    async fn test_search_memo_ids_for_nonexistent_user() {
+        let temp_dir = setup_temp_dir().await;
+        let db = MdDb::new(temp_dir.path()).await;
+
+        let result = db
+            .search_memo_ids(
+                "missing_user",
+                &MemoSearchQuery {
+                    text: Some(MemoTextFilter {
+                        contains: "axum".to_string(),
+                    }),
+                    ..MemoSearchQuery::default()
+                },
+                None,
+            )
+            .await;
+
+        assert!(matches!(result, Err(WeimoError::UserNotFound(_))));
     }
 
     #[tokio::test]

@@ -61,9 +61,19 @@ impl Memo {
         &self.tags
     }
 
+    /// 获取笔记内容
+    pub fn content(&self) -> &str {
+        &self.content
+    }
+
     /// 笔记字数
     pub fn word_cnt(&self) -> usize {
         self.content.chars().count()
+    }
+
+    /// 创建时间: UTC 时间
+    pub fn create_t_utc(&self) -> OffsetDateTime {
+        self.ct_utc
     }
 
     /// 创建时间: 本地时间

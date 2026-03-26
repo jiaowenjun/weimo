@@ -19,8 +19,8 @@ fn actions_for_key(app: &App, key: KeyEvent) -> Vec<Action> {
     match app.state.global.overlays.top() {
         Some(Overlay::Confirm(_)) => return actions_for_confirm_key(app, key),
         Some(Overlay::Help(_)) => {
-            if app.config.keymap.global.open_palette.matches_any_chord(key) {
-                return vec![Action::OpenPalette];
+            if app.command_dock_binding().matches_any_chord(key) {
+                return vec![Action::ToggleCommandDock];
             }
             if app.config.keymap.global.toggle_help.matches_any_chord(key) {
                 return vec![Action::ToggleHelp];
@@ -49,28 +49,42 @@ fn actions_for_key(app: &App, key: KeyEvent) -> Vec<Action> {
             }
             return Vec::new();
         }
-        Some(Overlay::Palette(_)) => return vec![Action::PaletteHandle(key)],
-        Some(Overlay::MemoPreview(_)) => {
-            return actions_for_memo_preview_key(app, key);
-        }
         Some(Overlay::TagPicker(_)) => return Vec::new(),
+        Some(Overlay::Palette(_) | Overlay::MemoPreview(_)) => {}
         None => {}
     }
 
-    if app.config.keymap.global.open_palette.matches_any_chord(key) {
-        return vec![Action::OpenPalette];
+    if app.command_dock_expanded() {
+        if app.config.keymap.global.toggle_help.matches_any_chord(key) {
+            return vec![Action::ToggleHelp];
+        }
+        return vec![Action::CommandDockHandle(key)];
+    }
+
+    if app.command_dock_binding().matches_any_chord(key) {
+        return vec![Action::ToggleCommandDock];
     }
 
     if app.config.keymap.global.toggle_help.matches_any_chord(key) {
         return vec![Action::ToggleHelp];
     }
 
+    if app.preview_focus_active() {
+        return actions_for_memo_preview_key(app, key);
+    }
+
+    if app.state.main.preview.presentation == crate::app::PreviewPresentation::Docked
+        && matches!(key.code, crossterm::event::KeyCode::Esc)
+    {
+        return vec![Action::CloseMemoPreview];
+    }
+
     vec![Action::ScreenKey(key)]
 }
 
 fn handle_tag_picker_key(app: &mut App, key: KeyEvent) -> anyhow::Result<()> {
-    if app.config.keymap.global.open_palette.matches_any_chord(key) {
-        return app.dispatch([Action::OpenPalette]);
+    if app.command_dock_binding().matches_any_chord(key) {
+        return app.dispatch([Action::ToggleCommandDock]);
     }
     if app.config.keymap.global.toggle_help.matches_any_chord(key) {
         return app.dispatch([Action::ToggleHelp]);
@@ -103,8 +117,8 @@ fn actions_for_confirm_key(app: &App, key: KeyEvent) -> Vec<Action> {
 }
 
 fn actions_for_memo_preview_key(app: &App, key: KeyEvent) -> Vec<Action> {
-    if app.config.keymap.global.open_palette.matches_any_chord(key) {
-        return vec![Action::OpenPalette];
+    if app.command_dock_binding().matches_any_chord(key) {
+        return vec![Action::ToggleCommandDock];
     }
     if app.config.keymap.global.toggle_help.matches_any_chord(key) {
         return vec![Action::ToggleHelp];

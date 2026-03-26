@@ -1,16 +1,18 @@
 # weimo-cli
 
-`weimo-cli` 是 Weimo 的终端客户端，通过 HTTP 调用 [`weimo-server`](../weimo-server/README.md)，提供登录、注册、标签浏览、笔记预览和 Vim 风格编辑。
+`weimo-cli` 是 Weimo 的终端客户端，通过 HTTP 调用 [`weimo-server`](../weimo-server/README.md)，提供登录、注册、工作区浏览、笔记预览和 Vim 风格编辑。
 
 ## 当前能力
 
 - 登录 / 注册界面
-- 主界面：统计面板、标签树、笔记列表
-- 左侧边栏显示 / 隐藏
+- 单工作区主界面：`Sidebar + Memo List + Preview`
+- 底部 `Command Dock`
+  - 默认折叠为 1 行提示
+  - `Ctrl+P` 展开命令输入与候选列表
+  - 支持中文 / 拼音 / 分类过滤
+- 宽屏预览停靠、窄屏预览浮层
+- 宽屏编辑器浮层、命令驱动的编辑器全屏模式
 - 标签选择浮层、帮助浮层、确认对话框
-- Markdown 笔记预览浮层与全屏预览
-- Vim 风格笔记编辑（基于 `ratatui-vi`）
-- 命令面板（`Ctrl+P`，支持中文 / 拼音 / 分类过滤）
 - 本地会话保存与自动登录恢复
 
 ## 运行
@@ -70,27 +72,55 @@ WEIMO_API_BASE_URL="http://localhost:8000" cargo run -p weimo-cli
 base_url = "http://localhost:8000/"
 
 [keymap.global]
-open_palette = { default = "Ctrl+P" }
+focus_command_dock = { default = "Ctrl+P" }
 toggle_help = { default = "Ctrl+H" }
 
-[keymap.screen.main]
-toggle_sidebar = { default = "p" }
-select_tag = { default = "t" }
-focus_memos = { default = "Esc" }
+[ui.command_dock]
+collapsed_height = 1
+expanded_height = 7
+compact_expanded_height = 5
+
+[ui.workspace]
+preview_dock_min_width = 120
+preview_dock_width_ratio = { num = 2, den = 5 }
+
+[ui.editor]
+overlay_width_ratio = { num = 4, den = 5 }
+overlay_height_ratio = { num = 41, den = 50 }
 ```
 
-除 API 地址外，界面布局和快捷键也都可以在配置文件中调整。完整默认模板见 [`config.toml`](./config.toml)。
+兼容性说明：
 
-## 快捷键优先级规范
+- 旧键位字段 `keymap.global.open_palette` 会自动迁移到 `focus_command_dock`
+- 旧 `ui.status_bar` 与 `ui.overlay.palette` 会自动映射到新的 `ui.command_dock`
 
-后续涉及快捷键展示、帮助文案、状态栏排序或默认键位调整时，统一遵循 [`docs/shortcut-priority.md`](./docs/shortcut-priority.md)。
+完整默认模板见 [`config.toml`](./config.toml)。
 
-## 快捷键配置说明
+## 工作区布局
 
-- 支持 OS 覆盖：`macos` / `windows` / `linux` / `unix`
-- 支持一个动作绑定多个快捷键
-- 支持序列键，例如 `g g`
-- 实际生效的键位以你的本地配置和应用内帮助为准
+主流程只有三个 screen：
+
+- `Login`
+- `Register`
+- `Workspace`
+
+`Workspace` 中的主要 pane 是：
+
+- `Sidebar`：统计面板、标签树
+- `Memo List`
+- `Preview`
+
+宽度规则：
+
+- `width >= 120`：预览默认以右侧 dock 形式展示
+- `90 <= width < 120`：保留侧栏，预览改为 overlay
+- `width < 90`：侧栏自动隐藏，`t` 打开标签选择浮层
+
+编辑器规则：
+
+- 宽屏默认以 `Editor Overlay` 打开
+- 较窄宽度自动进入 `Editor Fullscreen`
+- 通过命令栏命令可在 `Overlay` 与 `Fullscreen` 间切换
 
 ## 交互概览
 
@@ -98,50 +128,47 @@ focus_memos = { default = "Esc" }
 
 ### 全局
 
-- `Ctrl+P`：打开命令面板
+- `Ctrl+P`：聚焦 / 展开 `Command Dock`
 - `Ctrl+H`：打开帮助
 - `Ctrl+C`：退出程序
 
-### 主界面
+### 工作区
 
-- `p`：显示/隐藏左侧边栏
-- `t`：选择标签
-  - 左侧边栏显示时：直接切换到标签树焦点
-  - 左侧边栏隐藏时：弹出标签选择浮层
-- `Esc`：从标签面板返回笔记列表
-- `r`：刷新标签与笔记
+- `Tab / Shift+Tab`：在当前可见 pane 间循环
+- `t`：聚焦标签树；若侧栏不可见则打开标签选择浮层
+- `Enter / Space`：打开当前笔记预览
 - `n`：新建笔记
 - `e`：编辑当前笔记
-- `d`：删除当前笔记（需确认）
+- `d`：删除当前笔记
+- `r`：刷新标签与笔记
 - `L`：退出登录
 
 ### 标签树
 
-- `j` / `k`：上下移动
-- `J` / `K`：下一个 / 上一个同级节点
-- `h` / `l`：折叠 / 展开
-- `Enter`：切换到当前标签，并切换到笔记列表
+- `j / k`：上下移动
+- `J / K`：切换同级
+- `h / l`：折叠 / 展开
+- `Enter`：切换到当前标签并返回笔记列表
 
 ### 笔记列表
 
-- `j` / `k`：上下移动
-- `PageUp` / `PageDown`：翻页
+- `j / k`：上下移动
+- `PageUp / PageDown`：翻页
 - `g g`：跳到顶部
 - `G`：跳到当前已加载列表底部
-- `Space`：打开笔记预览
-- `t`：切到标签树；若左侧边栏隐藏，则打开标签选择浮层
+- `Enter / Space`：打开预览
 
-### 笔记预览浮层
+### 预览
 
-- `Esc`：关闭
+- `Esc`：关闭预览
 - `f`：全屏 / 退出全屏
-- `h` / `l`：上一篇 / 下一篇
-- `j` / `k`：滚动
-- `PageUp` / `PageDown`：翻页
+- `h / l`：上一篇 / 下一篇
+- `j / k`：滚动
+- `PageUp / PageDown`：翻页
 - `g g`：跳到已加载第一篇
 - `G`：跳到已加载最后一篇
 
-预览面板会在最后一行以 `#tag/path` 形式显示标签，并与编辑器中的标签书写样式保持一致。
+预览会在最后一行以 `#tag/path` 形式展示标签，并与编辑器中的标签书写样式保持一致。
 
 ### 编辑器
 
@@ -149,9 +176,34 @@ focus_memos = { default = "Esc" }
 - `:w`：保存
 - `:wq`：保存并退出
 - `:q`：退出
-- 普通模式下 `Esc`：退出编辑器；如果有未保存修改，会弹出确认框
+- 非 Normal 模式下 `Esc`：先回到 Normal
+- Normal 模式下 `Esc`：关闭编辑器；有未保存修改时弹出确认框
 
 编辑器标题提示为“最后一行可写 `#tag`”。当前实现中，笔记标签写在最后一行，支持 `#tag/path` 形式。
+
+### 命令栏
+
+- `Ctrl+P`：展开 / 收起
+- 输入关键字：筛选命令
+- `↑ / ↓`：切换候选
+- `Enter`：执行命令
+- 可用命令包含：
+  - `refresh_all`
+  - `new_memo`
+  - `edit_memo`
+  - `open_editor_fullscreen`
+  - `restore_editor_overlay`
+
+## Esc 优先级
+
+`Esc` 在工作区中的回退顺序固定为：
+
+1. `Confirm / Help / TagPicker`
+2. 已展开的 `Command Dock`
+3. `Preview Fullscreen`
+4. `Editor`
+5. `Preview Docked`
+6. 返回 `Memo List`
 
 ## 本地会话
 
@@ -160,11 +212,12 @@ focus_memos = { default = "Esc" }
 
 ## 说明
 
-- README 只描述当前默认行为
+- README 只描述默认行为
 - 如果修改了配置文件中的 keymap，请以你的本地配置为准
 - 最准确的键位与交互说明以应用内帮助为准：进入程序后按 `Ctrl+H`
 
 ## 开发约定
 
-- 状态栏展示规范见 [`docs/status-bar-spec.md`](./docs/status-bar-spec.md)
-- 以后凡是修改状态栏信息展示，先修订该规范文档，再修改实现代码和测试
+- 快捷键优先级规范见 [`docs/shortcut-priority.md`](./docs/shortcut-priority.md)
+- `Command Dock` 与底栏规范见 [`docs/status-bar-spec.md`](./docs/status-bar-spec.md)
+- 以后凡是修改命令栏、帮助文案、默认键位或底栏提示，先修订文档，再修改实现代码和测试

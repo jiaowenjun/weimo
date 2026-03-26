@@ -16,8 +16,8 @@ pub const ALL_COMMANDS: &[Command] = &[
     ),
     Command::new_static(
         "open_palette",
-        "命令面板",
-        Some("打开命令面板"),
+        "命令栏",
+        Some("聚焦并展开命令栏"),
         Some("全局"),
         Some("Ctrl+P"),
     ),
@@ -105,6 +105,20 @@ pub const ALL_COMMANDS: &[Command] = &[
         Some("编辑器"),
         Some(":q / Esc (Normal)"),
     ),
+    Command::new_static(
+        "open_editor_fullscreen",
+        "编辑器全屏",
+        Some("将当前编辑器切换为全屏模式"),
+        Some("编辑器"),
+        None,
+    ),
+    Command::new_static(
+        "restore_editor_overlay",
+        "编辑器浮层",
+        Some("将全屏编辑器恢复为浮层模式"),
+        Some("编辑器"),
+        None,
+    ),
 ];
 
 pub fn all_commands() -> &'static [Command] {
@@ -118,7 +132,13 @@ pub fn shortcuts_for_command(id: &str, keymap: &KeymapConfig) -> Vec<String> {
 
     match id {
         "quit" => combos(&keymap.global.quit),
-        "open_palette" => combos(&keymap.global.open_palette),
+        "open_palette" => {
+            if !keymap.global.focus_command_dock.is_empty() {
+                combos(&keymap.global.focus_command_dock)
+            } else {
+                combos(&keymap.global.open_palette)
+            }
+        }
         "toggle_help" => combos(&keymap.global.toggle_help),
         "refresh_all" => combos(&keymap.screen.main.refresh),
         "new_memo" => combos(&keymap.screen.main.new_memo),
@@ -128,7 +148,11 @@ pub fn shortcuts_for_command(id: &str, keymap: &KeymapConfig) -> Vec<String> {
         "toggle_sidebar" => combos(&keymap.screen.main.toggle_sidebar),
         "select_tag" => combos(&keymap.screen.main.select_tag),
         "focus_memos" => combos(&keymap.screen.main.focus_memos),
-        "editor_save" | "editor_save_quit" | "editor_quit" => ALL_COMMANDS
+        "editor_save"
+        | "editor_save_quit"
+        | "editor_quit"
+        | "open_editor_fullscreen"
+        | "restore_editor_overlay" => ALL_COMMANDS
             .iter()
             .find(|c| c.id == id)
             .and_then(|c| c.shortcut.as_deref())
@@ -146,13 +170,27 @@ pub fn command_available_on(id: &str, screen: Screen) -> bool {
     match id {
         "quit" | "open_palette" | "toggle_help" => true,
         "refresh_all" | "new_memo" | "edit_memo" | "delete_memo" | "logout" | "toggle_sidebar"
-        | "select_tag" | "focus_memos" => screen == Screen::Main,
-        "editor_save" | "editor_save_quit" | "editor_quit" => screen == Screen::Editor,
+        | "select_tag" | "focus_memos" => screen == Screen::Workspace,
+        "editor_save"
+        | "editor_save_quit"
+        | "editor_quit"
+        | "open_editor_fullscreen"
+        | "restore_editor_overlay" => screen == Screen::Editor,
         _ => false,
     }
 }
 
 pub fn command_available(id: &str, state: &AppState) -> bool {
+    if matches!(
+        id,
+        "editor_save"
+            | "editor_save_quit"
+            | "editor_quit"
+            | "open_editor_fullscreen"
+            | "restore_editor_overlay"
+    ) {
+        return state.editor.presentation != crate::app::EditorPresentation::Hidden;
+    }
     command_available_on(id, state.global.screen)
 }
 
@@ -176,7 +214,7 @@ pub fn run_command(id: &str, state: &AppState) -> Vec<Action> {
         "logout" => vec![Action::Logout],
         "toggle_sidebar" => vec![Action::ToggleSidebar],
         "select_tag" => vec![Action::SelectTag],
-        "focus_memos" => vec![Action::SetFocus(super::Focus::Memos)],
+        "focus_memos" => vec![Action::SetFocus(super::Focus::MemoList)],
         "editor_save" => {
             let mut actions = esc_if_needed();
             actions.extend([
@@ -205,6 +243,8 @@ pub fn run_command(id: &str, state: &AppState) -> Vec<Action> {
             ]);
             actions
         }
+        "open_editor_fullscreen" => vec![Action::OpenEditorFullscreen],
+        "restore_editor_overlay" => vec![Action::RestoreEditorOverlay],
         _ => Vec::new(),
     }
 }
@@ -237,11 +277,11 @@ mod tests {
 
     #[test]
     fn command_available_on_main_screen() {
-        assert!(command_available_on("quit", Screen::Main));
-        assert!(command_available_on("new_memo", Screen::Main));
-        assert!(command_available_on("toggle_sidebar", Screen::Main));
-        assert!(command_available_on("select_tag", Screen::Main));
-        assert!(!command_available_on("editor_save", Screen::Main));
+        assert!(command_available_on("quit", Screen::Workspace));
+        assert!(command_available_on("new_memo", Screen::Workspace));
+        assert!(command_available_on("toggle_sidebar", Screen::Workspace));
+        assert!(command_available_on("select_tag", Screen::Workspace));
+        assert!(!command_available_on("editor_save", Screen::Workspace));
     }
 
     #[test]

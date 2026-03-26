@@ -24,6 +24,9 @@ pub enum WeimoError {
     #[error("笔记 '{0}' 不存在")]
     MemoNotFound(MemoId),
 
+    #[error("搜索条件不合法: {0}")]
+    InvalidSearchQuery(String),
+
     #[error("写入数据库失败")]
     WriteError(io::Error),
 
@@ -68,6 +71,9 @@ impl IntoResponse for WeimoError {
             }
             WeimoError::MemoNotFound(memo_id) => {
                 (StatusCode::NOT_FOUND, format!("笔记 {memo_id} 不存在"))
+            }
+            WeimoError::InvalidSearchQuery(msg) => {
+                (StatusCode::BAD_REQUEST, format!("无效的搜索条件: {msg}"))
             }
             WeimoError::WriteError(e) => (
                 StatusCode::INTERNAL_SERVER_ERROR,

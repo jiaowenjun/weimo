@@ -174,6 +174,11 @@ fn global_help_section(context: HelpContext, keymap: &KeymapConfig) -> HelpSecti
         }
         _ => None,
     };
+    let command_dock_key = if !keymap.global.focus_command_dock.is_empty() {
+        keymap.global.focus_command_dock.display()
+    } else {
+        keymap.global.open_palette.display()
+    };
 
     HelpSection {
         title: "通用",
@@ -182,7 +187,7 @@ fn global_help_section(context: HelpContext, keymap: &KeymapConfig) -> HelpSecti
                 combine_key_displays([Some(keymap.global.quit.display()), local_quit].into_iter()),
                 "退出程序",
             ),
-            HelpItem::new(keymap.global.open_palette.display(), "打开命令面板"),
+            HelpItem::new(command_dock_key, "聚焦 / 展开命令栏"),
             HelpItem::new(keymap.global.toggle_help.display(), "打开 / 关闭帮助"),
         ],
     }
@@ -237,6 +242,7 @@ fn register_help_section(keymap: &KeymapConfig) -> HelpSection {
 
 fn main_tags_actions_section(keymap: &KeymapConfig) -> HelpSection {
     let mut items = vec![
+        HelpItem::new("Tab / Shift+Tab", "切换工作区窗格"),
         HelpItem::new(keymap.screen.main.refresh.display(), "刷新标签与笔记"),
         HelpItem::new(
             combine_key_displays(
@@ -280,6 +286,7 @@ fn main_memos_actions_section(keymap: &KeymapConfig, sidebar_visible: bool) -> H
     HelpSection {
         title: "主界面操作",
         items: vec![
+            HelpItem::new("Tab / Shift+Tab", "切换工作区窗格"),
             HelpItem::new(focus_keys, focus_desc),
             HelpItem::new(keymap.screen.main.refresh.display(), "刷新标签与笔记"),
             HelpItem::new(
@@ -392,7 +399,7 @@ fn memo_preview_actions_section(keymap: &KeymapConfig) -> HelpSection {
     HelpSection {
         title: "预览操作",
         items: vec![
-            HelpItem::new(keymap.overlay.memo_preview.close.display(), "关闭预览"),
+            HelpItem::new(keymap.overlay.memo_preview.close.display(), "关闭预览 / 返回列表"),
             HelpItem::new(
                 keymap.overlay.memo_preview.fullscreen.display(),
                 "全屏 / 退出全屏",
@@ -479,6 +486,7 @@ fn editor_command_help_section() -> HelpSection {
             HelpItem::new("Ctrl+S / :w", "保存"),
             HelpItem::new(":wq / :q", "保存退出 / 退出"),
             HelpItem::new(":", "打开命令行"),
+            HelpItem::new("Ctrl+P", "打开命令栏切换全屏 / 浮层"),
         ],
     }
 }
@@ -930,7 +938,7 @@ mod tests {
     }
 
     #[test]
-    fn help_sections_for_memos_use_t_for_tags_and_hide_esc_hint_by_default() {
+    fn help_sections_for_memos_use_t_for_tags_and_show_workspace_pane_cycle() {
         let cfg = AppConfig::default();
         let sections = help_sections(
             HelpVm {
@@ -955,7 +963,7 @@ mod tests {
             actions
                 .items
                 .iter()
-                .all(|item| !item.keys.contains("Tab") && !item.keys.contains("BackTab"))
+                .any(|item| item.keys == "Tab / Shift+Tab" && item.desc_lines[0].text == "切换工作区窗格")
         );
 
         let memo_list = sections

@@ -307,11 +307,13 @@ mod tests {
         let (buffer, cursor) = render_editor(&state, false, Rect::new(0, 0, 24, 8));
 
         assert_eq!(buffer[(0, 0)].symbol(), "╭");
-        assert_eq!(buffer[(0, 0)].style().fg, Some(Color::Cyan));
-        assert_eq!(cell_style_for_symbol(&buffer, "笔").fg, Some(Color::Cyan));
-        assert!(cell_style_for_symbol(&buffer, "笔")
-            .add_modifier
-            .contains(Modifier::BOLD));
+        assert_eq!(buffer[(0, 0)].style().fg, Some(Color::Yellow));
+        assert_eq!(cell_style_for_symbol(&buffer, "笔").fg, Some(Color::Yellow));
+        assert!(
+            cell_style_for_symbol(&buffer, "笔")
+                .add_modifier
+                .contains(Modifier::BOLD)
+        );
         assert_ne!(cursor, Position::ORIGIN);
     }
 

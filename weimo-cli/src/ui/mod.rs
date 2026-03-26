@@ -115,6 +115,10 @@ pub fn draw(f: &mut Frame<'_>, app: &mut App) -> UiMeasurements {
         );
     }
 
+    let top_is_tag_picker = matches!(
+        app.state.global.overlays.top(),
+        Some(crate::app::Overlay::TagPicker(_))
+    );
     for overlay in app.state.global.overlays.iter() {
         match overlay {
             crate::app::Overlay::Help(h) => {
@@ -128,7 +132,12 @@ pub fn draw(f: &mut Frame<'_>, app: &mut App) -> UiMeasurements {
                 measurements.help_max_scroll = Some(max_scroll);
             }
             crate::app::Overlay::TagPicker(_) => {
-                components::overlay::draw_tag_picker(f, &mut app.ui.main.tag_state, &app.config.ui);
+                components::overlay::draw_tag_picker(
+                    f,
+                    &mut app.ui.main.tag_state,
+                    &app.config.ui,
+                    top_is_tag_picker,
+                );
             }
             crate::app::Overlay::Confirm(confirm) => {
                 components::overlay::draw_confirm(
@@ -183,7 +192,9 @@ fn draw_workspace(
         memos: &app.state.main.memos,
         memo_total: app.state.main.memo_ids_all.len(),
     };
+    let tag_picker_focused = matches!(app.state.global.overlays.top(), Some(Overlay::TagPicker(_)));
     let suppress_focus_highlight = app.editor_visible()
+        || tag_picker_focused
         || matches!(
             app.state.main.preview.presentation,
             PreviewPresentation::Overlay | PreviewPresentation::Fullscreen
@@ -294,14 +305,13 @@ fn draw_preview_panel(
         app.state.main.memo.as_ref().map(|memo| memo.ct.as_str()),
         fullscreen,
     );
-    let border_style = components::chrome::border_style(focused);
     components::markdown_preview::draw(
         f,
         area,
         components::markdown_preview::DrawArgs {
             title: &title,
             footer: None,
-            border_style,
+            focused,
             markdown: markdown.as_deref(),
             empty_hint,
             scroll: app.state.main.preview.scroll.min(max_scroll),
@@ -657,11 +667,14 @@ fn centered_rect_max_width(cfg: &UiCenteredRectMaxWidthConfig, bounds: Rect) -> 
 #[cfg(test)]
 mod tests {
     use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyEventState, KeyModifiers};
+    use ratatui::{Terminal, backend::TestBackend, buffer::Buffer, layout::Rect, style::Color};
     use url::Url;
 
     use crate::api::ApiClient;
-    use crate::app::{App, AppState, EditorPresentation, PreviewPresentation, Screen};
+    use crate::app::MemoListEntry;
+    use crate::app::{App, AppState, EditorPresentation, Focus, PreviewPresentation, Screen};
     use crate::config;
+    use crate::model::Memo;
 
     use super::*;
 
@@ -850,6 +863,42 @@ mod tests {
     }
 
     #[test]
+    fn focused_tag_picker_suppresses_background_memo_panel_highlight() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Workspace;
+        app.state.main.sidebar_visible = false;
+        app.state.main.focus = Focus::MemoList;
+        app.state.main.memos = vec![MemoListEntry {
+            id: 1,
+            date: "2026-01-20".to_string(),
+            preview: "整理测试结果".to_string(),
+        }];
+        app.state.main.memo_ids_all = vec![1];
+        app.state.main.selected_memo_row = Some(0);
+        app.state.main.memo_cache.insert(
+            1,
+            Memo {
+                id: 1,
+                ct: "2026-01-20".to_string(),
+                mt: "2026-01-20".to_string(),
+                tags: vec![],
+                content: "hello".to_string(),
+            },
+        );
+        app.state.global.overlays.open_tag_picker();
+
+        let buffer = render_ui(&mut app, Rect::new(0, 0, 100, 20));
+
+        assert_eq!(buffer[(0, 0)].style().fg, Some(Color::Gray));
+        assert_eq!(
+            cell_style_for_symbol_in_row(&buffer, "全", 0).fg,
+            Some(Color::Gray)
+        );
+        assert_eq!(cell_style_for_symbol(&buffer, "标").fg, Some(Color::Yellow));
+        assert!(has_symbol_with_fg(&buffer, "╭", Some(Color::Yellow)));
+    }
+
+    #[test]
     fn centered_rect_max_width_caps_height_to_two_thirds() {
         let bounds = Rect {
             x: 0,
@@ -966,5 +1015,50 @@ mod tests {
 
         assert_eq!(got.width, 60);
         assert_eq!(got.x, 30);
+    }
+
+    fn render_ui(app: &mut App, area: Rect) -> Buffer {
+        let backend = TestBackend::new(area.width, area.height);
+        let mut terminal = Terminal::new(backend).unwrap();
+
+        terminal
+            .draw(|f| {
+                let _ = draw(f, app);
+            })
+            .unwrap();
+
+        terminal.backend().buffer().clone()
+    }
+
+    fn cell_style_for_symbol(buffer: &Buffer, symbol: &str) -> ratatui::style::Style {
+        buffer
+            .content()
+            .iter()
+            .find(|cell| cell.symbol() == symbol)
+            .unwrap_or_else(|| panic!("symbol {symbol} not found in buffer"))
+            .style()
+    }
+
+    fn cell_style_for_symbol_in_row(
+        buffer: &Buffer,
+        symbol: &str,
+        row: u16,
+    ) -> ratatui::style::Style {
+        let width = buffer.area.width as usize;
+        let start = row as usize * width;
+        let end = start + width;
+
+        buffer.content()[start..end]
+            .iter()
+            .find(|cell| cell.symbol() == symbol)
+            .unwrap_or_else(|| panic!("symbol {symbol} not found in row {row}"))
+            .style()
+    }
+
+    fn has_symbol_with_fg(buffer: &Buffer, symbol: &str, fg: Option<Color>) -> bool {
+        buffer
+            .content()
+            .iter()
+            .any(|cell| cell.symbol() == symbol && cell.style().fg == fg)
     }
 }

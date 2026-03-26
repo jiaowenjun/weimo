@@ -1,0 +1,90 @@
+import SwiftUI
+
+@main
+struct WeimoMacApp: App {
+    @AppStorage(AppStorageKeys.appearancePreference)
+    private var appearanceRawValue = AppearancePreference.system.rawValue
+
+    private let environment = AppEnvironment()
+
+    var body: some Scene {
+        WindowGroup {
+            RootContentView(service: environment.service, sessionStore: environment.sessionStore)
+                .environmentObject(environment.sessionStore)
+                .preferredColorScheme(
+                    AppearancePreference(rawValue: appearanceRawValue)?.colorScheme
+                )
+                .frame(minWidth: 1120, minHeight: 760)
+        }
+
+        Settings {
+            SettingsView()
+        }
+    }
+}
+
+private struct RootContentView: View {
+    @EnvironmentObject private var sessionStore: SessionStore
+
+    let service: any WeimoServicing
+    let sessionStoreReference: SessionStore
+
+    init(service: any WeimoServicing, sessionStore: SessionStore) {
+        self.service = service
+        self.sessionStoreReference = sessionStore
+    }
+
+    var body: some View {
+        Group {
+            if sessionStore.isAuthenticated {
+                WorkspaceRootView(service: service, sessionStore: sessionStoreReference)
+            } else {
+                LoginView(service: service)
+            }
+        }
+    }
+}
+
+@MainActor
+final class AppEnvironment {
+    let sessionStore: SessionStore
+    let service: any WeimoServicing
+
+    init() {
+        let uiTestConfiguration = UITestConfiguration.current
+        let tokenStorage: TokenPersisting
+
+        if uiTestConfiguration.isEnabled {
+            tokenStorage = InMemoryTokenStorage(
+                token: uiTestConfiguration.startsAuthenticated ? "ui-test-token" : nil
+            )
+        } else {
+            tokenStorage = KeychainTokenStorage()
+        }
+
+        let sessionStore = SessionStore(storage: tokenStorage)
+        self.sessionStore = sessionStore
+
+        if uiTestConfiguration.isEnabled {
+            self.service = MockWeimoService(
+                sessionStore: sessionStore,
+                startsAuthenticated: uiTestConfiguration.startsAuthenticated
+            )
+        } else {
+            self.service = WeimoAPI(sessionStore: sessionStore)
+        }
+    }
+}
+
+private struct UITestConfiguration {
+    let isEnabled: Bool
+    let startsAuthenticated: Bool
+
+    static var current: UITestConfiguration {
+        let arguments = ProcessInfo.processInfo.arguments
+        return UITestConfiguration(
+            isEnabled: arguments.contains("--uitesting"),
+            startsAuthenticated: arguments.contains("--ui-authenticated")
+        )
+    }
+}

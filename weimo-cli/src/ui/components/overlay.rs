@@ -685,6 +685,7 @@ pub(crate) fn draw_tag_picker(
     f: &mut Frame<'_>,
     tag_state: &mut ratatui_tree::TreeState<String, ()>,
     ui: &UiConfig,
+    focused: bool,
 ) {
     let cfg = &ui.overlay.tag_picker;
     let area = centered_rect(cfg.percent_x, cfg.percent_y, f.area());
@@ -697,8 +698,11 @@ pub(crate) fn draw_tag_picker(
     );
 
     let footer_style = chrome::muted_style();
-    let block = chrome::modal_block(tag_view::block_title(tag_state.is_search_active(), false))
-        .padding(Padding::uniform(1));
+    let block = chrome::rounded_block(
+        tag_view::block_title(tag_state.is_search_active(), focused),
+        focused,
+    )
+    .padding(Padding::uniform(1));
     let inner = block.inner(area);
     f.render_widget(block, area);
 
@@ -881,7 +885,8 @@ fn help_context_label(context: HelpContext) -> &'static str {
 
 #[cfg(test)]
 mod tests {
-    use ratatui::layout::Rect;
+    use ratatui::{Terminal, backend::TestBackend, buffer::Buffer, layout::Rect, style::Color};
+    use ratatui_tree::{TreeNode, TreeState};
     use ratatui_vi::ViMode;
 
     use crate::config::AppConfig;
@@ -899,6 +904,22 @@ mod tests {
 
         assert!(text.contains("将删除当前笔记。"));
         assert!(!text.contains('#'));
+    }
+
+    #[test]
+    fn tag_picker_border_and_title_highlight_when_focused() {
+        let buffer = render_tag_picker(true);
+
+        assert_eq!(cell_style_for_symbol(&buffer, "╭").fg, Some(Color::Yellow));
+        assert_eq!(cell_style_for_symbol(&buffer, "标").fg, Some(Color::Yellow));
+    }
+
+    #[test]
+    fn tag_picker_border_and_title_remain_gray_when_unfocused() {
+        let buffer = render_tag_picker(false);
+
+        assert_eq!(cell_style_for_symbol(&buffer, "╭").fg, Some(Color::Gray));
+        assert_eq!(cell_style_for_symbol(&buffer, "标").fg, Some(Color::Gray));
     }
 
     #[test]
@@ -1228,5 +1249,40 @@ mod tests {
             }),
             "编辑器·插入模式"
         );
+    }
+
+    fn render_tag_picker(focused: bool) -> Buffer {
+        let area = Rect::new(0, 0, 40, 12);
+        let backend = TestBackend::new(area.width, area.height);
+        let mut terminal = Terminal::new(backend).unwrap();
+        let mut tag_state = sample_tag_state();
+
+        terminal
+            .draw(|f| draw_tag_picker(f, &mut tag_state, &AppConfig::default().ui, focused))
+            .unwrap();
+
+        terminal.backend().buffer().clone()
+    }
+
+    fn sample_tag_state() -> TreeState<String, ()> {
+        let tree =
+            TreeNode::new(String::new(), "全部".to_string(), ()).children(vec![TreeNode::new(
+                "docs".to_string(),
+                "文档".to_string(),
+                (),
+            )]);
+        let mut state = TreeState::new(tree);
+        state.expand(&String::new());
+        let _ = state.select_id(&"docs".to_string());
+        state
+    }
+
+    fn cell_style_for_symbol(buffer: &Buffer, symbol: &str) -> ratatui::style::Style {
+        buffer
+            .content()
+            .iter()
+            .find(|cell| cell.symbol() == symbol)
+            .unwrap_or_else(|| panic!("symbol {symbol} not found in buffer"))
+            .style()
     }
 }

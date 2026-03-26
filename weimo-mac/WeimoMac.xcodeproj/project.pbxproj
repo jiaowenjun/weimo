@@ -1,0 +1,623 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 60;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		C10000000000000000000001 /* WeimoMacApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000001 /* WeimoMacApp.swift */; };
+		C10000000000000000000002 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000002 /* AppSettings.swift */; };
+		C10000000000000000000003 /* WeimoModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000003 /* WeimoModels.swift */; };
+		C10000000000000000000004 /* MemoDateFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000004 /* MemoDateFilter.swift */; };
+		C10000000000000000000005 /* MemoContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000005 /* MemoContent.swift */; };
+		C10000000000000000000006 /* TokenStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000006 /* TokenStorage.swift */; };
+		C10000000000000000000007 /* WeimoAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000007 /* WeimoAPI.swift */; };
+		C10000000000000000000008 /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000008 /* LoginView.swift */; };
+		C10000000000000000000009 /* WorkspaceViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000009 /* WorkspaceViewModel.swift */; };
+		C1000000000000000000000A /* MemoEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000A /* MemoEditorSheet.swift */; };
+		C1000000000000000000000B /* WorkspaceRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000B /* WorkspaceRootView.swift */; };
+		C1000000000000000000000C /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000C /* SettingsView.swift */; };
+		C1000000000000000000000D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000D /* Assets.xcassets */; };
+		C1000000000000000000000E /* MemoUtilitiesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000E /* MemoUtilitiesTests.swift */; };
+		C1000000000000000000000F /* MemoDateFilterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000F /* MemoDateFilterTests.swift */; };
+		C10000000000000000000010 /* AppSettingsAndSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000010 /* AppSettingsAndSessionTests.swift */; };
+		C10000000000000000000011 /* WeimoAPITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000011 /* WeimoAPITests.swift */; };
+		C10000000000000000000012 /* WeimoMacUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000012 /* WeimoMacUITests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		H10000000000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D10000000000000000000001;
+			remoteInfo = WeimoMac;
+		};
+		H10000000000000000000002 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D10000000000000000000001;
+			remoteInfo = WeimoMac;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		B10000000000000000000001 /* WeimoMacApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeimoMacApp.swift; sourceTree = "<group>"; };
+		B10000000000000000000002 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
+		B10000000000000000000003 /* WeimoModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeimoModels.swift; sourceTree = "<group>"; };
+		B10000000000000000000004 /* MemoDateFilter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoDateFilter.swift; sourceTree = "<group>"; };
+		B10000000000000000000005 /* MemoContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoContent.swift; sourceTree = "<group>"; };
+		B10000000000000000000006 /* TokenStorage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenStorage.swift; sourceTree = "<group>"; };
+		B10000000000000000000007 /* WeimoAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeimoAPI.swift; sourceTree = "<group>"; };
+		B10000000000000000000008 /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
+		B10000000000000000000009 /* WorkspaceViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceViewModel.swift; sourceTree = "<group>"; };
+		B1000000000000000000000A /* MemoEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoEditorSheet.swift; sourceTree = "<group>"; };
+		B1000000000000000000000B /* WorkspaceRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceRootView.swift; sourceTree = "<group>"; };
+		B1000000000000000000000C /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		B1000000000000000000000D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B1000000000000000000000E /* MemoUtilitiesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoUtilitiesTests.swift; sourceTree = "<group>"; };
+		B1000000000000000000000F /* MemoDateFilterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoDateFilterTests.swift; sourceTree = "<group>"; };
+		B10000000000000000000010 /* AppSettingsAndSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettingsAndSessionTests.swift; sourceTree = "<group>"; };
+		B10000000000000000000011 /* WeimoAPITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeimoAPITests.swift; sourceTree = "<group>"; };
+		B10000000000000000000012 /* WeimoMacUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeimoMacUITests.swift; sourceTree = "<group>"; };
+		B10000000000000000000013 /* WeimoMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WeimoMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B10000000000000000000014 /* WeimoMacTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WeimoMacTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		B10000000000000000000015 /* WeimoMacUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WeimoMacUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		E10000000000000000000002 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E10000000000000000000005 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E10000000000000000000008 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A10000000000000000000002 = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000004 /* WeimoMac */,
+				A10000000000000000000005 /* WeimoMacTests */,
+				A10000000000000000000006 /* WeimoMacUITests */,
+				A10000000000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A10000000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000013 /* WeimoMac.app */,
+				B10000000000000000000014 /* WeimoMacTests.xctest */,
+				B10000000000000000000015 /* WeimoMacUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000004 /* WeimoMac */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000007 /* App */,
+				A10000000000000000000008 /* Core */,
+				A10000000000000000000009 /* Features */,
+				A1000000000000000000000A /* Resources */,
+			);
+			path = WeimoMac;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000005 /* WeimoMacTests */ = {
+			isa = PBXGroup;
+			children = (
+				B1000000000000000000000E /* MemoUtilitiesTests.swift */,
+				B1000000000000000000000F /* MemoDateFilterTests.swift */,
+				B10000000000000000000010 /* AppSettingsAndSessionTests.swift */,
+				B10000000000000000000011 /* WeimoAPITests.swift */,
+			);
+			path = WeimoMacTests;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000006 /* WeimoMacUITests */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000012 /* WeimoMacUITests.swift */,
+			);
+			path = WeimoMacUITests;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000007 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000001 /* WeimoMacApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000008 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				A1000000000000000000000B /* Models */,
+				A1000000000000000000000C /* Networking */,
+				A1000000000000000000000D /* Persistence */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000009 /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				A1000000000000000000000E /* Auth */,
+				A1000000000000000000000F /* Workspace */,
+				A10000000000000000000010 /* Settings */,
+			);
+			path = Features;
+			sourceTree = "<group>";
+		};
+		A1000000000000000000000A /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				B1000000000000000000000D /* Assets.xcassets */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		A1000000000000000000000B /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000002 /* AppSettings.swift */,
+				B10000000000000000000003 /* WeimoModels.swift */,
+				B10000000000000000000004 /* MemoDateFilter.swift */,
+				B10000000000000000000005 /* MemoContent.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		A1000000000000000000000C /* Networking */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000007 /* WeimoAPI.swift */,
+			);
+			path = Networking;
+			sourceTree = "<group>";
+		};
+		A1000000000000000000000D /* Persistence */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000006 /* TokenStorage.swift */,
+			);
+			path = Persistence;
+			sourceTree = "<group>";
+		};
+		A1000000000000000000000E /* Auth */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000008 /* LoginView.swift */,
+			);
+			path = Auth;
+			sourceTree = "<group>";
+		};
+		A1000000000000000000000F /* Workspace */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000009 /* WorkspaceViewModel.swift */,
+				B1000000000000000000000A /* MemoEditorSheet.swift */,
+				B1000000000000000000000B /* WorkspaceRootView.swift */,
+			);
+			path = Workspace;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000010 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				B1000000000000000000000C /* SettingsView.swift */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		D10000000000000000000001 /* WeimoMac */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = G10000000000000000000001 /* Build configuration list for PBXNativeTarget "WeimoMac" */;
+			buildPhases = (
+				E10000000000000000000001 /* Sources */,
+				E10000000000000000000002 /* Frameworks */,
+				E10000000000000000000003 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = WeimoMac;
+			productName = WeimoMac;
+			productReference = B10000000000000000000013 /* WeimoMac.app */;
+			productType = "com.apple.product-type.application";
+		};
+		D10000000000000000000002 /* WeimoMacTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = G10000000000000000000002 /* Build configuration list for PBXNativeTarget "WeimoMacTests" */;
+			buildPhases = (
+				E10000000000000000000004 /* Sources */,
+				E10000000000000000000005 /* Frameworks */,
+				E10000000000000000000006 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				H10000000000000000000003 /* PBXTargetDependency */,
+			);
+			name = WeimoMacTests;
+			productName = WeimoMacTests;
+			productReference = B10000000000000000000014 /* WeimoMacTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		D10000000000000000000003 /* WeimoMacUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = G10000000000000000000003 /* Build configuration list for PBXNativeTarget "WeimoMacUITests" */;
+			buildPhases = (
+				E10000000000000000000007 /* Sources */,
+				E10000000000000000000008 /* Frameworks */,
+				E10000000000000000000009 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				H10000000000000000000004 /* PBXTargetDependency */,
+			);
+			name = WeimoMacUITests;
+			productName = WeimoMacUITests;
+			productReference = B10000000000000000000015 /* WeimoMacUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A10000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2640;
+				LastUpgradeCheck = 2640;
+				TargetAttributes = {
+					D10000000000000000000001 = {
+						CreatedOnToolsVersion = 26.4;
+					};
+					D10000000000000000000002 = {
+						CreatedOnToolsVersion = 26.4;
+						TestTargetID = D10000000000000000000001;
+					};
+					D10000000000000000000003 = {
+						CreatedOnToolsVersion = 26.4;
+						TestTargetID = D10000000000000000000001;
+					};
+				};
+			};
+			buildConfigurationList = G10000000000000000000004 /* Build configuration list for PBXProject "WeimoMac" */;
+			compatibilityVersion = "Xcode 15.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = A10000000000000000000002;
+			productRefGroup = A10000000000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				D10000000000000000000001 /* WeimoMac */,
+				D10000000000000000000002 /* WeimoMacTests */,
+				D10000000000000000000003 /* WeimoMacUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		E10000000000000000000003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C1000000000000000000000D /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E10000000000000000000006 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E10000000000000000000009 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		E10000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C10000000000000000000001 /* WeimoMacApp.swift in Sources */,
+				C10000000000000000000002 /* AppSettings.swift in Sources */,
+				C10000000000000000000003 /* WeimoModels.swift in Sources */,
+				C10000000000000000000004 /* MemoDateFilter.swift in Sources */,
+				C10000000000000000000005 /* MemoContent.swift in Sources */,
+				C10000000000000000000006 /* TokenStorage.swift in Sources */,
+				C10000000000000000000007 /* WeimoAPI.swift in Sources */,
+				C10000000000000000000008 /* LoginView.swift in Sources */,
+				C10000000000000000000009 /* WorkspaceViewModel.swift in Sources */,
+				C1000000000000000000000A /* MemoEditorSheet.swift in Sources */,
+				C1000000000000000000000B /* WorkspaceRootView.swift in Sources */,
+				C1000000000000000000000C /* SettingsView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E10000000000000000000004 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C1000000000000000000000E /* MemoUtilitiesTests.swift in Sources */,
+				C1000000000000000000000F /* MemoDateFilterTests.swift in Sources */,
+				C10000000000000000000010 /* AppSettingsAndSessionTests.swift in Sources */,
+				C10000000000000000000011 /* WeimoAPITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E10000000000000000000007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C10000000000000000000012 /* WeimoMacUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		H10000000000000000000003 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D10000000000000000000001 /* WeimoMac */;
+			targetProxy = H10000000000000000000001 /* PBXContainerItemProxy */;
+		};
+		H10000000000000000000004 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D10000000000000000000001 /* WeimoMac */;
+			targetProxy = H10000000000000000000002 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		F10000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		F10000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		F10000000000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = WeimoMac;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.weimo.mac;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 6;
+			};
+			name = Debug;
+		};
+		F10000000000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = WeimoMac;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.weimo.mac;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 6;
+			};
+			name = Release;
+		};
+		F10000000000000000000005 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@loader_path/../Frameworks",
+					"@loader_path/../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.weimo.mac.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 6.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/WeimoMac.app/Contents/MacOS/WeimoMac";
+			};
+			name = Debug;
+		};
+		F10000000000000000000006 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@loader_path/../Frameworks",
+					"@loader_path/../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.weimo.mac.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 6.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/WeimoMac.app/Contents/MacOS/WeimoMac";
+			};
+			name = Release;
+		};
+		F10000000000000000000007 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.weimo.mac.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 6.0;
+				TEST_TARGET_NAME = WeimoMac;
+			};
+			name = Debug;
+		};
+		F10000000000000000000008 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.weimo.mac.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 6.0;
+				TEST_TARGET_NAME = WeimoMac;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		G10000000000000000000001 /* Build configuration list for PBXNativeTarget "WeimoMac" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F10000000000000000000003 /* Debug */,
+				F10000000000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		G10000000000000000000002 /* Build configuration list for PBXNativeTarget "WeimoMacTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F10000000000000000000005 /* Debug */,
+				F10000000000000000000006 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		G10000000000000000000003 /* Build configuration list for PBXNativeTarget "WeimoMacUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F10000000000000000000007 /* Debug */,
+				F10000000000000000000008 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		G10000000000000000000004 /* Build configuration list for PBXProject "WeimoMac" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F10000000000000000000001 /* Debug */,
+				F10000000000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A10000000000000000000001 /* Project object */;
+}

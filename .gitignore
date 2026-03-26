@@ -3,3 +3,4 @@ target/
 .trae
 .DS_Store
 .pnpm-store
+.swift-module-cache

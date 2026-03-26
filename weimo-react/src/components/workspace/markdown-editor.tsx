@@ -9,7 +9,7 @@ import {
 } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Bold, Check, Code, Italic, X } from "lucide-react";
-import { Extension } from "@tiptap/core";
+import { Extension, type JSONContent } from "@tiptap/core";
 import { Mathematics } from "@tiptap/extension-mathematics";
 import Placeholder from "@tiptap/extension-placeholder";
 import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
@@ -66,10 +66,16 @@ const SaveKeymap = Extension.create<{
   },
 });
 
+const EMPTY_EDITOR_DOCUMENT = {
+  type: "doc",
+  content: [{ type: "paragraph" }],
+} satisfies JSONContent;
+
 interface MarkdownEditorProps {
   initialContent?: string;
   onSave: (markdown: string) => void;
   onCancel?: () => void;
+  onEmptyChange?: (isEmpty: boolean) => void;
   placeholder?: string;
   autoFocus?: boolean;
   saving?: boolean;
@@ -86,6 +92,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
       initialContent = "",
       onSave,
       onCancel,
+      onEmptyChange,
       placeholder,
       autoFocus = false,
       saving = false,
@@ -97,14 +104,20 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
     },
     ref,
   ) {
+    const hasInitialContent = initialContent.trim().length > 0;
+    const initialEditorContent = hasInitialContent
+      ? initialContent
+      : EMPTY_EDITOR_DOCUMENT;
     const [hasFocus, setHasFocus] = useState(autoFocus);
     const [internalExpanded, setInternalExpanded] = useState(autoFocus);
-    const [isEmpty, setIsEmpty] = useState(!initialContent.trim());
+    const [isEmpty, setIsEmpty] = useState(!hasInitialContent);
     const interactionRef = useRef<InteractionContext>({
       saving,
       onSave,
       onCancel,
     });
+    const emptyChangeRef = useRef(onEmptyChange);
+    const reportedEmptyRef = useRef<boolean | null>(null);
 
     const isComposer = mode === "composer";
     const isExpanded = mode === "editor" ? true : (expanded ?? internalExpanded);
@@ -118,6 +131,16 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
     }
 
     interactionRef.current = { saving, onSave, onCancel };
+    emptyChangeRef.current = onEmptyChange;
+
+    function syncEmptyState(nextIsEmpty: boolean) {
+      setIsEmpty(nextIsEmpty);
+      if (reportedEmptyRef.current === nextIsEmpty) {
+        return;
+      }
+      reportedEmptyRef.current = nextIsEmpty;
+      emptyChangeRef.current?.(nextIsEmpty);
+    }
 
     const editor = useEditor({
       extensions: [
@@ -145,8 +168,8 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
           getInteraction: () => interactionRef.current,
         }),
       ],
-      content: initialContent,
-      contentType: "markdown",
+      content: initialEditorContent,
+      contentType: hasInitialContent ? "markdown" : undefined,
       immediatelyRender: false,
       editorProps: {
         attributes: {
@@ -160,10 +183,10 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
       },
       onBlur: () => setHasFocus(false),
       onCreate: ({ editor: created }) => {
-        setIsEmpty(created.isEmpty);
+        syncEmptyState(created.isEmpty);
       },
       onUpdate: ({ editor: current }) => {
-        setIsEmpty(current.isEmpty);
+        syncEmptyState(current.isEmpty);
       },
     });
 
@@ -181,7 +204,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
         clear: () => {
           if (!editor) return;
           editor.commands.clearContent();
-          setIsEmpty(true);
+          syncEmptyState(true);
         },
         focus: () => {
           editor?.commands.focus();

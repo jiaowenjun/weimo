@@ -47,7 +47,6 @@ impl From<UiMeasurements> for RenderFeedback {
 pub(crate) fn measure_main_layout(
     content_area: Rect,
     ui: &crate::config::UiConfig,
-    memo_search_bar_visible: bool,
 ) -> MainLayoutMeasurements {
     let sidebar_width = if components::main::sidebar_allowed_by_width(content_area.width) {
         ui.main.sidebar_width
@@ -58,8 +57,7 @@ pub(crate) fn measure_main_layout(
         .direction(Direction::Horizontal)
         .constraints([Constraint::Length(sidebar_width), Constraint::Min(0)])
         .split(content_area);
-    let memo_list_visible_rows =
-        components::main::memo_list_visible_rows_in_panel(body[1], memo_search_bar_visible);
+    let memo_list_visible_rows = components::main::memo_list_visible_rows_in_panel(body[1]);
     let sidebar_allowed_by_width = components::main::sidebar_allowed_by_width(content_area.width);
     let preview_dock_allowed_by_width =
         components::main::preview_dock_allowed_by_width(content_area.width, ui);
@@ -101,11 +99,7 @@ pub fn draw(f: &mut Frame<'_>, app: &mut App) -> UiMeasurements {
             &app.config.ui,
         ),
         Screen::Workspace => {
-            measurements.main = Some(measure_main_layout(
-                content_area,
-                &app.config.ui,
-                app.memo_search_bar_visible(),
-            ));
+            measurements.main = Some(measure_main_layout(content_area, &app.config.ui));
             draw_workspace(f, app, content_area, &mut measurements);
         }
     }
@@ -415,12 +409,20 @@ fn current_interface_label(app: &App) -> String {
                         "标签".to_string()
                     }
                 } else if app.state.main.memo_search.editing {
-                    "笔记搜索".to_string()
+                    memo_search_label(app.state.main.memo_search.draft.as_str())
                 } else {
                     "笔记".to_string()
                 }
             }
         },
+    }
+}
+
+fn memo_search_label(query: &str) -> String {
+    if query.is_empty() {
+        "笔记搜索 /".to_string()
+    } else {
+        format!("笔记搜索 / {}", query)
     }
 }
 
@@ -459,13 +461,15 @@ fn exit_hint(app: &App) -> Option<String> {
                         "{} 返回",
                         app.config.keymap.overlay.memo_preview.close.display()
                     ))
-                } else if app.state.main.focus == crate::app::Focus::Sidebar
-                    || app.state.main.memo_search.editing
-                {
+                } else if app.state.main.focus == crate::app::Focus::Sidebar {
                     Some(format!(
                         "{} 返回",
                         app.config.keymap.screen.main.focus_memos.display()
                     ))
+                } else if app.state.main.memo_search.editing {
+                    Some("Esc 取消".to_string())
+                } else if app.state.main.memo_search.applied.is_some() {
+                    Some("Esc 清除".to_string())
                 } else {
                     Some(format!(
                         "{} 退出",
@@ -545,15 +549,23 @@ fn nav_hint(app: &App) -> Option<String> {
                 } else if app.state.main.focus == crate::app::Focus::Sidebar {
                     labeled_keys([Some("j".to_string()), Some("k".to_string())], "上下移动")
                 } else if app.state.main.memo_search.editing {
-                    Some("输入 搜索".to_string())
+                    Some("Enter 应用".to_string())
                 } else {
-                    labeled_keys(
+                    let memo_nav = labeled_keys(
                         [
                             Some(app.config.keymap.main.memos.down.display()),
                             Some(app.config.keymap.main.memos.up.display()),
                         ],
                         "上下移动",
-                    )
+                    );
+                    if app.state.main.memo_search.applied.is_some() {
+                        match memo_nav {
+                            Some(nav) => Some(format!("/ 修改  {}", nav)),
+                            None => Some("/ 修改".to_string()),
+                        }
+                    } else {
+                        memo_nav
+                    }
                 }
             }
         },
@@ -719,6 +731,35 @@ mod tests {
     }
 
     #[test]
+    fn memo_search_dock_shows_query_in_status_bar() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Workspace;
+        app.state.main.memo_search.editing = true;
+        app.state.main.memo_search.draft = "rust".to_string();
+
+        let (left, right) = command_dock_collapsed_text(&app);
+
+        assert_eq!(left, "笔记搜索 / rust");
+        assert!(right.contains("Enter 应用"));
+        assert!(right.contains("Esc 取消"));
+        assert!(!right.contains("输入 搜索"));
+    }
+
+    #[test]
+    fn applied_memo_search_dock_shows_clear_and_edit_hints() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Workspace;
+        app.state.main.memo_search.applied = Some("rust".to_string());
+
+        let (left, right) = command_dock_collapsed_text(&app);
+
+        assert_eq!(left, "笔记");
+        assert!(right.contains("Esc 清除"));
+        assert!(right.contains("/ 修改"));
+        assert!(right.contains("j/k 上下移动"));
+    }
+
+    #[test]
     fn preview_dock_shows_h_l_navigation() {
         let mut app = app_for_test();
         app.state.global.screen = Screen::Workspace;
@@ -727,6 +768,21 @@ mod tests {
         let (left, right) = command_dock_collapsed_text(&app);
 
         assert_eq!(left, "预览");
+        assert!(right.contains("h/l 切换笔记"));
+        assert!(!right.contains("j/k 上下移动"));
+    }
+
+    #[test]
+    fn docked_preview_with_focus_uses_preview_hints() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Workspace;
+        app.state.main.preview.presentation = PreviewPresentation::Docked;
+        app.state.main.focus = crate::app::Focus::Preview;
+
+        let (left, right) = command_dock_collapsed_text(&app);
+
+        assert_eq!(left, "预览");
+        assert!(right.contains("Esc 返回"));
         assert!(right.contains("h/l 切换笔记"));
         assert!(!right.contains("j/k 上下移动"));
     }

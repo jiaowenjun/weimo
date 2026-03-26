@@ -203,7 +203,7 @@ mod tests {
     use std::time::Duration;
 
     use crate::api::ApiClient;
-    use crate::app::Screen;
+    use crate::app::{Focus, Screen};
     use crate::application::StatusMessage;
     use crate::config;
     use crate::model::TreeMeta;
@@ -338,6 +338,19 @@ mod tests {
         let mut app = app_for_test();
         app.state.global.screen = Screen::Workspace;
         app.state.main.preview.presentation = crate::app::PreviewPresentation::Overlay;
+        app.state.global.overlays.push_help();
+
+        let vm = HelpVm::new(&app);
+
+        assert_eq!(vm.context, HelpContext::MemoPreview);
+    }
+
+    #[test]
+    fn help_vm_uses_memo_preview_context_for_focused_docked_preview() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Workspace;
+        app.state.main.preview.presentation = crate::app::PreviewPresentation::Docked;
+        app.state.main.focus = Focus::Preview;
         app.state.global.overlays.push_help();
 
         let vm = HelpVm::new(&app);

@@ -408,7 +408,7 @@ mod tests {
     }
 
     #[test]
-    fn memos_enter_opens_preview() {
+    fn memos_enter_does_not_open_preview() {
         let mut app = app_for_test();
         app.state.main.memos = vec![MemoListEntry {
             id: 42,
@@ -422,8 +422,32 @@ mod tests {
 
         assert_eq!(
             app.state.main.preview.presentation,
-            PreviewPresentation::Overlay
+            PreviewPresentation::Hidden
         );
+        assert_eq!(app.state.main.preview.pending_load, None);
+        assert!(app.effects.is_empty());
+    }
+
+    #[test]
+    fn memos_open_docked_preview_focuses_preview() {
+        let mut app = app_for_test();
+        app.layout.main.preview_dock_allowed_by_width = true;
+        app.state.main.focus = Focus::MemoList;
+        app.state.main.memos = vec![MemoListEntry {
+            id: 42,
+            date: String::new(),
+            preview: String::new(),
+        }];
+        app.state.main.selected_memo_row = Some(0);
+        app.ui.main.memos_state.select(Some(0));
+
+        app.on_key_memos(key(KeyCode::Char(' '))).unwrap();
+
+        assert_eq!(
+            app.state.main.preview.presentation,
+            PreviewPresentation::Docked
+        );
+        assert_eq!(app.state.main.focus, Focus::Preview);
         assert_eq!(app.state.main.preview.pending_load, Some(42));
     }
 

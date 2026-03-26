@@ -14,8 +14,8 @@ export function HomePage() {
   const loggedIn = hydrated && Boolean(accessToken);
 
   return (
-    <main className="min-h-screen px-4 py-4 sm:px-6">
-      <div className="mx-auto flex min-h-[calc(100vh-2rem)] max-w-[1500px] flex-col overflow-hidden rounded-[2rem] border border-border/70 bg-panel/88 shadow-soft backdrop-blur">
+    <main className="min-h-screen px-4 sm:px-6">
+      <div className="page-shell flex min-h-screen flex-col overflow-hidden rounded-[2rem] border border-border/70 bg-panel/88 shadow-soft backdrop-blur">
         <header className="flex items-center justify-between border-b border-border/70 px-5 py-4 sm:px-7">
           <Link href="/" className="text-base font-semibold tracking-[-0.03em] text-foreground">
             weimo

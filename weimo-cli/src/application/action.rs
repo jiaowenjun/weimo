@@ -30,8 +30,6 @@ pub enum Action {
     MemoPreviewPrevMemo,
     MemoPreviewNextMemo,
     MemoPreviewJumpLastLoaded,
-    FocusNextPane,
-    FocusPrevPane,
     OpenEditorFullscreen,
     RestoreEditorOverlay,
     Quit,

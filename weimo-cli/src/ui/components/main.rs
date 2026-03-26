@@ -2,7 +2,7 @@ use ratatui::{
     layout::{Constraint, Direction, Layout, Rect},
     prelude::Frame,
     text::{Line, Span},
-    widgets::{List, ListItem, Paragraph},
+    widgets::{List, ListItem},
 };
 
 use ratatui::widgets::ListState;
@@ -52,13 +52,11 @@ pub(crate) fn memo_list_visible_rows(area: Rect, ui: &UiConfig) -> u16 {
             Constraint::Min(0),
         ])
         .split(area);
-    memo_list_visible_rows_in_panel(body[1], false)
+    memo_list_visible_rows_in_panel(body[1])
 }
 
-pub(crate) fn memo_list_visible_rows_in_panel(area: Rect, search_bar_visible: bool) -> u16 {
-    area.height
-        .saturating_sub(2)
-        .saturating_sub(u16::from(search_bar_visible))
+pub(crate) fn memo_list_visible_rows_in_panel(area: Rect) -> u16 {
+    area.height.saturating_sub(2)
 }
 
 pub(crate) fn draw(
@@ -115,37 +113,20 @@ fn draw_content(
         vm.selected_tag,
         memos_state.selected(),
         vm.memo_total,
-        vm.memo_search_text,
+        if vm.memo_search_editing {
+            None
+        } else {
+            vm.memo_search_text
+        },
     );
     let block = chrome::rounded_block(chrome::title(memo_title, focused), focused);
     let inner = block.inner(area);
     f.render_widget(block, area);
 
-    let content_rows = if vm.memo_search_editing {
-        Layout::default()
-            .direction(Direction::Vertical)
-            .constraints([Constraint::Length(1), Constraint::Min(0)])
-            .split(inner)
-    } else {
-        Layout::default()
-            .direction(Direction::Vertical)
-            .constraints([Constraint::Min(0)])
-            .split(inner)
-    };
-
-    if vm.memo_search_editing {
-        f.render_widget(memo_search_bar(vm), content_rows[0]);
-    }
-
-    let list_area = if vm.memo_search_editing {
-        content_rows[1]
-    } else {
-        content_rows[0]
-    };
     let memo_list = List::new(memo_items)
         .highlight_style(chrome::selected_style())
         .highlight_symbol("> ");
-    f.render_stateful_widget(memo_list, list_area, memos_state);
+    f.render_stateful_widget(memo_list, inner, memos_state);
 }
 
 fn memo_list_item(entry: &MemoListEntry) -> ListItem<'static> {
@@ -181,19 +162,6 @@ fn memo_list_title(
     format!(" {} ", parts.join(" · "))
 }
 
-fn memo_search_bar(vm: &MainVm<'_>) -> Paragraph<'static> {
-    let text = vm.memo_search_text.unwrap_or("");
-    let style = if vm.memo_search_editing {
-        chrome::selected_style()
-    } else {
-        chrome::muted_style()
-    };
-    Paragraph::new(Line::from(vec![
-        Span::styled("/ ", chrome::muted_style()),
-        Span::styled(text.to_string(), style),
-    ]))
-}
-
 #[cfg(test)]
 mod tests {
     use super::chrome;
@@ -218,11 +186,10 @@ mod tests {
     }
 
     #[test]
-    fn memo_list_rows_leave_room_for_search_bar() {
+    fn memo_list_rows_only_depend_on_panel_height() {
         let area = Rect::new(0, 0, 66, 20);
 
-        assert_eq!(memo_list_visible_rows_in_panel(area, false), 18);
-        assert_eq!(memo_list_visible_rows_in_panel(area, true), 17);
+        assert_eq!(memo_list_visible_rows_in_panel(area), 18);
     }
 
     #[test]

@@ -36,17 +36,16 @@ pub(crate) fn on_key(app: &mut App, key: KeyEvent) -> Result<()> {
     }
 
     let km = &app.config.keymap.screen.main;
-    if matches!(key.code, KeyCode::Tab) && key.modifiers.is_empty() {
-        app.dispatch([crate::app::Action::FocusNextPane])?;
-    } else if matches!(key.code, KeyCode::BackTab) {
-        app.dispatch([crate::app::Action::FocusPrevPane])?;
-    } else if km.quit.matches_any_chord(key) {
+    if km.quit.matches_any_chord(key) {
         app.state.global.should_quit = true;
     } else if km.toggle_sidebar.matches_any_chord(key) {
         app.dispatch([crate::app::Action::ToggleSidebar])?;
     } else if km.select_tag.matches_any_chord(key) {
         app.dispatch([crate::app::Action::SelectTag])?;
     } else if km.focus_memos.matches_any_chord(key) {
+        if app.state.main.focus == Focus::Sidebar {
+            app.restore_tag_highlight_to_selected();
+        }
         app.state.main.focus = Focus::MemoList;
     } else if km.refresh.matches_any_chord(key) {
         app.refresh_all()?;
@@ -139,16 +138,16 @@ mod tests {
     }
 
     #[test]
-    fn tab_and_backtab_cycle_from_tags_to_memos() {
+    fn tab_and_backtab_do_not_leave_tags() {
         let mut app = app_for_test();
         app.state.main.focus = Focus::Sidebar;
 
         on_key(&mut app, key(KeyCode::Tab)).unwrap();
-        assert_eq!(app.state.main.focus, Focus::MemoList);
+        assert_eq!(app.state.main.focus, Focus::Sidebar);
 
         app.state.main.focus = Focus::Sidebar;
         on_key(&mut app, key(KeyCode::BackTab)).unwrap();
-        assert_eq!(app.state.main.focus, Focus::MemoList);
+        assert_eq!(app.state.main.focus, Focus::Sidebar);
     }
 
     #[test]
@@ -162,12 +161,30 @@ mod tests {
     }
 
     #[test]
-    fn tab_and_backtab_cycle_from_memos_to_tags() {
+    fn esc_from_tags_restores_highlight_to_selected_tag() {
+        let mut app = app_for_test();
+        setup_tag_tree(&mut app);
+        app.state.main.selected_tag = "refresh".to_string();
+        assert!(app.ui.main.tag_state.select_id(&"docs".to_string()));
+
+        on_key(&mut app, key(KeyCode::Esc)).unwrap();
+
+        assert_eq!(app.state.main.focus, Focus::MemoList);
+        assert_eq!(app.state.main.selected_tag, "refresh");
+        assert_eq!(
+            app.ui.main.tag_state.selected_id(),
+            Some(&"refresh".to_string())
+        );
+        assert!(app.effects.is_empty());
+    }
+
+    #[test]
+    fn tab_and_backtab_do_not_leave_memos() {
         let mut app = app_for_test();
         app.state.main.focus = Focus::MemoList;
 
         on_key(&mut app, key(KeyCode::Tab)).unwrap();
-        assert_eq!(app.state.main.focus, Focus::Sidebar);
+        assert_eq!(app.state.main.focus, Focus::MemoList);
 
         on_key(&mut app, key(KeyCode::BackTab)).unwrap();
         assert_eq!(app.state.main.focus, Focus::MemoList);
@@ -284,6 +301,9 @@ mod tests {
         assert!(app.state.global.overlays.has_tag_picker());
 
         on_key(&mut app, key(KeyCode::Tab)).unwrap();
+        assert_eq!(app.state.main.focus, Focus::MemoList);
+
+        on_key(&mut app, key(KeyCode::BackTab)).unwrap();
         assert_eq!(app.state.main.focus, Focus::MemoList);
     }
 

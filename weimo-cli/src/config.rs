@@ -11,6 +11,8 @@ use crate::keymap::{KeyBindings, KeyChord, KeyCombo};
 
 const DEFAULT_CONFIG_TOML: &str = include_str!("../config.toml");
 const APP_DIR_NAME: &str = "weimo-cli";
+const LEGACY_MEMO_OPEN_PREVIEW_BINDING: &str = r#"open_preview = { default = ["Space", "Enter"] }"#;
+const MEMO_OPEN_PREVIEW_BINDING: &str = r#"open_preview = { default = ["Space"] }"#;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -563,10 +565,7 @@ impl Default for KeymapMainMemos {
             page_down: keys([chord(KeyCode::PageDown, KeyModifiers::empty())]),
             up: keys([chord(KeyCode::Char('k'), KeyModifiers::empty())]),
             down: keys([chord(KeyCode::Char('j'), KeyModifiers::empty())]),
-            open_preview: keys([
-                chord(KeyCode::Char(' '), KeyModifiers::empty()),
-                chord(KeyCode::Enter, KeyModifiers::empty()),
-            ]),
+            open_preview: keys([chord(KeyCode::Char(' '), KeyModifiers::empty())]),
             focus_tags: KeyBindings::default(),
         }
     }
@@ -601,6 +600,7 @@ pub fn load_or_init_config() -> Result<AppConfig> {
         }
         Err(e) => return Err(e).with_context(|| format!("读取配置文件失败: {}", path.display())),
     };
+    let data = migrate_legacy_open_preview_binding(&path, data)?;
     toml::from_str::<AppConfig>(&data)
         .with_context(|| format!("解析配置文件失败: {}", path.display()))
 }
@@ -665,6 +665,42 @@ fn named_config_dir(app_dir_name: &str) -> Result<PathBuf> {
     }
     let home = env::var("HOME").context("未设置 HOME 环境变量")?;
     Ok(PathBuf::from(home).join(".config").join(app_dir_name))
+}
+
+fn migrate_legacy_open_preview_binding(path: &Path, data: String) -> Result<String> {
+    if !uses_legacy_open_preview_binding(&data) || !data.contains(LEGACY_MEMO_OPEN_PREVIEW_BINDING)
+    {
+        return Ok(data);
+    }
+
+    let migrated = data.replacen(
+        LEGACY_MEMO_OPEN_PREVIEW_BINDING,
+        MEMO_OPEN_PREVIEW_BINDING,
+        1,
+    );
+    if migrated != data {
+        write_default_config_file(path, &migrated)?;
+    }
+    Ok(migrated)
+}
+
+fn uses_legacy_open_preview_binding(data: &str) -> bool {
+    let Ok(value) = toml::from_str::<toml::Value>(data) else {
+        return false;
+    };
+
+    value
+        .get("keymap")
+        .and_then(|value| value.get("main"))
+        .and_then(|value| value.get("memos"))
+        .and_then(|value| value.get("open_preview"))
+        .and_then(|value| value.get("default"))
+        .and_then(toml::Value::as_array)
+        .is_some_and(|items| {
+            items.len() == 2
+                && items.first().and_then(toml::Value::as_str) == Some("Space")
+                && items.get(1).and_then(toml::Value::as_str) == Some("Enter")
+        })
 }
 
 fn write_default_config_file(path: &Path, data: &str) -> Result<()> {
@@ -842,7 +878,7 @@ mod tests {
                 .iter()
                 .filter_map(toml::Value::as_str)
                 .collect::<Vec<_>>(),
-            vec!["Space", "Enter"]
+            vec!["Space"]
         );
         assert_eq!(
             v["ui"]["memo_preview"]["centered"]["max_width_ratio"]["num"].as_integer(),
@@ -996,7 +1032,7 @@ mod tests {
                 .matches_any_chord(KeyEvent::new(KeyCode::Char(' '), KeyModifiers::NONE))
         );
         assert!(
-            cfg.keymap
+            !cfg.keymap
                 .main
                 .memos
                 .open_preview
@@ -1026,6 +1062,84 @@ sidebar_width = 40
         let cfg = load_or_init_config().unwrap();
         assert_eq!(cfg.ui.main.sidebar_width, 40);
         assert_eq!(cfg.ui.login.form_height, 9);
+
+        restore_env("XDG_CONFIG_HOME", prev_xdg);
+        restore_env("HOME", prev_home);
+    }
+
+    #[test]
+    #[serial]
+    fn load_or_init_migrates_legacy_open_preview_binding() {
+        let xdg = tempdir().unwrap();
+        let prev_xdg = set_env("XDG_CONFIG_HOME", Some(xdg.path().to_str().unwrap()));
+        let prev_home = set_env("HOME", Some("/nope"));
+
+        let path = xdg.path().join(APP_DIR_NAME).join("config.toml");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(
+            &path,
+            format!(
+                "# legacy config\n[keymap.main.memos]\n{legacy}\n",
+                legacy = LEGACY_MEMO_OPEN_PREVIEW_BINDING
+            ),
+        )
+        .unwrap();
+
+        let cfg = load_or_init_config().unwrap();
+
+        assert!(
+            cfg.keymap
+                .main
+                .memos
+                .open_preview
+                .matches_any_chord(KeyEvent::new(KeyCode::Char(' '), KeyModifiers::NONE))
+        );
+        assert!(
+            !cfg.keymap
+                .main
+                .memos
+                .open_preview
+                .matches_any_chord(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE))
+        );
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert!(text.contains(MEMO_OPEN_PREVIEW_BINDING));
+        assert!(!text.contains(LEGACY_MEMO_OPEN_PREVIEW_BINDING));
+
+        restore_env("XDG_CONFIG_HOME", prev_xdg);
+        restore_env("HOME", prev_home);
+    }
+
+    #[test]
+    #[serial]
+    fn load_or_init_preserves_custom_open_preview_binding() {
+        let xdg = tempdir().unwrap();
+        let prev_xdg = set_env("XDG_CONFIG_HOME", Some(xdg.path().to_str().unwrap()));
+        let prev_home = set_env("HOME", Some("/nope"));
+
+        let path = xdg.path().join(APP_DIR_NAME).join("config.toml");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let custom = r#"[keymap.main.memos]
+open_preview = { default = ["Enter"] }
+"#;
+        std::fs::write(&path, custom).unwrap();
+
+        let cfg = load_or_init_config().unwrap();
+
+        assert!(
+            cfg.keymap
+                .main
+                .memos
+                .open_preview
+                .matches_any_chord(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE))
+        );
+        assert!(
+            !cfg.keymap
+                .main
+                .memos
+                .open_preview
+                .matches_any_chord(KeyEvent::new(KeyCode::Char(' '), KeyModifiers::NONE))
+        );
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), custom);
 
         restore_env("XDG_CONFIG_HOME", prev_xdg);
         restore_env("HOME", prev_home);

@@ -5,7 +5,9 @@ import {
   useDeferredValue,
   useEffect,
   useMemo,
+  useRef,
   useState,
+  type UIEvent,
 } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { CalendarRange, Hash, Search, X } from "lucide-react";
@@ -51,6 +53,9 @@ export function WorkspaceScreen() {
   const [searchValue, setSearchValue] = useState("");
   const [dateMode, setDateMode] = useState<MemoDateFilterMode>("day");
   const [dateValue, setDateValue] = useState("");
+  const [composerExpanded, setComposerExpanded] = useState(false);
+  const [composerIsEmpty, setComposerIsEmpty] = useState(true);
+  const memoListScrollTopRef = useRef(0);
   const searchTerm = useDeferredValue(searchValue.trim());
   const dateFilter = useMemo(
     () => buildMemoDateFilter(dateMode, dateValue),
@@ -88,8 +93,8 @@ export function WorkspaceScreen() {
 
   if (!hydrated) {
     return (
-      <main className="box-border h-dvh overflow-hidden px-3 py-3 sm:px-4 sm:py-4">
-        <div className="mx-auto grid h-full max-w-[1500px] gap-0 overflow-hidden rounded-[2rem] border border-border/70 bg-panel/88 lg:grid-cols-[318px_minmax(0,1fr)]">
+      <main className="box-border h-dvh overflow-hidden px-3 sm:px-4">
+        <div className="page-shell grid h-full gap-0 overflow-hidden rounded-[2rem] border border-border/70 bg-panel/88 lg:grid-cols-[318px_minmax(0,1fr)]">
           <Skeleton className="hidden h-full lg:block" />
           <div className="grid min-h-0 min-w-0 grid-rows-[auto_auto_minmax(0,1fr)] gap-0 overflow-hidden">
             <Skeleton className="h-24 border-b border-border/70" />
@@ -124,9 +129,19 @@ export function WorkspaceScreen() {
     }
   }
 
+  function handleMemoListScroll(event: UIEvent<HTMLDivElement>) {
+    const currentScrollTop = event.currentTarget.scrollTop;
+    const previousScrollTop = memoListScrollTopRef.current;
+    memoListScrollTopRef.current = currentScrollTop;
+
+    if (currentScrollTop > previousScrollTop && composerExpanded && composerIsEmpty) {
+      setComposerExpanded(false);
+    }
+  }
+
   return (
-    <main className="box-border h-dvh overflow-hidden px-3 py-3 sm:px-4 sm:py-4">
-      <div className="mx-auto flex h-full max-w-[1500px] overflow-hidden rounded-[2rem] border border-border/70 bg-panel/90 shadow-soft backdrop-blur">
+    <main className="box-border h-dvh overflow-hidden px-3 sm:px-4">
+      <div className="page-shell flex h-full overflow-hidden rounded-[2rem] border border-border/70 bg-panel/90 shadow-soft backdrop-blur">
         <aside className="hidden h-full w-[318px] shrink-0 overflow-hidden border-r border-border/70 lg:block">
           <Sidebar
             userName={me?.nickname}
@@ -150,10 +165,17 @@ export function WorkspaceScreen() {
             onOpenSidebar={() => setSidebarOpen(true)}
           />
 
-          <MemoComposer />
+          <MemoComposer
+            expanded={composerExpanded}
+            onExpandedChange={setComposerExpanded}
+            onEmptyChange={setComposerIsEmpty}
+          />
 
           <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-4 pb-4 sm:px-6 sm:pb-6">
-            <ScrollArea className="min-h-0 flex-1">
+            <ScrollArea
+              className="min-h-0 flex-1"
+              viewportProps={{ onScroll: handleMemoListScroll }}
+            >
               <div className="min-w-0 pr-3">
                 <AnimatePresence initial={false}>
                   {activeFilterCount > 0 ? (

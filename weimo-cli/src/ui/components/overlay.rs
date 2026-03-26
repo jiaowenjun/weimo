@@ -248,7 +248,6 @@ fn register_help_section(keymap: &KeymapConfig) -> HelpSection {
 
 fn main_tags_actions_section(keymap: &KeymapConfig) -> HelpSection {
     let mut items = vec![
-        HelpItem::new("Tab / Shift+Tab", "切换工作区窗格"),
         HelpItem::new(keymap.screen.main.refresh.display(), "刷新标签与笔记"),
         HelpItem::new(
             combine_key_displays(
@@ -292,7 +291,6 @@ fn main_memos_actions_section(keymap: &KeymapConfig, sidebar_visible: bool) -> H
     HelpSection {
         title: "主界面操作",
         items: vec![
-            HelpItem::new("Tab / Shift+Tab", "切换工作区窗格"),
             HelpItem::new(focus_keys, focus_desc),
             HelpItem::new(keymap.screen.main.refresh.display(), "刷新标签与笔记"),
             HelpItem::new(
@@ -399,7 +397,7 @@ fn memo_search_help_section(editing: bool) -> HelpSection {
         vec![
             HelpItem::new("/", "修改搜索条件"),
             HelpItem::new("Esc", "清除搜索"),
-            HelpItem::new("Enter / Space", "打开当前笔记预览"),
+            HelpItem::new("Space", "打开当前笔记预览"),
         ]
     };
 
@@ -984,7 +982,7 @@ mod tests {
     }
 
     #[test]
-    fn help_sections_for_memos_use_t_for_tags_and_show_workspace_pane_cycle() {
+    fn help_sections_for_memos_use_t_for_tags_without_workspace_pane_cycle() {
         let cfg = AppConfig::default();
         let sections = help_sections(
             HelpVm {
@@ -1011,8 +1009,7 @@ mod tests {
             actions
                 .items
                 .iter()
-                .any(|item| item.keys == "Tab / Shift+Tab"
-                    && item.desc_lines[0].text == "切换工作区窗格")
+                .all(|item| item.desc_lines[0].text != "切换工作区窗格")
         );
 
         let memo_list = sections
@@ -1024,6 +1021,30 @@ mod tests {
                 .items
                 .iter()
                 .all(|item| item.desc_lines[0].text != "返回标签树")
+        );
+    }
+
+    #[test]
+    fn help_sections_for_tags_include_escape_back_to_memos() {
+        let cfg = AppConfig::default();
+        let sections = help_sections(
+            HelpVm {
+                context: HelpContext::MainTags {
+                    search_active: false,
+                },
+            },
+            &cfg.keymap,
+        );
+
+        let actions = sections
+            .iter()
+            .find(|section| section.title == "主界面操作")
+            .expect("missing main actions section");
+        assert!(
+            actions
+                .items
+                .iter()
+                .any(|item| item.keys == "Esc" && item.desc_lines[0].text == "切到笔记列表")
         );
     }
 
@@ -1048,6 +1069,35 @@ mod tests {
                 .items
                 .iter()
                 .any(|item| item.keys == "Enter" && item.desc_lines[0].text == "应用搜索")
+        );
+    }
+
+    #[test]
+    fn help_sections_for_applied_memo_search_show_space_only_preview_shortcut() {
+        let cfg = AppConfig::default();
+        let sections = help_sections(
+            HelpVm {
+                context: HelpContext::MainMemos {
+                    sidebar_visible: true,
+                    search_editing: false,
+                    search_applied: true,
+                },
+            },
+            &cfg.keymap,
+        );
+
+        let search = sections
+            .iter()
+            .find(|section| section.title == "笔记搜索")
+            .expect("missing memo search section");
+        assert!(search.items.iter().any(|item| {
+            item.keys == "Space" && item.desc_lines[0].text == "打开当前笔记预览"
+        }));
+        assert!(
+            !search
+                .items
+                .iter()
+                .any(|item| item.keys.contains("Enter / Space"))
         );
     }
 

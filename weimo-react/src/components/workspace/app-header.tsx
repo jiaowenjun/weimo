@@ -91,7 +91,7 @@ export function AppHeader({
             <Input
               value={searchValue}
               onChange={(event) => onSearchChange(event.target.value)}
-              placeholder="搜索笔记或归档内容"
+              placeholder="搜索笔记"
               className="h-full border-none bg-transparent px-3 text-sm shadow-none focus-visible:ring-0"
             />
             {hasSearch ? (

@@ -78,7 +78,7 @@ export function Sidebar({
       </div>
 
       <ScrollArea className="min-h-0 flex-1">
-        <div className="min-w-0 space-y-6 px-4 py-5 pr-3 sm:px-5 sm:pr-4">
+        <div className="min-w-0 space-y-3 px-4 py-5 pr-3 sm:px-5 sm:pr-4">
           <StatsPanel activeDate={activeDate} onSelectDate={onSelectDate} />
 
           <section className="space-y-2 border-t border-border/60 pt-5">

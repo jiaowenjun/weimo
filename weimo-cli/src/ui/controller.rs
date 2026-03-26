@@ -145,6 +145,7 @@ mod tests {
 
     fn setup_tag_picker(app: &mut App) {
         app.state.global.screen = Screen::Workspace;
+        app.state.main.selected_tag = "a".to_string();
         app.state.main.tag_meta = Some(TreeMeta {
             label: "Root".to_string(),
             tag: String::new(),
@@ -181,6 +182,20 @@ mod tests {
         handle_key(&mut app, key(KeyCode::Up)).unwrap();
 
         assert_eq!(app.ui.main.tag_state.selected_id(), Some(&"a".to_string()));
+    }
+
+    #[test]
+    fn esc_closes_tag_picker_and_restores_selected_highlight() {
+        let mut app = app_for_test();
+        setup_tag_picker(&mut app);
+        assert!(app.ui.main.tag_state.select_id(&"b".to_string()));
+
+        handle_key(&mut app, key(KeyCode::Esc)).unwrap();
+
+        assert!(!app.state.global.overlays.has_tag_picker());
+        assert_eq!(app.state.main.selected_tag, "a");
+        assert_eq!(app.ui.main.tag_state.selected_id(), Some(&"a".to_string()));
+        assert!(app.drain_commands().is_empty());
     }
 }
 

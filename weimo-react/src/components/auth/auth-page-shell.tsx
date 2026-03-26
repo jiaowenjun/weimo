@@ -17,8 +17,8 @@ export function AuthPageShell({
   children,
 }: AuthPageShellProps) {
   return (
-    <main className="min-h-screen px-4 py-4 sm:px-6">
-      <div className="mx-auto grid min-h-[calc(100vh-2rem)] max-w-[1500px] overflow-hidden rounded-[2rem] border border-border/70 bg-panel/88 shadow-soft backdrop-blur lg:grid-cols-[1.05fr_0.95fr]">
+    <main className="min-h-screen px-4 sm:px-6">
+      <div className="page-shell grid min-h-screen overflow-hidden rounded-[2rem] border border-border/70 bg-panel/88 shadow-soft backdrop-blur lg:grid-cols-[1.05fr_0.95fr]">
         <motion.section
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}

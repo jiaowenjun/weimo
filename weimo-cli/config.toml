@@ -192,4 +192,4 @@ page_up = { default = "PageUp" }
 page_down = { default = "PageDown" }
 up = { default = ["k"] }
 down = { default = ["j"] }
-open_preview = { default = ["Space", "Enter"] }
+open_preview = { default = ["Space"] }

@@ -12,10 +12,28 @@ import {
   type MarkdownEditorHandle,
 } from "@/components/workspace/markdown-editor";
 
-export function MemoComposer() {
+interface MemoComposerProps {
+  expanded?: boolean;
+  onExpandedChange?: (expanded: boolean) => void;
+  onEmptyChange?: (isEmpty: boolean) => void;
+}
+
+export function MemoComposer({
+  expanded,
+  onExpandedChange,
+  onEmptyChange,
+}: MemoComposerProps) {
   const createMemoMutation = useCreateMemoMutation();
   const editorRef = useRef<MarkdownEditorHandle>(null);
-  const [expanded, setExpanded] = useState(false);
+  const [internalExpanded, setInternalExpanded] = useState(false);
+  const isExpanded = expanded ?? internalExpanded;
+
+  function handleExpandedChange(nextExpanded: boolean) {
+    onExpandedChange?.(nextExpanded);
+    if (expanded === undefined) {
+      setInternalExpanded(nextExpanded);
+    }
+  }
 
   async function handleSave(markdown: string) {
     if (!markdown.trim()) {
@@ -26,7 +44,7 @@ export function MemoComposer() {
     try {
       await createMemoMutation.mutateAsync(parseMemoEditorContent(markdown));
       editorRef.current?.clear();
-      setExpanded(false);
+      handleExpandedChange(false);
       toast.success("笔记已保存");
     } catch (error) {
       toast.error(toUserMessage(error, "保存失败"));
@@ -45,8 +63,9 @@ export function MemoComposer() {
           onSave={handleSave}
           saving={createMemoMutation.isPending}
           mode="composer"
-          expanded={expanded}
-          onExpandedChange={setExpanded}
+          expanded={isExpanded}
+          onExpandedChange={handleExpandedChange}
+          onEmptyChange={onEmptyChange}
           saveLabel="发送"
           placeholder="在这里写下今天的想法、摘录或待办。末尾用 #写作/随想 #项目 这样的标签收束。"
           className="bg-background/74 px-5"

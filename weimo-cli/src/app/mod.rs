@@ -236,10 +236,6 @@ impl App {
         util::memo_page_size(self.layout.main.memo_list_visible_rows)
     }
 
-    pub(crate) fn memo_search_bar_visible(&self) -> bool {
-        self.state.main.memo_search.editing || self.state.main.memo_search.applied.is_some()
-    }
-
     fn current_memo_filter(&self) -> MemoListFilter {
         MemoListFilter {
             tag: (!self.state.main.selected_tag.is_empty())
@@ -345,6 +341,13 @@ impl App {
         self.state.global.command_dock.expanded = false;
     }
 
+    fn restore_tag_highlight_to_selected(&mut self) {
+        crate::ui::adapter::tag_tree::restore_highlight_to_selected_tag(
+            &mut self.ui,
+            &self.state.main.selected_tag,
+        );
+    }
+
     fn close_memo_preview_overlay(&mut self) {
         self.state.main.preview.presentation = PreviewPresentation::Hidden;
         self.state.main.preview.scroll = 0;
@@ -374,18 +377,6 @@ impl App {
         }
     }
 
-    fn visible_panes(&self) -> Vec<Focus> {
-        let mut panes = Vec::new();
-        if self.sidebar_effective_visible() {
-            panes.push(Focus::Sidebar);
-        }
-        panes.push(Focus::MemoList);
-        if self.state.main.preview.presentation == PreviewPresentation::Docked {
-            panes.push(Focus::Preview);
-        }
-        panes
-    }
-
     fn reset_editor_render_cache(&mut self) {
         self.ui.editor.textarea_cache = ratatui_vi::TextareaCache::default();
     }
@@ -411,36 +402,6 @@ impl App {
         self.state.main.focus = focus;
     }
 
-    fn focus_next_pane(&mut self) {
-        let panes = self.visible_panes();
-        if panes.is_empty() {
-            return;
-        }
-        let current_idx = panes
-            .iter()
-            .position(|pane| *pane == self.state.main.focus)
-            .unwrap_or(0);
-        let next = panes[(current_idx + 1) % panes.len()];
-        self.state.main.focus = next;
-    }
-
-    fn focus_prev_pane(&mut self) {
-        let panes = self.visible_panes();
-        if panes.is_empty() {
-            return;
-        }
-        let current_idx = panes
-            .iter()
-            .position(|pane| *pane == self.state.main.focus)
-            .unwrap_or(0);
-        let prev = if current_idx == 0 {
-            panes[panes.len() - 1]
-        } else {
-            panes[current_idx - 1]
-        };
-        self.state.main.focus = prev;
-    }
-
     pub fn dispatch<I: IntoIterator<Item = Action>>(&mut self, actions: I) -> Result<()> {
         for action in actions {
             self.dispatch_one(action)?;
@@ -451,6 +412,9 @@ impl App {
     fn open_memo_preview_overlay(&mut self, id: MemoId) {
         if self.state.main.preview.presentation == PreviewPresentation::Hidden {
             self.state.main.preview.presentation = self.preview_default_presentation();
+        }
+        if self.state.main.preview.presentation == PreviewPresentation::Docked {
+            self.state.main.focus = Focus::Preview;
         }
         self.state.main.preview.pending_open_after_page_load = None;
         self.state.main.pending_open_overlay_preview_after_page_load = None;
@@ -527,6 +491,7 @@ impl App {
             }
             Action::CloseTagPicker => {
                 self.clear_pending_g();
+                self.restore_tag_highlight_to_selected();
                 self.state.global.overlays.close_tag_picker();
             }
             Action::SelectTag => {
@@ -734,8 +699,6 @@ impl App {
                 self.clear_pending_g();
                 self.toggle_sidebar();
             }
-            Action::FocusNextPane => self.focus_next_pane(),
-            Action::FocusPrevPane => self.focus_prev_pane(),
             Action::SetFocus(focus) => {
                 self.set_main_focus(focus);
             }
@@ -1833,6 +1796,45 @@ mod tests {
         .unwrap();
 
         assert!(!app.command_dock_expanded());
+    }
+
+    #[test]
+    fn docked_memo_preview_esc_closes_preview_and_returns_to_memos() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Workspace;
+        app.layout.main.preview_dock_allowed_by_width = true;
+        app.state.main.memos = vec![MemoListEntry {
+            id: 1,
+            date: "ct".to_string(),
+            preview: "p1".to_string(),
+        }];
+        app.state.main.selected_memo_row = Some(0);
+        app.ui.main.memos_state.select(Some(0));
+        app.state.main.memo_cache.insert(
+            1,
+            Memo {
+                id: 1,
+                ct: "ct".to_string(),
+                mt: "mt".to_string(),
+                tags: vec![],
+                content: "hello".to_string(),
+            },
+        );
+
+        app.dispatch([Action::OpenMemoPreview(1)]).unwrap();
+        assert_eq!(
+            app.state.main.preview.presentation,
+            PreviewPresentation::Docked
+        );
+        assert_eq!(app.state.main.focus, Focus::Preview);
+
+        app.on_key(key(KeyCode::Esc)).unwrap();
+
+        assert_eq!(
+            app.state.main.preview.presentation,
+            PreviewPresentation::Hidden
+        );
+        assert_eq!(app.state.main.focus, Focus::MemoList);
     }
 
     #[test]

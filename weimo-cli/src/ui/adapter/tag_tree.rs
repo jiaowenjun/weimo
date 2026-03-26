@@ -5,6 +5,24 @@ pub(crate) fn selected_tag_id(ui: &UiState) -> Option<String> {
     ui.main.tag_state.selected_id().cloned()
 }
 
+pub(crate) fn restore_highlight_to_selected_tag(ui: &mut UiState, selected_tag: &str) {
+    let target = selected_tag.to_string();
+    if ui
+        .main
+        .tag_state
+        .selected_id()
+        .is_some_and(|id| id == &target)
+    {
+        return;
+    }
+
+    let path = ui.main.tag_state.get_path(&target);
+    for ancestor in path.iter().take(path.len().saturating_sub(1)) {
+        ui.main.tag_state.expand(ancestor);
+    }
+    let _ = ui.main.tag_state.select_id(&target);
+}
+
 pub(crate) fn rebuild_from_meta(
     ui: &mut UiState,
     meta: Option<&TreeMeta>,
@@ -81,5 +99,38 @@ mod tests {
         rebuild_from_meta(&mut ui, None, None);
         assert!(ui.main.tag_state.selected_id().is_none());
         assert_eq!(ui.main.tag_state.rows_count(), 0);
+    }
+
+    #[test]
+    fn restore_highlight_to_selected_tag_expands_ancestors_and_selects_target() {
+        let meta = TreeMeta {
+            label: "全部".to_string(),
+            tag: String::new(),
+            item_count: 1,
+            children: vec![TreeMeta {
+                label: "docs".to_string(),
+                tag: "docs".to_string(),
+                item_count: 1,
+                children: vec![TreeMeta {
+                    label: "search".to_string(),
+                    tag: "docs/search".to_string(),
+                    item_count: 1,
+                    children: vec![],
+                }],
+            }],
+        };
+        let mut ui = UiState::default();
+        rebuild_from_meta(&mut ui, Some(&meta), Some(String::new()));
+
+        assert!(ui.main.tag_state.collapse(&"docs".to_string()));
+        assert_eq!(ui.main.tag_state.selected_id(), Some(&"".to_string()));
+
+        restore_highlight_to_selected_tag(&mut ui, "docs/search");
+
+        assert!(ui.main.tag_state.is_expanded(&"docs".to_string()));
+        assert_eq!(
+            ui.main.tag_state.selected_id(),
+            Some(&"docs/search".to_string())
+        );
     }
 }

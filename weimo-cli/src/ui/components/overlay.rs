@@ -516,7 +516,7 @@ fn editor_command_help_section() -> HelpSection {
         items: vec![
             HelpItem::new("Ctrl+S / :w", "保存"),
             HelpItem::new(":wq / :q", "保存退出 / 退出"),
-            HelpItem::new(":", "打开命令行"),
+            HelpItem::new(":", "进入命令模式"),
             HelpItem::new("Ctrl+P", "打开命令栏切换全屏 / 浮层"),
         ],
     }
@@ -549,12 +549,12 @@ fn editor_mode_help_section(mode: ratatui_vi::ViMode) -> HelpSection {
             ],
         },
         ratatui_vi::ViMode::Cmdline => HelpSection {
-            title: "命令行模式",
+            title: "命令模式",
             items: vec![
                 HelpItem::new("输入", "输入命令"),
                 HelpItem::new("Backspace", "删除字符"),
                 HelpItem::new("Enter", "执行命令"),
-                HelpItem::new("Esc", "取消命令行"),
+                HelpItem::new("Esc", "退出命令模式"),
             ],
         },
         ratatui_vi::ViMode::VisualLine | ratatui_vi::ViMode::VisualChar => HelpSection {
@@ -875,7 +875,7 @@ fn help_context_label(context: HelpContext) -> &'static str {
         HelpContext::Editor { mode, .. } => match mode {
             ratatui_vi::ViMode::Normal => "编辑器·普通模式",
             ratatui_vi::ViMode::Insert => "编辑器·插入模式",
-            ratatui_vi::ViMode::Cmdline => "编辑器·命令行",
+            ratatui_vi::ViMode::Cmdline => "编辑器·命令模式",
             ratatui_vi::ViMode::VisualLine | ratatui_vi::ViMode::VisualChar => "编辑器·可视模式",
         },
     }

@@ -485,7 +485,7 @@ fn editor_exit_hint(app: &App) -> String {
             app.config.keymap.screen.editor.exit_editor_normal.display()
         ),
         ratatui_vi::ViMode::Insert => "Esc 退出插入".to_string(),
-        ratatui_vi::ViMode::Cmdline => "Esc 退出命令".to_string(),
+        ratatui_vi::ViMode::Cmdline => "Esc 退出命令模式".to_string(),
         ratatui_vi::ViMode::VisualLine | ratatui_vi::ViMode::VisualChar => {
             "Esc 退出可视".to_string()
         }
@@ -750,12 +750,12 @@ mod tests {
 
         let (left, right) = command_dock_collapsed_text(&app);
 
-        assert_eq!(left, "编辑器 · 命令行 · 行 1, 列 1 · :w");
+        assert_eq!(left, "编辑器 · 命令模式 · 行 1, 列 1 · :w");
         assert!(right.contains(&format!(
             "{} 帮助",
             app.config.keymap.global.toggle_help.display()
         )));
-        assert!(right.contains("Esc 退出命令"));
+        assert!(right.contains("Esc 退出命令模式"));
         assert!(!right.contains("移动光标"));
     }
 

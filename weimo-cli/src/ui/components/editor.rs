@@ -112,7 +112,7 @@ fn editor_status_text(vim: &ratatui_vi::ViEditor) -> String {
     match vim.mode() {
         ViMode::Normal => "普通模式".to_string(),
         ViMode::Insert => "插入模式".to_string(),
-        ViMode::Cmdline => "命令行".to_string(),
+        ViMode::Cmdline => "命令模式".to_string(),
         ViMode::VisualLine | ViMode::VisualChar => "可视模式".to_string(),
     }
 }
@@ -278,8 +278,8 @@ mod tests {
         let _ = vim.handle_key(key(KeyCode::Char('w')).into());
         let _ = vim.handle_key(key(KeyCode::Char('q')).into());
 
-        assert_eq!(editor_status_text(&vim), "命令行");
+        assert_eq!(editor_status_text(&vim), "命令模式");
         assert_eq!(editor_ex_command_text(&vim), Some(":wq".to_string()));
-        assert_eq!(status_bar_left_text(&vim), "命令行 · 行 1, 列 6 · :wq");
+        assert_eq!(status_bar_left_text(&vim), "命令模式 · 行 1, 列 6 · :wq");
     }
 }

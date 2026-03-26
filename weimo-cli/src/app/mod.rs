@@ -1523,7 +1523,7 @@ mod tests {
     }
 
     #[test]
-    fn apply_command_result_create_update_delete_statuses_omit_id() {
+    fn apply_command_result_create_update_delete_do_not_emit_result_status() {
         let mut app = app_for_test();
 
         app.apply_command_result(CommandResult::CreateMemo {
@@ -1534,7 +1534,7 @@ mod tests {
             result: Ok(42),
         })
         .unwrap();
-        assert_eq!(app.state.global.status, "已创建笔记");
+        assert!(app.state.global.status.is_empty());
 
         app.apply_command_result(CommandResult::UpdateMemo {
             token: CommandToken {
@@ -1549,7 +1549,7 @@ mod tests {
             result: Ok(42),
         })
         .unwrap();
-        assert_eq!(app.state.global.status, "已更新笔记");
+        assert!(app.state.global.status.is_empty());
 
         app.apply_command_result(CommandResult::DeleteMemo {
             token: CommandToken {
@@ -1560,7 +1560,7 @@ mod tests {
             result: Ok(42),
         })
         .unwrap();
-        assert_eq!(app.state.global.status, "已删除笔记");
+        assert!(app.state.global.status.is_empty());
     }
 
     #[test]
@@ -1603,7 +1603,7 @@ mod tests {
     }
 
     #[test]
-    fn toggle_sidebar_hides_sidebar_and_returns_focus_to_memos() {
+    fn toggle_sidebar_changes_focus_without_result_status() {
         let mut app = app_for_test();
         app.state.main.focus = Focus::Sidebar;
 
@@ -1611,13 +1611,13 @@ mod tests {
 
         assert!(!app.state.main.sidebar_visible);
         assert_eq!(app.state.main.focus, Focus::MemoList);
-        assert_eq!(app.state.global.status, "已隐藏左侧边栏");
+        assert!(app.state.global.status.is_empty());
 
         app.dispatch([Action::ToggleSidebar]).unwrap();
 
         assert!(app.state.main.sidebar_visible);
         assert_eq!(app.state.main.focus, Focus::Sidebar);
-        assert_eq!(app.state.global.status, "已显示左侧边栏");
+        assert!(app.state.global.status.is_empty());
     }
 
     #[test]
@@ -1694,7 +1694,7 @@ mod tests {
     }
 
     #[test]
-    fn select_tag_opens_picker_when_sidebar_is_hidden() {
+    fn select_tag_opens_picker_when_sidebar_is_hidden_without_status() {
         let mut app = app_for_test();
         app.state.main.sidebar_visible = false;
         app.state.main.focus = Focus::MemoList;
@@ -1703,7 +1703,7 @@ mod tests {
 
         assert_eq!(app.state.main.focus, Focus::MemoList);
         assert!(app.state.global.overlays.has_tag_picker());
-        assert_eq!(app.state.global.status, "选择标签");
+        assert!(app.state.global.status.is_empty());
     }
 
     #[test]
@@ -2316,7 +2316,7 @@ mod tests {
 
         assert_eq!(app.state.global.screen, Screen::Workspace);
         assert_eq!(app.state.editor.presentation, EditorPresentation::Overlay);
-        assert_eq!(app.state.global.status, "编辑笔记");
+        assert!(app.state.global.status.is_empty());
         assert!(app.state.editor.vim.buffer().text().contains("\n\n#a #b"));
         match app.state.editor.edit_kind {
             EditKind::Update(7) => {}
@@ -2325,12 +2325,16 @@ mod tests {
     }
 
     #[test]
-    fn delete_memo_by_id_status_omits_id() {
+    fn delete_memo_by_id_enqueues_effect_without_status() {
         let mut app = app_for_test();
 
         app.delete_memo_by_id(42).unwrap();
 
-        assert_eq!(app.state.global.status, "删除笔记...");
+        assert!(app.state.global.status.is_empty());
+        match app.effects.pop_front() {
+            Some(Effect::DeleteMemo { id }) => assert_eq!(id, 42),
+            other => panic!("unexpected effect: {:?}", other),
+        }
     }
 
     #[test]

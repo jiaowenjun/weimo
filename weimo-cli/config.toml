@@ -128,8 +128,8 @@ scroll_bottom = { default = ["G"] }
 # 命令面板（候选列表/输入）
 close = { default = "Esc" }
 accept = { default = "Enter" }
-up = { default = ["Up", "BackTab"] }
-down = { default = ["Down", "Tab"] }
+up = { default = ["k"] }
+down = { default = ["j"] }
 backspace = { default = "Backspace" }
 
 [keymap.overlay.memo_preview]

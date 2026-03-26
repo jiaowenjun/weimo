@@ -37,6 +37,10 @@ impl App {
     }
 
     pub(crate) fn on_key_tags(&mut self, key: KeyEvent) -> Result<()> {
+        if is_blocked_vertical_arrow(key) {
+            return Ok(());
+        }
+
         if self.ui.main.tag_state.is_search_active() {
             let Some(ev) = self.ui.main.tag_state.handle_default_key(key) else {
                 return Ok(());
@@ -155,6 +159,12 @@ impl App {
         self.clear_pending_g();
         Ok(())
     }
+}
+
+fn is_blocked_vertical_arrow(key: KeyEvent) -> bool {
+    key.kind == KeyEventKind::Press
+        && key.modifiers.is_empty()
+        && matches!(key.code, KeyCode::Up | KeyCode::Down)
 }
 
 #[cfg(test)]

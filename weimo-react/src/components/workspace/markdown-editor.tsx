@@ -44,6 +44,7 @@ export function MarkdownEditor({
   const [hasFocus, setHasFocus] = useState(autoFocus);
   const [showPreview, setShowPreview] = useState(false);
   const [internalExpanded, setInternalExpanded] = useState(autoFocus);
+  const isComposer = mode === "composer";
   const isExpanded = mode === "editor" ? true : expanded ?? internalExpanded;
   const showControls = mode === "editor" || isExpanded || value.trim().length > 0;
 
@@ -60,6 +61,22 @@ export function MarkdownEditor({
       textareaRef.current?.focus();
     }
   }, [autoFocus]);
+
+  useEffect(() => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+
+    if (!isComposer) {
+      textarea.style.height = "";
+      textarea.style.overflowY = "";
+      return;
+    }
+
+    textarea.style.height = "0px";
+    const nextHeight = Math.min(Math.max(textarea.scrollHeight, 44), showControls ? 160 : 72);
+    textarea.style.height = `${nextHeight}px`;
+    textarea.style.overflowY = textarea.scrollHeight > nextHeight ? "auto" : "hidden";
+  }, [value, isComposer, showControls]);
 
   function wrapSelection(wrapper: string) {
     const textarea = textareaRef.current;
@@ -132,8 +149,8 @@ export function MarkdownEditor({
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
         className={cn(
-          "resize-none border-none px-0 py-0 shadow-none placeholder:text-muted-foreground/90",
-          showControls ? "min-h-[220px]" : "min-h-[128px]",
+          "resize-none border-none px-1 py-1 shadow-none placeholder:text-muted-foreground/90",
+          isComposer ? "min-h-0" : showControls ? "min-h-[220px]" : "min-h-[128px]",
         )}
       />
 
@@ -146,7 +163,12 @@ export function MarkdownEditor({
             transition={{ duration: 0.2, ease: "easeOut" }}
             className="overflow-hidden"
           >
-            <div className="mt-4 space-y-4 border-t border-border/70 pt-4">
+            <div
+              className={cn(
+                "border-t border-border/70",
+                isComposer ? "mt-3 space-y-3 pt-3" : "mt-4 space-y-4 pt-4",
+              )}
+            >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-1">
                   <Button

@@ -4,7 +4,6 @@ use ratatui::{
     layout::Rect,
     prelude::Frame,
     style::{Modifier, Style},
-    text::{Line, Span},
     widgets::{Clear, List, ListItem, ListState},
 };
 use unicode_width::UnicodeWidthStr;
@@ -73,19 +72,11 @@ pub(crate) fn draw(
     } else {
         Style::default().add_modifier(Modifier::REVERSED)
     };
-    let footer_style = chrome::muted_style();
     let view = MarkdownHighlightedView {
         vim: vm.vim,
         markdown_highlighter: vm.markdown_highlighter,
     };
-    let block = chrome::rounded_block(chrome::title("笔记", false), false)
-        .title_bottom(Line::from(Span::styled(
-            editor_status_text(vm.vim),
-            footer_style,
-        )))
-        .title_bottom(
-            Line::from(Span::styled(editor_cursor_text(vm.vim), footer_style)).right_aligned(),
-        );
+    let block = chrome::rounded_block(chrome::title("笔记", false), false);
     let textarea = Textarea::new(&view)
         .style(Style::default())
         .line_number_style(chrome::muted_style())
@@ -107,6 +98,10 @@ pub(crate) fn draw(
     {
         f.set_cursor_position((x, y));
     }
+}
+
+pub(crate) fn status_bar_left_text(vim: &ratatui_vi::ViEditor) -> String {
+    format!("{} · {}", editor_status_text(vim), editor_cursor_text(vim))
 }
 
 fn editor_status_text(vim: &ratatui_vi::ViEditor) -> String {
@@ -216,7 +211,7 @@ mod tests {
     use ratatui::layout::Rect;
     use ratatui_vi::ViEditor;
 
-    use super::{editor_cursor_text, editor_status_text, popup_area, visible_window};
+    use super::{editor_cursor_text, editor_status_text, popup_area, status_bar_left_text, visible_window};
 
     fn key(code: KeyCode) -> KeyEvent {
         KeyEvent {
@@ -255,6 +250,7 @@ mod tests {
 
         assert_eq!(editor_status_text(&vim), "插入模式");
         assert_eq!(editor_cursor_text(&vim), "行 2, 列 3");
+        assert_eq!(status_bar_left_text(&vim), "插入模式 · 行 2, 列 3");
     }
 
     #[test]
@@ -265,5 +261,6 @@ mod tests {
         let _ = vim.handle_key(key(KeyCode::Char('q')).into());
 
         assert_eq!(editor_status_text(&vim), ":wq");
+        assert_eq!(status_bar_left_text(&vim), ":wq · 行 1, 列 1");
     }
 }

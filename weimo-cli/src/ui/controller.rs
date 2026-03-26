@@ -82,6 +82,10 @@ fn actions_for_key(app: &App, key: KeyEvent) -> Vec<Action> {
 }
 
 fn handle_tag_picker_key(app: &mut App, key: KeyEvent) -> anyhow::Result<()> {
+    if is_blocked_vertical_arrow(key) {
+        return Ok(());
+    }
+
     if app.command_dock_binding().matches_any_chord(key) {
         return app.dispatch([Action::ToggleCommandDock]);
     }
@@ -102,6 +106,15 @@ fn handle_tag_picker_key(app: &mut App, key: KeyEvent) -> anyhow::Result<()> {
         app.dispatch([Action::ActivateSelectedTag])?;
     }
     Ok(())
+}
+
+fn is_blocked_vertical_arrow(key: KeyEvent) -> bool {
+    key.kind == crossterm::event::KeyEventKind::Press
+        && key.modifiers.is_empty()
+        && matches!(
+            key.code,
+            crossterm::event::KeyCode::Up | crossterm::event::KeyCode::Down
+        )
 }
 
 fn actions_for_confirm_key(app: &App, key: KeyEvent) -> Vec<Action> {

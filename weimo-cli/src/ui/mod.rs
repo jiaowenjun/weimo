@@ -117,7 +117,7 @@ pub fn draw(f: &mut Frame<'_>, app: &mut App) -> UiMeasurements {
             f,
             dock_area,
             &app.state.global.command_dock.palette,
-            "Enter 执行 · Esc 返回 · Tab/方向键",
+            &command_dock_expanded_hint(app),
         );
     }
 
@@ -364,12 +364,27 @@ fn command_dock_height(width: u16, app: &App) -> u16 {
 }
 
 fn command_dock_collapsed_text(app: &App) -> (String, String) {
-    let help = app.config.keymap.global.toggle_help.display();
     let current = current_interface_label(app);
-    let exit = exit_hint(app);
-    let nav = nav_hint(app);
-    let right = format!("{} 帮助  {} 退出  {}", help, exit, nav);
+    let mut parts = vec![format!("{} 帮助", app.config.keymap.global.toggle_help.display())];
+    if let Some(exit) = exit_hint(app) {
+        parts.push(exit);
+    }
+    if let Some(nav) = nav_hint(app) {
+        parts.push(nav);
+    }
+    let right = parts.join("  ");
     (current, right)
+}
+
+fn command_dock_expanded_hint(app: &App) -> String {
+    let km = &app.config.keymap.overlay.palette;
+    let nav = combine_keys([Some(km.down.display()), Some(km.up.display())]);
+    format!(
+        "{} 执行 · {} 返回 · {}",
+        km.accept.display(),
+        km.close.display(),
+        nav
+    )
 }
 
 fn current_interface_label(app: &App) -> String {
@@ -408,70 +423,99 @@ fn current_interface_label(app: &App) -> String {
 }
 
 fn editor_dock_label(app: &App) -> String {
-    if app.state.editor.vim.mode() == ratatui_vi::ViMode::Cmdline {
-        format!(
-            "编辑器 {}{}",
-            app.state.editor.vim.cmdline_prefix().unwrap_or(':'),
-            app.state.editor.vim.cmdline()
-        )
-    } else {
-        "编辑器".to_string()
-    }
+    format!(
+        "编辑器 · {}",
+        components::editor::status_bar_left_text(&app.state.editor.vim)
+    )
 }
 
-fn exit_hint(app: &App) -> String {
+fn exit_hint(app: &App) -> Option<String> {
     match app.state.global.overlays.top() {
-        Some(Overlay::Help(_)) => app.config.keymap.overlay.help.close.display(),
-        Some(Overlay::Confirm(_)) => app.config.keymap.overlay.confirm.no.display(),
-        Some(Overlay::TagPicker(_)) => "Esc".to_string(),
+        Some(Overlay::Help(_)) => Some(format!(
+            "{} 关闭",
+            app.config.keymap.overlay.help.close.display()
+        )),
+        Some(Overlay::Confirm(_)) => Some(format!(
+            "{} 取消",
+            app.config.keymap.overlay.confirm.no.display()
+        )),
+        Some(Overlay::TagPicker(_)) => Some("Esc 关闭".to_string()),
         None => match app.state.global.screen {
-            Screen::Login => app.config.keymap.screen.login.quit.display(),
-            Screen::Register => app.config.keymap.screen.register.back_to_login.display(),
+            Screen::Login => Some(format!("{} 退出", app.config.keymap.screen.login.quit.display())),
+            Screen::Register => Some(format!(
+                "{} 返回",
+                app.config.keymap.screen.register.back_to_login.display()
+            )),
             Screen::Workspace => {
                 if app.editor_visible() {
-                    app.config.keymap.screen.editor.exit_editor_normal.display()
+                    Some(editor_exit_hint(app))
                 } else if app.preview_focus_active() {
-                    app.config.keymap.overlay.memo_preview.close.display()
+                    Some(format!(
+                        "{} 返回",
+                        app.config.keymap.overlay.memo_preview.close.display()
+                    ))
                 } else if app.state.main.focus == crate::app::Focus::Sidebar
                     || app.state.main.memo_search.editing
                 {
-                    app.config.keymap.screen.main.focus_memos.display()
+                    Some(format!(
+                        "{} 返回",
+                        app.config.keymap.screen.main.focus_memos.display()
+                    ))
                 } else {
-                    app.config.keymap.screen.main.quit.display()
+                    Some(format!("{} 退出", app.config.keymap.screen.main.quit.display()))
                 }
             }
         },
     }
 }
 
-fn nav_hint(app: &App) -> String {
+fn editor_exit_hint(app: &App) -> String {
+    match app.state.editor.vim.mode() {
+        ratatui_vi::ViMode::Normal => format!(
+            "{} 退出",
+            app.config.keymap.screen.editor.exit_editor_normal.display()
+        ),
+        ratatui_vi::ViMode::Insert => "Esc 退出插入".to_string(),
+        ratatui_vi::ViMode::Cmdline => "Esc 退出命令".to_string(),
+        ratatui_vi::ViMode::VisualLine | ratatui_vi::ViMode::VisualChar => {
+            "Esc 退出可视".to_string()
+        }
+    }
+}
+
+fn nav_hint(app: &App) -> Option<String> {
     match app.state.global.overlays.top() {
-        Some(Overlay::Help(_)) => combine_keys([
+        Some(Overlay::Help(_)) => Some(combine_keys([
             Some(app.config.keymap.overlay.help.scroll_down.display()),
             Some(app.config.keymap.overlay.help.scroll_up.display()),
-        ]),
-        Some(Overlay::Confirm(_)) => app.config.keymap.overlay.confirm.yes.display(),
-        Some(Overlay::TagPicker(_)) => "j/k".to_string(),
+        ])),
+        Some(Overlay::Confirm(_)) => Some(app.config.keymap.overlay.confirm.yes.display()),
+        Some(Overlay::TagPicker(_)) => Some("j/k".to_string()),
         None => match app.state.global.screen {
-            Screen::Login | Screen::Register => "Tab".to_string(),
+            Screen::Login | Screen::Register => Some("Tab".to_string()),
             Screen::Workspace => {
                 if app.editor_visible() {
-                    "h/j/k/l".to_string()
+                    match app.state.editor.vim.mode() {
+                        ratatui_vi::ViMode::Normal
+                        | ratatui_vi::ViMode::VisualLine
+                        | ratatui_vi::ViMode::VisualChar => Some("h/j/k/l".to_string()),
+                        ratatui_vi::ViMode::Insert | ratatui_vi::ViMode::Cmdline => None,
+                    }
                 } else if app.preview_focus_active() {
-                    combine_keys([
-                        Some(app.config.keymap.overlay.memo_preview.scroll_down.display()),
-                        Some(app.config.keymap.overlay.memo_preview.scroll_up.display()),
-                    ])
+                    Some(combine_keys([
+                        Some(app.config.keymap.overlay.memo_preview.prev_memo.display()),
+                        Some(app.config.keymap.overlay.memo_preview.next_memo.display()),
+                    ]))
                 } else if app.state.main.focus == crate::app::Focus::Sidebar
                 {
-                    "j/k".to_string()
+                    Some("j/k".to_string())
                 } else if app.state.main.memo_search.editing {
-                    "输入".to_string()
+                    Some("输入".to_string())
                 } else {
-                    combine_keys([
+                    Some(combine_keys([
                         Some(app.config.keymap.main.memos.down.display()),
                         Some(app.config.keymap.main.memos.up.display()),
-                    ])
+                    ]))
                 }
             }
         },

@@ -26,6 +26,13 @@ pub(crate) fn on_key(app: &mut App, key: KeyEvent) -> Result<()> {
         return Ok(());
     }
 
+    if key.kind == crossterm::event::KeyEventKind::Press
+        && key.modifiers.is_empty()
+        && matches!(key.code, KeyCode::Up | KeyCode::Down)
+    {
+        return Ok(());
+    }
+
     if handle_tag_completion_key(app, key) {
         return Ok(());
     }

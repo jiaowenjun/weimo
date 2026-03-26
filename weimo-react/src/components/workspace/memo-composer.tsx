@@ -36,18 +36,20 @@ export function MemoComposer() {
       transition={{ duration: 0.2, ease: "easeOut" }}
       className="border-b border-border/70 px-4 py-5 sm:px-6"
     >
-      <MarkdownEditor
-        value={draft}
-        onChange={setDraft}
-        onSave={handleSave}
-        saving={createMemoMutation.isPending}
-        mode="composer"
-        expanded={expanded}
-        onExpandedChange={setExpanded}
-        saveLabel="发送"
-        placeholder="在这里写下今天的想法、摘录或待办。末尾用 #写作/随想 #项目 这样的标签收束。"
-        className="bg-background/74"
-      />
+      <div className="pr-3">
+        <MarkdownEditor
+          value={draft}
+          onChange={setDraft}
+          onSave={handleSave}
+          saving={createMemoMutation.isPending}
+          mode="composer"
+          expanded={expanded}
+          onExpandedChange={setExpanded}
+          saveLabel="发送"
+          placeholder="在这里写下今天的想法、摘录或待办。末尾用 #写作/随想 #项目 这样的标签收束。"
+          className="bg-background/74 px-5"
+        />
+      </div>
     </motion.section>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronDown, ChevronRight, Hash } from "lucide-react";
 
 import { Skeleton } from "@/components/ui/skeleton";
@@ -8,6 +8,18 @@ import { useTagTreeQuery } from "@/hooks/use-weimo-data";
 import type { TagTree as TagTreeNode } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/store/ui-store";
+
+function containsSelectedTag(node: TagTreeNode, selectedTag: string): boolean {
+  if (!selectedTag) {
+    return false;
+  }
+
+  if (node.tag === selectedTag) {
+    return true;
+  }
+
+  return node.children.some((child) => containsSelectedTag(child, selectedTag));
+}
 
 function TagNode({
   node,
@@ -20,11 +32,19 @@ function TagNode({
 }) {
   const selectedTag = useUiStore((state) => state.selectedTag);
   const setSelectedTag = useUiStore((state) => state.setSelectedTag);
-  const [expanded, setExpanded] = useState(true);
+  const hasChildren = node.children.length > 0;
+  const [expanded, setExpanded] = useState(() =>
+    hasChildren ? containsSelectedTag(node, selectedTag) : false,
+  );
 
   const label = node.tag.split("/").at(-1) || node.tag || "未命名";
   const isSelected = selectedTag === node.tag;
-  const hasChildren = node.children.length > 0;
+
+  useEffect(() => {
+    if (hasChildren && containsSelectedTag(node, selectedTag)) {
+      setExpanded(true);
+    }
+  }, [hasChildren, node, selectedTag]);
 
   return (
     <div className="space-y-1">
@@ -41,7 +61,7 @@ function TagNode({
           type="button"
           className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/5"
           onClick={() => {
-            if (hasChildren) setExpanded((current) => !current);
+            if (hasChildren) setExpanded((current: boolean) => !current);
           }}
         >
           {hasChildren ? (

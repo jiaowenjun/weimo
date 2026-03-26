@@ -333,7 +333,7 @@ fn tag_search_help_section() -> HelpSection {
         title: "标签搜索",
         items: vec![
             HelpItem::new("输入 / Backspace", "输入搜索条件"),
-            HelpItem::new("j / k", "切换结果"),
+            HelpItem::new("j / k", "上下移动"),
             HelpItem::new("Enter", "选择标签"),
             HelpItem::new("Esc", "取消搜索"),
         ],
@@ -926,7 +926,7 @@ mod tests {
             tag_search
                 .items
                 .iter()
-                .any(|item| item.keys == "j / k" && item.desc_lines[0].text == "切换结果")
+                .any(|item| item.keys == "j / k" && item.desc_lines[0].text == "上下移动")
         );
         assert!(
             tag_search

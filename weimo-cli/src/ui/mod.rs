@@ -505,7 +505,7 @@ fn nav_hint(app: &App) -> Option<String> {
             app.config.keymap.overlay.confirm.yes.display()
         )),
         Some(Overlay::TagPicker(_)) => {
-            labeled_keys([Some("j".to_string()), Some("k".to_string())], "切换结果")
+            labeled_keys([Some("j".to_string()), Some("k".to_string())], "上下移动")
         }
         None => match app.state.global.screen {
             Screen::Login | Screen::Register => Some("Tab 切换焦点".to_string()),
@@ -577,7 +577,7 @@ fn combine_keys<const N: usize>(keys: [Option<String>; N]) -> String {
             unique.push(key);
         }
     }
-    unique.join(" / ")
+    unique.join("/")
 }
 
 fn memo_preview_area(
@@ -715,7 +715,7 @@ mod tests {
             "{} 退出",
             app.config.keymap.screen.main.quit.display()
         )));
-        assert!(right.contains("j / k 上下移动"));
+        assert!(right.contains("j/k 上下移动"));
     }
 
     #[test]
@@ -727,8 +727,8 @@ mod tests {
         let (left, right) = command_dock_collapsed_text(&app);
 
         assert_eq!(left, "预览");
-        assert!(right.contains("h / l 切换笔记"));
-        assert!(!right.contains("j / k 上下移动"));
+        assert!(right.contains("h/l 切换笔记"));
+        assert!(!right.contains("j/k 上下移动"));
     }
 
     #[test]
@@ -788,7 +788,7 @@ mod tests {
 
         let hint = command_dock_expanded_hint(&app);
 
-        assert!(hint.contains("j / k 切换命令"));
+        assert!(hint.contains("j/k 切换命令"));
         assert!(!hint.contains("Up"));
         assert!(!hint.contains("Down"));
     }

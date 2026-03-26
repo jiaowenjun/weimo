@@ -38,9 +38,7 @@ pub(super) fn title<'a>(text: impl Into<Cow<'a, str>>, focused: bool) -> Line<'a
 
 pub(super) fn title_style(focused: bool) -> Style {
     if focused {
-        Style::default()
-            .fg(ACCENT)
-            .add_modifier(Modifier::BOLD)
+        Style::default().fg(ACCENT).add_modifier(Modifier::BOLD)
     } else {
         Style::default().add_modifier(Modifier::BOLD)
     }
@@ -59,9 +57,7 @@ pub(super) fn muted_style() -> Style {
 }
 
 pub(super) fn selected_style() -> Style {
-    Style::default()
-        .fg(ACCENT)
-        .add_modifier(Modifier::BOLD)
+    Style::default().fg(ACCENT).add_modifier(Modifier::BOLD)
 }
 
 pub(super) fn primary_style() -> Style {
@@ -71,9 +67,7 @@ pub(super) fn primary_style() -> Style {
 pub(super) fn status_style(tone: StatusTone) -> Style {
     match tone {
         StatusTone::Info => muted_style(),
-        StatusTone::Loading => Style::default()
-            .fg(ACCENT)
-            .add_modifier(Modifier::DIM),
+        StatusTone::Loading => Style::default().fg(ACCENT).add_modifier(Modifier::DIM),
         StatusTone::Error => Style::default().fg(ERROR).add_modifier(Modifier::BOLD),
     }
 }

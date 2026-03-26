@@ -18,10 +18,7 @@ pub(crate) fn draw_collapsed(f: &mut Frame<'_>, area: Rect, left: &str, right: &
     ])
     .split(area);
 
-    f.render_widget(
-        Paragraph::new(left).style(chrome::muted_style()),
-        cols[0],
-    );
+    f.render_widget(Paragraph::new(left).style(chrome::muted_style()), cols[0]);
     f.render_widget(
         Paragraph::new(right)
             .style(chrome::muted_style())

@@ -14,6 +14,7 @@ import { AppHeader } from "@/components/workspace/app-header";
 import { MemoComposer } from "@/components/workspace/memo-composer";
 import { MemoList } from "@/components/workspace/memo-list";
 import { Sidebar } from "@/components/workspace/sidebar";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Sheet,
   SheetContent,
@@ -87,13 +88,13 @@ export function WorkspaceScreen() {
 
   if (!hydrated) {
     return (
-      <main className="min-h-screen px-3 py-3 sm:px-4 sm:py-4">
-        <div className="mx-auto grid min-h-[calc(100vh-1.5rem)] max-w-[1500px] gap-0 overflow-hidden rounded-[2rem] border border-border/70 bg-panel/88 lg:grid-cols-[318px_minmax(0,1fr)]">
+      <main className="box-border h-dvh overflow-hidden px-3 py-3 sm:px-4 sm:py-4">
+        <div className="mx-auto grid h-full max-w-[1500px] gap-0 overflow-hidden rounded-[2rem] border border-border/70 bg-panel/88 lg:grid-cols-[318px_minmax(0,1fr)]">
           <Skeleton className="hidden h-full lg:block" />
-          <div className="grid gap-0">
+          <div className="grid min-h-0 min-w-0 grid-rows-[auto_auto_minmax(0,1fr)] gap-0 overflow-hidden">
             <Skeleton className="h-24 border-b border-border/70" />
             <Skeleton className="h-52 border-b border-border/70" />
-            <Skeleton className="min-h-[40vh]" />
+            <Skeleton className="h-full min-h-0" />
           </div>
         </div>
       </main>
@@ -124,9 +125,9 @@ export function WorkspaceScreen() {
   }
 
   return (
-    <main className="min-h-screen px-3 py-3 sm:px-4 sm:py-4">
-      <div className="mx-auto flex min-h-[calc(100vh-1.5rem)] max-w-[1500px] overflow-hidden rounded-[2rem] border border-border/70 bg-panel/90 shadow-soft backdrop-blur">
-        <aside className="hidden w-[318px] shrink-0 border-r border-border/70 lg:block">
+    <main className="box-border h-dvh overflow-hidden px-3 py-3 sm:px-4 sm:py-4">
+      <div className="mx-auto flex h-full max-w-[1500px] overflow-hidden rounded-[2rem] border border-border/70 bg-panel/90 shadow-soft backdrop-blur">
+        <aside className="hidden h-full w-[318px] shrink-0 overflow-hidden border-r border-border/70 lg:block">
           <Sidebar
             userName={me?.nickname}
             userLoading={userLoading}
@@ -135,7 +136,7 @@ export function WorkspaceScreen() {
           />
         </aside>
 
-        <section className="flex min-h-0 flex-1 flex-col">
+        <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <AppHeader
             searchValue={searchValue}
             dateMode={dateMode}
@@ -151,69 +152,73 @@ export function WorkspaceScreen() {
 
           <MemoComposer />
 
-          <div className="flex min-h-0 flex-1 flex-col px-4 pb-4 sm:px-6 sm:pb-6">
-            <AnimatePresence initial={false}>
-              {activeFilterCount > 0 ? (
-                <motion.div
-                  initial={{ opacity: 0, y: -8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  transition={{ duration: 0.18, ease: "easeOut" }}
-                  className="flex flex-wrap items-center gap-2 border-b border-border/70 py-4"
-                >
-                  {selectedTag ? (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedTag("")}
-                      className={cn(
-                        "inline-flex items-center gap-2 rounded-full bg-panel-soft px-3 py-1.5 text-sm text-foreground transition hover:bg-accent",
-                      )}
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-4 pb-4 sm:px-6 sm:pb-6">
+            <ScrollArea className="min-h-0 flex-1">
+              <div className="min-w-0 pr-3">
+                <AnimatePresence initial={false}>
+                  {activeFilterCount > 0 ? (
+                    <motion.div
+                      initial={{ opacity: 0, y: -8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.18, ease: "easeOut" }}
+                      className="flex min-w-0 flex-wrap items-center gap-2 border-b border-border/70 py-4"
                     >
-                      <Hash className="h-3.5 w-3.5 text-muted-foreground" />
-                      <span>{selectedTag}</span>
-                      <X className="h-3.5 w-3.5 text-muted-foreground" />
-                    </button>
-                  ) : null}
+                      {selectedTag ? (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedTag("")}
+                          className={cn(
+                            "inline-flex min-w-0 max-w-full items-center gap-2 rounded-full bg-panel-soft px-3 py-1.5 text-sm text-foreground transition hover:bg-accent",
+                          )}
+                        >
+                          <Hash className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                          <span className="truncate">{selectedTag}</span>
+                          <X className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                        </button>
+                      ) : null}
 
-                  {searchTerm ? (
-                    <button
-                      type="button"
-                      onClick={() => setSearchValue("")}
-                      className="inline-flex items-center gap-2 rounded-full bg-panel-soft px-3 py-1.5 text-sm text-foreground transition hover:bg-accent"
-                    >
-                      <Search className="h-3.5 w-3.5 text-muted-foreground" />
-                      <span>{searchTerm}</span>
-                      <X className="h-3.5 w-3.5 text-muted-foreground" />
-                    </button>
-                  ) : null}
+                      {searchTerm ? (
+                        <button
+                          type="button"
+                          onClick={() => setSearchValue("")}
+                          className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-full bg-panel-soft px-3 py-1.5 text-sm text-foreground transition hover:bg-accent"
+                        >
+                          <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                          <span className="truncate">{searchTerm}</span>
+                          <X className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                        </button>
+                      ) : null}
 
-                  {dateLabel ? (
-                    <button
-                      type="button"
-                      onClick={() => setDateValue("")}
-                      className="inline-flex items-center gap-2 rounded-full bg-panel-soft px-3 py-1.5 text-sm text-foreground transition hover:bg-accent"
-                    >
-                      <CalendarRange className="h-3.5 w-3.5 text-muted-foreground" />
-                      <span>{dateLabel}</span>
-                      <X className="h-3.5 w-3.5 text-muted-foreground" />
-                    </button>
+                      {dateLabel ? (
+                        <button
+                          type="button"
+                          onClick={() => setDateValue("")}
+                          className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-full bg-panel-soft px-3 py-1.5 text-sm text-foreground transition hover:bg-accent"
+                        >
+                          <CalendarRange className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                          <span className="truncate">{dateLabel}</span>
+                          <X className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                        </button>
+                      ) : null}
+                    </motion.div>
                   ) : null}
-                </motion.div>
-              ) : null}
-            </AnimatePresence>
+                </AnimatePresence>
 
-            <MemoList
-              ids={visibleIds}
-              hasMore={hasMore}
-              isEmpty={memoIds.length === 0}
-              isLoading={memoIdsLoading}
-              searchTerm={searchTerm}
-              selectedTag={selectedTag}
-              dateLabel={dateLabel}
-              onClearSearch={() => setSearchValue("")}
-              onClearDateFilter={() => setDateValue("")}
-              onLoadMore={() => setPage((current) => current + 1)}
-            />
+                <MemoList
+                  ids={visibleIds}
+                  hasMore={hasMore}
+                  isEmpty={memoIds.length === 0}
+                  isLoading={memoIdsLoading}
+                  searchTerm={searchTerm}
+                  selectedTag={selectedTag}
+                  dateLabel={dateLabel}
+                  onClearSearch={() => setSearchValue("")}
+                  onClearDateFilter={() => setDateValue("")}
+                  onLoadMore={() => setPage((current) => current + 1)}
+                />
+              </div>
+            </ScrollArea>
           </div>
         </section>
       </div>
@@ -222,7 +227,7 @@ export function WorkspaceScreen() {
         <SheetContent
           side="left"
           hideCloseButton
-          className="w-[88vw] max-w-[360px] p-0 lg:hidden"
+          className="box-border flex flex-col overflow-hidden p-0 lg:hidden"
         >
           <SheetHeader className="sr-only">
             <SheetTitle>侧栏</SheetTitle>

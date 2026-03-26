@@ -97,7 +97,10 @@ fn draw_sidebar(
     suppress_focus_highlight: bool,
 ) {
     let focused = !suppress_focus_highlight && vm.focus == Focus::Sidebar;
-    let block = chrome::rounded_block(tag_view::block_title(tag_state.is_search_active(), focused), focused);
+    let block = chrome::rounded_block(
+        tag_view::block_title(tag_state.is_search_active(), focused),
+        focused,
+    );
     let inner = block.inner(area);
     f.render_widget(block, area);
 

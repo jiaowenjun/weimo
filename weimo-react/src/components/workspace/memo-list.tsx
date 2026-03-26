@@ -3,7 +3,6 @@
 import { NotebookPen } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { MemoId } from "@/lib/types";
 import { MemoCard } from "@/components/workspace/memo-card";
@@ -46,54 +45,52 @@ export function MemoList({
     : "先在上方快速记录里写下一段 Markdown，或从左侧标签树切换到其他上下文。";
 
   return (
-    <ScrollArea className="min-h-0 flex-1">
-      <div className="space-y-3 py-4 pr-3">
-        {isLoading ? (
-          <>
-            <Skeleton className="h-28 w-full rounded-[1.5rem]" />
-            <Skeleton className="h-28 w-full rounded-[1.5rem]" />
-            <Skeleton className="h-28 w-full rounded-[1.5rem]" />
-          </>
-        ) : null}
+    <div className="min-w-0 space-y-3 py-4">
+      {isLoading ? (
+        <>
+          <Skeleton className="h-28 w-full rounded-[1.5rem]" />
+          <Skeleton className="h-28 w-full rounded-[1.5rem]" />
+          <Skeleton className="h-28 w-full rounded-[1.5rem]" />
+        </>
+      ) : null}
 
-        {!isLoading && isEmpty ? (
-          <div className="flex min-h-[320px] flex-col items-center justify-center rounded-[1.5rem] border border-dashed border-border/80 bg-background/56 px-6 text-center">
-            <NotebookPen className="h-10 w-10 text-muted-foreground" />
-            <h3 className="mt-5 text-lg font-semibold">
-              {hasSearchContext ? "没有筛选结果" : "暂无笔记"}
-            </h3>
-            <p className="mt-2 max-w-sm text-sm leading-7 text-muted-foreground">
-              {emptyDescription}
-            </p>
-            <div className="mt-5 flex flex-wrap justify-center gap-3">
-              {hasSearch ? (
-                <Button variant="outline" onClick={onClearSearch}>
-                  清空搜索
-                </Button>
-              ) : null}
-              {hasDateFilter ? (
-                <Button variant="outline" onClick={onClearDateFilter}>
-                  清空日期
-                </Button>
-              ) : null}
-            </div>
-          </div>
-        ) : null}
-
-        {!isLoading && !isEmpty ? ids.map((id) => <MemoCard key={id} id={id} />) : null}
-
-        {!isLoading && !isEmpty ? (
-          <div className="flex justify-center py-4">
-            {hasMore ? (
-              <Button variant="outline" onClick={onLoadMore}>
-                加载更多
+      {!isLoading && isEmpty ? (
+        <div className="flex min-h-[320px] flex-col items-center justify-center rounded-[1.5rem] border border-dashed border-border/80 bg-background/56 px-6 text-center">
+          <NotebookPen className="h-10 w-10 text-muted-foreground" />
+          <h3 className="mt-5 text-lg font-semibold">
+            {hasSearchContext ? "没有筛选结果" : "暂无笔记"}
+          </h3>
+          <p className="mt-2 max-w-sm text-sm leading-7 text-muted-foreground">
+            {emptyDescription}
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-3">
+            {hasSearch ? (
+              <Button variant="outline" onClick={onClearSearch}>
+                清空搜索
               </Button>
-            ) : (
-              <span className="text-sm text-muted-foreground">已加载全部笔记</span>
-            )}
+            ) : null}
+            {hasDateFilter ? (
+              <Button variant="outline" onClick={onClearDateFilter}>
+                清空日期
+              </Button>
+            ) : null}
           </div>
-        ) : null}
-      </div>
-    </ScrollArea>
+        </div>
+      ) : null}
+
+      {!isLoading && !isEmpty ? ids.map((id) => <MemoCard key={id} id={id} />) : null}
+
+      {!isLoading && !isEmpty ? (
+        <div className="flex justify-center py-4">
+          {hasMore ? (
+            <Button variant="outline" onClick={onLoadMore}>
+              加载更多
+            </Button>
+          ) : (
+            <span className="text-sm text-muted-foreground">已加载全部笔记</span>
+          )}
+        </div>
+      ) : null}
+    </div>
   );
 }

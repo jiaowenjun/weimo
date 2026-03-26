@@ -72,8 +72,7 @@ pub(crate) fn visible_rows(area: Rect, padding: u16) -> u16 {
 pub(crate) fn draw(f: &mut Frame<'_>, area: Rect, args: DrawArgs<'_>) {
     let mut block = chrome::rounded_block(chrome::title(args.title, false), false)
         .border_style(args.border_style)
-        .padding(Padding::uniform(args.padding))
-        ;
+        .padding(Padding::uniform(args.padding));
     if let Some(footer) = args.footer {
         block = block.title_bottom(footer);
     }

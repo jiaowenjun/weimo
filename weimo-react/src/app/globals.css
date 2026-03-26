@@ -98,7 +98,7 @@
 }
 
 .markdown-body {
-  @apply space-y-3 text-[15px] leading-7 text-foreground;
+  @apply min-w-0 overflow-hidden space-y-3 text-[15px] leading-7 text-foreground;
 }
 
 .markdown-body h1,
@@ -139,6 +139,7 @@
 
 .markdown-body a {
   @apply text-primary underline underline-offset-4;
+  overflow-wrap: anywhere;
 }
 
 .markdown-body blockquote {
@@ -147,6 +148,15 @@
 
 .markdown-body code {
   @apply rounded-md bg-muted px-1.5 py-0.5 font-mono text-[0.9em];
+}
+
+.markdown-body :where(h1, h2, h3, p, li, blockquote, td, th) {
+  overflow-wrap: anywhere;
+}
+
+.markdown-body :not(pre) > code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .markdown-body pre {
@@ -158,7 +168,7 @@
 }
 
 .markdown-body table {
-  @apply w-full border-collapse overflow-hidden rounded-2xl border border-border;
+  @apply w-full table-fixed border-collapse overflow-hidden rounded-2xl border border-border;
 }
 
 .markdown-body th,

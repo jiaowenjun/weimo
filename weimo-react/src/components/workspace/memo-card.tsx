@@ -49,7 +49,7 @@ export function MemoCard({ id }: { id: MemoId }) {
 
   if (isLoading) {
     return (
-      <div className="space-y-3 rounded-[1.4rem] border border-border/60 bg-background/68 px-5 py-4">
+      <div className="min-w-0 overflow-hidden space-y-3 rounded-[1.4rem] border border-border/60 bg-background/68 px-5 py-4">
         <Skeleton className="h-4 w-32" />
         <Skeleton className="h-4 w-full" />
         <Skeleton className="h-4 w-5/6" />
@@ -60,7 +60,7 @@ export function MemoCard({ id }: { id: MemoId }) {
 
   if (!memo || isError) {
     return (
-      <div className="rounded-[1.4rem] border border-destructive/20 bg-destructive/10 px-5 py-4 text-sm text-destructive">
+      <div className="min-w-0 overflow-hidden rounded-[1.4rem] border border-destructive/20 bg-destructive/10 px-5 py-4 text-sm text-destructive">
         这条笔记加载失败了，请稍后重试。
       </div>
     );
@@ -88,7 +88,7 @@ export function MemoCard({ id }: { id: MemoId }) {
 
   if (isEditing) {
     return (
-      <article className="rounded-[1.5rem] border border-primary/25 bg-background/76 px-4 py-4">
+      <article className="min-w-0 overflow-hidden rounded-[1.5rem] border border-primary/25 bg-background/76 px-4 py-4">
         <div className="mb-4 flex items-center justify-between gap-3 text-xs text-muted-foreground">
           <span>编辑笔记</span>
           <span>{formatMemoTimestamp(memo.createdAt)}</span>
@@ -114,7 +114,7 @@ export function MemoCard({ id }: { id: MemoId }) {
   return (
     <>
       <article
-        className="group rounded-[1.5rem] border border-border/60 bg-background/72 px-5 py-4 transition-colors duration-200 hover:bg-background/94 focus-within:bg-background/94"
+        className="group min-w-0 overflow-hidden rounded-[1.5rem] border border-border/60 bg-background/72 px-5 py-4 transition-colors duration-200 hover:bg-background/94 focus-within:bg-background/94"
         onDoubleClick={() => setIsEditing(true)}
       >
         <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
@@ -152,12 +152,12 @@ export function MemoCard({ id }: { id: MemoId }) {
         </div>
 
         {memo.tags.length > 0 ? (
-          <div className="mt-4 flex flex-wrap items-center gap-2">
+          <div className="mt-4 flex min-w-0 flex-wrap items-center gap-2">
             {memo.tags.map((tag) => (
               <button
                 key={tag}
                 type="button"
-                className="rounded-full bg-panel px-3 py-1 text-xs text-muted-foreground transition hover:bg-primary/10 hover:text-primary"
+                className="max-w-full truncate rounded-full bg-panel px-3 py-1 text-xs text-muted-foreground transition hover:bg-primary/10 hover:text-primary"
                 onClick={() => setSelectedTag(tag)}
               >
                 #{tag}

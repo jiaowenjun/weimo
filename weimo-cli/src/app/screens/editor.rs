@@ -363,4 +363,17 @@ mod tests {
             (0, "#docs/".len())
         );
     }
+
+    #[test]
+    fn up_down_arrows_no_longer_move_editor_cursor() {
+        let mut app = app_for_test();
+        show_editor(&mut app);
+        app.state.editor.vim = ratatui_vi::ViEditor::from_text("a\nb");
+        let initial_cursor = app.state.editor.vim.buffer().cursor();
+
+        on_key(&mut app, key(KeyCode::Down)).unwrap();
+        on_key(&mut app, key(KeyCode::Up)).unwrap();
+
+        assert_eq!(app.state.editor.vim.buffer().cursor(), initial_cursor);
+    }
 }

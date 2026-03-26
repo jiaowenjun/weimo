@@ -145,7 +145,9 @@ impl App {
                 .main
                 .selected_memo_row
                 .and_then(|i| self.state.main.memos.get(i).map(|m| m.id));
-            let Some(id) = id else { return Ok(()); };
+            let Some(id) = id else {
+                return Ok(());
+            };
             self.dispatch([Action::OpenMemoPreview(id)])?;
             return Ok(());
         }
@@ -444,6 +446,17 @@ mod tests {
         assert_eq!(app.ui.main.tag_state.selected_id(), Some(&"c".to_string()));
 
         app.on_key_tags(key(KeyCode::Char('K'))).unwrap();
+        assert_eq!(app.ui.main.tag_state.selected_id(), Some(&"b".to_string()));
+    }
+
+    #[test]
+    fn tags_ignore_up_down_arrows() {
+        let mut app = app_for_test();
+        setup_tag_tree_with_siblings(&mut app);
+
+        app.on_key_tags(key(KeyCode::Down)).unwrap();
+        app.on_key_tags(key(KeyCode::Up)).unwrap();
+
         assert_eq!(app.ui.main.tag_state.selected_id(), Some(&"b".to_string()));
     }
 }

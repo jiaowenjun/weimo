@@ -953,6 +953,21 @@ mod tests {
 
         assert!(
             cfg.keymap
+                .overlay
+                .palette
+                .down
+                .matches_any_chord(KeyEvent::new(KeyCode::Char('j'), KeyModifiers::NONE))
+        );
+        assert!(
+            !cfg.keymap
+                .overlay
+                .palette
+                .down
+                .matches_any_chord(KeyEvent::new(KeyCode::Down, KeyModifiers::NONE))
+        );
+
+        assert!(
+            cfg.keymap
                 .main
                 .memos
                 .down

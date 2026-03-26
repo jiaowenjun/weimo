@@ -31,8 +31,8 @@ const sheetVariants = cva(
       side: {
         top: "inset-x-0 top-0 border-b border-border",
         bottom: "inset-x-0 bottom-0 border-t border-border",
-        left: "inset-y-0 left-0 h-full w-[min(88vw,22rem)] border-r border-border",
-        right: "inset-y-0 right-0 h-full w-[min(88vw,22rem)] border-l border-border",
+        left: "inset-y-0 left-0 h-dvh max-h-dvh w-[min(88vw,22rem)] border-r border-border",
+        right: "inset-y-0 right-0 h-dvh max-h-dvh w-[min(88vw,22rem)] border-l border-border",
       },
     },
     defaultVariants: {

@@ -47,10 +47,10 @@ function TagNode({
   }, [hasChildren, node, selectedTag]);
 
   return (
-    <div className="space-y-1">
+    <div className="min-w-0 space-y-1">
       <div
         className={cn(
-          "flex items-center gap-1 rounded-[1rem] px-2 py-1.5 text-sm transition-colors",
+          "flex min-w-0 items-center gap-1 rounded-[1rem] px-2 py-1.5 text-sm transition-colors",
           isSelected
             ? "bg-background text-foreground"
             : "text-muted-foreground hover:bg-background/70 hover:text-foreground",
@@ -59,7 +59,7 @@ function TagNode({
       >
         <button
           type="button"
-          className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/5"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/5"
           onClick={() => {
             if (hasChildren) setExpanded((current: boolean) => !current);
           }}
@@ -72,7 +72,7 @@ function TagNode({
         </button>
         <button
           type="button"
-          className="flex-1 truncate text-left"
+          className="min-w-0 flex-1 truncate text-left"
           onClick={() => {
             setSelectedTag(node.tag);
             onSelectTag?.();
@@ -100,7 +100,7 @@ export function TagTree({ onSelectTag }: { onSelectTag?: () => void }) {
   const { data, isLoading } = useTagTreeQuery();
 
   return (
-    <section>
+    <section className="min-w-0">
       {isLoading ? (
         <div className="space-y-2">
           <Skeleton className="h-8 rounded-xl" />
@@ -111,7 +111,7 @@ export function TagTree({ onSelectTag }: { onSelectTag?: () => void }) {
       ) : null}
 
       {!isLoading && data ? (
-        <div className="space-y-1">
+        <div className="min-w-0 space-y-1">
           {data.children.map((node) => (
             <TagNode key={node.tag} node={node} onSelectTag={onSelectTag} />
           ))}

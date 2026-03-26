@@ -365,7 +365,10 @@ fn command_dock_height(width: u16, app: &App) -> u16 {
 
 fn command_dock_collapsed_text(app: &App) -> (String, String) {
     let current = current_interface_label(app);
-    let mut parts = vec![format!("{} 帮助", app.config.keymap.global.toggle_help.display())];
+    let mut parts = vec![format!(
+        "{} 帮助",
+        app.config.keymap.global.toggle_help.display()
+    )];
     if let Some(exit) = exit_hint(app) {
         parts.push(exit);
     }
@@ -380,7 +383,7 @@ fn command_dock_expanded_hint(app: &App) -> String {
     let km = &app.config.keymap.overlay.palette;
     let nav = combine_keys([Some(km.down.display()), Some(km.up.display())]);
     format!(
-        "{} 执行 · {} 返回 · {}",
+        "{} 执行 · {} 返回 · {} 切换命令",
         km.accept.display(),
         km.close.display(),
         nav
@@ -441,7 +444,10 @@ fn exit_hint(app: &App) -> Option<String> {
         )),
         Some(Overlay::TagPicker(_)) => Some("Esc 关闭".to_string()),
         None => match app.state.global.screen {
-            Screen::Login => Some(format!("{} 退出", app.config.keymap.screen.login.quit.display())),
+            Screen::Login => Some(format!(
+                "{} 退出",
+                app.config.keymap.screen.login.quit.display()
+            )),
             Screen::Register => Some(format!(
                 "{} 返回",
                 app.config.keymap.screen.register.back_to_login.display()
@@ -462,7 +468,10 @@ fn exit_hint(app: &App) -> Option<String> {
                         app.config.keymap.screen.main.focus_memos.display()
                     ))
                 } else {
-                    Some(format!("{} 退出", app.config.keymap.screen.main.quit.display()))
+                    Some(format!(
+                        "{} 退出",
+                        app.config.keymap.screen.main.quit.display()
+                    ))
                 }
             }
         },
@@ -485,40 +494,79 @@ fn editor_exit_hint(app: &App) -> String {
 
 fn nav_hint(app: &App) -> Option<String> {
     match app.state.global.overlays.top() {
-        Some(Overlay::Help(_)) => Some(combine_keys([
-            Some(app.config.keymap.overlay.help.scroll_down.display()),
-            Some(app.config.keymap.overlay.help.scroll_up.display()),
-        ])),
-        Some(Overlay::Confirm(_)) => Some(app.config.keymap.overlay.confirm.yes.display()),
-        Some(Overlay::TagPicker(_)) => Some("j/k".to_string()),
+        Some(Overlay::Help(_)) => labeled_keys(
+            [
+                Some(app.config.keymap.overlay.help.scroll_down.display()),
+                Some(app.config.keymap.overlay.help.scroll_up.display()),
+            ],
+            "上下滚动",
+        ),
+        Some(Overlay::Confirm(_)) => Some(format!(
+            "{} 确认",
+            app.config.keymap.overlay.confirm.yes.display()
+        )),
+        Some(Overlay::TagPicker(_)) => {
+            labeled_keys([Some("j".to_string()), Some("k".to_string())], "切换结果")
+        }
         None => match app.state.global.screen {
-            Screen::Login | Screen::Register => Some("Tab".to_string()),
+            Screen::Login | Screen::Register => Some("Tab 切换焦点".to_string()),
             Screen::Workspace => {
                 if app.editor_visible() {
                     match app.state.editor.vim.mode() {
-                        ratatui_vi::ViMode::Normal
-                        | ratatui_vi::ViMode::VisualLine
-                        | ratatui_vi::ViMode::VisualChar => Some("h/j/k/l".to_string()),
+                        ratatui_vi::ViMode::Normal => labeled_keys(
+                            [
+                                Some("h".to_string()),
+                                Some("j".to_string()),
+                                Some("k".to_string()),
+                                Some("l".to_string()),
+                            ],
+                            "移动光标",
+                        ),
+                        ratatui_vi::ViMode::VisualLine | ratatui_vi::ViMode::VisualChar => {
+                            labeled_keys(
+                                [
+                                    Some("h".to_string()),
+                                    Some("j".to_string()),
+                                    Some("k".to_string()),
+                                    Some("l".to_string()),
+                                ],
+                                "调整选区",
+                            )
+                        }
                         ratatui_vi::ViMode::Insert | ratatui_vi::ViMode::Cmdline => None,
                     }
                 } else if app.preview_focus_active() {
-                    Some(combine_keys([
-                        Some(app.config.keymap.overlay.memo_preview.prev_memo.display()),
-                        Some(app.config.keymap.overlay.memo_preview.next_memo.display()),
-                    ]))
-                } else if app.state.main.focus == crate::app::Focus::Sidebar
-                {
-                    Some("j/k".to_string())
+                    labeled_keys(
+                        [
+                            Some(app.config.keymap.overlay.memo_preview.prev_memo.display()),
+                            Some(app.config.keymap.overlay.memo_preview.next_memo.display()),
+                        ],
+                        "切换笔记",
+                    )
+                } else if app.state.main.focus == crate::app::Focus::Sidebar {
+                    labeled_keys([Some("j".to_string()), Some("k".to_string())], "上下移动")
                 } else if app.state.main.memo_search.editing {
-                    Some("输入".to_string())
+                    Some("输入 搜索".to_string())
                 } else {
-                    Some(combine_keys([
-                        Some(app.config.keymap.main.memos.down.display()),
-                        Some(app.config.keymap.main.memos.up.display()),
-                    ]))
+                    labeled_keys(
+                        [
+                            Some(app.config.keymap.main.memos.down.display()),
+                            Some(app.config.keymap.main.memos.up.display()),
+                        ],
+                        "上下移动",
+                    )
                 }
             }
         },
+    }
+}
+
+fn labeled_keys<const N: usize>(keys: [Option<String>; N], label: &str) -> Option<String> {
+    let keys = combine_keys(keys);
+    if keys.is_empty() {
+        None
+    } else {
+        Some(format!("{} {}", keys, label))
     }
 }
 
@@ -601,7 +649,7 @@ mod tests {
     use url::Url;
 
     use crate::api::ApiClient;
-    use crate::app::{App, AppState, EditorPresentation, Screen};
+    use crate::app::{App, AppState, EditorPresentation, PreviewPresentation, Screen};
     use crate::config;
 
     use super::*;
@@ -649,7 +697,7 @@ mod tests {
             "{} 退出",
             app.config.keymap.screen.login.quit.display()
         )));
-        assert!(right.contains("Tab"));
+        assert!(right.contains("Tab 切换焦点"));
     }
 
     #[test]
@@ -668,7 +716,20 @@ mod tests {
             "{} 退出",
             app.config.keymap.screen.main.quit.display()
         )));
-        assert!(right.contains("j / k"));
+        assert!(right.contains("j / k 上下移动"));
+    }
+
+    #[test]
+    fn preview_dock_shows_h_l_navigation() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Workspace;
+        app.state.main.preview.presentation = PreviewPresentation::Overlay;
+
+        let (left, right) = command_dock_collapsed_text(&app);
+
+        assert_eq!(left, "预览");
+        assert!(right.contains("h / l 切换笔记"));
+        assert!(!right.contains("j / k 上下移动"));
     }
 
     #[test]
@@ -676,21 +737,61 @@ mod tests {
         let mut app = app_for_test();
         app.state.global.screen = Screen::Workspace;
         app.state.editor.presentation = EditorPresentation::Overlay;
-        let _ = app.state.editor.vim.handle_key(key(KeyCode::Char(':')).into());
-        let _ = app.state.editor.vim.handle_key(key(KeyCode::Char('w')).into());
+        let _ = app
+            .state
+            .editor
+            .vim
+            .handle_key(key(KeyCode::Char(':')).into());
+        let _ = app
+            .state
+            .editor
+            .vim
+            .handle_key(key(KeyCode::Char('w')).into());
 
         let (left, right) = command_dock_collapsed_text(&app);
 
-        assert_eq!(left, "编辑器 :w");
+        assert_eq!(left, "编辑器 · 命令行 · 行 1, 列 1 · :w");
         assert!(right.contains(&format!(
             "{} 帮助",
             app.config.keymap.global.toggle_help.display()
         )));
+        assert!(right.contains("Esc 退出命令"));
+        assert!(!right.contains("移动光标"));
+    }
+
+    #[test]
+    fn editor_dock_in_insert_mode_shows_mode_and_exit_only() {
+        let mut app = app_for_test();
+        app.state.global.screen = Screen::Workspace;
+        app.state.editor.presentation = EditorPresentation::Overlay;
+        app.state.editor.vim = ratatui_vi::ViEditor::from_text("hello\nworld");
+        let _ = app
+            .state
+            .editor
+            .vim
+            .handle_key(key(KeyCode::Char('i')).into());
+        app.state.editor.vim.buffer_mut().set_cursor(1, 2);
+
+        let (left, right) = command_dock_collapsed_text(&app);
+
+        assert_eq!(left, "编辑器 · 插入模式 · 行 2, 列 3");
         assert!(right.contains(&format!(
-            "{} 退出",
-            app.config.keymap.screen.editor.exit_editor_normal.display()
+            "{} 帮助",
+            app.config.keymap.global.toggle_help.display()
         )));
-        assert!(right.contains("h/j/k/l"));
+        assert!(right.contains("Esc 退出插入"));
+        assert!(!right.contains("移动光标"));
+    }
+
+    #[test]
+    fn expanded_command_dock_hint_uses_j_k_navigation() {
+        let app = app_for_test();
+
+        let hint = command_dock_expanded_hint(&app);
+
+        assert!(hint.contains("j / k 切换命令"));
+        assert!(!hint.contains("Up"));
+        assert!(!hint.contains("Down"));
     }
 
     #[test]

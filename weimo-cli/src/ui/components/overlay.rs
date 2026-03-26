@@ -68,9 +68,7 @@ pub(crate) fn draw_help(
     );
 
     let title = format!("帮助 · {}", help_context_label(vm.context));
-    let block = chrome::modal_block(chrome::title(title, false))
-        .padding(Padding::uniform(1))
-        ;
+    let block = chrome::modal_block(chrome::title(title, false)).padding(Padding::uniform(1));
     let content_area = block.inner(area);
     f.render_widget(block, area);
 
@@ -321,7 +319,7 @@ fn tag_tree_help_section() -> HelpSection {
     HelpSection {
         title: "标签树",
         items: vec![
-            HelpItem::new("↑ / ↓ / j / k", "上下移动"),
+            HelpItem::new("j / k", "上下移动"),
             HelpItem::new("J / K", "切换同级"),
             HelpItem::new("← / → / h / l / Space", "折叠 / 展开 / 父子切换"),
             HelpItem::new("Enter", "切换标签并聚焦笔记"),
@@ -335,7 +333,7 @@ fn tag_search_help_section() -> HelpSection {
         title: "标签搜索",
         items: vec![
             HelpItem::new("输入 / Backspace", "输入搜索条件"),
-            HelpItem::new("↓ / ↑", "切换结果"),
+            HelpItem::new("j / k", "切换结果"),
             HelpItem::new("Enter", "选择标签"),
             HelpItem::new("Esc", "取消搜索"),
         ],
@@ -415,7 +413,7 @@ fn tag_picker_help_section() -> HelpSection {
     HelpSection {
         title: "标签选择",
         items: vec![
-            HelpItem::new("↑ / ↓ / j / k", "上下移动"),
+            HelpItem::new("j / k", "上下移动"),
             HelpItem::new("J / K", "切换同级"),
             HelpItem::new("← / → / h / l / Space", "折叠 / 展开 / 父子切换"),
             HelpItem::new("Enter", "选择标签"),
@@ -530,7 +528,7 @@ fn editor_mode_help_section(mode: ratatui_vi::ViMode) -> HelpSection {
             title: "普通模式",
             items: vec![
                 HelpItem::new("i / a / I / A / o / O", "进入插入"),
-                HelpItem::new("hjkl / ← → ↑ ↓", "移动光标"),
+                HelpItem::new("hjkl / ← →", "移动光标"),
                 HelpItem::new("0 / ^ / $ / Home / End", "行首 / 非空白 / 行尾"),
                 HelpItem::new("w / e / b", "单词跳转"),
                 HelpItem::new("d{motion} / dd / x", "删除"),
@@ -562,7 +560,7 @@ fn editor_mode_help_section(mode: ratatui_vi::ViMode) -> HelpSection {
         ratatui_vi::ViMode::VisualLine | ratatui_vi::ViMode::VisualChar => HelpSection {
             title: "可视模式",
             items: vec![
-                HelpItem::new("hjkl / ← → ↑ ↓", "调整选择范围"),
+                HelpItem::new("hjkl / ← →", "调整选择范围"),
                 HelpItem::new("d / c / y", "删除 / 改写 / 复制选区"),
                 HelpItem::new("Esc", "退出可视模式"),
             ],
@@ -677,10 +675,7 @@ pub(crate) fn draw_confirm(f: &mut Frame<'_>, vm: ConfirmVm, keymap: &KeymapConf
     let cancel = Paragraph::new(Line::from(vec![
         Span::raw("取消"),
         Span::raw(" "),
-        Span::styled(
-            no_key,
-            chrome::muted_style().add_modifier(Modifier::BOLD),
-        ),
+        Span::styled(no_key, chrome::muted_style().add_modifier(Modifier::BOLD)),
     ]))
     .style(secondary_style)
     .alignment(Alignment::Center)
@@ -705,8 +700,7 @@ pub(crate) fn draw_tag_picker(
 
     let footer_style = chrome::muted_style();
     let block = chrome::modal_block(tag_view::block_title(tag_state.is_search_active(), false))
-        .padding(Padding::uniform(1))
-        ;
+        .padding(Padding::uniform(1));
     let inner = block.inner(area);
     f.render_widget(block, area);
 
@@ -932,13 +926,44 @@ mod tests {
             tag_search
                 .items
                 .iter()
-                .any(|item| item.keys == "↓ / ↑" && item.desc_lines[0].text == "切换结果")
+                .any(|item| item.keys == "j / k" && item.desc_lines[0].text == "切换结果")
         );
         assert!(
             tag_search
                 .items
                 .iter()
                 .all(|item| !item.keys.contains("Tab") && !item.keys.contains("BackTab"))
+        );
+    }
+
+    #[test]
+    fn help_sections_for_tag_tree_use_j_k_without_up_down() {
+        let cfg = AppConfig::default();
+        let sections = help_sections(
+            HelpVm {
+                context: HelpContext::MainTags {
+                    search_active: false,
+                },
+            },
+            &cfg.keymap,
+        );
+
+        let tag_tree = sections
+            .iter()
+            .find(|section| section.title == "标签树")
+            .expect("missing tag tree section");
+
+        assert!(
+            tag_tree
+                .items
+                .iter()
+                .any(|item| item.keys == "j / k" && item.desc_lines[0].text == "上下移动")
+        );
+        assert!(
+            tag_tree
+                .items
+                .iter()
+                .all(|item| !item.keys.contains('↑') && !item.keys.contains('↓'))
         );
     }
 
@@ -1073,6 +1098,38 @@ mod tests {
             without_completion
                 .iter()
                 .all(|section| section.title != "标签补全")
+        );
+    }
+
+    #[test]
+    fn help_sections_for_editor_normal_do_not_advertise_up_down_arrows() {
+        let cfg = AppConfig::default();
+        let sections = help_sections(
+            HelpVm {
+                context: HelpContext::Editor {
+                    mode: ViMode::Normal,
+                    tag_completion_active: false,
+                },
+            },
+            &cfg.keymap,
+        );
+
+        let normal = sections
+            .iter()
+            .find(|section| section.title == "普通模式")
+            .expect("missing normal section");
+
+        assert!(
+            normal
+                .items
+                .iter()
+                .any(|item| item.keys == "hjkl / ← →" && item.desc_lines[0].text == "移动光标")
+        );
+        assert!(
+            normal
+                .items
+                .iter()
+                .all(|item| !item.keys.contains('↑') && !item.keys.contains('↓'))
         );
     }
 

@@ -54,7 +54,7 @@ export function Sidebar({
   }
 
   return (
-    <div className="flex h-full flex-col bg-panel-soft/56">
+    <div className="flex h-full min-w-0 flex-col overflow-hidden bg-panel-soft/56">
       <div className="border-b border-border/70 px-4 py-4 sm:px-5 lg:py-0">
         <div className="flex min-h-10 items-center justify-between gap-3 lg:min-h-[72px]">
           <p className="text-base leading-none font-semibold tracking-[-0.03em] text-foreground">
@@ -78,7 +78,7 @@ export function Sidebar({
       </div>
 
       <ScrollArea className="min-h-0 flex-1">
-        <div className="space-y-6 px-4 py-5 pr-3 sm:px-5 sm:pr-4">
+        <div className="min-w-0 space-y-6 px-4 py-5 pr-3 sm:px-5 sm:pr-4">
           <StatsPanel activeDate={activeDate} onSelectDate={onSelectDate} />
 
           <section className="space-y-2 border-t border-border/60 pt-5">
@@ -90,7 +90,7 @@ export function Sidebar({
                   onNavigate?.();
                 }}
                 className={cn(
-                  "flex w-full items-center rounded-[1rem] px-3 py-2.5 text-sm transition-colors",
+                  "flex min-w-0 w-full items-center rounded-[1rem] px-3 py-2.5 text-sm transition-colors",
                   selectedTag === ""
                     ? "bg-primary text-primary-foreground"
                     : "text-foreground hover:bg-background/70",
@@ -102,7 +102,7 @@ export function Sidebar({
                 type="button"
                 onClick={() => onSelectDate(todayValue)}
                 className={cn(
-                  "flex w-full items-center rounded-[1rem] px-3 py-2.5 text-sm transition-colors",
+                  "flex min-w-0 w-full items-center rounded-[1rem] px-3 py-2.5 text-sm transition-colors",
                   todaySelected
                     ? "bg-background text-foreground"
                     : "text-muted-foreground hover:bg-background/70 hover:text-foreground",

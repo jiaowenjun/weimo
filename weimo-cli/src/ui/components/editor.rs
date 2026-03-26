@@ -101,14 +101,18 @@ pub(crate) fn draw(
 }
 
 pub(crate) fn status_bar_left_text(vim: &ratatui_vi::ViEditor) -> String {
-    format!("{} · {}", editor_status_text(vim), editor_cursor_text(vim))
+    let mut parts = vec![editor_status_text(vim), editor_cursor_text(vim)];
+    if let Some(cmdline) = editor_ex_command_text(vim) {
+        parts.push(cmdline);
+    }
+    parts.join(" · ")
 }
 
 fn editor_status_text(vim: &ratatui_vi::ViEditor) -> String {
     match vim.mode() {
         ViMode::Normal => "普通模式".to_string(),
         ViMode::Insert => "插入模式".to_string(),
-        ViMode::Cmdline => format!("{}{}", vim.cmdline_prefix().unwrap_or(':'), vim.cmdline()),
+        ViMode::Cmdline => "命令行".to_string(),
         ViMode::VisualLine | ViMode::VisualChar => "可视模式".to_string(),
     }
 }
@@ -116,6 +120,17 @@ fn editor_status_text(vim: &ratatui_vi::ViEditor) -> String {
 fn editor_cursor_text(vim: &ratatui_vi::ViEditor) -> String {
     let (row, col) = vim.buffer().cursor();
     format!("行 {}, 列 {}", row.saturating_add(1), col.saturating_add(1))
+}
+
+fn editor_ex_command_text(vim: &ratatui_vi::ViEditor) -> Option<String> {
+    if vim.mode() != ViMode::Cmdline {
+        return None;
+    }
+    Some(format!(
+        "{}{}",
+        vim.cmdline_prefix().unwrap_or(':'),
+        vim.cmdline()
+    ))
 }
 
 fn draw_tag_completion_popup(
@@ -211,7 +226,10 @@ mod tests {
     use ratatui::layout::Rect;
     use ratatui_vi::ViEditor;
 
-    use super::{editor_cursor_text, editor_status_text, popup_area, status_bar_left_text, visible_window};
+    use super::{
+        editor_cursor_text, editor_ex_command_text, editor_status_text, popup_area,
+        status_bar_left_text, visible_window,
+    };
 
     fn key(code: KeyCode) -> KeyEvent {
         KeyEvent {
@@ -260,7 +278,8 @@ mod tests {
         let _ = vim.handle_key(key(KeyCode::Char('w')).into());
         let _ = vim.handle_key(key(KeyCode::Char('q')).into());
 
-        assert_eq!(editor_status_text(&vim), ":wq");
-        assert_eq!(status_bar_left_text(&vim), ":wq · 行 1, 列 1");
+        assert_eq!(editor_status_text(&vim), "命令行");
+        assert_eq!(editor_ex_command_text(&vim), Some(":wq".to_string()));
+        assert_eq!(status_bar_left_text(&vim), "命令行 · 行 1, 列 6 · :wq");
     }
 }

@@ -21,7 +21,8 @@ mod util;
 use crate::application::runtime::AppServices;
 pub use crate::application::{
     Action, AppEvent, AppState, Command, CommandResult, CommandToken, Effect, MarkdownHighlighter,
-    MemoListEntry, MemoListFilter, MemoListLoadReason, RenderFeedback, SaveOnSuccess, StatusMessage,
+    MemoListEntry, MemoListFilter, MemoListLoadReason, RenderFeedback, SaveOnSuccess,
+    StatusMessage,
 };
 pub(crate) use overlay::Overlay;
 
@@ -1763,7 +1764,7 @@ mod tests {
         assert!(app.preview_is_visible());
 
         app.dispatch([Action::ToggleCommandDock]).unwrap();
-        move_command_selection_to(&mut app, "select_tag", key(KeyCode::Down));
+        move_command_selection_to(&mut app, "select_tag", key(KeyCode::Char('j')));
         app.dispatch([Action::CommandDockHandle(key(KeyCode::Enter))])
             .unwrap();
 
@@ -1792,7 +1793,7 @@ mod tests {
         assert!(app.preview_is_visible());
 
         app.dispatch([Action::ToggleCommandDock]).unwrap();
-        move_command_selection_to(&mut app, "select_tag", key(KeyCode::Down));
+        move_command_selection_to(&mut app, "select_tag", key(KeyCode::Char('j')));
         app.dispatch([Action::CommandDockHandle(key(KeyCode::Enter))])
             .unwrap();
 

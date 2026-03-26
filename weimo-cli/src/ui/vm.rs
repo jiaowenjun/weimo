@@ -1,8 +1,8 @@
 use std::cell::RefCell;
 use std::time::Instant;
 
-use crate::application::StatusMessage;
 use crate::app::{App, AppState, Confirm, Focus, MarkdownHighlighter, MemoListEntry, Overlay};
+use crate::application::StatusMessage;
 use crate::domain::tag_completion::{self, TagCompletionSession};
 use crate::model::Stats;
 use ratatui_vi::{CursorBlink, ViEditor, ViMode};
@@ -205,8 +205,8 @@ mod tests {
     use std::time::Duration;
 
     use crate::api::ApiClient;
-    use crate::application::StatusMessage;
     use crate::app::Screen;
+    use crate::application::StatusMessage;
     use crate::config;
     use crate::model::TreeMeta;
     use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};

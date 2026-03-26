@@ -3,4 +3,8 @@ target/
 .trae
 .DS_Store
 .pnpm-store
+.derivedData/
+*.xcuserstate
+xcuserdata/
 .swift-module-cache
+.swift-build

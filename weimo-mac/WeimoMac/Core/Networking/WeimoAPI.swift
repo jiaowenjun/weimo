@@ -231,9 +231,7 @@ final class WeimoAPI: WeimoServicing {
                 throw APIError.unauthorized
             }
 
-            if let refreshedToken = await refreshAccessToken() {
-                var retriedRequest = request
-                retriedRequest.setValue("Bearer \(refreshedToken)", forHTTPHeaderField: "Authorization")
+            if await refreshAccessToken() != nil {
                 return try await performRequest(
                     baseURL: baseURL,
                     endpoint: endpoint,

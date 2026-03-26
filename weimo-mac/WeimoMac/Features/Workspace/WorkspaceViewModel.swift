@@ -95,9 +95,12 @@ final class WorkspaceViewModel: ObservableObject {
             errorMessage = nil
             switch draft.mode {
             case .create:
-                try await service.createMemo(payload: MemoContent.parseEditorContent(markdown))
+                _ = try await service.createMemo(payload: MemoContent.parseEditorContent(markdown))
             case let .edit(memo):
-                try await service.updateMemo(id: memo.id, payload: MemoContent.updatePayload(from: markdown))
+                _ = try await service.updateMemo(
+                    id: memo.id,
+                    payload: MemoContent.updatePayload(from: markdown)
+                )
             }
             editorDraft = nil
             await reloadWorkspace()

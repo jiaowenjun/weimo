@@ -8,6 +8,7 @@ Weimo 仓库同时维护后端服务、两个 Web 客户端、一个 TUI 客户�
 | --- | --- | --- |
 | `weimo-server` | Rust / Axum | HTTP API 服务，默认监听 `http://localhost:8000` |
 | `weimo-react` | Next.js / React | React 重写版 Web 客户端 |
+| `weimo-mac` | SwiftUI / Xcode | macOS 26+ 原生客户端 |
 | `weimo-cli` | Rust / ratatui | 终端客户端 |
 | `treebag` | Rust library | 分层路径与多标签数据结构库 |
 | `tui/ratatui-command-palette` | Rust library | 命令面板组件 |
@@ -53,6 +54,12 @@ TUI 客户端：
 cargo run -p weimo-cli
 ```
 
+Mac 原生客户端：
+
+- 用 Xcode 打开 `weimo-mac/WeimoMac.xcodeproj`
+- 运行 `WeimoMac` scheme
+- 默认连接 `http://127.0.0.1:8000/api`，也可在应用设置中修改
+
 ## 常用命令
 
 ```bash
@@ -70,6 +77,7 @@ pnpm --dir weimo-react build
 
 - [`weimo-server`](./weimo-server/README.md)
 - [`weimo-react`](./weimo-react/README.md)
+- [`weimo-mac`](./weimo-mac/README.md)
 - [`weimo-cli`](./weimo-cli/README.md)
 - [`treebag`](./treebag/README.md)
 - [`tui/ratatui-command-palette`](./tui/ratatui-command-palette/README.md)

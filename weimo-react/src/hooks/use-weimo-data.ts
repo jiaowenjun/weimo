@@ -9,11 +9,13 @@ import {
   getMe,
   getMemo,
   getMemoIds,
+  getMemos,
   getStats,
   getTagTree,
   updateMemo,
 } from "@/lib/api/weimo";
 import type {
+  Memo,
   MemoId,
   MemoPayload,
   MemoSearchQuery,
@@ -27,6 +29,7 @@ export const queryKeys = {
   stats: ["stats"] as const,
   tagTree: ["tag-tree"] as const,
   memoIds: (search: MemoSearchQuery) => ["memo-ids", search] as const,
+  memos: (ids: MemoId[]) => ["memos", ids] as const,
   memo: (id: MemoId) => ["memo", id] as const,
 };
 
@@ -82,6 +85,31 @@ export function useMemoQuery(id: MemoId, enabled = true) {
     queryKey: queryKeys.memo(id),
     queryFn: () => getMemo(id),
     enabled: enabled && hydrated && Boolean(token),
+  });
+}
+
+export function useMemosQuery(ids: MemoId[], enabled = true) {
+  const token = useAuthStore((state) => state.accessToken);
+  const hydrated = useAuthStore((state) => state.hydrated);
+  const queryClient = useQueryClient();
+
+  return useQuery({
+    queryKey: queryKeys.memos(ids),
+    queryFn: async () => {
+      const memos = await getMemos(ids);
+      const memosById = new Map<MemoId, Memo>(memos.map((memo) => [memo.id, memo]));
+      const orderedMemos = ids.flatMap((id) => {
+        const memo = memosById.get(id);
+        return memo ? [memo] : [];
+      });
+
+      for (const memo of orderedMemos) {
+        queryClient.setQueryData(queryKeys.memo(memo.id), memo);
+      }
+
+      return orderedMemos;
+    },
+    enabled: enabled && hydrated && Boolean(token) && ids.length > 0,
   });
 }
 

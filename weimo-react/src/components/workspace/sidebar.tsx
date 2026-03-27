@@ -1,6 +1,5 @@
 "use client";
 
-import { useMemo } from "react";
 import { LogOut, Moon, Sun, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 
@@ -9,6 +8,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { StatsPanel } from "@/components/workspace/stats-panel";
 import { TagTree } from "@/components/workspace/tag-tree";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
+import { formatLocalDateInputValue } from "@/lib/date-filter";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth-store";
 import { useUiStore } from "@/store/ui-store";
@@ -34,13 +34,7 @@ export function Sidebar({
   const setSelectedTag = useUiStore((state) => state.setSelectedTag);
   const setTheme = useUiStore((state) => state.setTheme);
   const resolvedTheme = useResolvedTheme();
-  const todayValue = useMemo(() => {
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, "0");
-    const day = String(today.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
-  }, []);
+  const todayValue = formatLocalDateInputValue();
 
   const todaySelected = activeDate === todayValue;
 

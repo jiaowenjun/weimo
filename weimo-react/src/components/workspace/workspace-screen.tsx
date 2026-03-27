@@ -34,7 +34,11 @@ import {
 } from "@/lib/date-filter";
 import { useAuthGuard } from "@/hooks/use-auth-guard";
 import { useMediaQuery } from "@/hooks/use-media-query";
-import { useCurrentUserQuery, useMemoIdsQuery } from "@/hooks/use-weimo-data";
+import {
+  useCurrentUserQuery,
+  useMemoIdsQuery,
+  useMemosQuery,
+} from "@/hooks/use-weimo-data";
 import { MEMO_PAGE_SIZE } from "@/lib/constants";
 import type { MemoSearchQuery } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -78,6 +82,12 @@ export function WorkspaceScreen() {
 
   const [page, setPage] = useState(1);
   const idsSignature = memoIds.join(",");
+  const visibleIds = memoIds.slice(0, page * MEMO_PAGE_SIZE);
+  const {
+    data: visibleMemos = [],
+    isLoading: memosLoading,
+    isError: memosError,
+  } = useMemosQuery(visibleIds, hydrated && isAuthenticated);
 
   useEffect(() => {
     startTransition(() => {
@@ -110,7 +120,6 @@ export function WorkspaceScreen() {
     return null;
   }
 
-  const visibleIds = memoIds.slice(0, page * MEMO_PAGE_SIZE);
   const hasMore = visibleIds.length < memoIds.length;
   const activeFilterCount =
     Number(Boolean(selectedTag)) + Number(Boolean(searchTerm)) + Number(Boolean(dateLabel));
@@ -228,10 +237,11 @@ export function WorkspaceScreen() {
                 </AnimatePresence>
 
                 <MemoList
-                  ids={visibleIds}
+                  memos={visibleMemos}
                   hasMore={hasMore}
                   isEmpty={memoIds.length === 0}
-                  isLoading={memoIdsLoading}
+                  isError={memosError}
+                  isLoading={memoIdsLoading || memosLoading}
                   searchTerm={searchTerm}
                   selectedTag={selectedTag}
                   dateLabel={dateLabel}

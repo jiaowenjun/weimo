@@ -4,13 +4,14 @@ import { NotebookPen } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { MemoId } from "@/lib/types";
+import type { Memo } from "@/lib/types";
 import { MemoCard } from "@/components/workspace/memo-card";
 
 interface MemoListProps {
-  ids: MemoId[];
+  memos: Memo[];
   hasMore: boolean;
   isEmpty: boolean;
+  isError: boolean;
   isLoading: boolean;
   searchTerm: string;
   selectedTag: string;
@@ -21,9 +22,10 @@ interface MemoListProps {
 }
 
 export function MemoList({
-  ids,
+  memos,
   hasMore,
   isEmpty,
+  isError,
   isLoading,
   searchTerm,
   selectedTag,
@@ -54,6 +56,15 @@ export function MemoList({
         </>
       ) : null}
 
+      {!isLoading && isError ? (
+        <div className="flex min-h-[240px] flex-col items-center justify-center rounded-[1.5rem] border border-destructive/20 bg-destructive/10 px-6 text-center">
+          <h3 className="text-lg font-semibold text-destructive">笔记列表暂时加载失败</h3>
+          <p className="mt-2 max-w-sm text-sm leading-7 text-destructive/80">
+            搜索条件已经保留，稍后重试就可以继续从当前上下文恢复。
+          </p>
+        </div>
+      ) : null}
+
       {!isLoading && isEmpty ? (
         <div className="flex min-h-[320px] flex-col items-center justify-center rounded-[1.5rem] border border-dashed border-border/80 bg-background/56 px-6 text-center">
           <NotebookPen className="h-10 w-10 text-muted-foreground" />
@@ -78,9 +89,11 @@ export function MemoList({
         </div>
       ) : null}
 
-      {!isLoading && !isEmpty ? ids.map((id) => <MemoCard key={id} id={id} />) : null}
+      {!isLoading && !isEmpty && !isError
+        ? memos.map((memo) => <MemoCard key={memo.id} memo={memo} />)
+        : null}
 
-      {!isLoading && !isEmpty ? (
+      {!isLoading && !isEmpty && !isError ? (
         <div className="flex justify-center py-4">
           {hasMore ? (
             <Button variant="outline" onClick={onLoadMore}>

@@ -15,7 +15,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import type { MemoDateFilterMode } from "@/lib/date-filter";
+import {
+  formatLocalDateInputValue,
+  formatLocalMonthInputValue,
+  formatLocalYearInputValue,
+  type MemoDateFilterMode,
+} from "@/lib/date-filter";
 import { cn } from "@/lib/utils";
 
 interface AppHeaderProps {
@@ -77,7 +82,13 @@ export function AppHeader({
     <header className="border-b border-border/70 bg-panel/84 px-4 py-4 sm:px-6 lg:py-0">
       <div className="flex flex-wrap items-center gap-3 lg:min-h-[72px]">
         <div className="flex min-w-0 items-center gap-3">
-          <Button variant="ghost" size="icon" className="lg:hidden" onClick={onOpenSidebar}>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="lg:hidden"
+            onClick={onOpenSidebar}
+            aria-label="打开侧栏"
+          >
             <Menu />
           </Button>
           <p className="text-lg font-semibold tracking-[-0.03em] text-foreground sm:text-xl">
@@ -92,6 +103,7 @@ export function AppHeader({
               value={searchValue}
               onChange={(event) => onSearchChange(event.target.value)}
               placeholder="搜索笔记"
+              aria-label="搜索笔记"
               className="h-full border-none bg-transparent px-3 text-sm shadow-none focus-visible:ring-0"
             />
             {hasSearch ? (
@@ -126,7 +138,12 @@ export function AppHeader({
               >
                 <div className="space-y-4">
                   <div className="flex items-start justify-between gap-3">
-                    <div />
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium text-foreground">日期筛选</p>
+                      <p className="text-xs leading-5 text-muted-foreground">
+                        可以按日、月或年快速缩小笔记范围。
+                      </p>
+                    </div>
                     {hasDateFilter ? (
                       <button
                         type="button"
@@ -167,7 +184,7 @@ export function AppHeader({
                         type="button"
                         onClick={() => {
                           onDateModeChange("day");
-                          onDateValueChange(new Date().toISOString().slice(0, 10));
+                          onDateValueChange(formatLocalDateInputValue());
                         }}
                         className="rounded-full bg-panel-soft px-3 py-1.5 text-xs text-muted-foreground transition hover:text-foreground"
                       >
@@ -176,11 +193,8 @@ export function AppHeader({
                       <button
                         type="button"
                         onClick={() => {
-                          const now = new Date();
                           onDateModeChange("month");
-                          onDateValueChange(
-                            `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`,
-                          );
+                          onDateValueChange(formatLocalMonthInputValue());
                         }}
                         className="rounded-full bg-panel-soft px-3 py-1.5 text-xs text-muted-foreground transition hover:text-foreground"
                       >
@@ -190,7 +204,7 @@ export function AppHeader({
                         type="button"
                         onClick={() => {
                           onDateModeChange("year");
-                          onDateValueChange(String(new Date().getFullYear()));
+                          onDateValueChange(formatLocalYearInputValue());
                         }}
                         className="rounded-full bg-panel-soft px-3 py-1.5 text-xs text-muted-foreground transition hover:text-foreground"
                       >
@@ -205,7 +219,9 @@ export function AppHeader({
                         <CalendarRange className="h-4 w-4 text-muted-foreground" />
                         {dateLabel}
                       </span>
-                    ) : null}
+                    ) : (
+                      <span>未设置日期筛选。可以先从今天、本月或今年开始。</span>
+                    )}
                   </div>
                 </div>
               </DropdownMenuContent>

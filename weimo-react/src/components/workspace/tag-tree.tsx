@@ -66,14 +66,14 @@ function TagNode({
         )}
         style={{ paddingLeft: `${depth * 14 + 8}px` }}
       >
-        <button
-          type="button"
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/5"
-          onClick={() => {
-            if (hasChildren) setExpanded((current: boolean) => !current);
-          }}
-        >
-          {hasChildren ? (
+        {hasChildren ? (
+          <button
+            type="button"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/5"
+            onClick={() => setExpanded((current: boolean) => !current)}
+            aria-label={expanded ? `收起标签 ${label}` : `展开标签 ${label}`}
+            aria-expanded={expanded}
+          >
             <motion.span
               animate={{ rotate: expanded ? 90 : 0 }}
               transition={iconTransition}
@@ -81,10 +81,12 @@ function TagNode({
             >
               <ChevronRight className="h-4 w-4" />
             </motion.span>
-          ) : (
+          </button>
+        ) : (
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center text-muted-foreground">
             <Hash className="h-3.5 w-3.5" />
-          )}
-        </button>
+          </span>
+        )}
         <button
           type="button"
           className="min-w-0 flex-1 truncate text-left"

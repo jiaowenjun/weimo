@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -31,6 +31,11 @@ export function RegisterForm() {
   const registerMutation = useRegisterMutation();
   const loginMutation = useLoginMutation();
   const [fieldError, setFieldError] = useState("");
+  const usernameFieldId = useId();
+  const nicknameFieldId = useId();
+  const passwordFieldId = useId();
+  const usernameErrorId = useId();
+  const passwordErrorId = useId();
 
   const form = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
@@ -73,24 +78,43 @@ export function RegisterForm() {
     <AuthPageShell title="注册" subtitle="创建账号后会自动登录并进入应用。">
       <form className="space-y-5" onSubmit={onSubmit}>
         <div className="space-y-2">
-          <label className="text-sm font-medium">用户名</label>
-          <Input autoComplete="username" {...form.register("username")} />
-          <p className="text-sm text-destructive">{form.formState.errors.username?.message}</p>
-        </div>
-
-        <div className="space-y-2">
-          <label className="text-sm font-medium">昵称（可选）</label>
-          <Input autoComplete="nickname" {...form.register("nickname")} />
-        </div>
-
-        <div className="space-y-2">
-          <label className="text-sm font-medium">密码</label>
+          <label className="text-sm font-medium" htmlFor={usernameFieldId}>
+            用户名
+          </label>
           <Input
+            id={usernameFieldId}
+            autoComplete="username"
+            aria-invalid={Boolean(form.formState.errors.username)}
+            aria-describedby={form.formState.errors.username ? usernameErrorId : undefined}
+            {...form.register("username")}
+          />
+          <p id={usernameErrorId} className="text-sm text-destructive">
+            {form.formState.errors.username?.message}
+          </p>
+        </div>
+
+        <div className="space-y-2">
+          <label className="text-sm font-medium" htmlFor={nicknameFieldId}>
+            昵称（可选）
+          </label>
+          <Input id={nicknameFieldId} autoComplete="nickname" {...form.register("nickname")} />
+        </div>
+
+        <div className="space-y-2">
+          <label className="text-sm font-medium" htmlFor={passwordFieldId}>
+            密码
+          </label>
+          <Input
+            id={passwordFieldId}
             type="password"
             autoComplete="new-password"
+            aria-invalid={Boolean(form.formState.errors.password)}
+            aria-describedby={form.formState.errors.password ? passwordErrorId : undefined}
             {...form.register("password")}
           />
-          <p className="text-sm text-destructive">{form.formState.errors.password?.message}</p>
+          <p id={passwordErrorId} className="text-sm text-destructive">
+            {form.formState.errors.password?.message}
+          </p>
         </div>
 
         {fieldError ? (

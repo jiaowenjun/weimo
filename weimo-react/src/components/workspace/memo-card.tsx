@@ -19,45 +19,24 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Skeleton } from "@/components/ui/skeleton";
-import { useDeleteMemoMutation, useMemoQuery, useUpdateMemoMutation } from "@/hooks/use-weimo-data";
+import { useDeleteMemoMutation, useUpdateMemoMutation } from "@/hooks/use-weimo-data";
 import { toUserMessage } from "@/lib/error";
 import {
   appendTagsToContent,
   formatMemoTimestamp,
   parseMemoEditorContent,
 } from "@/lib/memo";
-import type { MemoId } from "@/lib/types";
+import type { Memo } from "@/lib/types";
 import { useUiStore } from "@/store/ui-store";
 import { MarkdownEditor } from "@/components/workspace/markdown-editor";
 import { MarkdownPreview } from "@/components/workspace/markdown-preview";
 
-export function MemoCard({ id }: { id: MemoId }) {
-  const { data: memo, isLoading, isError } = useMemoQuery(id);
-  const updateMemoMutation = useUpdateMemoMutation(id);
+export function MemoCard({ memo }: { memo: Memo }) {
+  const updateMemoMutation = useUpdateMemoMutation(memo.id);
   const deleteMemoMutation = useDeleteMemoMutation();
   const setSelectedTag = useUiStore((state) => state.setSelectedTag);
   const [isEditing, setIsEditing] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-
-  if (isLoading) {
-    return (
-      <div className="min-w-0 overflow-hidden space-y-3 rounded-[1.4rem] border border-border/60 bg-background/68 px-5 py-4">
-        <Skeleton className="h-4 w-32" />
-        <Skeleton className="h-4 w-full" />
-        <Skeleton className="h-4 w-5/6" />
-        <Skeleton className="h-8 w-28 rounded-full" />
-      </div>
-    );
-  }
-
-  if (!memo || isError) {
-    return (
-      <div className="min-w-0 overflow-hidden rounded-[1.4rem] border border-destructive/20 bg-destructive/10 px-5 py-4 text-sm text-destructive">
-        这条笔记加载失败了，请稍后重试。
-      </div>
-    );
-  }
 
   async function handleSave(markdown: string) {
     try {
@@ -71,7 +50,7 @@ export function MemoCard({ id }: { id: MemoId }) {
 
   async function handleDelete() {
     try {
-      await deleteMemoMutation.mutateAsync(id);
+      await deleteMemoMutation.mutateAsync(memo.id);
       setDeleteOpen(false);
       toast.success("已删除");
     } catch (error) {
@@ -114,7 +93,7 @@ export function MemoCard({ id }: { id: MemoId }) {
                 size="icon"
                 variant="ghost"
                 aria-label="更多操作"
-                className="h-8 w-8 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+                className="h-8 w-8 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
               >
                 <MoreVertical />
               </Button>

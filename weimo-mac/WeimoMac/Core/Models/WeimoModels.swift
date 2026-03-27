@@ -104,6 +104,52 @@ struct MemoSearchQuery: Codable, Equatable {
     }
 }
 
+struct MemoSearchRequestPayload: Codable, Equatable {
+    var tag: String?
+    var createdAt: MemoDateFilter?
+    var text: MemoTextFilter?
+    var cursor: String?
+    var pageSize: Int?
+
+    enum CodingKeys: String, CodingKey {
+        case tag
+        case createdAt = "created_at"
+        case text
+        case cursor
+        case pageSize = "page_size"
+    }
+}
+
+struct MemoSearchPageResponse: Codable, Equatable {
+    let items: [MemoDTO]
+    let nextCursor: String?
+    let hasMore: Bool
+    let totalCount: Int
+
+    enum CodingKeys: String, CodingKey {
+        case items
+        case nextCursor = "next_cursor"
+        case hasMore = "has_more"
+        case totalCount = "total_count"
+    }
+
+    var page: MemoSearchPage {
+        MemoSearchPage(
+            items: items.map(\.memo),
+            nextCursor: nextCursor,
+            hasMore: hasMore,
+            totalCount: totalCount
+        )
+    }
+}
+
+struct MemoSearchPage: Equatable {
+    let items: [Memo]
+    let nextCursor: String?
+    let hasMore: Bool
+    let totalCount: Int
+}
+
 struct TagTree: Codable, Equatable, Identifiable {
     let label: String
     let tag: String

@@ -190,7 +190,7 @@ fn draw_workspace(
         },
         memo_search_editing: app.state.main.memo_search.editing,
         memos: &app.state.main.memos,
-        memo_total: app.state.main.memo_ids_all.len(),
+        memo_total: app.state.main.memo_total_count,
     };
     let tag_picker_focused = matches!(app.state.global.overlays.top(), Some(Overlay::TagPicker(_)));
     let suppress_focus_highlight = app.editor_visible()
@@ -322,7 +322,10 @@ fn draw_preview_panel(
 }
 
 fn preview_position_text(app: &App) -> Option<String> {
-    let total = app.state.main.memo_ids_all.len();
+    let total = app.state.main.memo_total_count;
+    if total == 0 {
+        return None;
+    }
     let selected_id = app.selected_memo_id()?;
     let idx = app
         .state

@@ -19,6 +19,7 @@
 		C1000000000000000000000A /* MemoEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000A /* MemoEditorSheet.swift */; };
 		C1000000000000000000000B /* WorkspaceRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000B /* WorkspaceRootView.swift */; };
 		C1000000000000000000000C /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000C /* SettingsView.swift */; };
+		C10000000000000000000014 /* WeimoGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000017 /* WeimoGlass.swift */; };
 		C10000000000000000000013 /* MarkdownPreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000016 /* MarkdownPreviewView.swift */; };
 		C1000000000000000000000D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000D /* Assets.xcassets */; };
 		C1000000000000000000000E /* MemoUtilitiesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000E /* MemoUtilitiesTests.swift */; };
@@ -59,6 +60,7 @@
 		B1000000000000000000000B /* WorkspaceRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceRootView.swift; sourceTree = "<group>"; };
 		B1000000000000000000000C /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		B10000000000000000000016 /* MarkdownPreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownPreviewView.swift; sourceTree = "<group>"; };
+		B10000000000000000000017 /* WeimoGlass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeimoGlass.swift; sourceTree = "<group>"; };
 		B1000000000000000000000D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B1000000000000000000000E /* MemoUtilitiesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoUtilitiesTests.swift; sourceTree = "<group>"; };
 		B1000000000000000000000F /* MemoDateFilterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoDateFilterTests.swift; sourceTree = "<group>"; };
@@ -149,6 +151,7 @@
 			isa = PBXGroup;
 			children = (
 				B10000000000000000000001 /* WeimoMacApp.swift */,
+				B10000000000000000000017 /* WeimoGlass.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -374,6 +377,7 @@
 				C10000000000000000000008 /* LoginView.swift in Sources */,
 				C10000000000000000000009 /* WorkspaceViewModel.swift in Sources */,
 				C1000000000000000000000A /* MemoEditorSheet.swift in Sources */,
+				C10000000000000000000014 /* WeimoGlass.swift in Sources */,
 				C10000000000000000000013 /* MarkdownPreviewView.swift in Sources */,
 				C1000000000000000000000B /* WorkspaceRootView.swift in Sources */,
 				C1000000000000000000000C /* SettingsView.swift in Sources */,

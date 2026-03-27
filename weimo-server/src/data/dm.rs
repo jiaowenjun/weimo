@@ -115,6 +115,15 @@ impl MemoManager {
         db.search_memo_ids(&self.username, query, None).await
     }
 
+    pub async fn search_memos<U: UserDb, M: MemoDb>(
+        &self,
+        db: &Db<U, M>,
+        query: &MemoSearchQuery,
+    ) -> WeimoResult<Vec<Memo>> {
+        let ids = self.search_memo_ids(db, query).await?;
+        db.get_memos(&self.username, &ids).await
+    }
+
     pub async fn upd_tag<U: UserDb, M: MemoDb>(
         &mut self,
         db: &mut Db<U, M>,
@@ -227,15 +236,15 @@ impl<U: UserDb, M: MemoDb> DataManager<U, M> {
             .await
     }
 
-    pub async fn search_memo_ids(
+    pub async fn search_memos(
         &self,
         username: &str,
         query: &MemoSearchQuery,
-    ) -> WeimoResult<Vec<MemoId>> {
+    ) -> WeimoResult<Vec<Memo>> {
         self.memo_managers
             .get(username)
             .ok_or(WeimoError::UserNotFound(username.to_string()))?
-            .search_memo_ids(&self.db, query)
+            .search_memos(&self.db, query)
             .await
     }
 

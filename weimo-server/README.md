@@ -84,7 +84,9 @@ cargo run -p weimo-server -- --storage "/path/to/storage"
 | `UserView` | 用户信息响应 | `username`、`nickname` |
 | `MemoCreate` | 创建笔记 | `content`、`tags` |
 | `MemoUpdate` | 更新笔记 | `content?`、`tags?` |
-| `Memo` | 单条 / 批量笔记响应 | `id`、`ct_utc`、`mt_utc`、`tags`、`content` |
+| `Memo` | 单条 / 批量 / 搜索笔记响应 | `id`、`ct_utc`、`mt_utc`、`tags`、`content` |
+| `MemoSearchRequest` | `/memo/search` 请求 | `tag?`、`created_at?`、`text?`、`cursor?`、`page_size?` |
+| `MemoSearchPage` | `/memo/search` 响应 | `items`、`next_cursor`、`has_more`、`total_count` |
 | `Stats` | `/me/stats` 响应 | `note_count`、`tag_count`、`word_count`、`daily_note_count` |
 | `TreeMeta` | `/tag/meta` 响应 | `label`、`tag`、`item_count`、`children` |
 
@@ -106,7 +108,7 @@ cargo run -p weimo-server -- --storage "/path/to/storage"
 | 当前用户 | `PATCH` | `/me/{nickname}` | Bearer | 通过路径参数更新昵称；空响应体 |
 | 当前用户 | `GET` | `/me/stats` | Bearer | 响应：`Stats` |
 | 笔记 | `POST` | `/memo` | Bearer | 请求体：`MemoCreate`；响应：`MemoId` |
-| 笔记 | `POST` | `/memo/search` | Bearer | 请求体：`MemoSearchQuery`；响应：`MemoId[]` |
+| 笔记 | `POST` | `/memo/search` | Bearer | 请求体：`MemoSearchRequest`；响应：`MemoSearchPage` |
 | 笔记 | `POST` | `/memo/batch` | Bearer | 请求体：`MemoId[]`；响应：`Memo[]` |
 | 笔记 | `GET` | `/memo/{id}` | Bearer | 响应：`Memo` |
 | 笔记 | `PUT` | `/memo/{id}` | Bearer | 请求体：`MemoUpdate`；响应：`MemoId` |
@@ -120,9 +122,9 @@ cargo run -p weimo-server -- --storage "/path/to/storage"
 
 ## Memo 搜索
 
-统一搜索入口 `POST /memo/search` 用于组合标签、日期和全文条件。返回值仍然是 `MemoId[]`，可以继续配合 `/memo/batch` 获取详情。
+统一搜索入口 `POST /memo/search` 用于组合标签、日期和全文条件，并直接返回一页完整 `Memo` 数据。
 
-`MemoSearchQuery` 结构：
+`MemoSearchRequest` 结构：
 
 ```json
 {
@@ -134,7 +136,9 @@ cargo run -p weimo-server -- --storage "/path/to/storage"
   },
   "text": {
     "contains": "axum"
-  }
+  },
+  "cursor": "opaque-cursor",
+  "page_size": 20
 }
 ```
 
@@ -144,5 +148,8 @@ cargo run -p weimo-server -- --storage "/path/to/storage"
 - `created_at` 基于笔记创建时间 `ct_utc`
 - `created_at.kind` 支持 `day`、`month`、`year`
 - `text.contains` 为大小写不敏感的简单包含匹配
+- `cursor` 是服务端生成的 opaque token，客户端只透传
+- `page_size` 默认 `20`，最大 `100`
 - 多个条件使用 `AND` 组合
 - 结果默认按创建时间倒序，若创建时间相同则按 `MemoId` 倒序
+- 响应中的 `items` 为当前页 memo 列表，`next_cursor` 为下一页游标，`has_more` 表示是否还有下一页，`total_count` 为命中的总笔记数

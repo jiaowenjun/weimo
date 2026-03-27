@@ -1,6 +1,11 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import { loginUser, registerUser } from "@/lib/api/auth";
 import {
@@ -8,16 +13,17 @@ import {
   deleteMemo,
   getMe,
   getMemo,
-  getMemoIds,
   getMemos,
   getStats,
   getTagTree,
+  searchMemos,
   updateMemo,
 } from "@/lib/api/weimo";
 import type {
   Memo,
   MemoId,
   MemoPayload,
+  MemoSearchPage,
   MemoSearchQuery,
   UserCreate,
   UserLogin,
@@ -28,7 +34,8 @@ export const queryKeys = {
   me: ["me"] as const,
   stats: ["stats"] as const,
   tagTree: ["tag-tree"] as const,
-  memoIds: (search: MemoSearchQuery) => ["memo-ids", search] as const,
+  memoSearch: (search: MemoSearchQuery, pageSize: number) =>
+    ["memo-search", search, pageSize] as const,
   memos: (ids: MemoId[]) => ["memos", ids] as const,
   memo: (id: MemoId) => ["memo", id] as const,
 };
@@ -66,13 +73,28 @@ export function useTagTreeQuery(enabled = true) {
   });
 }
 
-export function useMemoIdsQuery(search: MemoSearchQuery, enabled = true) {
+export function useMemoSearchInfiniteQuery(
+  search: MemoSearchQuery,
+  pageSize: number,
+  enabled = true,
+) {
   const token = useAuthStore((state) => state.accessToken);
   const hydrated = useAuthStore((state) => state.hydrated);
+  const queryClient = useQueryClient();
 
-  return useQuery({
-    queryKey: queryKeys.memoIds(search),
-    queryFn: () => getMemoIds(search),
+  return useInfiniteQuery({
+    queryKey: queryKeys.memoSearch(search, pageSize),
+    queryFn: async ({ pageParam }) => {
+      const page = await searchMemos(search, pageParam, pageSize);
+
+      for (const memo of page.items) {
+        queryClient.setQueryData(queryKeys.memo(memo.id), memo);
+      }
+
+      return page;
+    },
+    initialPageParam: null as string | null,
+    getNextPageParam: (lastPage: MemoSearchPage) => lastPage.nextCursor ?? undefined,
     enabled: enabled && hydrated && Boolean(token),
   });
 }
@@ -135,7 +157,7 @@ export function useRegisterMutation() {
 function invalidateWorkspace(queryClient: ReturnType<typeof useQueryClient>) {
   queryClient.invalidateQueries({ queryKey: queryKeys.stats });
   queryClient.invalidateQueries({ queryKey: queryKeys.tagTree });
-  queryClient.invalidateQueries({ queryKey: ["memo-ids"] });
+  queryClient.invalidateQueries({ queryKey: ["memo-search"] });
   queryClient.invalidateQueries({ queryKey: ["memo"] });
 }
 

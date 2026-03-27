@@ -9,9 +9,10 @@ import {
 } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Bold, Check, Code, Italic, X } from "lucide-react";
-import { Extension, type JSONContent } from "@tiptap/core";
+import { Extension, type Editor as TiptapEditor, type JSONContent } from "@tiptap/core";
 import { Mathematics } from "@tiptap/extension-mathematics";
 import Placeholder from "@tiptap/extension-placeholder";
+import { TextSelection } from "@tiptap/pm/state";
 import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
 import TaskItem from "@tiptap/extension-task-item";
 import TaskList from "@tiptap/extension-task-list";
@@ -21,6 +22,16 @@ import { BubbleMenu } from "@tiptap/react/menus";
 import StarterKit from "@tiptap/starter-kit";
 
 import { Button } from "@/components/ui/button";
+import { useTagTreeQuery } from "@/hooks/use-weimo-data";
+import {
+  acceptSpaceAfterTrailingSlash,
+  acceptSuggestion,
+  sessionForCursor,
+  type AcceptedTagCompletion,
+  type TagCompletionSession,
+  type TagCompletionSuggestion,
+} from "@/lib/tag-completion";
+import type { TagTree } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export interface MarkdownEditorHandle {
@@ -34,6 +45,24 @@ type InteractionContext = {
   onSave: (markdown: string) => void;
   onCancel?: () => void;
 };
+
+type TagCompletionPopupPosition = {
+  top: number;
+  left: number;
+  maxWidth: number;
+};
+
+type EditorTagCompletionState = {
+  key: string;
+  session: TagCompletionSession;
+  currentLine: string;
+  lineFrom: number;
+  lineTo: number;
+  popup: TagCompletionPopupPosition;
+  selected: number;
+};
+
+const MAX_VISIBLE_COMPLETION_ITEMS = 6;
 
 const SaveKeymap = Extension.create<{
   getInteraction: () => InteractionContext;
@@ -70,6 +99,119 @@ const EMPTY_EDITOR_DOCUMENT = {
   type: "doc",
   content: [{ type: "paragraph" }],
 } satisfies JSONContent;
+
+function completionSessionKey(session: TagCompletionSession) {
+  return [
+    session.parentTag,
+    session.currentPrefix,
+    session.replaceStartCol,
+    session.replaceEndCol,
+    session.suggestions.map((item) => item.fullTag).join("\u0000"),
+  ].join("|");
+}
+
+function buildTagCompletionState(
+  editor: TiptapEditor,
+  root: HTMLDivElement,
+  tagTree: TagTree,
+): Omit<EditorTagCompletionState, "key" | "selected"> | null {
+  const { doc, selection } = editor.state;
+  if (!editor.isFocused || !selection.empty || !selection.$from.parent.isTextblock) {
+    return null;
+  }
+
+  const fullText = doc.textBetween(0, doc.content.size, "\n", "\n");
+  const textBeforeCursor = doc.textBetween(0, selection.from, "\n", "\n");
+  if (countRows(textBeforeCursor) !== countRows(fullText)) {
+    return null;
+  }
+
+  const parent = selection.$from.parent;
+  const parentStart = selection.$from.start();
+  const parentText = parent.textBetween(0, parent.content.size, undefined, "\n");
+  const beforeCursorInParent = parent.textBetween(
+    0,
+    selection.$from.parentOffset,
+    undefined,
+    "\n",
+  );
+  const lineStartOffset = beforeCursorInParent.lastIndexOf("\n") + 1;
+  const nextLineBreak = parentText.indexOf("\n", lineStartOffset);
+  const lineEndOffset = nextLineBreak === -1 ? parentText.length : nextLineBreak;
+  const currentLine = parentText.slice(lineStartOffset, lineEndOffset);
+  const cursorCol = beforeCursorInParent.length - lineStartOffset;
+  const session = sessionForCursor(tagTree, [currentLine], [0, cursorCol]);
+
+  if (!session) {
+    return null;
+  }
+
+  const rootRect = root.getBoundingClientRect();
+  if (rootRect.width <= 0 || rootRect.height <= 0) {
+    return null;
+  }
+
+  let cursorCoords: { left: number; top: number; bottom: number };
+  try {
+    cursorCoords = editor.view.coordsAtPos(selection.from);
+  } catch {
+    return null;
+  }
+
+  const estimatedHeight =
+    Math.min(session.suggestions.length, MAX_VISIBLE_COMPLETION_ITEMS) * 40 + 22;
+  const estimatedWidth = Math.min(320, Math.max(220, rootRect.width - 24));
+  let left = cursorCoords.left - rootRect.left;
+  let top = cursorCoords.bottom - rootRect.top + 10;
+
+  if (left + estimatedWidth > rootRect.width - 8) {
+    left = Math.max(8, rootRect.width - estimatedWidth - 8);
+  } else {
+    left = Math.max(8, left);
+  }
+
+  if (top + estimatedHeight > rootRect.height - 8) {
+    top = Math.max(8, cursorCoords.top - rootRect.top - estimatedHeight - 10);
+  }
+
+  return {
+    session,
+    currentLine,
+    lineFrom: parentStart + lineStartOffset,
+    lineTo: parentStart + lineEndOffset,
+    popup: {
+      top,
+      left,
+      maxWidth: Math.max(160, rootRect.width - left - 8),
+    },
+  };
+}
+
+function countRows(input: string) {
+  return input.split("\n").length - 1;
+}
+
+function visibleCompletionWindow(total: number, selected: number) {
+  if (total <= MAX_VISIBLE_COMPLETION_ITEMS) {
+    return [0, total] as const;
+  }
+
+  const half = Math.floor(MAX_VISIBLE_COMPLETION_ITEMS / 2);
+  let start = Math.max(0, selected - half);
+  if (start + MAX_VISIBLE_COMPLETION_ITEMS > total) {
+    start = total - MAX_VISIBLE_COMPLETION_ITEMS;
+  }
+
+  return [start, start + MAX_VISIBLE_COMPLETION_ITEMS] as const;
+}
+
+function completionItemLabel(item: TagCompletionSuggestion) {
+  return item.hasChildren ? `${item.label}/` : item.label;
+}
+
+function hasShortcutModifiers(event: KeyboardEvent) {
+  return event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
+}
 
 interface MarkdownEditorProps {
   initialContent?: string;
@@ -111,6 +253,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
     const [hasFocus, setHasFocus] = useState(autoFocus);
     const [internalExpanded, setInternalExpanded] = useState(autoFocus);
     const [isEmpty, setIsEmpty] = useState(!hasInitialContent);
+    const [completion, setCompletion] = useState<EditorTagCompletionState | null>(null);
     const interactionRef = useRef<InteractionContext>({
       saving,
       onSave,
@@ -118,6 +261,11 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
     });
     const emptyChangeRef = useRef(onEmptyChange);
     const reportedEmptyRef = useRef<boolean | null>(null);
+    const editorRootRef = useRef<HTMLDivElement>(null);
+    const editorRef = useRef<TiptapEditor | null>(null);
+    const tagTreeRef = useRef<TagTree | null>(null);
+    const completionRef = useRef<EditorTagCompletionState | null>(null);
+    const { data: tagTree } = useTagTreeQuery();
 
     const isComposer = mode === "composer";
     const isExpanded = mode === "editor" ? true : (expanded ?? internalExpanded);
@@ -132,6 +280,88 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
 
     interactionRef.current = { saving, onSave, onCancel };
     emptyChangeRef.current = onEmptyChange;
+    tagTreeRef.current = tagTree ?? null;
+
+    function updateCompletionState(
+      updater: (
+        current: EditorTagCompletionState | null,
+      ) => EditorTagCompletionState | null,
+    ) {
+      setCompletion((current) => {
+        const next = updater(current);
+        completionRef.current = next;
+        return next;
+      });
+    }
+
+    function recomputeCompletion() {
+      const currentEditor = editorRef.current;
+      const currentTagTree = tagTreeRef.current;
+      const root = editorRootRef.current;
+
+      if (!currentEditor || !currentTagTree || !root) {
+        updateCompletionState(() => null);
+        return;
+      }
+
+      updateCompletionState((current) => {
+        const next = buildTagCompletionState(currentEditor, root, currentTagTree);
+        if (!next) {
+          return null;
+        }
+
+        const key = completionSessionKey(next.session);
+        const selected =
+          current?.key === key
+            ? Math.min(current.selected, next.session.suggestions.length - 1)
+            : 0;
+
+        return {
+          ...next,
+          key,
+          selected,
+        };
+      });
+    }
+
+    function applyAcceptedCompletion(accepted: AcceptedTagCompletion) {
+      const currentEditor = editorRef.current;
+      const currentCompletion = completionRef.current;
+      if (!currentEditor || !currentCompletion) {
+        return false;
+      }
+
+      const nextCursorPos = currentCompletion.lineFrom + accepted.cursorCol;
+      const transaction = currentEditor.state.tr.insertText(
+        accepted.line,
+        currentCompletion.lineFrom,
+        currentCompletion.lineTo,
+      );
+      transaction.setSelection(TextSelection.create(transaction.doc, nextCursorPos));
+      currentEditor.view.dispatch(transaction.scrollIntoView());
+      currentEditor.view.focus();
+      return true;
+    }
+
+    function acceptSelectedCompletion(index = completionRef.current?.selected ?? 0) {
+      const currentCompletion = completionRef.current;
+      if (!currentCompletion) {
+        return false;
+      }
+
+      const suggestion = currentCompletion.session.suggestions[index];
+      if (!suggestion) {
+        return false;
+      }
+
+      return applyAcceptedCompletion(
+        acceptSuggestion(
+          currentCompletion.currentLine,
+          currentCompletion.session,
+          suggestion,
+        ),
+      );
+    }
 
     function syncEmptyState(nextIsEmpty: boolean) {
       setIsEmpty(nextIsEmpty);
@@ -176,19 +406,74 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
           class:
             "tiptap min-w-0 px-1 py-1 text-[15px] leading-7 text-foreground outline-none focus:outline-none",
         },
+        handleKeyDown: (_view, event) => {
+          if (event.isComposing || !completionRef.current) {
+            return false;
+          }
+
+          if (event.key === "Tab" && !hasShortcutModifiers(event)) {
+            event.preventDefault();
+            updateCompletionState((current) => {
+              if (!current) {
+                return current;
+              }
+
+              return {
+                ...current,
+                selected: (current.selected + 1) % current.session.suggestions.length,
+              };
+            });
+            return true;
+          }
+
+          if (event.key === "Enter" && !hasShortcutModifiers(event)) {
+            event.preventDefault();
+            return acceptSelectedCompletion();
+          }
+
+          if (event.key === " " && !hasShortcutModifiers(event)) {
+            const currentCompletion = completionRef.current;
+            if (!currentCompletion) {
+              return false;
+            }
+
+            const accepted = acceptSpaceAfterTrailingSlash(
+              currentCompletion.currentLine,
+              currentCompletion.session,
+            );
+            if (!accepted) {
+              return false;
+            }
+
+            event.preventDefault();
+            return applyAcceptedCompletion(accepted);
+          }
+
+          return false;
+        },
       },
       onFocus: () => {
         setHasFocus(true);
         setExpanded(true);
+        recomputeCompletion();
       },
-      onBlur: () => setHasFocus(false),
+      onBlur: () => {
+        setHasFocus(false);
+        updateCompletionState(() => null);
+      },
       onCreate: ({ editor: created }) => {
         syncEmptyState(created.isEmpty);
+        editorRef.current = created;
+        recomputeCompletion();
       },
       onUpdate: ({ editor: current }) => {
         syncEmptyState(current.isEmpty);
+        editorRef.current = current;
+        recomputeCompletion();
       },
     });
+
+    editorRef.current = editor;
 
     useEffect(() => {
       if (autoFocus && editor) {
@@ -196,6 +481,51 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
         editor.commands.focus("end");
       }
     }, [autoFocus, editor]);
+
+    useEffect(() => {
+      recomputeCompletion();
+    }, [editor, tagTree]);
+
+    useEffect(() => {
+      if (!editor) {
+        updateCompletionState(() => null);
+        return;
+      }
+
+      const syncCompletion = () => {
+        recomputeCompletion();
+      };
+      const clearCompletion = () => {
+        updateCompletionState(() => null);
+      };
+
+      editor.on("selectionUpdate", syncCompletion);
+      editor.on("focus", syncCompletion);
+      editor.on("blur", clearCompletion);
+
+      return () => {
+        editor.off("selectionUpdate", syncCompletion);
+        editor.off("focus", syncCompletion);
+        editor.off("blur", clearCompletion);
+      };
+    }, [editor]);
+
+    useEffect(() => {
+      if (!completion) {
+        return;
+      }
+
+      const syncPosition = () => {
+        recomputeCompletion();
+      };
+
+      window.addEventListener("resize", syncPosition);
+      window.addEventListener("scroll", syncPosition, true);
+      return () => {
+        window.removeEventListener("resize", syncPosition);
+        window.removeEventListener("scroll", syncPosition, true);
+      };
+    }, [completion]);
 
     useImperativeHandle(
       ref,
@@ -230,6 +560,19 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
       onSave(editor.getMarkdown());
     }
 
+    const [completionWindowStart, completionWindowEnd] = completion
+      ? visibleCompletionWindow(
+          completion.session.suggestions.length,
+          completion.selected,
+        )
+      : [0, 0];
+    const visibleSuggestions = completion
+      ? completion.session.suggestions.slice(
+          completionWindowStart,
+          completionWindowEnd,
+        )
+      : [];
+
     if (!editor) {
       return (
         <div
@@ -245,8 +588,9 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
 
     return (
       <div
+        ref={editorRootRef}
         className={cn(
-          "rounded-[1.5rem] border border-border/70 bg-panel-soft/68 px-4 py-4 transition-colors",
+          "relative rounded-[1.5rem] border border-border/70 bg-panel-soft/68 px-4 py-4 transition-colors",
           (hasFocus || showControls) && "border-primary/30 bg-panel-soft/78",
           className,
         )}
@@ -303,6 +647,69 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
         >
           <EditorContent editor={editor} />
         </div>
+
+        <AnimatePresence initial={false}>
+          {completion ? (
+            <motion.div
+              initial={{ opacity: 0, y: 4, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 4, scale: 0.98 }}
+              transition={{ duration: 0.15, ease: "easeOut" }}
+              className="pointer-events-none absolute z-20"
+              style={{
+                top: completion.popup.top,
+                left: completion.popup.left,
+                maxWidth: completion.popup.maxWidth,
+              }}
+            >
+              <div className="pointer-events-auto w-max max-w-[20rem] overflow-hidden rounded-[1.1rem] border border-border/80 bg-panel/96 shadow-pane backdrop-blur-sm">
+                <div className="border-b border-border/70 px-3 py-2 text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
+                  标签补全 Enter / Tab
+                </div>
+                <div role="listbox" aria-label="标签补全候选" className="py-1">
+                  {visibleSuggestions.map((item, index) => {
+                    const absoluteIndex = completionWindowStart + index;
+                    const selected = absoluteIndex === completion.selected;
+
+                    return (
+                      <button
+                        key={item.fullTag}
+                        type="button"
+                        role="option"
+                        aria-selected={selected}
+                        className={cn(
+                          "flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm transition-colors",
+                          selected
+                            ? "bg-primary/10 text-foreground"
+                            : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+                        )}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onMouseEnter={() => {
+                          updateCompletionState((current) =>
+                            current
+                              ? {
+                                  ...current,
+                                  selected: absoluteIndex,
+                                }
+                              : current,
+                          );
+                        }}
+                        onClick={() => {
+                          acceptSelectedCompletion(absoluteIndex);
+                        }}
+                      >
+                        <span className="truncate">{completionItemLabel(item)}</span>
+                        <span className="shrink-0 text-xs text-muted-foreground">
+                          {item.itemCount}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
 
         <AnimatePresence initial={false}>
           {showControls ? (

@@ -1,4 +1,12 @@
-import type { Memo, MemoDto, MemoPayload, MemoUtcArray, Stats } from "@/lib/types";
+import type {
+  Memo,
+  MemoDto,
+  MemoPayload,
+  MemoSearchPage,
+  MemoSearchPageDto,
+  MemoUtcArray,
+  Stats,
+} from "@/lib/types";
 
 function isLeapYear(year: number) {
   if (year % 400 === 0) return true;
@@ -87,6 +95,15 @@ export function mapMemo(dto: MemoDto): Memo {
     updatedAt: memoUtcArrayToIso(dto.mt_utc) ?? "",
     tags: dto.tags,
     content: dto.content,
+  };
+}
+
+export function mapMemoSearchPage(dto: MemoSearchPageDto): MemoSearchPage {
+  return {
+    items: dto.items.map(mapMemo),
+    nextCursor: dto.next_cursor,
+    hasMore: dto.has_more,
+    totalCount: dto.total_count,
   };
 }
 

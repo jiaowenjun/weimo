@@ -5,7 +5,8 @@ use url::Url;
 
 use crate::application::ApiPort;
 use crate::model::{
-    Memo, MemoCreate, MemoId, MemoSearchQuery, Token, TreeMeta, User, UserCreate, UserLogin,
+    Memo, MemoCreate, MemoId, MemoSearchPage, MemoSearchQuery, Token, TreeMeta, User, UserCreate,
+    UserLogin,
 };
 
 pub struct ApiClient {
@@ -123,8 +124,13 @@ impl ApiPort for ApiClient {
         ApiClient::get_tag_meta(self).await
     }
 
-    async fn search_memo_ids(&mut self, query: &MemoSearchQuery) -> Result<Vec<MemoId>> {
-        ApiClient::search_memo_ids(self, query).await
+    async fn search_memos(
+        &mut self,
+        query: &MemoSearchQuery,
+        cursor: Option<&str>,
+        page_size: usize,
+    ) -> Result<MemoSearchPage> {
+        ApiClient::search_memos(self, query, cursor, page_size).await
     }
 
     async fn get_memo(&mut self, id: MemoId) -> Result<Memo> {

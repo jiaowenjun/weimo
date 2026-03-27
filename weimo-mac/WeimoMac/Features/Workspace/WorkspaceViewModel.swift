@@ -21,8 +21,9 @@ final class WorkspaceViewModel: ObservableObject {
     private let sessionStore: SessionStore
     private let pageSize = 20
 
-    private var allMemoIDs: [MemoID] = []
-    private var loadedCount = 0
+    private var nextCursor: String?
+    private var totalCount = 0
+    private var hasMorePages = false
     private var hasLoadedOnce = false
     private var searchTask: Task<Void, Never>?
 
@@ -32,7 +33,7 @@ final class WorkspaceViewModel: ObservableObject {
     }
 
     var hasMore: Bool {
-        loadedCount < allMemoIDs.count
+        hasMorePages
     }
 
     var activeDateFilterLabel: String {
@@ -58,10 +59,7 @@ final class WorkspaceViewModel: ObservableObject {
             currentUser = try await service.getCurrentUser()
             stats = try await service.getStats()
             tagTree = try await service.getTagTree()
-            allMemoIDs = try await service.searchMemoIDs(query: makeQuery())
-            loadedCount = 0
-            memos = []
-            try await loadNextPage(reset: false)
+            try await loadFirstPage()
         } catch {
             handle(error)
         }
@@ -177,29 +175,39 @@ final class WorkspaceViewModel: ObservableObject {
     private func refreshMemosForFilters() async {
         do {
             errorMessage = nil
-            allMemoIDs = try await service.searchMemoIDs(query: makeQuery())
-            loadedCount = 0
-            memos = []
-            try await loadNextPage(reset: false)
+            try await loadFirstPage()
         } catch {
             handle(error)
         }
     }
 
+    private func loadFirstPage() async throws {
+        let page = try await service.searchMemos(query: makeQuery(), cursor: nil, pageSize: pageSize)
+        memos = page.items
+        nextCursor = page.nextCursor
+        totalCount = page.totalCount
+        hasMorePages = page.hasMore
+    }
+
     private func loadNextPage(reset: Bool) async throws {
         if reset {
-            loadedCount = 0
-            memos = []
+            try await loadFirstPage()
+            return
         }
 
-        guard loadedCount < allMemoIDs.count else { return }
+        guard hasMorePages, let cursor = nextCursor else { return }
         isLoadingMore = true
         defer { isLoadingMore = false }
 
-        let upperBound = min(loadedCount + pageSize, allMemoIDs.count)
-        let nextIDs = Array(allMemoIDs[..<upperBound])
-        memos = try await service.getMemos(ids: nextIDs)
-        loadedCount = upperBound
+        let page = try await service.searchMemos(
+            query: makeQuery(),
+            cursor: cursor,
+            pageSize: pageSize
+        )
+        memos.append(contentsOf: page.items)
+        nextCursor = page.nextCursor
+        totalCount = page.totalCount
+        hasMorePages = page.hasMore
     }
 
     private func makeQuery() -> MemoSearchQuery {

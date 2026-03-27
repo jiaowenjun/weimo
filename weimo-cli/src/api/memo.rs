@@ -1,17 +1,40 @@
 use anyhow::Result;
 
-use crate::model::{Memo, MemoCreate, MemoDto, MemoId, MemoSearchQuery};
+use crate::model::{
+    Memo, MemoCreate, MemoDto, MemoId, MemoSearchPage, MemoSearchPageDto, MemoSearchQuery,
+};
 
 use super::client::ApiClient;
 use super::mapper;
 
 impl ApiClient {
-    pub async fn search_memo_ids(&mut self, query: &MemoSearchQuery) -> Result<Vec<MemoId>> {
+    pub async fn search_memos(
+        &mut self,
+        query: &MemoSearchQuery,
+        cursor: Option<&str>,
+        page_size: usize,
+    ) -> Result<MemoSearchPage> {
         let url = self.url("memo/search")?;
+        let payload = serde_json::json!({
+            "tag": query.tag,
+            "text": query.text,
+            "cursor": cursor,
+            "page_size": page_size,
+        });
         let res = self
-            .send_authed(|c| c.post(url.clone()).json(query))
+            .send_authed(|c| c.post(url.clone()).json(&payload))
             .await?;
-        Self::parse_json(res).await
+        let dto: MemoSearchPageDto = Self::parse_json(res).await?;
+        Ok(MemoSearchPage {
+            items: dto
+                .items
+                .into_iter()
+                .map(mapper::memo_from_dto)
+                .collect::<Result<Vec<_>>>()?,
+            next_cursor: dto.next_cursor,
+            has_more: dto.has_more,
+            total_count: dto.total_count,
+        })
     }
 
     pub async fn get_memo(&mut self, id: MemoId) -> Result<Memo> {
@@ -73,14 +96,21 @@ mod tests {
         };
 
         let url = client.url("memo/search").unwrap();
-        let payload = serde_json::to_value(&query).unwrap();
+        let payload = json!({
+            "tag": query.tag,
+            "text": query.text,
+            "cursor": "cursor-token",
+            "page_size": 20
+        });
 
         assert_eq!(url.as_str(), "http://localhost:8000/memo/search");
         assert_eq!(
             payload,
             json!({
                 "tag": "work/rust",
-                "text": { "contains": "axum" }
+                "text": { "contains": "axum" },
+                "cursor": "cursor-token",
+                "page_size": 20
             })
         );
     }

@@ -20,48 +20,93 @@ struct LoginView: View {
 
     var body: some View {
         ZStack {
-            LinearGradient(
-                colors: [
-                    Color(red: 0.97, green: 0.98, blue: 0.96),
-                    Color(red: 0.91, green: 0.95, blue: 0.92),
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            .ignoresSafeArea()
+            WeimoSceneBackground(style: .auth)
 
             VStack(spacing: 28) {
-                VStack(spacing: 10) {
-                    Text("weimo")
-                        .font(.system(size: 38, weight: .bold, design: .rounded))
-                    Text("Mac 原生工作台")
-                        .font(.headline)
+                heroHeader
+
+                WeimoGlassGroup(spacing: 20) {
+                    VStack(spacing: 18) {
+                        formPanel
+                        serverPanel
+                    }
+                    .frame(width: 500)
+                }
+            }
+            .padding(40)
+        }
+        .onAppear {
+            focusedField = .username
+        }
+    }
+
+    private var heroHeader: some View {
+        VStack(spacing: 12) {
+            Text("weimo")
+                .font(.system(size: 44, weight: .bold, design: .rounded))
+
+            Text("Mac 原生工作台")
+                .font(.title3.weight(.semibold))
+
+            Text("用更轻盈的 Liquid Glass 界面整理、回看和创作你的 Markdown 笔记。")
+                .font(.body)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 440)
+        }
+    }
+
+    private var formPanel: some View {
+        WeimoGlassPanel(role: .hero, spacing: 20, padding: 24) {
+            VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("欢迎回来")
+                        .font(.title2.weight(.semibold))
+
+                    Text("登录后即可继续浏览你的标签树、热力图和编辑器工作流。")
                         .foregroundStyle(.secondary)
                 }
 
-                VStack(alignment: .leading, spacing: 16) {
-                    TextField("用户名", text: $username)
-                        .textFieldStyle(.roundedBorder)
+                VStack(alignment: .leading, spacing: 14) {
+                    fieldLabel("用户名")
+                    TextField("请输入用户名", text: $username)
+                        .weimoInputFieldStyle()
                         .focused($focusedField, equals: .username)
                         .accessibilityIdentifier("login.username")
 
-                    SecureField("密码", text: $password)
-                        .textFieldStyle(.roundedBorder)
+                    fieldLabel("密码")
+                    SecureField("请输入密码", text: $password)
+                        .weimoInputFieldStyle()
                         .focused($focusedField, equals: .password)
                         .accessibilityIdentifier("login.password")
+                }
 
-                    if let errorMessage {
-                        Text(errorMessage)
-                            .font(.callout)
-                            .foregroundStyle(.red)
-                            .accessibilityIdentifier("login.error")
-                    }
+                if let errorMessage {
+                    Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
+                        .font(.callout)
+                        .foregroundStyle(.red)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .weimoGlassSurface(.chip, tint: Color.red.opacity(0.12))
+                        .accessibilityIdentifier("login.error")
+                }
 
-                    HStack {
-                        Button("登录") {
+                WeimoGlassGroup(spacing: 12) {
+                    HStack(spacing: 12) {
+                        Button {
                             Task { await submit() }
+                        } label: {
+                            HStack(spacing: 8) {
+                                if isSubmitting {
+                                    ProgressView()
+                                        .controlSize(.small)
+                                }
+                                Text("登录")
+                            }
+                            .frame(minWidth: 108)
                         }
-                        .buttonStyle(.borderedProminent)
+                        .weimoGlassButton(prominent: true)
                         .keyboardShortcut(.defaultAction)
                         .disabled(isSubmitting || username.isEmpty || password.isEmpty)
                         .accessibilityIdentifier("login.submit")
@@ -69,32 +114,42 @@ struct LoginView: View {
                         SettingsLink {
                             Label("服务器设置", systemImage: "gearshape")
                         }
-                        .buttonStyle(.bordered)
+                        .weimoGlassButton()
+                        .accessibilityIdentifier("login.settings")
                     }
                 }
+            }
+        }
+    }
 
-                VStack(spacing: 6) {
+    private var serverPanel: some View {
+        WeimoGlassPanel(role: .panel, spacing: 10, padding: 18) {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "network")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(.secondary)
+
+                VStack(alignment: .leading, spacing: 6) {
                     Text("当前服务器")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(.subheadline.weight(.semibold))
+
                     Text(serverBaseURL)
                         .font(.system(.caption, design: .monospaced))
-                        .foregroundStyle(.primary)
                         .textSelection(.enabled)
+                        .foregroundStyle(.primary)
+
+                    Text("支持填写 `http://127.0.0.1:8000` 或带 `/api` 的代理地址。")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 }
             }
-            .padding(36)
-            .frame(width: 420)
-            .background(
-                RoundedRectangle(cornerRadius: 28, style: .continuous)
-                    .fill(.ultraThickMaterial)
-                    .shadow(color: .black.opacity(0.08), radius: 30, x: 0, y: 18)
-            )
-            .padding(32)
         }
-        .onAppear {
-            focusedField = .username
-        }
+    }
+
+    private func fieldLabel(_ text: String) -> some View {
+        Text(text)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.secondary)
     }
 
     private func submit() async {

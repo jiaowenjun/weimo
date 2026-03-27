@@ -2,10 +2,10 @@ use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 
 use crate::application::command::{
-    LoadMemoListData, LoadNextPageData, MemoListFilter, RefreshAllData,
+    LoadMemoListData, LoadNextPageData, MemoListFilter, MemoSearchPagePayload, RefreshAllData,
 };
 use crate::application::{ApiPort, Command, CommandResult, Session, SessionStore};
-use crate::model::{MemoId, MemoSearchQuery, MemoTextFilter};
+use crate::model::{MemoSearchQuery, MemoTextFilter};
 
 pub struct AppServices {
     pub api: Box<dyn ApiPort + Send>,
@@ -126,12 +126,14 @@ impl CommandWorker {
             },
             Command::LoadNextPage {
                 token,
-                ids,
+                filter,
+                cursor,
+                page_size,
                 desired_select,
             } => CommandResult::LoadNextPage {
                 token,
                 result: self
-                    .load_next_page(ids, desired_select)
+                    .load_next_page(&filter, &cursor, page_size, desired_select)
                     .await
                     .map_err(stringify),
             },
@@ -182,22 +184,11 @@ impl CommandWorker {
     ) -> anyhow::Result<RefreshAllData> {
         let me = self.services.api.get_me().await.ok();
         let tag_meta = self.services.api.get_tag_meta().await.ok();
-        let memo_ids = self.load_memo_ids_for_filter(filter).await?;
-        let first_page_ids = memo_ids.iter().take(page_size).copied().collect::<Vec<_>>();
-        let first_page_memos = self
-            .services
-            .api
-            .get_memos_batch(&first_page_ids)
-            .await?
-            .into_iter()
-            .map(Into::into)
-            .collect();
+        let first_page = self.load_memo_page(filter, None, page_size).await?;
         Ok(RefreshAllData {
             me,
             tag_meta,
-            memo_ids,
-            first_page_ids,
-            first_page_memos,
+            first_page,
         })
     }
 
@@ -206,54 +197,39 @@ impl CommandWorker {
         filter: &MemoListFilter,
         page_size: usize,
     ) -> anyhow::Result<LoadMemoListData> {
-        let memo_ids = self.load_memo_ids_for_filter(filter).await?;
-        let first_page_ids = memo_ids.iter().take(page_size).copied().collect::<Vec<_>>();
-        let first_page_memos = self
-            .services
-            .api
-            .get_memos_batch(&first_page_ids)
-            .await?
-            .into_iter()
-            .map(Into::into)
-            .collect();
         Ok(LoadMemoListData {
-            memo_ids,
-            first_page_ids,
-            first_page_memos,
+            first_page: self.load_memo_page(filter, None, page_size).await?,
         })
     }
 
-    async fn load_memo_ids_for_filter(
+    async fn load_memo_page(
         &mut self,
         filter: &MemoListFilter,
-    ) -> anyhow::Result<Vec<MemoId>> {
+        cursor: Option<&str>,
+        page_size: usize,
+    ) -> anyhow::Result<MemoSearchPagePayload> {
         let query = MemoSearchQuery {
             tag: filter.tag.clone(),
             text: filter.text.as_ref().map(|text| MemoTextFilter {
                 contains: text.clone(),
             }),
         };
-        self.services.api.search_memo_ids(&query).await
+        self.services
+            .api
+            .search_memos(&query, cursor, page_size)
+            .await
+            .map(Into::into)
     }
 
     async fn load_next_page(
         &mut self,
-        ids: Vec<MemoId>,
+        filter: &MemoListFilter,
+        cursor: &str,
+        page_size: usize,
         desired_select: usize,
     ) -> anyhow::Result<LoadNextPageData> {
-        let loaded_until = ids.len();
-        let memos = self
-            .services
-            .api
-            .get_memos_batch(&ids)
-            .await?
-            .into_iter()
-            .map(Into::into)
-            .collect();
         Ok(LoadNextPageData {
-            ids,
-            memos,
-            loaded_until,
+            page: self.load_memo_page(filter, Some(cursor), page_size).await?,
             desired_select,
         })
     }
@@ -275,7 +251,8 @@ mod tests {
     use crate::application::ports::InMemorySessionStore;
     use crate::application::{AppEvent, Command, CommandToken};
     use crate::model::{
-        Memo, MemoCreate, MemoId, MemoSearchQuery, Token, TreeMeta, User, UserCreate, UserLogin,
+        Memo, MemoCreate, MemoId, MemoSearchPage, MemoSearchQuery, Token, TreeMeta, User,
+        UserCreate, UserLogin,
     };
 
     use super::*;
@@ -318,10 +295,12 @@ mod tests {
             bail!("unused")
         }
 
-        async fn search_memo_ids(
+        async fn search_memos(
             &mut self,
             _query: &MemoSearchQuery,
-        ) -> anyhow::Result<Vec<MemoId>> {
+            _cursor: Option<&str>,
+            _page_size: usize,
+        ) -> anyhow::Result<MemoSearchPage> {
             bail!("unused")
         }
 
@@ -445,10 +424,12 @@ mod tests {
             bail!("unused")
         }
 
-        async fn search_memo_ids(
+        async fn search_memos(
             &mut self,
             query: &MemoSearchQuery,
-        ) -> anyhow::Result<Vec<MemoId>> {
+            cursor: Option<&str>,
+            page_size: usize,
+        ) -> anyhow::Result<MemoSearchPage> {
             let tag = query.tag.as_deref().unwrap_or("");
             let text = query
                 .text
@@ -458,8 +439,13 @@ mod tests {
             self.calls
                 .lock()
                 .expect("calls mutex poisoned")
-                .push(format!("search:{tag}:{text}"));
-            Ok(vec![9, 8])
+                .push(format!("search:{tag}:{text}:{}:{page_size}", cursor.unwrap_or("")));
+            Ok(MemoSearchPage {
+                items: vec![],
+                next_cursor: Some("next".to_string()),
+                has_more: true,
+                total_count: 2,
+            })
         }
 
         async fn get_memo(&mut self, _id: MemoId) -> anyhow::Result<Memo> {
@@ -494,18 +480,22 @@ mod tests {
         };
         let mut worker = CommandWorker { services };
 
-        let ids = worker
-            .load_memo_ids_for_filter(&MemoListFilter {
-                tag: Some("work/rust".to_string()),
-                text: None,
-            })
+        let page = worker
+            .load_memo_page(
+                &MemoListFilter {
+                    tag: Some("work/rust".to_string()),
+                    text: None,
+                },
+                None,
+                20,
+            )
             .await
             .unwrap();
 
-        assert_eq!(ids, vec![9, 8]);
+        assert_eq!(page.total_count, 2);
         assert_eq!(
             *calls.lock().expect("calls mutex poisoned"),
-            vec!["search:work/rust:".to_string()]
+            vec!["search:work/rust:::20".to_string()]
         );
     }
 
@@ -520,18 +510,22 @@ mod tests {
         };
         let mut worker = CommandWorker { services };
 
-        let ids = worker
-            .load_memo_ids_for_filter(&MemoListFilter {
-                tag: Some("work/rust".to_string()),
-                text: Some("axum".to_string()),
-            })
+        let page = worker
+            .load_memo_page(
+                &MemoListFilter {
+                    tag: Some("work/rust".to_string()),
+                    text: Some("axum".to_string()),
+                },
+                Some("cursor-1"),
+                10,
+            )
             .await
             .unwrap();
 
-        assert_eq!(ids, vec![9, 8]);
+        assert_eq!(page.total_count, 2);
         assert_eq!(
             *calls.lock().expect("calls mutex poisoned"),
-            vec!["search:work/rust:axum".to_string()]
+            vec!["search:work/rust:axum:cursor-1:10".to_string()]
         );
     }
 
@@ -546,15 +540,15 @@ mod tests {
         };
         let mut worker = CommandWorker { services };
 
-        let ids = worker
-            .load_memo_ids_for_filter(&MemoListFilter::default())
+        let page = worker
+            .load_memo_page(&MemoListFilter::default(), None, 20)
             .await
             .unwrap();
 
-        assert_eq!(ids, vec![9, 8]);
+        assert_eq!(page.total_count, 2);
         assert_eq!(
             *calls.lock().expect("calls mutex poisoned"),
-            vec!["search::".to_string()]
+            vec!["search::::20".to_string()]
         );
     }
 
@@ -594,10 +588,12 @@ mod tests {
             bail!("unused")
         }
 
-        async fn search_memo_ids(
+        async fn search_memos(
             &mut self,
             _query: &MemoSearchQuery,
-        ) -> anyhow::Result<Vec<MemoId>> {
+            _cursor: Option<&str>,
+            _page_size: usize,
+        ) -> anyhow::Result<MemoSearchPage> {
             bail!("search failed")
         }
 

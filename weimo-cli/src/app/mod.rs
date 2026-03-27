@@ -201,13 +201,12 @@ impl App {
                 page_size: self.memo_page_size(),
             }),
             Effect::LoadNextPage { desired_select } => {
-                let total = self.state.main.memo_ids_all.len();
-                let page_size = self.memo_page_size();
-                let range = util::next_page_range(self.state.main.memos_loaded, total, page_size)?;
-                let ids = self.state.main.memo_ids_all[range].to_vec();
+                let cursor = self.state.main.next_memo_cursor.clone()?;
                 Some(Command::LoadNextPage {
                     token,
-                    ids,
+                    filter: self.current_memo_filter(),
+                    cursor,
+                    page_size: self.memo_page_size(),
                     desired_select,
                 })
             }
@@ -465,11 +464,11 @@ impl App {
             return;
         }
 
-        let Some(id) = self.state.main.memo_ids_all.get(desired_idx).copied() else {
+        if !self.state.main.has_more_memos {
             return;
-        };
-        self.state.main.preview.pending_open_after_page_load = Some(id);
-        self.state.main.pending_open_overlay_preview_after_page_load = Some(id);
+        }
+        self.state.main.preview.pending_open_after_page_load = Some(cur_id);
+        self.state.main.pending_open_overlay_preview_after_page_load = Some(cur_id);
         self.enqueue(Effect::LoadNextPage {
             desired_select: desired_idx,
         });
@@ -796,28 +795,16 @@ impl App {
                     self.state.global.me = data.me;
                     self.state.main.tag_meta = data.tag_meta;
                     self.rebuild_tag_tree(keep_selected);
-                    self.reset_memos(data.memo_ids);
-                    let loaded_until = data.first_page_ids.len();
-                    self.apply_loaded_page(
-                        data.first_page_ids,
-                        data.first_page_memos,
-                        loaded_until,
-                        0,
-                    );
+                    self.reset_memos();
+                    self.apply_loaded_page(data.first_page, 0);
                     self.sync_selected_memo_with_selected_row();
                 }
                 Err(e) => self.set_status_err("刷新失败", e),
             },
             CommandResult::LoadMemoList { result, reason, .. } => match result {
                 Ok(data) => {
-                    self.reset_memos(data.memo_ids);
-                    let loaded_until = data.first_page_ids.len();
-                    self.apply_loaded_page(
-                        data.first_page_ids,
-                        data.first_page_memos,
-                        loaded_until,
-                        0,
-                    );
+                    self.reset_memos();
+                    self.apply_loaded_page(data.first_page, 0);
                     self.sync_selected_memo_with_selected_row();
                 }
                 Err(e) => {
@@ -831,22 +818,25 @@ impl App {
             },
             CommandResult::LoadNextPage { result, .. } => match result {
                 Ok(data) => {
-                    self.apply_loaded_page(
-                        data.ids,
-                        data.memos,
-                        data.loaded_until,
-                        data.desired_select,
-                    );
+                    self.apply_loaded_page(data.page, data.desired_select);
                     self.sync_selected_memo_with_selected_row();
                     if self.preview_is_visible() {
-                        if let Some(id) =
-                            self.state.main.preview.pending_open_after_page_load.take()
+                        if self
+                            .state
+                            .main
+                            .preview
+                            .pending_open_after_page_load
+                            .take()
+                            .is_some()
                         {
-                            self.open_memo_preview_overlay(id);
+                            if let Some(id) = self.selected_memo_id() {
+                                self.open_memo_preview_overlay(id);
+                            }
                         }
                     } else {
                         self.state.main.preview.pending_open_after_page_load = None;
                     }
+                    self.state.main.pending_open_overlay_preview_after_page_load = None;
                 }
                 Err(e) => self.set_status_err("加载列表失败", e),
             },
@@ -970,6 +960,9 @@ impl App {
         self.state.main.preview.pending_load = None;
         self.state.main.preview.pending_open_after_page_load = None;
         self.state.main.memo_ids_all.clear();
+        self.state.main.memo_total_count = 0;
+        self.state.main.has_more_memos = false;
+        self.state.main.next_memo_cursor = None;
         self.state.main.memos_loaded = 0;
 
         self.state.editor.edit_kind = EditKind::Create;
@@ -1061,8 +1054,11 @@ impl App {
         );
     }
 
-    fn reset_memos(&mut self, ids: Vec<MemoId>) {
-        self.state.main.memo_ids_all = ids;
+    fn reset_memos(&mut self) {
+        self.state.main.memo_ids_all.clear();
+        self.state.main.memo_total_count = 0;
+        self.state.main.has_more_memos = false;
+        self.state.main.next_memo_cursor = None;
         self.state.main.memos_loaded = 0;
         self.state.main.memos.clear();
         self.state.main.selected_memo_row = None;
@@ -1073,19 +1069,28 @@ impl App {
 
     fn apply_loaded_page(
         &mut self,
-        ids: Vec<MemoId>,
-        memos: Vec<crate::application::command::MemoPayload>,
-        loaded_until: usize,
+        page: crate::application::command::MemoSearchPagePayload,
         desired_select: usize,
     ) {
-        let memos: Vec<Memo> = memos.into_iter().map(Into::into).collect();
+        let crate::application::command::MemoSearchPagePayload {
+            items,
+            next_cursor,
+            has_more,
+            total_count,
+        } = page;
+        let memos: Vec<Memo> = items.into_iter().map(Into::into).collect();
+        let ids = memos.iter().map(|memo| memo.id).collect::<Vec<_>>();
         let entries = build_memo_list_entries(&ids, &memos);
         for m in memos {
             self.state.main.memo_cache.insert(m.id, m);
         }
         let prev_len = self.state.main.memos.len();
+        self.state.main.memo_ids_all.extend(ids);
         self.state.main.memos.extend(entries);
-        self.state.main.memos_loaded = loaded_until;
+        self.state.main.memos_loaded = self.state.main.memo_ids_all.len();
+        self.state.main.next_memo_cursor = next_cursor;
+        self.state.main.has_more_memos = has_more;
+        self.state.main.memo_total_count = total_count;
 
         if self.state.main.memos.is_empty() {
             self.state.main.selected_memo_row = None;
@@ -1127,7 +1132,7 @@ impl App {
             return;
         }
 
-        if self.state.main.memos_loaded < self.state.main.memo_ids_all.len() {
+        if self.state.main.has_more_memos {
             self.enqueue(Effect::LoadNextPage {
                 desired_select: cur + 1,
             });
@@ -1956,6 +1961,8 @@ mod tests {
         app.state.global.screen = Screen::Workspace;
         app.state.main.memo_ids_all = vec![1, 2];
         app.state.main.memos_loaded = 1;
+        app.state.main.has_more_memos = true;
+        app.state.main.next_memo_cursor = Some("cursor-1".to_string());
         app.state.main.memos = vec![MemoListEntry {
             id: 1,
             date: "ct".to_string(),
@@ -1978,7 +1985,7 @@ mod tests {
         app.on_key(key(KeyCode::Char('l'))).unwrap();
         assert_eq!(
             app.state.main.pending_open_overlay_preview_after_page_load,
-            Some(2)
+            Some(1)
         );
         match app.effects.pop_front() {
             Some(Effect::LoadNextPage { desired_select }) => assert_eq!(desired_select, 1),
@@ -2185,6 +2192,8 @@ mod tests {
         let mut app = app_for_test();
         app.state.main.memo_ids_all = vec![10, 9];
         app.state.main.memos_loaded = 1;
+        app.state.main.has_more_memos = true;
+        app.state.main.next_memo_cursor = Some("cursor-1".to_string());
         app.state.main.memos = vec![MemoListEntry {
             id: 10,
             date: "2026-01-20".to_string(),

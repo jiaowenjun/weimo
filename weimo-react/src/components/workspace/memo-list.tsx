@@ -1,6 +1,7 @@
 "use client";
 
 import { NotebookPen } from "lucide-react";
+import InfiniteScroll from "react-infinite-scroll-component";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,13 +12,17 @@ interface MemoListProps {
   memos: Memo[];
   hasMore: boolean;
   isEmpty: boolean;
-  isError: boolean;
-  isLoading: boolean;
+  isInitialError: boolean;
+  isInitialLoading: boolean;
+  isLoadingMore: boolean;
+  isLoadMoreError: boolean;
   searchTerm: string;
   selectedTag: string;
   dateLabel: string;
+  scrollableTargetId: string;
   onClearSearch: () => void;
   onClearDateFilter: () => void;
+  onRetryLoadMore: () => void;
   onLoadMore: () => void;
 }
 
@@ -25,13 +30,17 @@ export function MemoList({
   memos,
   hasMore,
   isEmpty,
-  isError,
-  isLoading,
+  isInitialError,
+  isInitialLoading,
+  isLoadingMore,
+  isLoadMoreError,
   searchTerm,
   selectedTag,
   dateLabel,
+  scrollableTargetId,
   onClearSearch,
   onClearDateFilter,
+  onRetryLoadMore,
   onLoadMore,
 }: MemoListProps) {
   const hasSearch = searchTerm.length > 0;
@@ -48,7 +57,7 @@ export function MemoList({
 
   return (
     <div className="min-w-0 space-y-3 py-4">
-      {isLoading ? (
+      {isInitialLoading ? (
         <>
           <Skeleton className="h-28 w-full rounded-[1.5rem]" />
           <Skeleton className="h-28 w-full rounded-[1.5rem]" />
@@ -56,7 +65,7 @@ export function MemoList({
         </>
       ) : null}
 
-      {!isLoading && isError ? (
+      {!isInitialLoading && isInitialError ? (
         <div className="flex min-h-[240px] flex-col items-center justify-center rounded-[1.5rem] border border-destructive/20 bg-destructive/10 px-6 text-center">
           <h3 className="text-lg font-semibold text-destructive">笔记列表暂时加载失败</h3>
           <p className="mt-2 max-w-sm text-sm leading-7 text-destructive/80">
@@ -65,7 +74,7 @@ export function MemoList({
         </div>
       ) : null}
 
-      {!isLoading && isEmpty ? (
+      {!isInitialLoading && isEmpty ? (
         <div className="flex min-h-[320px] flex-col items-center justify-center rounded-[1.5rem] border border-dashed border-border/80 bg-background/56 px-6 text-center">
           <NotebookPen className="h-10 w-10 text-muted-foreground" />
           <h3 className="mt-5 text-lg font-semibold">
@@ -89,19 +98,43 @@ export function MemoList({
         </div>
       ) : null}
 
-      {!isLoading && !isEmpty && !isError
-        ? memos.map((memo) => <MemoCard key={memo.id} memo={memo} />)
-        : null}
+      {!isInitialLoading && !isEmpty && !isInitialError ? (
+        <InfiniteScroll
+          dataLength={memos.length}
+          next={onLoadMore}
+          hasMore={hasMore}
+          loader={
+            <div className="space-y-3 py-4">
+              <Skeleton className="h-28 w-full rounded-[1.5rem]" />
+              <Skeleton className="h-28 w-full rounded-[1.5rem]" />
+            </div>
+          }
+          endMessage={
+            <div className="flex justify-center py-4">
+              <span className="text-sm text-muted-foreground">已加载全部笔记</span>
+            </div>
+          }
+          scrollableTarget={scrollableTargetId}
+        >
+          <div className="space-y-3">
+            {memos.map((memo) => (
+              <MemoCard key={memo.id} memo={memo} />
+            ))}
+          </div>
+        </InfiniteScroll>
+      ) : null}
 
-      {!isLoading && !isEmpty && !isError ? (
-        <div className="flex justify-center py-4">
-          {hasMore ? (
-            <Button variant="outline" onClick={onLoadMore}>
-              加载更多
-            </Button>
-          ) : (
-            <span className="text-sm text-muted-foreground">已加载全部笔记</span>
-          )}
+      {!isInitialLoading && !isInitialError && !isEmpty && isLoadMoreError ? (
+        <div className="flex justify-center py-2">
+          <Button variant="outline" onClick={onRetryLoadMore}>
+            重试加载更多
+          </Button>
+        </div>
+      ) : null}
+
+      {!isInitialLoading && !isInitialError && !isEmpty && isLoadingMore ? (
+        <div className="sr-only" aria-live="polite">
+          正在加载更多笔记
         </div>
       ) : null}
     </div>

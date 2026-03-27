@@ -12,7 +12,7 @@ Memo 路由模块负责处理笔记相关的所有操作，包括创建、获取
 | --------- | ---- | -------- |
 | `/`       | POST | 创建新笔记 |
 | `/ids`    | GET  | 获取笔记ID列表（兼容旧接口） |
-| `/search` | POST | 统一搜索笔记ID |
+| `/search` | POST | 统一搜索并分页返回笔记 |
 | `/{id}`   | GET  | 获取单个笔记 |
 | `/{id}`   | PUT  | 更新笔记 |
 | `/{id}`   | DELETE | 删除笔记 |
@@ -20,22 +20,9 @@ Memo 路由模块负责处理笔记相关的所有操作，包括创建、获取
 
 ## 功能详解
 
-### 获取笔记ID列表
+### 统一搜索笔记
 
-此接口用于兼容旧客户端的按标签获取 ID 能力，内部复用统一搜索实现。
-
-**请求参数：**
-
-- `tag`（可选）：标签路径，使用 `|` 作为分隔符，例如 `work|rust`
-
-**响应：**
-
-- 成功：返回笔记ID数组
-- 失败：返回相应的错误信息
-
-### 统一搜索笔记ID
-
-此接口用于执行新的统一搜索能力，支持标签、按日/月/年、全文和组合搜索。
+此接口用于执行统一搜索能力，支持标签、按日/月/年、全文和组合搜索，并直接返回一页完整笔记。
 
 **请求体：**
 
@@ -49,7 +36,9 @@ Memo 路由模块负责处理笔记相关的所有操作，包括创建、获取
   },
   "text": {
     "contains": "axum"
-  }
+  },
+  "cursor": "opaque-cursor",
+  "page_size": 20
 }
 ```
 
@@ -59,8 +48,11 @@ Memo 路由模块负责处理笔记相关的所有操作，包括创建、获取
 - `created_at.kind` 支持 `day`、`month`、`year`
 - 日期筛选基于笔记创建时间 `ct_utc`
 - `text.contains` 为大小写不敏感的简单包含匹配
+- `cursor` 为服务端生成的 opaque token
+- `page_size` 默认 `20`，最大 `100`
 - 多个条件按 `AND` 组合
 - 返回结果按创建时间倒序，若创建时间相同则按 `MemoId` 倒序
+- 响应体包含 `items`、`next_cursor`、`has_more`、`total_count`
 - 非法日期或月份会返回 `400`
 
 ### 获取单个笔记
@@ -131,15 +123,26 @@ Memo 路由模块负责处理笔记相关的所有操作，包括创建、获取
 
 ## 数据模型
 
-### MemoSearchQuery
+### MemoSearchRequest
 
 用于统一搜索笔记的请求体：
 
 ```rust
-struct MemoSearchQuery {
+struct MemoSearchRequest {
     tag: Option<String>,
     created_at: Option<MemoDateFilter>,
     text: Option<MemoTextFilter>,
+    cursor: Option<String>,
+    page_size: Option<usize>,
+}
+```
+
+```rust
+struct MemoSearchPage {
+    items: Vec<Memo>,
+    next_cursor: Option<String>,
+    has_more: bool,
+    total_count: usize,
 }
 ```
 

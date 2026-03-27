@@ -47,12 +47,12 @@ impl<U: UserDb, M: MemoDb> AppState<U, M> {
         self.dm.lock().await.get_stats(username)
     }
 
-    pub async fn search_memo_ids(
+    pub async fn search_memos(
         &self,
         username: &str,
         query: &MemoSearchQuery,
-    ) -> WeimoResult<Vec<MemoId>> {
-        self.dm.lock().await.search_memo_ids(username, query).await
+    ) -> WeimoResult<Vec<Memo>> {
+        self.dm.lock().await.search_memos(username, query).await
     }
 
     pub async fn get_memo(&self, username: &str, id: &MemoId) -> WeimoResult<Memo> {

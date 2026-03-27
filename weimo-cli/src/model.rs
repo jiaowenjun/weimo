@@ -67,6 +67,22 @@ pub struct MemoTextFilter {
     pub contains: String,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct MemoSearchPageDto {
+    pub items: Vec<MemoDto>,
+    pub next_cursor: Option<String>,
+    pub has_more: bool,
+    pub total_count: usize,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct MemoSearchPage {
+    pub items: Vec<Memo>,
+    pub next_cursor: Option<String>,
+    pub has_more: bool,
+    pub total_count: usize,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TreeMeta {
     pub label: String,

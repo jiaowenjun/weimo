@@ -84,8 +84,29 @@ export interface MemoSearchQuery {
   text?: MemoTextFilter;
 }
 
+export interface MemoSearchRequest extends MemoSearchQuery {
+  cursor?: string | null;
+  page_size?: number;
+}
+
+export interface MemoSearchPageDto {
+  items: MemoDto[];
+  next_cursor: string | null;
+  has_more: boolean;
+  total_count: number;
+}
+
+export interface MemoSearchPage {
+  items: Memo[];
+  nextCursor: string | null;
+  hasMore: boolean;
+  totalCount: number;
+}
+
 export interface TagTree {
+  label: string;
   tag: Tag;
+  item_count: number;
   children: TagTree[];
 }
 

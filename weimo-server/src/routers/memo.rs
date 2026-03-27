@@ -2,7 +2,10 @@ use axum::extract::{Path, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 
-use crate::data::{Claims, Memo, MemoCreate, MemoDb, MemoId, MemoSearchQuery, MemoUpdate, UserDb};
+use crate::data::{
+    Claims, Memo, MemoCreate, MemoDb, MemoId, MemoSearchPage, MemoSearchQuery,
+    MemoSearchRequest, MemoUpdate, UserDb,
+};
 use crate::error::WeimoResult;
 use crate::routers::AppState;
 
@@ -18,17 +21,23 @@ pub fn memo_router<U: UserDb + 'static, M: MemoDb + 'static>(state: AppState<U, 
 async fn search_memo_ids<U: UserDb, M: MemoDb>(
     State(state): State<AppState<U, M>>,
     claims: Claims,
-    Json(query): Json<MemoSearchQuery>,
-) -> WeimoResult<Json<Vec<MemoId>>> {
+    Json(request): Json<MemoSearchRequest>,
+) -> WeimoResult<Json<MemoSearchPage>> {
     tracing::debug!(
-        "收到笔记搜索请求: username={}, query={:?}",
+        "收到笔记搜索请求: username={}, request={:?}",
         claims.sub,
-        query
+        request
     );
+    request.validate()?;
     let user = state.get_user(&claims.sub).await?;
-    let ids = state.search_memo_ids(user.username(), &query).await?;
-    tracing::debug!("笔记搜索成功: {} 条笔记", ids.len());
-    Ok(Json(ids))
+    let memos = state.search_memos(user.username(), &request.query).await?;
+    let page = request.paginate(memos)?;
+    tracing::debug!(
+        "笔记搜索成功: total_count={}, items={}",
+        page.total_count,
+        page.items.len()
+    );
+    Ok(Json(page))
 }
 
 async fn get_memo<U: UserDb, M: MemoDb>(
@@ -105,6 +114,7 @@ mod tests {
     use super::*;
     use crate::data::{DataManager, MdDb, MemoTextFilter, UserCreate};
     use crate::error::WeimoError;
+    use tokio::time::{Duration, sleep};
     use time::OffsetDateTime;
 
     async fn setup_state() -> AppState<crate::data::JsonUsers, crate::data::MdMemos> {
@@ -119,26 +129,17 @@ mod tests {
         .await
         .unwrap();
 
-        db.create_memo(
-            "test_user",
-            MemoCreate {
-                content: "Axum search memo".to_string(),
-                tags: vec!["work/rust".to_string()],
-            },
-            1,
-        )
-        .await
-        .unwrap();
-        db.create_memo(
-            "test_user",
-            MemoCreate {
-                content: "Tower memo".to_string(),
-                tags: vec!["work/go".to_string()],
-            },
-            2,
-        )
-        .await
-        .unwrap();
+        for (id, content, tags) in [
+            (1, "Axum search memo", vec!["work/rust".to_string()]),
+            (2, "Tower memo", vec!["work/go".to_string()]),
+            (3, "Third page memo", vec!["work/rust".to_string()]),
+            (4, "Newest memo", vec!["life/review".to_string()]),
+        ] {
+            db.create_memo("test_user", MemoCreate { content: content.to_string(), tags }, id)
+                .await
+                .unwrap();
+            sleep(Duration::from_millis(2)).await;
+        }
 
         let manager = DataManager::new(db).await.unwrap();
         let state = AppState::new(manager);
@@ -158,21 +159,69 @@ mod tests {
     async fn test_search_memo_ids_returns_matching_ids() {
         let state = setup_state().await;
 
-        let Json(ids) = search_memo_ids(
+        let Json(page) = search_memo_ids(
             State(state),
             test_claims(),
-            Json(MemoSearchQuery {
-                tag: Some("work/rust".to_string()),
-                text: Some(MemoTextFilter {
-                    contains: "axum".to_string(),
-                }),
-                ..MemoSearchQuery::default()
+            Json(MemoSearchRequest {
+                query: MemoSearchQuery {
+                    tag: Some("work/rust".to_string()),
+                    text: Some(MemoTextFilter {
+                        contains: "axum".to_string(),
+                    }),
+                    ..MemoSearchQuery::default()
+                },
+                page_size: Some(8),
+                ..MemoSearchRequest::default()
             }),
         )
         .await
         .unwrap();
 
-        assert_eq!(ids, vec![1]);
+        assert_eq!(page.total_count, 1);
+        assert_eq!(page.items.iter().map(|memo| *memo.id()).collect::<Vec<_>>(), vec![1]);
+        assert!(!page.has_more);
+    }
+
+    #[tokio::test]
+    async fn test_search_memo_ids_returns_cursor_page() {
+        let state = setup_state().await;
+
+        let Json(first_page) = search_memo_ids(
+            State(state.clone()),
+            test_claims(),
+            Json(MemoSearchRequest {
+                page_size: Some(2),
+                ..MemoSearchRequest::default()
+            }),
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(
+            first_page.items.iter().map(|memo| *memo.id()).collect::<Vec<_>>(),
+            vec![4, 3]
+        );
+        assert_eq!(first_page.total_count, 4);
+        assert!(first_page.has_more);
+
+        let Json(second_page) = search_memo_ids(
+            State(state),
+            test_claims(),
+            Json(MemoSearchRequest {
+                cursor: first_page.next_cursor,
+                page_size: Some(2),
+                ..MemoSearchRequest::default()
+            }),
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(
+            second_page.items.iter().map(|memo| *memo.id()).collect::<Vec<_>>(),
+            vec![2, 1]
+        );
+        assert_eq!(second_page.total_count, 4);
+        assert!(!second_page.has_more);
     }
 
     #[tokio::test]
@@ -182,12 +231,39 @@ mod tests {
         let result = search_memo_ids(
             State(state),
             test_claims(),
-            Json(MemoSearchQuery {
-                created_at: Some(crate::data::MemoDateFilter::Month {
-                    year: 2026,
-                    month: 13,
-                }),
-                ..MemoSearchQuery::default()
+            Json(MemoSearchRequest {
+                query: MemoSearchQuery {
+                    created_at: Some(crate::data::MemoDateFilter::Month {
+                        year: 2026,
+                        month: 13,
+                    }),
+                    ..MemoSearchQuery::default()
+                },
+                ..MemoSearchRequest::default()
+            }),
+        )
+        .await;
+
+        assert!(matches!(result, Err(WeimoError::InvalidSearchQuery(_))));
+    }
+
+    #[tokio::test]
+    async fn test_search_memo_ids_rejects_invalid_cursor() {
+        let state = setup_state().await;
+
+        let result = search_memo_ids(
+            State(state),
+            test_claims(),
+            Json(MemoSearchRequest {
+                cursor: Some("bad-cursor".to_string()),
+                query: MemoSearchQuery {
+                    created_at: Some(crate::data::MemoDateFilter::Month {
+                        year: 2026,
+                        month: 3,
+                    }),
+                    ..MemoSearchQuery::default()
+                },
+                ..MemoSearchRequest::default()
             }),
         )
         .await;

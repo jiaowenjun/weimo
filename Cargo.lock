@@ -4069,6 +4069,7 @@ dependencies = [
  "async-trait",
  "axum",
  "axum-extra",
+ "base64",
  "bcrypt",
  "clap",
  "http",

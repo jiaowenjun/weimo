@@ -36,13 +36,14 @@ import { useAuthGuard } from "@/hooks/use-auth-guard";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import {
   useCurrentUserQuery,
-  useMemoIdsQuery,
-  useMemosQuery,
+  useMemoSearchInfiniteQuery,
 } from "@/hooks/use-weimo-data";
 import { MEMO_PAGE_SIZE } from "@/lib/constants";
 import type { MemoSearchQuery } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/store/ui-store";
+
+const MEMO_LIST_SCROLL_VIEWPORT_ID = "memo-list-scroll-viewport";
 
 export function WorkspaceScreen() {
   const { hydrated, isAuthenticated } = useAuthGuard("/me");
@@ -75,25 +76,20 @@ export function WorkspaceScreen() {
     }),
     [dateFilter, searchTerm, selectedTag],
   );
-  const { data: memoIds = [], isLoading: memoIdsLoading } = useMemoIdsQuery(
-    memoSearch,
-    hydrated && isAuthenticated,
-  );
-
-  const [page, setPage] = useState(1);
-  const idsSignature = memoIds.join(",");
-  const visibleIds = memoIds.slice(0, page * MEMO_PAGE_SIZE);
   const {
-    data: visibleMemos = [],
+    data: memoPages,
     isLoading: memosLoading,
     isError: memosError,
-  } = useMemosQuery(visibleIds, hydrated && isAuthenticated);
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+  } = useMemoSearchInfiniteQuery(memoSearch, MEMO_PAGE_SIZE, hydrated && isAuthenticated);
 
-  useEffect(() => {
-    startTransition(() => {
-      setPage(1);
-    });
-  }, [selectedTag, dateFilter, searchTerm, idsSignature]);
+  const visibleMemos = useMemo(
+    () => memoPages?.pages.flatMap((page) => page.items) ?? [],
+    [memoPages],
+  );
 
   useEffect(() => {
     if (!isMobile) {
@@ -120,7 +116,6 @@ export function WorkspaceScreen() {
     return null;
   }
 
-  const hasMore = visibleIds.length < memoIds.length;
   const activeFilterCount =
     Number(Boolean(selectedTag)) + Number(Boolean(searchTerm)) + Number(Boolean(dateLabel));
 
@@ -183,7 +178,10 @@ export function WorkspaceScreen() {
           <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-4 pb-4 sm:px-6 sm:pb-6">
             <ScrollArea
               className="min-h-0 flex-1"
-              viewportProps={{ onScroll: handleMemoListScroll }}
+              viewportProps={{
+                id: MEMO_LIST_SCROLL_VIEWPORT_ID,
+                onScroll: handleMemoListScroll,
+              }}
             >
               <div className="min-w-0 pr-3">
                 <AnimatePresence initial={false}>
@@ -238,16 +236,30 @@ export function WorkspaceScreen() {
 
                 <MemoList
                   memos={visibleMemos}
-                  hasMore={hasMore}
-                  isEmpty={memoIds.length === 0}
-                  isError={memosError}
-                  isLoading={memoIdsLoading || memosLoading}
+                  hasMore={Boolean(hasNextPage)}
+                  isEmpty={visibleMemos.length === 0}
+                  isInitialError={memosError}
+                  isInitialLoading={memosLoading}
+                  isLoadingMore={isFetchingNextPage}
+                  isLoadMoreError={isFetchNextPageError}
                   searchTerm={searchTerm}
                   selectedTag={selectedTag}
                   dateLabel={dateLabel}
+                  scrollableTargetId={MEMO_LIST_SCROLL_VIEWPORT_ID}
                   onClearSearch={() => setSearchValue("")}
                   onClearDateFilter={() => setDateValue("")}
-                  onLoadMore={() => setPage((current) => current + 1)}
+                  onRetryLoadMore={() => {
+                    startTransition(() => {
+                      void fetchNextPage();
+                    });
+                  }}
+                  onLoadMore={() => {
+                    if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) {
+                      startTransition(() => {
+                        void fetchNextPage();
+                      });
+                    }
+                  }}
                 />
               </div>
             </ScrollArea>

@@ -6,7 +6,7 @@ protocol WeimoServicing {
     func getCurrentUser() async throws -> UserView
     func getStats() async throws -> Stats
     func getTagTree() async throws -> TagTree
-    func searchMemoIDs(query: MemoSearchQuery) async throws -> [MemoID]
+    func searchMemos(query: MemoSearchQuery, cursor: String?, pageSize: Int) async throws -> MemoSearchPage
     func getMemos(ids: [MemoID]) async throws -> [Memo]
     func createMemo(payload: MemoPayload) async throws -> MemoID
     func updateMemo(id: MemoID, payload: MemoUpdatePayload) async throws -> MemoID
@@ -95,14 +95,22 @@ final class WeimoAPI: WeimoServicing {
         try await request(endpoint: "/tag/meta")
     }
 
-    func searchMemoIDs(query: MemoSearchQuery) async throws -> [MemoID] {
-        let body = try encode(query)
-        let ids: [MemoID] = try await request(
+    func searchMemos(query: MemoSearchQuery, cursor: String?, pageSize: Int) async throws -> MemoSearchPage {
+        let body = try encode(
+            MemoSearchRequestPayload(
+                tag: query.tag,
+                createdAt: query.createdAt,
+                text: query.text,
+                cursor: cursor,
+                pageSize: pageSize
+            )
+        )
+        let page: MemoSearchPageResponse = try await request(
             endpoint: "/memo/search",
             method: "POST",
             body: body
         )
-        return ids.sorted(by: >)
+        return page.page
     }
 
     func getMemos(ids: [MemoID]) async throws -> [Memo] {
@@ -390,9 +398,23 @@ final class MockWeimoService: WeimoServicing {
         return root.asTree()
     }
 
-    func searchMemoIDs(query: MemoSearchQuery) async throws -> [MemoID] {
+    func searchMemos(query: MemoSearchQuery, cursor: String?, pageSize: Int) async throws -> MemoSearchPage {
         try ensureAuthenticated()
-        return filteredMemos(query: query).map(\.id)
+        let filtered = filteredMemos(query: query)
+        let startIndex: Int
+        if let cursor, let cursorID = Int(cursor) {
+            startIndex = filtered.firstIndex(where: { $0.id == cursorID }).map { $0 + 1 } ?? filtered.count
+        } else {
+            startIndex = 0
+        }
+        let items = Array(filtered.dropFirst(startIndex).prefix(pageSize))
+        let hasMore = startIndex + items.count < filtered.count
+        return MemoSearchPage(
+            items: items,
+            nextCursor: hasMore ? items.last.map { String($0.id) } : nil,
+            hasMore: hasMore,
+            totalCount: filtered.count
+        )
     }
 
     func getMemos(ids: [MemoID]) async throws -> [Memo] {

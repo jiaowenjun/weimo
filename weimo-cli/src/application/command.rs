@@ -1,4 +1,4 @@
-use crate::model::{Memo, MemoCreate, MemoId, TreeMeta, User, UserCreate, UserLogin};
+use crate::model::{Memo, MemoCreate, MemoId, MemoSearchPage, TreeMeta, User, UserCreate, UserLogin};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct MemoListFilter {
@@ -47,7 +47,9 @@ pub enum Command {
     },
     LoadNextPage {
         token: CommandToken,
-        ids: Vec<MemoId>,
+        filter: MemoListFilter,
+        cursor: String,
+        page_size: usize,
         desired_select: usize,
     },
     LoadMemo {
@@ -108,26 +110,39 @@ impl From<MemoPayload> for Memo {
 }
 
 #[derive(Debug, Clone)]
+pub struct MemoSearchPagePayload {
+    pub items: Vec<MemoPayload>,
+    pub next_cursor: Option<String>,
+    pub has_more: bool,
+    pub total_count: usize,
+}
+
+impl From<MemoSearchPage> for MemoSearchPagePayload {
+    fn from(value: MemoSearchPage) -> Self {
+        Self {
+            items: value.items.into_iter().map(Into::into).collect(),
+            next_cursor: value.next_cursor,
+            has_more: value.has_more,
+            total_count: value.total_count,
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
 pub struct RefreshAllData {
     pub me: Option<User>,
     pub tag_meta: Option<TreeMeta>,
-    pub memo_ids: Vec<MemoId>,
-    pub first_page_ids: Vec<MemoId>,
-    pub first_page_memos: Vec<MemoPayload>,
+    pub first_page: MemoSearchPagePayload,
 }
 
 #[derive(Debug, Clone)]
 pub struct LoadMemoListData {
-    pub memo_ids: Vec<MemoId>,
-    pub first_page_ids: Vec<MemoId>,
-    pub first_page_memos: Vec<MemoPayload>,
+    pub first_page: MemoSearchPagePayload,
 }
 
 #[derive(Debug, Clone)]
 pub struct LoadNextPageData {
-    pub ids: Vec<MemoId>,
-    pub memos: Vec<MemoPayload>,
-    pub loaded_until: usize,
+    pub page: MemoSearchPagePayload,
     pub desired_select: usize,
 }
 

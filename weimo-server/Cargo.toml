@@ -12,6 +12,7 @@ homepage = "https://weimo.cc"
 async-trait = { workspace = true }
 axum = { workspace = true }
 axum-extra = { workspace = true }
+base64 = { workspace = true }
 bcrypt = { workspace = true }
 clap = { workspace = true }
 http = { workspace = true }

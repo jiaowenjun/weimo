@@ -1,8 +1,13 @@
+use base64::Engine as _;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use serde::{Deserialize, Serialize};
 use time::{Date, Month};
 
-use crate::data::Memo;
+use crate::data::{Memo, MemoId};
 use crate::error::{WeimoError, WeimoResult};
+
+pub const DEFAULT_MEMO_SEARCH_PAGE_SIZE: usize = 20;
+pub const MAX_MEMO_SEARCH_PAGE_SIZE: usize = 100;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 pub struct MemoSearchQuery {
@@ -50,6 +55,125 @@ impl MemoSearchQuery {
         };
 
         text.matches(memo.content())
+    }
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct MemoSearchRequest {
+    #[serde(flatten)]
+    pub query: MemoSearchQuery,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cursor: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub page_size: Option<usize>,
+}
+
+impl MemoSearchRequest {
+    pub fn validate(&self) -> WeimoResult<()> {
+        self.query.validate()?;
+        if let Some(cursor) = &self.cursor {
+            MemoSearchCursor::decode(cursor)?;
+        }
+        Ok(())
+    }
+
+    pub fn resolved_page_size(&self) -> usize {
+        self.page_size
+            .unwrap_or(DEFAULT_MEMO_SEARCH_PAGE_SIZE)
+            .clamp(1, MAX_MEMO_SEARCH_PAGE_SIZE)
+    }
+
+    pub fn paginate(&self, memos: Vec<Memo>) -> WeimoResult<MemoSearchPage> {
+        let total_count = memos.len();
+        let page_size = self.resolved_page_size();
+        let start_index = match self.cursor.as_deref() {
+            Some(raw_cursor) => {
+                let cursor = MemoSearchCursor::decode(raw_cursor)?;
+                memos
+                    .iter()
+                    .position(|memo| cursor.should_include(memo))
+                    .unwrap_or(total_count)
+            }
+            None => 0,
+        };
+        let items = memos
+            .into_iter()
+            .skip(start_index)
+            .take(page_size)
+            .collect::<Vec<_>>();
+        let has_more = start_index.saturating_add(items.len()) < total_count;
+        let next_cursor = if has_more {
+            items.last().map(MemoSearchCursor::encode_from_memo).transpose()?
+        } else {
+            None
+        };
+
+        Ok(MemoSearchPage {
+            items,
+            next_cursor,
+            has_more,
+            total_count,
+        })
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct MemoSearchPage {
+    pub items: Vec<Memo>,
+    pub next_cursor: Option<String>,
+    pub has_more: bool,
+    pub total_count: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+struct MemoSearchCursorPayload {
+    ts_nanos: i128,
+    id: MemoId,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct MemoSearchCursor {
+    ts_nanos: i128,
+    id: MemoId,
+}
+
+impl MemoSearchCursor {
+    fn from_memo(memo: &Memo) -> Self {
+        Self {
+            ts_nanos: memo.create_t_utc().unix_timestamp_nanos(),
+            id: *memo.id(),
+        }
+    }
+
+    fn encode_from_memo(memo: &Memo) -> WeimoResult<String> {
+        Self::from_memo(memo).encode()
+    }
+
+    fn encode(&self) -> WeimoResult<String> {
+        let payload = MemoSearchCursorPayload {
+            ts_nanos: self.ts_nanos,
+            id: self.id,
+        };
+        let bytes = serde_json::to_vec(&payload)
+            .map_err(|_| WeimoError::InvalidSearchQuery("非法游标".to_string()))?;
+        Ok(URL_SAFE_NO_PAD.encode(bytes))
+    }
+
+    fn decode(raw: &str) -> WeimoResult<Self> {
+        let bytes = URL_SAFE_NO_PAD
+            .decode(raw)
+            .map_err(|_| WeimoError::InvalidSearchQuery("非法游标".to_string()))?;
+        let payload: MemoSearchCursorPayload = serde_json::from_slice(&bytes)
+            .map_err(|_| WeimoError::InvalidSearchQuery("非法游标".to_string()))?;
+        Ok(Self {
+            ts_nanos: payload.ts_nanos,
+            id: payload.id,
+        })
+    }
+
+    fn should_include(&self, memo: &Memo) -> bool {
+        let memo_key = (memo.create_t_utc().unix_timestamp_nanos(), *memo.id());
+        memo_key < (self.ts_nanos, self.id)
     }
 }
 
@@ -278,6 +402,65 @@ mod tests {
 
         assert!(matches!(
             query.validate(),
+            Err(WeimoError::InvalidSearchQuery(_))
+        ));
+    }
+
+    #[test]
+    fn test_request_clamps_page_size() {
+        let request = MemoSearchRequest {
+            page_size: Some(MAX_MEMO_SEARCH_PAGE_SIZE + 100),
+            ..MemoSearchRequest::default()
+        };
+
+        assert_eq!(request.resolved_page_size(), MAX_MEMO_SEARCH_PAGE_SIZE);
+    }
+
+    #[test]
+    fn test_paginate_uses_cursor() {
+        let memos = vec![
+            test_memo(4, "2026-03-28T08:00:00Z", &["work"], "latest"),
+            test_memo(3, "2026-03-27T08:00:00Z", &["work"], "newer"),
+            test_memo(2, "2026-03-26T08:00:00Z", &["work"], "older"),
+            test_memo(1, "2026-03-25T08:00:00Z", &["work"], "oldest"),
+        ];
+        let first_page = MemoSearchRequest {
+            page_size: Some(2),
+            ..MemoSearchRequest::default()
+        }
+        .paginate(memos)
+        .expect("应能分页");
+
+        assert_eq!(first_page.items.len(), 2);
+        assert!(first_page.has_more);
+
+        let second_page = MemoSearchRequest {
+            cursor: first_page.next_cursor,
+            page_size: Some(2),
+            ..MemoSearchRequest::default()
+        }
+        .paginate(vec![
+            test_memo(4, "2026-03-28T08:00:00Z", &["work"], "latest"),
+            test_memo(3, "2026-03-27T08:00:00Z", &["work"], "newer"),
+            test_memo(2, "2026-03-26T08:00:00Z", &["work"], "older"),
+            test_memo(1, "2026-03-25T08:00:00Z", &["work"], "oldest"),
+        ])
+        .expect("应能拿到下一页");
+
+        assert_eq!(second_page.items.iter().map(|memo| *memo.id()).collect::<Vec<_>>(), vec![2, 1]);
+        assert!(!second_page.has_more);
+        assert!(second_page.next_cursor.is_none());
+    }
+
+    #[test]
+    fn test_validate_rejects_invalid_cursor() {
+        let request = MemoSearchRequest {
+            cursor: Some("not-a-valid-cursor".to_string()),
+            ..MemoSearchRequest::default()
+        };
+
+        assert!(matches!(
+            request.validate(),
             Err(WeimoError::InvalidSearchQuery(_))
         ));
     }

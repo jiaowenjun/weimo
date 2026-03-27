@@ -26,43 +26,15 @@ struct MemoEditorSheet: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            toolbar
+        ZStack {
+            WeimoSceneBackground(style: .editor)
 
-            Group {
-                switch presentationMode {
-                case .write:
-                    editorPane
-                case .preview:
-                    previewPane
-                case .split:
-                    HSplitView {
-                        editorPane
-                        previewPane
-                    }
-                }
+            VStack(spacing: 18) {
+                toolbar
+                content
+                footer
             }
-
-            Divider()
-
-            HStack {
-                footerStats
-
-                Spacer()
-
-                Button("取消", role: .cancel, action: onCancel)
-                    .keyboardShortcut(.escape, modifiers: [])
-
-                Button(draft.saveLabel) {
-                    Task { await onSave(markdown) }
-                }
-                .buttonStyle(.borderedProminent)
-                .keyboardShortcut("s")
-                .disabled(isSaving || markdown.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                .accessibilityIdentifier("editor.save")
-            }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 14)
+            .padding(20)
         }
         .navigationTitle(draft.title)
         .frame(minWidth: 980, minHeight: 620)
@@ -72,17 +44,23 @@ struct MemoEditorSheet: View {
     }
 
     private var toolbar: some View {
-        VStack(spacing: 12) {
-            HStack(spacing: 12) {
-                Picker("布局", selection: $presentationMode) {
-                    ForEach(PresentationMode.allCases) { mode in
-                        Text(mode.title).tag(mode)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .frame(width: 240)
+        VStack(spacing: 14) {
+            HStack(alignment: .top, spacing: 14) {
+                WeimoGlassPanel(role: .toolbar, spacing: 10, padding: 16) {
+                    Text("布局")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
 
-                Spacer()
+                    Picker("布局", selection: $presentationMode) {
+                        ForEach(PresentationMode.allCases) { mode in
+                            Text(mode.title).tag(mode)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .frame(width: 240)
+                }
+
+                Spacer(minLength: 0)
 
                 Button {
                     findNavigatorPresented = true
@@ -90,65 +68,124 @@ struct MemoEditorSheet: View {
                 } label: {
                     Label("查找", systemImage: "magnifyingglass")
                 }
-                .buttonStyle(.bordered)
+                .weimoGlassButton()
+                .accessibilityIdentifier("editor.find")
             }
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 10) {
-                    ForEach(EditorTool.allCases) { tool in
-                        Button {
-                            apply(tool.action)
-                        } label: {
-                            Label(tool.title, systemImage: tool.systemImage)
+            WeimoGlassPanel(role: .toolbar, spacing: 12, padding: 14) {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    WeimoGlassGroup(spacing: 10) {
+                        HStack(spacing: 10) {
+                            ForEach(EditorTool.allCases) { tool in
+                                Button {
+                                    apply(tool.action)
+                                } label: {
+                                    Label(tool.title, systemImage: tool.systemImage)
+                                }
+                                .weimoGlassButton()
+                                .keyboardShortcut(tool.key, modifiers: tool.modifiers)
+                            }
                         }
-                        .buttonStyle(.bordered)
-                        .keyboardShortcut(tool.key, modifiers: tool.modifiers)
+                        .padding(.vertical, 1)
                     }
                 }
-                .padding(.vertical, 1)
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 18)
-        .padding(.bottom, 12)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch presentationMode {
+        case .write:
+            editorPane
+        case .preview:
+            previewPane
+        case .split:
+            HSplitView {
+                editorPane
+                previewPane
+            }
+        }
     }
 
     private var editorPane: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Markdown")
-                .font(.headline)
+        VStack(alignment: .leading, spacing: 14) {
+            paneHeader(title: "Markdown", subtitle: "高对比度编辑区保持输入可读性")
 
             TextEditor(text: $markdown, selection: $selection)
                 .font(.system(.body, design: .monospaced))
                 .focused($editorFocused)
                 .findNavigator(isPresented: $findNavigatorPresented)
                 .scrollContentBackground(.hidden)
-                .padding(10)
-                .background(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(Color.primary.opacity(0.04))
-                )
+                .padding(14)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .background(editorContentBackground)
                 .accessibilityIdentifier("editor.text")
         }
-        .padding(20)
+        .padding(18)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .weimoGlassSurface(.editorPane)
     }
 
     private var previewPane: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("预览")
-                .font(.headline)
+        VStack(alignment: .leading, spacing: 14) {
+            paneHeader(title: "预览", subtitle: "结构、标签和代码块实时反映当前内容")
 
             ScrollView {
                 MarkdownPreviewView(markdown: markdown)
-                    .padding(16)
+                    .padding(18)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .background(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(Color.primary.opacity(0.04))
-            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(editorContentBackground)
         }
-        .padding(20)
+        .padding(18)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .weimoGlassSurface(.editorPane)
+    }
+
+    private var footer: some View {
+        HStack(spacing: 18) {
+            footerStats
+
+            Spacer(minLength: 0)
+
+            Button("取消", role: .cancel, action: onCancel)
+                .weimoGlassButton()
+                .keyboardShortcut(.escape, modifiers: [])
+                .accessibilityIdentifier("editor.cancel")
+
+            Button(draft.saveLabel) {
+                Task { await onSave(markdown) }
+            }
+            .weimoGlassButton(prominent: true)
+            .keyboardShortcut("s")
+            .disabled(isSaving || markdown.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            .accessibilityIdentifier("editor.save")
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 16)
+        .weimoGlassSurface(.toolbar)
+    }
+
+    private func paneHeader(title: String, subtitle: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.headline)
+
+            Text(subtitle)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var editorContentBackground: some View {
+        RoundedRectangle(cornerRadius: 18, style: .continuous)
+            .fill(Color(nsColor: .textBackgroundColor).opacity(0.78))
+            .overlay {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
+            }
     }
 
     @ViewBuilder
@@ -161,18 +198,19 @@ struct MemoEditorSheet: View {
             Text("最后一行用 #标签/路径 收束")
 
             if stats.tagCount > 0 {
-                Text("标签")
-                    .foregroundStyle(.secondary)
+                WeimoGlassGroup(spacing: 8) {
+                    HStack(spacing: 8) {
+                        Text("标签")
+                            .foregroundStyle(.secondary)
 
-                ForEach(stats.tags, id: \.self) { tag in
-                    Text("#\(tag)")
-                        .font(.caption)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(
-                            Capsule()
-                                .fill(Color.primary.opacity(0.08))
-                        )
+                        ForEach(stats.tags, id: \.self) { tag in
+                            Text("#\(tag)")
+                                .font(.caption)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .weimoGlassSurface(.chip, tint: Color.accentColor.opacity(0.1))
+                        }
+                    }
                 }
             }
         }

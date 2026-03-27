@@ -83,6 +83,27 @@ final class WeimoMacUITests: XCTestCase {
         XCTAssertTrue(dateFilterButton.isHittable)
     }
 
+    func testWorkspaceToolbarControlsShareAlignedFrames() throws {
+        let app = launchAuthenticatedApp()
+        let newMemoButton = app.buttons["workspace.newMemo"]
+        let searchField = app.textFields["workspace.search"]
+        let dateFilterButton = app.buttons["workspace.dateFilter"]
+
+        XCTAssertTrue(newMemoButton.waitForExistence(timeout: 2))
+        XCTAssertTrue(searchField.waitForExistence(timeout: 2))
+        XCTAssertTrue(dateFilterButton.waitForExistence(timeout: 2))
+
+        let newMemoFrame = newMemoButton.frame
+        let searchFrame = searchField.frame
+        let dateFilterFrame = dateFilterButton.frame
+
+        XCTAssertEqual(Double(newMemoFrame.height), Double(searchFrame.height), accuracy: 2)
+        XCTAssertEqual(Double(searchFrame.height), Double(dateFilterFrame.height), accuracy: 2)
+
+        XCTAssertEqual(Double(newMemoFrame.midY), Double(searchFrame.midY), accuracy: 2)
+        XCTAssertEqual(Double(searchFrame.midY), Double(dateFilterFrame.midY), accuracy: 2)
+    }
+
     func testLogoutButtonReturnsToLogin() throws {
         let app = launchAuthenticatedApp()
 
@@ -249,23 +270,32 @@ final class WeimoMacUITests: XCTestCase {
         XCTAssertTrue(activeDateFilter.waitForExistence(timeout: 2))
     }
 
+    func testSidebarQuickActionsAndTagsUseSeparatePanels() throws {
+        let app = launchAuthenticatedApp()
+        let quickActionsSection = anyElement("workspace.sidebar.quickActionsSection", in: app)
+        let tagsSection = anyElement("workspace.sidebar.tagsSection", in: app)
+
+        XCTAssertTrue(quickActionsSection.waitForExistence(timeout: 2))
+        XCTAssertTrue(tagsSection.waitForExistence(timeout: 2))
+
+        XCTAssertFalse(quickActionsSection.staticTexts["手记"].exists)
+        XCTAssertTrue(tagsSection.staticTexts["标签"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.buttons["workspace.quickAction.allNotes"].exists)
+        XCTAssertTrue(app.buttons["workspace.quickAction.today"].exists)
+    }
+
     func testSidebarFlowMatchesWebOrder() throws {
         let app = launchAuthenticatedApp()
         let statsSection = anyElement("workspace.sidebar.statsSection", in: app)
-        let allNotesButton = app.buttons["workspace.quickAction.allNotes"]
-        let todayButton = app.buttons["workspace.quickAction.today"]
-        let firstTagRow = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "workspace.tagTree.row."))
-            .firstMatch
+        let quickActionsSection = anyElement("workspace.sidebar.quickActionsSection", in: app)
+        let tagsSection = anyElement("workspace.sidebar.tagsSection", in: app)
 
         XCTAssertTrue(statsSection.waitForExistence(timeout: 2))
-        XCTAssertTrue(allNotesButton.waitForExistence(timeout: 2))
-        XCTAssertTrue(todayButton.waitForExistence(timeout: 2))
-        XCTAssertTrue(firstTagRow.waitForExistence(timeout: 2))
+        XCTAssertTrue(quickActionsSection.waitForExistence(timeout: 2))
+        XCTAssertTrue(tagsSection.waitForExistence(timeout: 2))
 
-        XCTAssertLessThan(statsSection.frame.minY, allNotesButton.frame.minY)
-        XCTAssertLessThan(allNotesButton.frame.minY, todayButton.frame.minY)
-        XCTAssertLessThan(todayButton.frame.minY, firstTagRow.frame.minY)
+        XCTAssertLessThan(statsSection.frame.minY, quickActionsSection.frame.minY)
+        XCTAssertLessThan(quickActionsSection.frame.minY, tagsSection.frame.minY)
     }
 
     func testSidebarStatsPanelUsesSimplifiedCopyAndHeatmapFiltering() throws {

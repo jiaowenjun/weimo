@@ -6,9 +6,9 @@ final class WeimoMacUITests: XCTestCase {
     }
 
     @discardableResult
-    private func launchAuthenticatedApp() -> XCUIApplication {
+    private func launchAuthenticatedApp(additionalArguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["--uitesting", "--ui-authenticated"]
+        app.launchArguments = ["--uitesting", "--ui-authenticated"] + additionalArguments
         app.launch()
         return app
     }
@@ -61,5 +61,28 @@ final class WeimoMacUITests: XCTestCase {
 
         XCTAssertTrue(app.textFields["settings.serverURL"].waitForExistence(timeout: 2))
         XCTAssertTrue(app.otherElements["settings.appearance"].exists)
+    }
+
+    func testMemoFeedAutomaticallyLoadsNextPageWhenScrollingNearBottom() throws {
+        let app = launchAuthenticatedApp(additionalArguments: ["--ui-memo-count=25"])
+
+        let memoFeed = app.scrollViews["workspace.memoFeed"]
+        XCTAssertTrue(memoFeed.waitForExistence(timeout: 2))
+        XCTAssertFalse(app.buttons["workspace.loadMoreMemos"].exists)
+
+        let secondPageMemo = app.descendants(matching: .any)["workspace.memoCard.21"]
+        XCTAssertFalse(secondPageMemo.exists)
+
+        var didLoadNextPage = secondPageMemo.waitForExistence(timeout: 1)
+        var attempts = 0
+
+        while !didLoadNextPage && attempts < 6 {
+            memoFeed.swipeUp()
+            didLoadNextPage = secondPageMemo.waitForExistence(timeout: 1)
+            attempts += 1
+        }
+
+        XCTAssertTrue(didLoadNextPage)
+        XCTAssertFalse(app.buttons["workspace.loadMoreMemos"].exists)
     }
 }

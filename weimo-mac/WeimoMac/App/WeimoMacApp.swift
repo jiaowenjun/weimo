@@ -68,7 +68,8 @@ final class AppEnvironment {
         if uiTestConfiguration.isEnabled {
             self.service = MockWeimoService(
                 sessionStore: sessionStore,
-                startsAuthenticated: uiTestConfiguration.startsAuthenticated
+                startsAuthenticated: uiTestConfiguration.startsAuthenticated,
+                memoCount: uiTestConfiguration.mockMemoCount ?? 3
             )
         } else {
             self.service = WeimoAPI(sessionStore: sessionStore)
@@ -79,12 +80,18 @@ final class AppEnvironment {
 private struct UITestConfiguration {
     let isEnabled: Bool
     let startsAuthenticated: Bool
+    let mockMemoCount: Int?
 
     static var current: UITestConfiguration {
         let arguments = ProcessInfo.processInfo.arguments
         return UITestConfiguration(
             isEnabled: arguments.contains("--uitesting"),
-            startsAuthenticated: arguments.contains("--ui-authenticated")
+            startsAuthenticated: arguments.contains("--ui-authenticated"),
+            mockMemoCount: arguments
+                .first(where: { $0.hasPrefix("--ui-memo-count=") })
+                .flatMap { argument in
+                    Int(argument.split(separator: "=", maxSplits: 1).last.map(String.init) ?? "")
+                }
         )
     }
 }

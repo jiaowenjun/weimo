@@ -76,13 +76,14 @@ export function RegisterForm() {
 
   return (
     <AuthPageShell title="注册" subtitle="创建账号后会自动登录并进入应用。">
-      <form className="space-y-5" onSubmit={onSubmit}>
+      <form className="space-y-4" onSubmit={onSubmit}>
         <div className="space-y-2">
           <label className="text-sm font-medium" htmlFor={usernameFieldId}>
             用户名
           </label>
           <Input
             id={usernameFieldId}
+            autoFocus
             autoComplete="username"
             aria-invalid={Boolean(form.formState.errors.username)}
             aria-describedby={form.formState.errors.username ? usernameErrorId : undefined}
@@ -123,7 +124,7 @@ export function RegisterForm() {
           </div>
         ) : null}
 
-        <Button type="submit" className="w-full" size="lg" disabled={isPending}>
+        <Button type="submit" className="mt-1 w-full" size="lg" disabled={isPending}>
           {isPending ? (
             <>
               <LoaderCircle className="animate-spin" />
@@ -134,7 +135,7 @@ export function RegisterForm() {
           )}
         </Button>
 
-        <p className="text-center text-sm text-muted-foreground">
+        <p className="pt-1 text-center text-sm text-muted-foreground">
           已有账号？{" "}
           <Link className="text-primary underline-offset-4 hover:underline" href="/login">
             去登录

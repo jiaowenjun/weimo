@@ -337,9 +337,9 @@ final class MockWeimoService: WeimoServicing {
     private let demoUser = UserView(username: "demo", nickname: "演示用户")
     private var memos: [Memo]
 
-    init(sessionStore: SessionStore, startsAuthenticated: Bool) {
+    init(sessionStore: SessionStore, startsAuthenticated: Bool, memoCount: Int = 12) {
         self.sessionStore = sessionStore
-        self.memos = MockWeimoService.seedMemos()
+        self.memos = MockWeimoService.seedMemos(count: memoCount)
 
         if startsAuthenticated {
             sessionStore.setAccessToken("ui-test-token")
@@ -495,7 +495,7 @@ final class MockWeimoService: WeimoServicing {
         }
     }
 
-    private static func seedMemos() -> [Memo] {
+    private static func seedMemos(count: Int = 12) -> [Memo] {
         let calendar = Calendar(identifier: .gregorian)
 
         func makeDate(year: Int, month: Int, day: Int, hour: Int, minute: Int) -> Date {
@@ -504,7 +504,48 @@ final class MockWeimoService: WeimoServicing {
             ) ?? Date()
         }
 
-        return [
+        let baseMemos = [
+            Memo(
+                id: 8,
+                createdAt: makeDate(year: 2026, month: 3, day: 27, hour: 9, minute: 10),
+                updatedAt: makeDate(year: 2026, month: 3, day: 27, hour: 9, minute: 10),
+                tags: ["项目/weimo/mac", "工作/规划/季度"],
+                content: """
+                继续把标签树改成更贴近桌面端的 outline 交互。
+
+                - 单行选中
+                - 自动展开祖先节点
+                - 保持 glass 外壳
+                """
+            ),
+            Memo(
+                id: 7,
+                createdAt: makeDate(year: 2026, month: 3, day: 27, hour: 8, minute: 25),
+                updatedAt: makeDate(year: 2026, month: 3, day: 27, hour: 8, minute: 25),
+                tags: ["项目/weimo/设计", "工作/规划/周会"],
+                content: "把侧边栏结构压紧一点，避免标签树在窄栏里显得松散。"
+            ),
+            Memo(
+                id: 6,
+                createdAt: makeDate(year: 2026, month: 3, day: 27, hour: 7, minute: 40),
+                updatedAt: makeDate(year: 2026, month: 3, day: 27, hour: 7, minute: 40),
+                tags: ["项目/weimo/性能", "工作/研发/SwiftUI"],
+                content: "需要减少标签切换时的整树重绘，把可见节点扁平化。"
+            ),
+            Memo(
+                id: 5,
+                createdAt: makeDate(year: 2026, month: 3, day: 27, hour: 7, minute: 5),
+                updatedAt: makeDate(year: 2026, month: 3, day: 27, hour: 7, minute: 5),
+                tags: ["项目/weimo/交互", "工作/研发/Bugfix"],
+                content: "修一下父节点筛选和展开手势互相打架的问题。"
+            ),
+            Memo(
+                id: 4,
+                createdAt: makeDate(year: 2026, month: 3, day: 26, hour: 23, minute: 15),
+                updatedAt: makeDate(year: 2026, month: 3, day: 26, hour: 23, minute: 15),
+                tags: ["学习/SwiftUI/性能", "学习/SwiftUI"],
+                content: "List(selection:) 在 macOS 上更适合承接原生树形选择态。"
+            ),
             Memo(
                 id: 3,
                 createdAt: makeDate(year: 2026, month: 3, day: 26, hour: 22, minute: 0),
@@ -522,17 +563,43 @@ final class MockWeimoService: WeimoServicing {
                 id: 2,
                 createdAt: makeDate(year: 2026, month: 3, day: 25, hour: 9, minute: 30),
                 updatedAt: makeDate(year: 2026, month: 3, day: 25, hour: 9, minute: 30),
-                tags: ["学习/SwiftUI"],
+                tags: ["学习/SwiftUI", "学习/SwiftUI/模式"],
                 content: "NavigationSplitView + searchable 在桌面端的手感比 Web 版更直接。"
             ),
             Memo(
                 id: 1,
                 createdAt: makeDate(year: 2026, month: 3, day: 18, hour: 18, minute: 45),
                 updatedAt: makeDate(year: 2026, month: 3, day: 18, hour: 18, minute: 45),
-                tags: ["生活/回顾"],
+                tags: ["生活/回顾", "生活/回顾/周末"],
                 content: "晚上整理了一下近期的笔记体系，准备把标签结构再细化一点。"
             ),
         ]
+
+        guard count > baseMemos.count else {
+            return Array(baseMemos.prefix(max(count, 0)))
+        }
+
+        let extraCount = count - baseMemos.count
+        let archiveStartDate = makeDate(year: 2026, month: 3, day: 17, hour: 20, minute: 0)
+        let extraMemos = (0..<extraCount).map { offset in
+            let id = baseMemos.count + offset + 1
+            let createdAt = calendar.date(byAdding: .day, value: -offset, to: archiveStartDate) ?? archiveStartDate
+            let tagGroup = offset % 3
+
+            return Memo(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: createdAt,
+                tags: ["归档/演示\(tagGroup)", "项目/weimo"],
+                content: """
+                演示分页笔记 #\(id)
+
+                这条数据用于覆盖更长的工作台列表，验证接近底部时的自动续页行为。
+                """
+            )
+        }
+
+        return baseMemos + extraMemos
     }
 }
 

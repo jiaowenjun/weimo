@@ -127,10 +127,21 @@ def test_memo_ids(token):
     url = f"{BASE_URL}/memo/search"
     headers = {"Authorization": f"Bearer {token}"}
     try:
-        response = requests.post(url, json={}, headers=headers)
+        ids = []
+        cursor = None
+        response = None
+        while True:
+            payload = {"cursor": cursor, "page_size": 50} if cursor else {"page_size": 50}
+            response = requests.post(url, json=payload, headers=headers)
+            assert response.status_code == 200
+            page = response.json()
+            ids.extend(item["id"] for item in page.get("items", []))
+            cursor = page.get("next_cursor")
+            if not page.get("has_more"):
+                break
         assert response.status_code == 200
         print_result("获取备忘录ID列表", url, response, True, req_body={}, headers=headers)
-        return True, response.json()
+        return True, ids
     except Exception as e:
         print_result(
             "获取备忘录ID列表", url, response, False, str(e), req_body={}, headers=headers
@@ -141,10 +152,22 @@ def test_memo_ids(token):
 def test_memo_ids_with_tag(token, tag):
     url = f"{BASE_URL}/memo/search"
     headers = {"Authorization": f"Bearer {token}"}
-    payload = {"tag": tag}
+    payload = {"tag": tag, "page_size": 50}
     try:
-        response = requests.post(url, json=payload, headers=headers)
-        assert response.status_code == 200
+        ids = []
+        response = None
+        cursor = None
+        while True:
+            page_payload = dict(payload)
+            if cursor:
+                page_payload["cursor"] = cursor
+            response = requests.post(url, json=page_payload, headers=headers)
+            assert response.status_code == 200
+            page = response.json()
+            ids.extend(item["id"] for item in page.get("items", []))
+            cursor = page.get("next_cursor")
+            if not page.get("has_more"):
+                break
         print_result(
             f"获取标签'{tag}'的备忘录ID列表",
             url,
@@ -153,7 +176,7 @@ def test_memo_ids_with_tag(token, tag):
             req_body=payload,
             headers=headers,
         )
-        return True, response.json()
+        return True, ids
     except Exception as e:
         print_result(
             f"获取标签'{tag}'的备忘录ID列表",
@@ -170,10 +193,22 @@ def test_memo_ids_with_tag(token, tag):
 def test_memo_ids_with_nested_tag(token, nested_tag):
     url = f"{BASE_URL}/memo/search"
     headers = {"Authorization": f"Bearer {token}"}
-    payload = {"tag": nested_tag}
+    payload = {"tag": nested_tag, "page_size": 50}
     try:
-        response = requests.post(url, json=payload, headers=headers)
-        assert response.status_code == 200
+        ids = []
+        response = None
+        cursor = None
+        while True:
+            page_payload = dict(payload)
+            if cursor:
+                page_payload["cursor"] = cursor
+            response = requests.post(url, json=page_payload, headers=headers)
+            assert response.status_code == 200
+            page = response.json()
+            ids.extend(item["id"] for item in page.get("items", []))
+            cursor = page.get("next_cursor")
+            if not page.get("has_more"):
+                break
         print_result(
             f"获取多级标签'{nested_tag}'的备忘录ID列表",
             url,
@@ -182,7 +217,7 @@ def test_memo_ids_with_nested_tag(token, nested_tag):
             req_body=payload,
             headers=headers,
         )
-        return True, response.json()
+        return True, ids
     except Exception as e:
         print_result(
             f"获取多级标签'{nested_tag}'的备忘录ID列表",

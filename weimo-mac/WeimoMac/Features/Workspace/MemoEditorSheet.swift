@@ -6,11 +6,7 @@ struct MemoEditorSheet: View {
     let onSave: (String) async -> Void
     let onCancel: () -> Void
 
-    @State private var markdown: String
-    @State private var selection: TextSelection?
-    @State private var presentationMode: PresentationMode = .split
-    @State private var findNavigatorPresented = false
-    @FocusState private var editorFocused: Bool
+    @StateObject private var editorState: RichMarkdownEditorState
 
     init(
         draft: MemoEditorDraft,
@@ -22,7 +18,9 @@ struct MemoEditorSheet: View {
         self.isSaving = isSaving
         self.onSave = onSave
         self.onCancel = onCancel
-        _markdown = State(initialValue: draft.initialMarkdown)
+        _editorState = StateObject(
+            wrappedValue: RichMarkdownEditorState(markdown: draft.initialMarkdown)
+        )
     }
 
     var body: some View {
@@ -39,7 +37,9 @@ struct MemoEditorSheet: View {
         .navigationTitle(draft.title)
         .frame(minWidth: 980, minHeight: 620)
         .onAppear {
-            editorFocused = true
+            DispatchQueue.main.async {
+                editorState.focusEditor()
+            }
         }
     }
 
@@ -47,24 +47,21 @@ struct MemoEditorSheet: View {
         VStack(spacing: 14) {
             HStack(alignment: .top, spacing: 14) {
                 WeimoGlassPanel(role: .toolbar, spacing: 10, padding: 16) {
-                    Text("布局")
+                    Text("富文本 Markdown")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
 
-                    Picker("布局", selection: $presentationMode) {
-                        ForEach(PresentationMode.allCases) { mode in
-                            Text(mode.title).tag(mode)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .frame(width: 240)
+                    Text("基础 Markdown 会自动转换成所见即所得样式，保存时仍回写成 Markdown。")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: 320, alignment: .leading)
                 }
 
                 Spacer(minLength: 0)
 
                 Button {
-                    findNavigatorPresented = true
-                    editorFocused = true
+                    editorState.showFindNavigator()
+                    editorState.focusEditor()
                 } label: {
                     Label("查找", systemImage: "magnifyingglass")
                 }
@@ -78,7 +75,8 @@ struct MemoEditorSheet: View {
                         HStack(spacing: 10) {
                             ForEach(EditorTool.allCases) { tool in
                                 Button {
-                                    apply(tool.action)
+                                    editorState.apply(tool.action)
+                                    editorState.focusEditor()
                                 } label: {
                                     Label(tool.title, systemImage: tool.systemImage)
                                 }
@@ -93,51 +91,20 @@ struct MemoEditorSheet: View {
         }
     }
 
-    @ViewBuilder
     private var content: some View {
-        switch presentationMode {
-        case .write:
-            editorPane
-        case .preview:
-            previewPane
-        case .split:
-            HSplitView {
-                editorPane
-                previewPane
-            }
-        }
+        editorPane
     }
 
     private var editorPane: some View {
         VStack(alignment: .leading, spacing: 14) {
-            paneHeader(title: "Markdown", subtitle: "高对比度编辑区保持输入可读性")
+            paneHeader(title: "笔记", subtitle: "行首输入 #、-、1.、> 或 **text** 会自动转换")
 
-            TextEditor(text: $markdown, selection: $selection)
-                .font(.system(.body, design: .monospaced))
-                .focused($editorFocused)
-                .findNavigator(isPresented: $findNavigatorPresented)
-                .scrollContentBackground(.hidden)
-                .padding(14)
+            RichMarkdownEditor(
+                state: editorState,
+                accessibilityIdentifier: "editor.text"
+            )
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .background(editorContentBackground)
-                .accessibilityIdentifier("editor.text")
-        }
-        .padding(18)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .weimoGlassSurface(.editorPane)
-    }
-
-    private var previewPane: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            paneHeader(title: "预览", subtitle: "结构、标签和代码块实时反映当前内容")
-
-            ScrollView {
-                MarkdownPreviewView(markdown: markdown)
-                    .padding(18)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(editorContentBackground)
         }
         .padding(18)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -156,11 +123,11 @@ struct MemoEditorSheet: View {
                 .accessibilityIdentifier("editor.cancel")
 
             Button(draft.saveLabel) {
-                Task { await onSave(markdown) }
+                Task { await onSave(editorState.markdown) }
             }
             .weimoGlassButton(prominent: true)
             .keyboardShortcut("s")
-            .disabled(isSaving || markdown.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            .disabled(isSaving || !editorState.canSave)
             .accessibilityIdentifier("editor.save")
         }
         .padding(.horizontal, 18)
@@ -190,7 +157,7 @@ struct MemoEditorSheet: View {
 
     @ViewBuilder
     private var footerStats: some View {
-        let stats = MemoContent.editorStats(for: markdown)
+        let stats = editorState.stats
 
         HStack(spacing: 14) {
             Text("\(stats.wordCount) 词")
@@ -216,51 +183,6 @@ struct MemoEditorSheet: View {
         }
         .font(.footnote)
         .foregroundStyle(.secondary)
-    }
-
-    private func apply(_ action: MarkdownEditAction) {
-        let selectedRange = Self.nsRange(from: selection, in: markdown)
-        let result = MemoContent.applyEditAction(action, to: markdown, selectedRange: selectedRange)
-        markdown = result.text
-        selection = Self.textSelection(from: result.selectedRange, in: markdown)
-        editorFocused = true
-    }
-
-    private static func nsRange(from selection: TextSelection?, in text: String) -> NSRange? {
-        guard let selection else { return nil }
-
-        switch selection.indices {
-        case let .selection(range):
-            return NSRange(range, in: text)
-        case .multiSelection:
-            return nil
-        @unknown default:
-            return nil
-        }
-    }
-
-    private static func textSelection(from range: NSRange, in text: String) -> TextSelection? {
-        guard let swiftRange = Range(range, in: text) else { return nil }
-        return TextSelection(range: swiftRange)
-    }
-}
-
-private enum PresentationMode: String, CaseIterable, Identifiable {
-    case write
-    case preview
-    case split
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .write:
-            return "编辑"
-        case .preview:
-            return "预览"
-        case .split:
-            return "分栏"
-        }
     }
 }
 

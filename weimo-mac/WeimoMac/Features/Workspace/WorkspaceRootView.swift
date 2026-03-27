@@ -4,6 +4,7 @@ struct WorkspaceRootView: View {
     @StateObject private var viewModel: WorkspaceViewModel
     @FocusState private var searchFocused: Bool
     @State private var dateFilterPresented = false
+    @State private var expandedTags: Set<String> = []
 
     init(service: any WeimoServicing, sessionStore: SessionStore) {
         _viewModel = StateObject(
@@ -63,6 +64,12 @@ struct WorkspaceRootView: View {
             }
         }
         .animation(.spring(response: 0.24, dampingFraction: 0.9), value: activeDialog?.id ?? "")
+        .onChange(of: viewModel.tagTree) { _, newValue in
+            syncExpandedTags(for: newValue)
+        }
+        .onChange(of: viewModel.selectedTag) { _, newValue in
+            revealSelectedTag(newValue)
+        }
     }
 
     @ToolbarContentBuilder
@@ -165,9 +172,10 @@ struct WorkspaceRootView: View {
     private var tagsPanel: some View {
         WeimoGlassPanel(title: "标签树", icon: "point.3.connected.trianglepath.dotted", role: .panel) {
             if let tagTree = viewModel.tagTree {
-                TagTreeList(
-                    nodes: tagTree.children,
+                TagTreeOutlineView(
+                    index: TagTreeIndex(root: tagTree),
                     selectedTag: viewModel.selectedTag,
+                    expandedTags: $expandedTags,
                     onSelect: viewModel.selectTag
                 )
             } else if viewModel.isLoading {
@@ -209,13 +217,19 @@ struct WorkspaceRootView: View {
             WeimoGlassGroup(spacing: 10) {
                 HStack(spacing: 10) {
                     if !viewModel.selectedTag.isEmpty {
-                        FilterChip(title: "#\(viewModel.selectedTag)") {
+                        FilterChip(
+                            title: "#\(viewModel.selectedTag)",
+                            accessibilityIdentifier: "workspace.activeFilter.tag"
+                        ) {
                             viewModel.clearSelectedTag()
                         }
                     }
 
                     if !viewModel.activeDateFilterLabel.isEmpty {
-                        FilterChip(title: viewModel.activeDateFilterLabel) {
+                        FilterChip(
+                            title: viewModel.activeDateFilterLabel,
+                            accessibilityIdentifier: "workspace.activeFilter.date"
+                        ) {
                             viewModel.clearDateFilter()
                         }
                     }
@@ -248,13 +262,12 @@ struct WorkspaceRootView: View {
         } else {
             MemoFeedView(
                 memos: viewModel.memos,
-                hasMore: viewModel.hasMore,
                 isLoadingMore: viewModel.isLoadingMore,
                 onEdit: viewModel.openEditor(for:),
                 onDelete: { viewModel.deleteCandidate = $0 },
                 onSelectTag: viewModel.selectTag,
-                onLoadMore: {
-                    Task { await viewModel.loadMore() }
+                onMemoAppear: { memoID in
+                    Task { await viewModel.loadMoreIfNeeded(currentMemoID: memoID) }
                 }
             )
         }
@@ -323,6 +336,26 @@ struct WorkspaceRootView: View {
         }
 
         return "工作区会把搜索、标签树、热力图和写作入口统一收在一处。"
+    }
+
+    private func syncExpandedTags(for tagTree: TagTree?) {
+        guard let tagTree else {
+            expandedTags = []
+            return
+        }
+
+        let index = TagTreeIndex(root: tagTree)
+        let preservedExpandedTags = Set(expandedTags.filter(index.contains))
+        let baselineExpandedTags = preservedExpandedTags.union(index.defaultExpandedTags)
+        expandedTags = index.expandedTags(revealing: viewModel.selectedTag, from: baselineExpandedTags)
+    }
+
+    private func revealSelectedTag(_ tag: String) {
+        guard let tagTree = viewModel.tagTree, !tag.isEmpty else { return }
+
+        let index = TagTreeIndex(root: tagTree)
+        let baselineExpandedTags = expandedTags.union(index.defaultExpandedTags)
+        expandedTags = index.expandedTags(revealing: tag, from: baselineExpandedTags)
     }
 }
 
@@ -405,7 +438,18 @@ private struct SidebarActionRow: View {
 
 private struct FilterChip: View {
     let title: String
+    let accessibilityIdentifier: String?
     let onRemove: () -> Void
+
+    init(
+        title: String,
+        accessibilityIdentifier: String? = nil,
+        onRemove: @escaping () -> Void
+    ) {
+        self.title = title
+        self.accessibilityIdentifier = accessibilityIdentifier
+        self.onRemove = onRemove
+    }
 
     var body: some View {
         HStack(spacing: 8) {
@@ -421,17 +465,17 @@ private struct FilterChip: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .weimoGlassSurface(.chip, tint: Color.accentColor.opacity(0.12), interactive: true)
+        .accessibilityIdentifier(accessibilityIdentifier ?? "workspace.filterChip")
     }
 }
 
 private struct MemoFeedView: View {
     let memos: [Memo]
-    let hasMore: Bool
     let isLoadingMore: Bool
     let onEdit: (Memo) -> Void
     let onDelete: (Memo) -> Void
     let onSelectTag: (String) -> Void
-    let onLoadMore: () -> Void
+    let onMemoAppear: (MemoID) -> Void
 
     var body: some View {
         ScrollView(.vertical) {
@@ -443,18 +487,19 @@ private struct MemoFeedView: View {
                         onDelete: { onDelete(memo) },
                         onSelectTag: onSelectTag
                     )
+                    .onAppear {
+                        onMemoAppear(memo.id)
+                    }
                 }
 
-                if hasMore {
-                    LoadMoreSection(
-                        isLoadingMore: isLoadingMore,
-                        onLoadMore: onLoadMore
-                    )
+                if isLoadingMore {
+                    LoadMoreProgressSection()
                 }
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 20)
         }
+        .accessibilityIdentifier("workspace.memoFeed")
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 }
@@ -517,22 +562,13 @@ private struct MemoCard: View {
     }
 }
 
-private struct LoadMoreSection: View {
-    let isLoadingMore: Bool
-    let onLoadMore: () -> Void
-
+private struct LoadMoreProgressSection: View {
     var body: some View {
         HStack {
             Spacer()
-
-            if isLoadingMore {
-                ProgressView()
-                    .padding(.vertical, 6)
-            } else {
-                Button("加载更多", action: onLoadMore)
-                    .weimoGlassButton()
-                    .accessibilityIdentifier("workspace.loadMoreMemos")
-            }
+            ProgressView()
+                .padding(.vertical, 6)
+                .accessibilityIdentifier("workspace.memoFeed.loadingMore")
 
             Spacer()
         }
@@ -558,96 +594,11 @@ private struct FlowTags: View {
                         }
                         .weimoGlassButton()
                         .controlSize(.small)
+                        .accessibilityIdentifier("workspace.memoTag.\(tag)")
                     }
                 }
             }
         }
-    }
-}
-
-private struct TagTreeList: View {
-    let nodes: [TagTree]
-    let selectedTag: String
-    let onSelect: (String) -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            ForEach(nodes) { node in
-                TagTreeNodeView(node: node, selectedTag: selectedTag, onSelect: onSelect)
-            }
-        }
-    }
-}
-
-private struct TagTreeNodeView: View {
-    let node: TagTree
-    let selectedTag: String
-    let onSelect: (String) -> Void
-
-    @State private var expanded = true
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if node.children.isEmpty {
-                leafButton
-            } else {
-                DisclosureGroup(isExpanded: $expanded) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        ForEach(node.children) { child in
-                            TagTreeNodeView(node: child, selectedTag: selectedTag, onSelect: onSelect)
-                                .padding(.leading, 12)
-                        }
-                    }
-                    .padding(.top, 4)
-                } label: {
-                    HStack(spacing: 10) {
-                        Text(node.label)
-                            .font(.body.weight(.medium))
-                        Spacer()
-                        Text("\(node.itemCount)")
-                            .foregroundStyle(.secondary)
-                            .font(.caption)
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 10)
-                    .weimoGlassSurface(
-                        .card,
-                        tint: selectedTag == node.tag ? Color.accentColor.opacity(0.12) : nil,
-                        interactive: true
-                    )
-                }
-                .tint(.primary)
-
-                Button("筛选 #\(node.tag)") {
-                    onSelect(node.tag)
-                }
-                .weimoGlassButton()
-                .controlSize(.small)
-            }
-        }
-    }
-
-    private var leafButton: some View {
-        Button {
-            onSelect(node.tag)
-        } label: {
-            HStack(spacing: 10) {
-                Text(node.label)
-                    .font(.body.weight(.medium))
-                Spacer()
-                Text("\(node.itemCount)")
-                    .foregroundStyle(.secondary)
-                    .font(.caption)
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .weimoGlassSurface(
-                .card,
-                tint: selectedTag == node.tag ? Color.accentColor.opacity(0.14) : nil,
-                interactive: true
-            )
-        }
-        .buttonStyle(.plain)
     }
 }
 

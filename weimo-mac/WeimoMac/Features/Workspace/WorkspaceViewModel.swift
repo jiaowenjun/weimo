@@ -20,12 +20,14 @@ final class WorkspaceViewModel: ObservableObject {
     let service: any WeimoServicing
     private let sessionStore: SessionStore
     private let pageSize = 20
+    private let loadMorePrefetchThreshold = 3
 
     private var nextCursor: String?
     private var totalCount = 0
     private var hasMorePages = false
     private var hasLoadedOnce = false
-    private var searchTask: Task<Void, Never>?
+    private var filterRefreshTask: Task<Void, Never>?
+    private var filterRefreshGeneration = 0
 
     init(service: any WeimoServicing, sessionStore: SessionStore) {
         self.service = service
@@ -51,6 +53,8 @@ final class WorkspaceViewModel: ObservableObject {
     }
 
     func reloadWorkspace() async {
+        filterRefreshTask?.cancel()
+        filterRefreshGeneration += 1
         isLoading = true
         defer { isLoading = false }
 
@@ -72,6 +76,15 @@ final class WorkspaceViewModel: ObservableObject {
         } catch {
             handle(error)
         }
+    }
+
+    func loadMoreIfNeeded(currentMemoID: MemoID) async {
+        guard hasMorePages, !isLoadingMore else { return }
+
+        let prefetchCandidates = memos.suffix(loadMorePrefetchThreshold)
+        guard prefetchCandidates.contains(where: { $0.id == currentMemoID }) else { return }
+
+        await loadMore()
     }
 
     func openNewMemo() {
@@ -126,8 +139,9 @@ final class WorkspaceViewModel: ObservableObject {
     }
 
     func selectTag(_ tag: String) {
+        guard selectedTag != tag else { return }
         selectedTag = tag
-        Task { await refreshMemosForFilters() }
+        scheduleFilterRefresh()
     }
 
     func clearSelectedTag() {
@@ -135,54 +149,91 @@ final class WorkspaceViewModel: ObservableObject {
     }
 
     func selectHeatmapDay(_ day: String) {
+        let shouldRefresh = dateMode != .day || dateInput != day
         dateMode = .day
         dateInput = day
-        Task { await refreshMemosForFilters() }
+
+        guard shouldRefresh else { return }
+        scheduleFilterRefresh()
     }
 
     func selectToday() {
-        dateMode = .day
-        dateInput = Self.isoFormatter.string(from: Date())
-        Task { await refreshMemosForFilters() }
+        selectHeatmapDay(Self.isoFormatter.string(from: Date()))
     }
 
     func updateSearchText(_ value: String) {
+        guard searchText != value else { return }
         searchText = value
-        searchTask?.cancel()
-        searchTask = Task {
-            try? await Task.sleep(for: .milliseconds(250))
-            guard !Task.isCancelled else { return }
-            await refreshMemosForFilters()
-        }
+        scheduleFilterRefresh(debounce: .milliseconds(250))
     }
 
     func updateDateMode(_ value: MemoDateFilterMode) {
-        dateInput = MemoDateFilter.adapt(value: dateInput, to: value)
+        let adaptedValue = MemoDateFilter.adapt(value: dateInput, to: value)
+        guard dateMode != value || dateInput != adaptedValue else { return }
+
+        dateInput = adaptedValue
         dateMode = value
-        Task { await refreshMemosForFilters() }
+        scheduleFilterRefresh()
     }
 
     func updateDateInput(_ value: String) {
+        guard dateInput != value else { return }
         dateInput = value
-        Task { await refreshMemosForFilters() }
+        scheduleFilterRefresh()
     }
 
     func clearDateFilter() {
+        guard !dateInput.isEmpty else { return }
         dateInput = ""
-        Task { await refreshMemosForFilters() }
+        scheduleFilterRefresh()
     }
 
-    private func refreshMemosForFilters() async {
+    private func scheduleFilterRefresh(debounce: Duration? = nil) {
+        filterRefreshTask?.cancel()
+        filterRefreshGeneration += 1
+        let generation = filterRefreshGeneration
+
+        filterRefreshTask = Task { [weak self] in
+            guard let self else { return }
+
+            if let debounce {
+                try? await Task.sleep(for: debounce)
+            }
+
+            guard !Task.isCancelled else { return }
+            await self.performFilterRefresh(generation: generation)
+
+            if generation == self.filterRefreshGeneration {
+                self.filterRefreshTask = nil
+            }
+        }
+    }
+
+    private func performFilterRefresh(generation: Int) async {
         do {
             errorMessage = nil
-            try await loadFirstPage()
+            let page = try await loadFirstPage(query: makeQuery())
+
+            guard !Task.isCancelled, generation == filterRefreshGeneration else { return }
+            applyFirstPage(page)
+        } catch is CancellationError {
+            return
         } catch {
+            guard generation == filterRefreshGeneration else { return }
             handle(error)
         }
     }
 
     private func loadFirstPage() async throws {
-        let page = try await service.searchMemos(query: makeQuery(), cursor: nil, pageSize: pageSize)
+        let page = try await loadFirstPage(query: makeQuery())
+        applyFirstPage(page)
+    }
+
+    private func loadFirstPage(query: MemoSearchQuery) async throws -> MemoSearchPage {
+        try await service.searchMemos(query: query, cursor: nil, pageSize: pageSize)
+    }
+
+    private func applyFirstPage(_ page: MemoSearchPage) {
         memos = page.items
         nextCursor = page.nextCursor
         totalCount = page.totalCount

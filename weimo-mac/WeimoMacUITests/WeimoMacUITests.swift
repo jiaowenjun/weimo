@@ -24,6 +24,12 @@ final class WeimoMacUITests: XCTestCase {
             .firstMatch
     }
 
+    private func waitForNonExistence(_ element: XCUIElement, timeout: TimeInterval) -> Bool {
+        let predicate = NSPredicate(format: "exists == false")
+        let expectation = XCTNSPredicateExpectation(predicate: predicate, object: element)
+        return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
+    }
+
     func testLaunchShowsLoginByDefault() throws {
         let app = XCUIApplication()
         app.launchArguments = ["--uitesting"]
@@ -40,6 +46,18 @@ final class WeimoMacUITests: XCTestCase {
 
         XCTAssertTrue(app.buttons["workspace.newMemo"].waitForExistence(timeout: 2))
         XCTAssertTrue(memoCards(in: app).firstMatch.waitForExistence(timeout: 2))
+    }
+
+    func testLogoutButtonReturnsToLogin() throws {
+        let app = launchAuthenticatedApp()
+
+        let logoutButton = app.buttons["workspace.logout"]
+        XCTAssertTrue(logoutButton.waitForExistence(timeout: 2))
+
+        logoutButton.tap()
+
+        XCTAssertTrue(app.textFields["login.username"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.secureTextFields["login.password"].exists)
     }
 
     func testDateFilterPopoverCanOpen() throws {
@@ -99,6 +117,55 @@ final class WeimoMacUITests: XCTestCase {
 
         XCTAssertTrue(anyElement("workspace.activeFilter.tag", in: app).waitForExistence(timeout: 2))
         XCTAssertEqual(memoCards(in: app).count, 3)
+    }
+
+    func testQuickActionAllNotesClearsActiveTagFilter() throws {
+        let app = launchAuthenticatedApp()
+        let planningRow = anyElement("workspace.tagTree.row.工作/规划", in: app)
+        let activeTagFilter = anyElement("workspace.activeFilter.tag", in: app)
+        let allNotesButton = app.buttons["workspace.quickAction.allNotes"]
+
+        XCTAssertTrue(planningRow.waitForExistence(timeout: 2))
+        planningRow.tap()
+
+        XCTAssertTrue(activeTagFilter.waitForExistence(timeout: 2))
+        XCTAssertTrue(allNotesButton.waitForExistence(timeout: 2))
+
+        allNotesButton.tap()
+
+        XCTAssertTrue(waitForNonExistence(activeTagFilter, timeout: 2))
+    }
+
+    func testQuickActionTodayAppliesDateFilter() throws {
+        let app = launchAuthenticatedApp()
+        let todayButton = app.buttons["workspace.quickAction.today"]
+        let activeDateFilter = anyElement("workspace.activeFilter.date", in: app)
+
+        XCTAssertTrue(todayButton.waitForExistence(timeout: 2))
+        XCTAssertFalse(activeDateFilter.exists)
+
+        todayButton.tap()
+
+        XCTAssertTrue(activeDateFilter.waitForExistence(timeout: 2))
+    }
+
+    func testWorkspaceEmptyStatesUseConciseCopy() throws {
+        let emptyApp = launchAuthenticatedApp(additionalArguments: ["--ui-memo-count=0"])
+
+        XCTAssertTrue(emptyApp.staticTexts["暂无笔记"].waitForExistence(timeout: 2))
+        XCTAssertTrue(emptyApp.staticTexts["写一条，或换个上下文。"].exists)
+
+        emptyApp.terminate()
+
+        let filteredApp = launchAuthenticatedApp()
+        let searchField = filteredApp.searchFields["搜索笔记"]
+
+        XCTAssertTrue(searchField.waitForExistence(timeout: 2))
+        searchField.tap()
+        searchField.typeText("不会命中的搜索条件")
+
+        XCTAssertTrue(filteredApp.staticTexts["没有筛选结果"].waitForExistence(timeout: 2))
+        XCTAssertTrue(filteredApp.staticTexts["换个条件试试。"].exists)
     }
 
     func testTappingDisclosureOnlyCollapsesTree() throws {

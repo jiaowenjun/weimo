@@ -306,7 +306,7 @@ struct MemoEditorDraft: Identifiable {
     var saveLabel: String {
         switch mode {
         case .create:
-            return "创建"
+            return "发送"
         case .edit:
             return "保存"
         }

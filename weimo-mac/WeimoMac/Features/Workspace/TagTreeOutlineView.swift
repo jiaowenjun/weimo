@@ -194,7 +194,7 @@ private struct TagTreeOutlineRow: View {
                 Button(action: onToggleExpanded) {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(WeimoTheme.secondaryText)
                         .rotationEffect(.degrees(isExpanded ? 90 : 0))
                         .frame(width: 12, height: 12)
                 }
@@ -214,12 +214,12 @@ private struct TagTreeOutlineRow: View {
             Text("\(row.itemCount)")
                 .font(.system(size: 11, weight: .semibold, design: .rounded))
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .foregroundStyle(WeimoTheme.secondaryText)
                 .padding(.horizontal, 7)
                 .padding(.vertical, 3)
                 .background(
                     Capsule(style: .continuous)
-                        .fill(isSelected ? Color.accentColor.opacity(0.18) : Color.primary.opacity(0.06))
+                        .fill(isSelected ? WeimoTheme.primary.opacity(0.16) : WeimoTheme.accentFill)
                 )
         }
         .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)

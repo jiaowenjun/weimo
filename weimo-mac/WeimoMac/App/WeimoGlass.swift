@@ -1,6 +1,184 @@
 import AppKit
 import SwiftUI
 
+struct WeimoPalette: Equatable {
+    let background: NSColor
+    let foreground: NSColor
+    let muted: NSColor
+    let mutedForeground: NSColor
+    let panel: NSColor
+    let panelSoft: NSColor
+    let border: NSColor
+    let input: NSColor
+    let primary: NSColor
+    let accent: NSColor
+}
+
+enum WeimoTheme {
+    static let light = WeimoPalette(
+        background: .weimoHex(0xF8F5F1),
+        foreground: .weimoHex(0x1B232C),
+        muted: .weimoHex(0xEFEBE7),
+        mutedForeground: .weimoHex(0x646F7D),
+        panel: .weimoHex(0xFFFFFF),
+        panelSoft: .weimoHex(0xF4F1EB),
+        border: .weimoHex(0xDCD6D0),
+        input: .weimoHex(0xE6E0DB),
+        primary: .weimoHex(0xCA4E21),
+        accent: .weimoHex(0xEEE9E2)
+    )
+
+    static let dark = WeimoPalette(
+        background: .weimoHex(0x161B22),
+        foreground: .weimoHex(0xF3F1EC),
+        muted: .weimoHex(0x252A32),
+        mutedForeground: .weimoHex(0xBEB6AC),
+        panel: .weimoHex(0x191E24),
+        panelSoft: .weimoHex(0x222830),
+        border: .weimoHex(0x343A42),
+        input: .weimoHex(0x2C323A),
+        primary: .weimoHex(0xF38144),
+        accent: .weimoHex(0x272D35)
+    )
+
+    enum NSColors {
+        static let background = dynamic("background", \.background)
+        static let foreground = dynamic("foreground", \.foreground)
+        static let muted = dynamic("muted", \.muted)
+        static let mutedForeground = dynamic("mutedForeground", \.mutedForeground)
+        static let panel = dynamic("panel", \.panel)
+        static let panelSoft = dynamic("panelSoft", \.panelSoft)
+        static let border = dynamic("border", \.border)
+        static let input = dynamic("input", \.input)
+        static let primary = dynamic("primary", \.primary)
+        static let accent = dynamic("accent", \.accent)
+    }
+
+    static let background = Color(nsColor: NSColors.background)
+    static let foreground = Color(nsColor: NSColors.foreground)
+    static let muted = Color(nsColor: NSColors.muted)
+    static let secondaryText = Color(nsColor: NSColors.mutedForeground)
+    static let panel = Color(nsColor: NSColors.panel)
+    static let panelSoft = Color(nsColor: NSColors.panelSoft)
+    static let border = Color(nsColor: NSColors.border)
+    static let input = Color(nsColor: NSColors.input)
+    static let primary = Color(nsColor: NSColors.primary)
+    static let accentFill = Color(nsColor: NSColors.accent)
+    static let tertiaryText = Color(nsColor: NSColors.mutedForeground).opacity(0.72)
+
+    static func palette(for colorScheme: ColorScheme) -> WeimoPalette {
+        colorScheme == .dark ? dark : light
+    }
+
+    static func palette(for appearance: NSAppearance) -> WeimoPalette {
+        switch appearance.bestMatch(from: [.darkAqua, .vibrantDark, .aqua, .vibrantLight]) {
+        case .some(.darkAqua), .some(.vibrantDark):
+            return dark
+        default:
+            return light
+        }
+    }
+
+    static func glassFallbackFill(for role: WeimoGlassRole, colorScheme: ColorScheme) -> Color {
+        switch role {
+        case .hero:
+            return panel.opacity(colorScheme == .dark ? 0.82 : 0.9)
+        case .panel, .overlay:
+            return panel.opacity(colorScheme == .dark ? 0.78 : 0.86)
+        case .toolbar:
+            return panelSoft.opacity(colorScheme == .dark ? 0.84 : 0.9)
+        case .card:
+            return panel.opacity(colorScheme == .dark ? 0.74 : 0.82)
+        case .chip:
+            return accentFill.opacity(colorScheme == .dark ? 0.94 : 0.98)
+        case .editorPane:
+            return panel.opacity(colorScheme == .dark ? 0.76 : 0.84)
+        }
+    }
+
+    static func glassDefaultTint(for role: WeimoGlassRole, colorScheme: ColorScheme) -> Color? {
+        switch role {
+        case .hero:
+            return primary.opacity(colorScheme == .dark ? 0.16 : 0.08)
+        case .panel, .toolbar, .card, .chip, .editorPane, .overlay:
+            return nil
+        }
+    }
+
+    static func sceneGradient(for colorScheme: ColorScheme) -> [Color] {
+        let palette = palette(for: colorScheme)
+
+        if colorScheme == .dark {
+            return [
+                Color(nsColor: mix(palette.panel, with: palette.background, fraction: 0.16)),
+                Color(nsColor: mix(palette.panelSoft, with: palette.background, fraction: 0.08)),
+                Color(nsColor: palette.background),
+            ]
+        }
+
+        return [
+            Color(nsColor: mix(palette.panel, with: palette.background, fraction: 0.2)),
+            Color(nsColor: mix(palette.panelSoft, with: palette.background, fraction: 0.08)),
+            Color(nsColor: palette.background),
+        ]
+    }
+
+    static func sceneOrbTints(for style: WeimoSceneBackground.Style, colorScheme: ColorScheme) -> [Color] {
+        let palette = palette(for: colorScheme)
+        let warmOrb = Color(nsColor: palette.primary)
+        let softOrb = Color(nsColor: mix(palette.primary, with: palette.accent, fraction: 0.72))
+
+        return [
+            warmOrb.opacity(style.primaryOrbOpacity(for: colorScheme)),
+            softOrb.opacity(style.secondaryOrbOpacity(for: colorScheme)),
+        ]
+    }
+
+    static func sceneWash(for colorScheme: ColorScheme) -> Color {
+        colorScheme == .dark ? panel.opacity(0.12) : Color.white.opacity(0.16)
+    }
+
+    static func inputFill(for colorScheme: ColorScheme) -> Color {
+        input.opacity(colorScheme == .dark ? 0.9 : 0.96)
+    }
+
+    static func heatmapColor(for count: Int, colorScheme: ColorScheme) -> Color {
+        switch count {
+        case ..<1:
+            return accentFill.opacity(colorScheme == .dark ? 0.96 : 0.98)
+        case 1:
+            return primary.opacity(colorScheme == .dark ? 0.28 : 0.2)
+        case 2...3:
+            return primary.opacity(colorScheme == .dark ? 0.45 : 0.38)
+        case 4...5:
+            return primary.opacity(colorScheme == .dark ? 0.62 : 0.56)
+        default:
+            return primary.opacity(colorScheme == .dark ? 0.82 : 0.78)
+        }
+    }
+
+    private static func dynamic(
+        _ name: String,
+        _ keyPath: KeyPath<WeimoPalette, NSColor>
+    ) -> NSColor {
+        NSColor(name: NSColor.Name("WeimoTheme.\(name)")) { appearance in
+            palette(for: appearance)[keyPath: keyPath]
+        }
+    }
+
+    private static func mix(_ start: NSColor, with end: NSColor, fraction: CGFloat) -> NSColor {
+        let from = start.usingColorSpace(.sRGB) ?? start
+        let to = end.usingColorSpace(.sRGB) ?? end
+
+        return NSColor(
+            srgbRed: from.redComponent + ((to.redComponent - from.redComponent) * fraction),
+            green: from.greenComponent + ((to.greenComponent - from.greenComponent) * fraction),
+            blue: from.blueComponent + ((to.blueComponent - from.blueComponent) * fraction),
+            alpha: from.alphaComponent + ((to.alphaComponent - from.alphaComponent) * fraction)
+        )
+    }
+}
+
 enum WeimoGlassRole {
     case hero
     case panel
@@ -25,13 +203,8 @@ enum WeimoGlassRole {
         }
     }
 
-    var defaultTint: Color? {
-        switch self {
-        case .hero:
-            return Color.white.opacity(0.06)
-        case .panel, .toolbar, .card, .chip, .editorPane, .overlay:
-            return nil
-        }
+    func defaultTint(for colorScheme: ColorScheme) -> Color? {
+        WeimoTheme.glassDefaultTint(for: self, colorScheme: colorScheme)
     }
 
     var borderOpacity: Double {
@@ -87,81 +260,68 @@ enum WeimoGlassRole {
     }
 
     func fallbackFill(for colorScheme: ColorScheme) -> Color {
-        switch self {
-        case .hero:
-            return Color(nsColor: .windowBackgroundColor).opacity(colorScheme == .dark ? 0.78 : 0.88)
-        case .panel, .overlay:
-            return Color(nsColor: .windowBackgroundColor).opacity(colorScheme == .dark ? 0.72 : 0.82)
-        case .toolbar:
-            return Color(nsColor: .windowBackgroundColor).opacity(colorScheme == .dark ? 0.68 : 0.78)
-        case .card:
-            return Color(nsColor: .controlBackgroundColor).opacity(colorScheme == .dark ? 0.62 : 0.76)
-        case .chip:
-            return Color(nsColor: .controlBackgroundColor).opacity(colorScheme == .dark ? 0.5 : 0.64)
-        case .editorPane:
-            return Color(nsColor: .windowBackgroundColor).opacity(colorScheme == .dark ? 0.7 : 0.8)
-        }
+        WeimoTheme.glassFallbackFill(for: self, colorScheme: colorScheme)
     }
 }
 
 struct WeimoSceneBackground: View {
+    @Environment(\.colorScheme) private var colorScheme
+
     enum Style {
         case auth
         case workspace
         case editor
         case settings
 
-        var gradient: [Color] {
+        func primaryOrbOpacity(for colorScheme: ColorScheme) -> Double {
             switch self {
             case .auth:
-                return [
-                    Color(red: 0.98, green: 0.99, blue: 0.97),
-                    Color(red: 0.92, green: 0.96, blue: 0.93),
-                    Color(red: 0.87, green: 0.92, blue: 0.96),
-                ]
+                return colorScheme == .dark ? 0.2 : 0.14
             case .workspace:
-                return [
-                    Color(red: 0.97, green: 0.98, blue: 0.99),
-                    Color(red: 0.93, green: 0.95, blue: 0.98),
-                    Color(red: 0.91, green: 0.95, blue: 0.94),
-                ]
+                return colorScheme == .dark ? 0.18 : 0.12
             case .editor:
-                return [
-                    Color(red: 0.98, green: 0.98, blue: 0.99),
-                    Color(red: 0.94, green: 0.95, blue: 0.98),
-                    Color(red: 0.93, green: 0.96, blue: 0.95),
-                ]
+                return colorScheme == .dark ? 0.16 : 0.1
             case .settings:
-                return [
-                    Color(red: 0.98, green: 0.98, blue: 0.97),
-                    Color(red: 0.95, green: 0.96, blue: 0.98),
-                    Color(red: 0.94, green: 0.97, blue: 0.95),
-                ]
+                return colorScheme == .dark ? 0.14 : 0.09
             }
         }
 
-        var orbTints: [Color] {
+        func secondaryOrbOpacity(for colorScheme: ColorScheme) -> Double {
             switch self {
             case .auth:
-                return [
-                    Color(red: 0.54, green: 0.74, blue: 0.61).opacity(0.18),
-                    Color(red: 0.62, green: 0.74, blue: 0.95).opacity(0.16),
-                ]
+                return colorScheme == .dark ? 0.14 : 0.12
             case .workspace:
-                return [
-                    Color(red: 0.55, green: 0.73, blue: 0.95).opacity(0.14),
-                    Color(red: 0.45, green: 0.78, blue: 0.63).opacity(0.14),
-                ]
+                return colorScheme == .dark ? 0.12 : 0.1
             case .editor:
-                return [
-                    Color(red: 0.7, green: 0.74, blue: 0.96).opacity(0.14),
-                    Color(red: 0.62, green: 0.82, blue: 0.76).opacity(0.12),
-                ]
+                return colorScheme == .dark ? 0.1 : 0.08
             case .settings:
-                return [
-                    Color(red: 0.63, green: 0.76, blue: 0.95).opacity(0.12),
-                    Color(red: 0.62, green: 0.8, blue: 0.69).opacity(0.11),
-                ]
+                return colorScheme == .dark ? 0.09 : 0.07
+            }
+        }
+
+        func leadingOrbOffset(in size: CGSize) -> CGSize {
+            switch self {
+            case .auth:
+                return CGSize(width: -size.width * 0.24, height: -size.height * 0.2)
+            case .workspace:
+                return CGSize(width: -size.width * 0.2, height: -size.height * 0.16)
+            case .editor:
+                return CGSize(width: -size.width * 0.18, height: -size.height * 0.22)
+            case .settings:
+                return CGSize(width: -size.width * 0.22, height: -size.height * 0.14)
+            }
+        }
+
+        func trailingOrbOffset(in size: CGSize) -> CGSize {
+            switch self {
+            case .auth:
+                return CGSize(width: size.width * 0.28, height: size.height * 0.18)
+            case .workspace:
+                return CGSize(width: size.width * 0.24, height: size.height * 0.14)
+            case .editor:
+                return CGSize(width: size.width * 0.3, height: size.height * 0.2)
+            case .settings:
+                return CGSize(width: size.width * 0.26, height: size.height * 0.12)
             }
         }
     }
@@ -171,32 +331,42 @@ struct WeimoSceneBackground: View {
     var body: some View {
         GeometryReader { proxy in
             let size = proxy.size
+            let orbTints = WeimoTheme.sceneOrbTints(for: style, colorScheme: colorScheme)
 
             ZStack {
                 LinearGradient(
-                    colors: style.gradient,
+                    colors: WeimoTheme.sceneGradient(for: colorScheme),
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
 
                 Circle()
-                    .fill(style.orbTints[0])
+                    .fill(orbTints[0])
                     .frame(width: size.width * 0.55, height: size.width * 0.55)
                     .blur(radius: 30)
-                    .offset(x: -size.width * 0.22, y: -size.height * 0.18)
+                    .offset(style.leadingOrbOffset(in: size))
 
                 Circle()
-                    .fill(style.orbTints[1])
+                    .fill(orbTints[1])
                     .frame(width: size.width * 0.48, height: size.width * 0.48)
                     .blur(radius: 36)
-                    .offset(x: size.width * 0.28, y: size.height * 0.18)
+                    .offset(style.trailingOrbOffset(in: size))
 
                 Rectangle()
-                    .fill(.white.opacity(0.16))
+                    .fill(WeimoTheme.sceneWash(for: colorScheme))
                     .blendMode(.softLight)
             }
             .ignoresSafeArea()
         }
+    }
+}
+
+private extension NSColor {
+    static func weimoHex(_ value: UInt32, alpha: CGFloat = 1) -> NSColor {
+        let red = CGFloat((value >> 16) & 0xFF) / 255
+        let green = CGFloat((value >> 8) & 0xFF) / 255
+        let blue = CGFloat(value & 0xFF) / 255
+        return NSColor(srgbRed: red, green: green, blue: blue, alpha: alpha)
     }
 }
 
@@ -279,7 +449,7 @@ struct WeimoGlassSectionHeader: View {
 
             Spacer()
         }
-        .foregroundStyle(.secondary)
+        .foregroundStyle(WeimoTheme.secondaryText)
     }
 }
 
@@ -293,7 +463,7 @@ struct WeimoGlassOverlay<Content: View>: View {
     var body: some View {
         ZStack {
             Rectangle()
-                .fill(.black.opacity(0.12))
+                .fill(WeimoTheme.foreground.opacity(0.12))
                 .ignoresSafeArea()
 
             content()
@@ -327,14 +497,14 @@ struct WeimoGlassDialog<Actions: View>: View {
             HStack(spacing: 12) {
                 Image(systemName: systemImage)
                     .font(.title2.weight(.semibold))
-                    .foregroundStyle(tint ?? .accentColor)
+                    .foregroundStyle(tint ?? WeimoTheme.primary)
 
                 Text(title)
                     .font(.title3.weight(.semibold))
             }
 
             Text(message)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(WeimoTheme.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
 
             HStack(spacing: 12) {
@@ -367,7 +537,10 @@ struct WeimoGlassSurface: ViewModifier {
             }
         }
         .overlay {
-            shape.strokeBorder(Color.white.opacity(role.borderOpacity), lineWidth: 1)
+            shape.strokeBorder(
+                WeimoTheme.border.opacity(colorScheme == .dark ? role.borderOpacity * 1.3 : role.borderOpacity),
+                lineWidth: 1
+            )
         }
         .shadow(
             color: .black.opacity(role.shadowOpacity),
@@ -380,7 +553,7 @@ struct WeimoGlassSurface: ViewModifier {
     @available(macOS 26.0, *)
     @ViewBuilder
     private func glass(content: Content) -> some View {
-        let resolvedTint = tint ?? role.defaultTint
+        let resolvedTint = tint ?? role.defaultTint(for: colorScheme)
 
         if let resolvedTint {
             if interactive {
@@ -414,14 +587,14 @@ struct WeimoInputFieldStyle: ViewModifier {
             .padding(.vertical, 12)
             .background(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(
-                        Color(nsColor: .textBackgroundColor)
-                            .opacity(colorScheme == .dark ? 0.72 : 0.78)
-                    )
+                    .fill(WeimoTheme.inputFill(for: colorScheme))
             )
             .overlay {
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
+                    .strokeBorder(
+                        WeimoTheme.border.opacity(colorScheme == .dark ? 0.46 : 0.3),
+                        lineWidth: 1
+                    )
             }
     }
 }

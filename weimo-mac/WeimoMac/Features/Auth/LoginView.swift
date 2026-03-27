@@ -41,18 +41,14 @@ struct LoginView: View {
     }
 
     private var heroHeader: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 8) {
             Text("weimo")
                 .font(.system(size: 44, weight: .bold, design: .rounded))
 
-            Text("Mac 原生工作台")
-                .font(.title3.weight(.semibold))
-
-            Text("用更轻盈的 Liquid Glass 界面整理、回看和创作你的 Markdown 笔记。")
+            Text("记录、标记、回看。")
                 .font(.body)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(WeimoTheme.secondaryText)
                 .multilineTextAlignment(.center)
-                .frame(maxWidth: 440)
         }
     }
 
@@ -60,24 +56,26 @@ struct LoginView: View {
         WeimoGlassPanel(role: .hero, spacing: 20, padding: 24) {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("欢迎回来")
+                    Text("登录")
                         .font(.title2.weight(.semibold))
 
-                    Text("登录后即可继续浏览你的标签树、热力图和编辑器工作流。")
-                        .foregroundStyle(.secondary)
+                    Text("使用已有账号继续进入笔记工作台。")
+                        .foregroundStyle(WeimoTheme.secondaryText)
                 }
 
                 VStack(alignment: .leading, spacing: 14) {
                     fieldLabel("用户名")
-                    TextField("请输入用户名", text: $username)
+                    TextField("", text: $username)
                         .weimoInputFieldStyle()
                         .focused($focusedField, equals: .username)
+                        .accessibilityLabel("用户名")
                         .accessibilityIdentifier("login.username")
 
                     fieldLabel("密码")
-                    SecureField("请输入密码", text: $password)
+                    SecureField("", text: $password)
                         .weimoInputFieldStyle()
                         .focused($focusedField, equals: .password)
+                        .accessibilityLabel("密码")
                         .accessibilityIdentifier("login.password")
                 }
 
@@ -112,7 +110,7 @@ struct LoginView: View {
                         .accessibilityIdentifier("login.submit")
 
                         SettingsLink {
-                            Label("服务器设置", systemImage: "gearshape")
+                            Label("设置", systemImage: "gearshape")
                         }
                         .weimoGlassButton()
                         .accessibilityIdentifier("login.settings")
@@ -123,25 +121,14 @@ struct LoginView: View {
     }
 
     private var serverPanel: some View {
-        WeimoGlassPanel(role: .panel, spacing: 10, padding: 18) {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: "network")
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(.secondary)
+        WeimoGlassPanel(role: .panel, spacing: 8, padding: 18) {
+            VStack(alignment: .leading, spacing: 8) {
+                fieldLabel("服务器")
 
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("当前服务器")
-                        .font(.subheadline.weight(.semibold))
-
-                    Text(serverBaseURL)
-                        .font(.system(.caption, design: .monospaced))
-                        .textSelection(.enabled)
-                        .foregroundStyle(.primary)
-
-                    Text("支持填写 `http://127.0.0.1:8000` 或带 `/api` 的代理地址。")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
+                Text(serverBaseURL)
+                    .font(.system(.caption, design: .monospaced))
+                    .textSelection(.enabled)
+                    .foregroundStyle(WeimoTheme.foreground)
             }
         }
     }
@@ -149,7 +136,7 @@ struct LoginView: View {
     private func fieldLabel(_ text: String) -> some View {
         Text(text)
             .font(.subheadline.weight(.semibold))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(WeimoTheme.secondaryText)
     }
 
     private func submit() async {

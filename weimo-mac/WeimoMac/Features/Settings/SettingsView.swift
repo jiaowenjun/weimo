@@ -38,36 +38,26 @@ struct SettingsView: View {
             Text("设置")
                 .font(.largeTitle.weight(.bold))
                 .accessibilityIdentifier("settings.title")
-
-            Text("保持工作区的服务器连接与外观风格统一。")
-                .foregroundStyle(.secondary)
         }
     }
 
     private var serverPanel: some View {
-        WeimoGlassPanel(title: "服务端", icon: "network", role: .panel) {
+        WeimoGlassPanel(role: .panel) {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Server URL")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                fieldLabel("服务器")
 
                 TextField("http://127.0.0.1:8000/api", text: $serverBaseURL)
                     .weimoInputFieldStyle()
+                    .accessibilityLabel("服务器")
                     .accessibilityIdentifier("settings.serverURL")
-
-                Text("支持填写 `http://127.0.0.1:8000` 或带 `/api` 的代理地址。")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
             }
         }
     }
 
     private var appearancePanel: some View {
-        WeimoGlassPanel(title: "外观", icon: "circle.lefthalf.filled", role: .panel) {
+        WeimoGlassPanel(role: .panel) {
             VStack(alignment: .leading, spacing: 12) {
-                Text("主题")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                fieldLabel("主题")
 
                 Picker("主题", selection: $appearanceRawValue) {
                     ForEach(AppearancePreference.allCases) { preference in
@@ -75,13 +65,16 @@ struct SettingsView: View {
                     }
                 }
                 .pickerStyle(.segmented)
+                .accessibilityLabel("主题")
                 .accessibilityIdentifier("settings.appearance")
-
-                Text("默认跟随系统，也可以固定在浅色或深色。")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
             }
         }
+    }
+
+    private func fieldLabel(_ text: String) -> some View {
+        Text(text)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(WeimoTheme.secondaryText)
     }
 
     private func normalized(_ input: String) -> String {

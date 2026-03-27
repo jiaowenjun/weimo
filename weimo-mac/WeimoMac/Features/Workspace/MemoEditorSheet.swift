@@ -45,18 +45,7 @@ struct MemoEditorSheet: View {
 
     private var toolbar: some View {
         VStack(spacing: 14) {
-            HStack(alignment: .top, spacing: 14) {
-                WeimoGlassPanel(role: .toolbar, spacing: 10, padding: 16) {
-                    Text("富文本 Markdown")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-
-                    Text("基础 Markdown 会自动转换成所见即所得样式，保存时仍回写成 Markdown。")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: 320, alignment: .leading)
-                }
-
+            HStack {
                 Spacer(minLength: 0)
 
                 Button {
@@ -92,21 +81,13 @@ struct MemoEditorSheet: View {
     }
 
     private var content: some View {
-        editorPane
-    }
-
-    private var editorPane: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            paneHeader(title: "笔记", subtitle: "行首输入 #、-、1.、> 或 **text** 会自动转换")
-
-            RichMarkdownEditor(
-                state: editorState,
-                accessibilityIdentifier: "editor.text"
-            )
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .background(editorContentBackground)
-        }
+        RichMarkdownEditor(
+            state: editorState,
+            accessibilityIdentifier: "editor.text"
+        )
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(18)
+        .background(editorContentBackground)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .weimoGlassSurface(.editorPane)
     }
@@ -135,23 +116,12 @@ struct MemoEditorSheet: View {
         .weimoGlassSurface(.toolbar)
     }
 
-    private func paneHeader(title: String, subtitle: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(.headline)
-
-            Text(subtitle)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-        }
-    }
-
     private var editorContentBackground: some View {
         RoundedRectangle(cornerRadius: 18, style: .continuous)
-            .fill(Color(nsColor: .textBackgroundColor).opacity(0.78))
+            .fill(WeimoTheme.input)
             .overlay {
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
+                    .strokeBorder(WeimoTheme.border.opacity(0.3), lineWidth: 1)
             }
     }
 
@@ -162,27 +132,24 @@ struct MemoEditorSheet: View {
         HStack(spacing: 14) {
             Text("\(stats.wordCount) 词")
             Text("\(stats.characterCount) 字符")
-            Text("最后一行用 #标签/路径 收束")
 
             if stats.tagCount > 0 {
                 WeimoGlassGroup(spacing: 8) {
                     HStack(spacing: 8) {
-                        Text("标签")
-                            .foregroundStyle(.secondary)
-
                         ForEach(stats.tags, id: \.self) { tag in
                             Text("#\(tag)")
                                 .font(.caption)
+                                .foregroundStyle(WeimoTheme.primary)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 6)
-                                .weimoGlassSurface(.chip, tint: Color.accentColor.opacity(0.1))
+                                .weimoGlassSurface(.chip, tint: WeimoTheme.primary.opacity(0.1))
                         }
                     }
                 }
             }
         }
         .font(.footnote)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(WeimoTheme.secondaryText)
     }
 }
 

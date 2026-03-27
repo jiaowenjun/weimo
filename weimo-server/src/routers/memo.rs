@@ -3,8 +3,8 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 
 use crate::data::{
-    Claims, Memo, MemoCreate, MemoDb, MemoId, MemoSearchPage, MemoSearchQuery,
-    MemoSearchRequest, MemoUpdate, UserDb,
+    Claims, Memo, MemoCreate, MemoDb, MemoId, MemoSearchPage, MemoSearchRequest, MemoUpdate,
+    UserDb,
 };
 use crate::error::WeimoResult;
 use crate::routers::AppState;
@@ -112,7 +112,7 @@ async fn delete_memo<U: UserDb, M: MemoDb>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::data::{DataManager, MdDb, MemoTextFilter, UserCreate};
+    use crate::data::{DataManager, MdDb, MemoSearchQuery, MemoTextFilter, UserCreate};
     use crate::error::WeimoError;
     use tokio::time::{Duration, sleep};
     use time::OffsetDateTime;

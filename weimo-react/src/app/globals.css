@@ -103,6 +103,179 @@
 }
 
 @layer utilities {
+  .home-root {
+    position: relative;
+    overflow: hidden;
+    padding-inline: 1rem;
+    padding-bottom: 3.25rem;
+  }
+
+  .home-root::before,
+  .home-root::after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    z-index: -1;
+    width: min(62vw, 720px);
+    height: min(62vw, 720px);
+    border-radius: 9999px;
+    filter: blur(12px);
+  }
+
+  .home-root::before {
+    left: -14%;
+    top: -26%;
+    background: radial-gradient(
+      circle at 40% 40%,
+      hsl(var(--primary) / 0.2),
+      transparent 72%
+    );
+  }
+
+  .home-root::after {
+    right: -24%;
+    top: 8%;
+    background: radial-gradient(
+      circle at 54% 46%,
+      hsl(var(--accent-foreground) / 0.08),
+      transparent 76%
+    );
+  }
+
+  .home-shell {
+    margin-inline: auto;
+    width: min(100%, 1120px);
+  }
+
+  .home-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-block: 1.25rem;
+  }
+
+  .home-hero {
+    display: grid;
+    align-items: center;
+    gap: 2rem;
+    min-height: calc(100svh - 104px);
+    padding-block: 0.5rem 1.5rem;
+  }
+
+  .home-hero-copy {
+    max-width: 34rem;
+  }
+
+  .home-hero-note {
+    max-width: 28rem;
+    border-top: 1px solid hsl(var(--border) / 0.74);
+    padding-top: 1rem;
+  }
+
+  .home-hero-visual {
+    width: 100%;
+  }
+
+  .home-hero-mock {
+    display: grid;
+    overflow: hidden;
+    border-radius: 1.7rem;
+    border: 1px solid hsl(var(--border) / 0.8);
+    background: hsl(var(--panel) / 0.94);
+    box-shadow:
+      0 28px 64px -42px rgba(27, 22, 16, 0.32),
+      0 1px 0 rgba(255, 255, 255, 0.5) inset;
+  }
+
+  .home-hero-mock-sidebar {
+    border-bottom: 1px solid hsl(var(--border) / 0.72);
+    background: hsl(var(--panel-soft) / 0.82);
+    padding: 1rem;
+  }
+
+  .home-hero-mock-main {
+    padding: 1rem;
+  }
+
+  .home-hero-heat {
+    height: 0.45rem;
+    width: 0.45rem;
+    border-radius: 9999px;
+    border: 1px solid rgba(0, 0, 0, 0.05);
+  }
+
+  .home-hero-heat-0 {
+    background: hsl(var(--muted-foreground) / 0.2);
+  }
+
+  .home-hero-heat-1 {
+    background: hsl(var(--primary) / 0.42);
+  }
+
+  .home-hero-heat-2 {
+    background: hsl(var(--primary) / 0.58);
+  }
+
+  .home-hero-heat-3 {
+    background: hsl(var(--primary) / 0.78);
+  }
+
+  .home-support {
+    border-top: 1px solid hsl(var(--border) / 0.75);
+    padding-top: 2.1rem;
+  }
+
+  .home-support-grid {
+    display: grid;
+    gap: 0.8rem;
+    margin-top: 1rem;
+  }
+
+  .home-support-item {
+    border-left: 1px solid hsl(var(--border) / 0.78);
+    padding-left: 0.85rem;
+  }
+
+  .home-support-index {
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .home-support-title {
+    margin-top: 0.4rem;
+    font-family: var(--font-serif);
+    font-size: 1.52rem;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+    color: hsl(var(--foreground));
+  }
+
+  .home-support-text {
+    margin-top: 0.45rem;
+    max-width: 18rem;
+    font-size: 0.94rem;
+    line-height: 1.62;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .home-final-cta {
+    margin-top: 2.3rem;
+    border-radius: 1.5rem;
+    border: 1px solid hsl(var(--border) / 0.78);
+    background: linear-gradient(
+      130deg,
+      hsl(var(--panel) / 0.94),
+      hsl(var(--panel-soft) / 0.8)
+    );
+    box-shadow: 0 24px 64px -44px rgba(30, 24, 19, 0.28);
+  }
+
+  .home-final-cta-inner {
+    padding: 1.4rem 1.1rem 1.55rem;
+  }
+
   .page-shell {
     margin-inline: auto;
     width: min(100%, 1000px);
@@ -187,6 +360,20 @@
   }
 
   @media (min-width: 640px) {
+    .home-root {
+      padding-inline: 1.5rem;
+      padding-bottom: 3.8rem;
+    }
+
+    .home-hero-mock-sidebar,
+    .home-hero-mock-main {
+      padding: 1.2rem;
+    }
+
+    .home-final-cta-inner {
+      padding: 1.8rem 1.6rem 1.95rem;
+    }
+
     .page-shell-frame {
       padding-inline: 1.5rem;
     }
@@ -196,7 +383,60 @@
     }
   }
 
+  @media (min-width: 920px) {
+    .home-hero {
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      gap: 2.6rem;
+      padding-block: 0.9rem 1.7rem;
+    }
+
+    .home-hero-mock {
+      grid-template-columns: 240px minmax(0, 1fr);
+      min-height: 500px;
+    }
+
+    .home-hero-mock-sidebar {
+      border-bottom: 0;
+      border-right: 1px solid hsl(var(--border) / 0.72);
+    }
+
+    .home-support-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    .home-final-cta-inner {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1.4rem;
+    }
+  }
+
   @media (max-width: 768px) {
+    .home-root {
+      padding-inline: 0;
+      padding-bottom: 2.8rem;
+    }
+
+    .home-shell {
+      padding-inline: 1rem;
+    }
+
+    .home-nav {
+      padding-block: 1rem 0.9rem;
+    }
+
+    .home-hero {
+      min-height: unset;
+      gap: 1.2rem;
+      padding-block: 0.5rem 1.1rem;
+    }
+
+    .home-final-cta {
+      margin-top: 1.8rem;
+    }
+
     .page-shell-frame,
     .page-shell-frame-tight {
       padding-inline: 0;
@@ -707,6 +947,41 @@
   background: rgba(255, 115, 53, 0.92);
 }
 
+.dark .home-hero-mock {
+  background: hsl(var(--panel) / 0.96);
+  box-shadow:
+    0 30px 70px -46px rgba(0, 0, 0, 0.7),
+    0 1px 0 rgba(255, 255, 255, 0.06) inset;
+}
+
+.dark .home-hero-mock-sidebar {
+  background: hsl(var(--panel-soft) / 0.74);
+}
+
+.dark .home-hero-heat-0 {
+  background: hsl(var(--muted-foreground) / 0.24);
+}
+
+.dark .home-hero-heat-1 {
+  background: hsl(var(--primary) / 0.4);
+}
+
+.dark .home-hero-heat-2 {
+  background: hsl(var(--primary) / 0.56);
+}
+
+.dark .home-hero-heat-3 {
+  background: hsl(var(--primary) / 0.74);
+}
+
+.dark .home-final-cta {
+  background: linear-gradient(
+    130deg,
+    hsl(var(--panel) / 0.92),
+    hsl(var(--panel-soft) / 0.74)
+  );
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto !important;
@@ -716,6 +991,7 @@
   .transition-interactive-colors,
   .transition-interactive-opacity,
   .transition-surface,
+  .home-hero-mock,
   .heat-cell,
   :where(.markdown-body, .tiptap) a {
     transition-duration: 0.01ms !important;

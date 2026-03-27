@@ -35,6 +35,7 @@ pub trait ApiPort {
         page_size: usize,
     ) -> Result<MemoSearchPage>;
     async fn get_memo(&mut self, id: MemoId) -> Result<Memo>;
+    #[allow(dead_code)]
     async fn get_memos_batch(&mut self, ids: &[MemoId]) -> Result<Vec<Memo>>;
     async fn create_memo(&mut self, info: MemoCreate) -> Result<MemoId>;
     async fn update_memo(&mut self, id: MemoId, info: MemoCreate) -> Result<MemoId>;

@@ -44,6 +44,7 @@ impl ApiClient {
         mapper::memo_from_dto(dto)
     }
 
+    #[allow(dead_code)]
     pub async fn get_memos_batch(&mut self, ids: &[MemoId]) -> Result<Vec<Memo>> {
         if ids.is_empty() {
             return Ok(Vec::new());

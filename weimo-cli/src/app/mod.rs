@@ -828,10 +828,9 @@ impl App {
                             .pending_open_after_page_load
                             .take()
                             .is_some()
+                            && let Some(id) = self.selected_memo_id()
                         {
-                            if let Some(id) = self.selected_memo_id() {
-                                self.open_memo_preview_overlay(id);
-                            }
+                            self.open_memo_preview_overlay(id);
                         }
                     } else {
                         self.state.main.preview.pending_open_after_page_load = None;

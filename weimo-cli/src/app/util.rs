@@ -1,3 +1,4 @@
+#[allow(dead_code)]
 pub fn next_page_range(
     loaded: usize,
     total: usize,

@@ -30,6 +30,12 @@ final class WeimoMacUITests: XCTestCase {
         return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
     }
 
+    private func toggleTagDisclosure(_ tag: String, in app: XCUIApplication) {
+        let disclosure = anyElement("workspace.tagTree.disclosure.\(tag)", in: app)
+        XCTAssertTrue(disclosure.waitForExistence(timeout: 2))
+        disclosure.tap()
+    }
+
     func testLaunchShowsLoginByDefault() throws {
         let app = XCUIApplication()
         app.launchArguments = ["--uitesting"]
@@ -112,11 +118,21 @@ final class WeimoMacUITests: XCTestCase {
         let app = launchAuthenticatedApp()
         let planningRow = anyElement("workspace.tagTree.row.工作/规划", in: app)
 
+        toggleTagDisclosure("工作", in: app)
         XCTAssertTrue(planningRow.waitForExistence(timeout: 2))
         planningRow.tap()
 
         XCTAssertTrue(anyElement("workspace.activeFilter.tag", in: app).waitForExistence(timeout: 2))
         XCTAssertEqual(memoCards(in: app).count, 3)
+    }
+
+    func testTagTreeStartsCollapsed() throws {
+        let app = launchAuthenticatedApp()
+        let projectDisclosure = anyElement("workspace.tagTree.disclosure.项目", in: app)
+        let nestedRow = anyElement("workspace.tagTree.row.项目/weimo", in: app)
+
+        XCTAssertTrue(projectDisclosure.waitForExistence(timeout: 2))
+        XCTAssertFalse(nestedRow.exists)
     }
 
     func testQuickActionAllNotesClearsActiveTagFilter() throws {
@@ -125,6 +141,7 @@ final class WeimoMacUITests: XCTestCase {
         let activeTagFilter = anyElement("workspace.activeFilter.tag", in: app)
         let allNotesButton = app.buttons["workspace.quickAction.allNotes"]
 
+        toggleTagDisclosure("工作", in: app)
         XCTAssertTrue(planningRow.waitForExistence(timeout: 2))
         planningRow.tap()
 
@@ -168,18 +185,24 @@ final class WeimoMacUITests: XCTestCase {
         XCTAssertTrue(filteredApp.staticTexts["换个条件试试。"].exists)
     }
 
-    func testTappingDisclosureOnlyCollapsesTree() throws {
+    func testTappingDisclosureOnlyTogglesTreeWithoutSelecting() throws {
         let app = launchAuthenticatedApp()
         let disclosure = anyElement("workspace.tagTree.disclosure.项目", in: app)
         let nestedRow = anyElement("workspace.tagTree.row.项目/weimo", in: app)
+        let activeTagFilter = anyElement("workspace.activeFilter.tag", in: app)
 
         XCTAssertTrue(disclosure.waitForExistence(timeout: 2))
-        XCTAssertTrue(nestedRow.exists)
+        XCTAssertFalse(nestedRow.exists)
 
         disclosure.tap()
 
-        XCTAssertFalse(anyElement("workspace.activeFilter.tag", in: app).exists)
-        XCTAssertFalse(nestedRow.exists)
+        XCTAssertFalse(activeTagFilter.exists)
+        XCTAssertTrue(nestedRow.waitForExistence(timeout: 2))
+
+        disclosure.tap()
+
+        XCTAssertFalse(activeTagFilter.exists)
+        XCTAssertTrue(waitForNonExistence(nestedRow, timeout: 2))
     }
 
     func testSelectingMemoTagRevealsAndHighlightsTreeRow() throws {

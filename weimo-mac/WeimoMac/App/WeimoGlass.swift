@@ -142,19 +142,34 @@ enum WeimoTheme {
         input.opacity(colorScheme == .dark ? 0.9 : 0.96)
     }
 
-    static func heatmapColor(for count: Int, colorScheme: ColorScheme) -> Color {
+    static func heatmapBackground(for colorScheme: ColorScheme) -> Color {
+        Color(nsColor: heatmapBackgroundResolvedColor(for: colorScheme))
+    }
+
+    static func heatmapBackgroundResolvedColor(for colorScheme: ColorScheme) -> NSColor {
+        let palette = palette(for: colorScheme)
+        return mix(palette.panelSoft, with: palette.panel, fraction: colorScheme == .dark ? 0.08 : 0.14)
+    }
+
+    static func heatmapResolvedColor(for count: Int, colorScheme: ColorScheme) -> NSColor {
+        let palette = palette(for: colorScheme)
+
         switch count {
         case ..<1:
-            return accentFill.opacity(colorScheme == .dark ? 0.96 : 0.98)
+            return mix(palette.accent, with: palette.border, fraction: colorScheme == .dark ? 0.42 : 0.34)
         case 1:
-            return primary.opacity(colorScheme == .dark ? 0.28 : 0.2)
+            return palette.primary.withAlphaComponent(colorScheme == .dark ? 0.28 : 0.2)
         case 2...3:
-            return primary.opacity(colorScheme == .dark ? 0.45 : 0.38)
+            return palette.primary.withAlphaComponent(colorScheme == .dark ? 0.45 : 0.38)
         case 4...5:
-            return primary.opacity(colorScheme == .dark ? 0.62 : 0.56)
+            return palette.primary.withAlphaComponent(colorScheme == .dark ? 0.62 : 0.56)
         default:
-            return primary.opacity(colorScheme == .dark ? 0.82 : 0.78)
+            return palette.primary.withAlphaComponent(colorScheme == .dark ? 0.82 : 0.78)
         }
+    }
+
+    static func heatmapColor(for count: Int, colorScheme: ColorScheme) -> Color {
+        Color(nsColor: heatmapResolvedColor(for: count, colorScheme: colorScheme))
     }
 
     private static func dynamic(

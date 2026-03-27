@@ -19,7 +19,7 @@ struct TagTreeIndex {
 
     init(root: TagTree) {
         self.topLevelTags = root.children.map(\.tag)
-        self.defaultExpandedTags = Set(topLevelTags)
+        self.defaultExpandedTags = []
 
         var nodesByTag: [String: TagTree] = [:]
         var parentTagByTag: [String: String] = [:]
@@ -98,61 +98,24 @@ struct TagTreeOutlineView: View {
     @Binding var expandedTags: Set<String>
     let onSelect: (String) -> Void
 
-    private let rowHeight: CGFloat = 28
-    private let minimumHeight: CGFloat = 140
-    private let maximumHeight: CGFloat = 320
-
     private var visibleRows: [TagTreeVisibleRow] {
         index.visibleRows(expandedTags: expandedTags)
     }
 
-    private var selection: Binding<String?> {
-        Binding(
-            get: { selectedTag.isEmpty ? nil : selectedTag },
-            set: { newValue in
-                guard let newValue, newValue != selectedTag else { return }
-                onSelect(newValue)
-            }
-        )
-    }
-
-    private var idealHeight: CGFloat {
-        let contentHeight = CGFloat(visibleRows.count) * rowHeight + 12
-        return min(max(contentHeight, minimumHeight), maximumHeight)
-    }
-
     var body: some View {
-        ScrollViewReader { proxy in
-            List(selection: selection) {
-                ForEach(visibleRows) { row in
-                    TagTreeOutlineRow(
-                        row: row,
-                        isExpanded: expandedTags.contains(row.tag),
-                        isSelected: selectedTag == row.tag,
-                        onToggleExpanded: { toggleExpanded(for: row.tag) }
-                    )
-                    .id(row.tag)
-                    .tag(row.tag as String?)
-                    .listRowInsets(EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 8))
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
-                }
-            }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-            .background(Color.clear)
-            .environment(\.defaultMinListRowHeight, rowHeight)
-            .frame(minHeight: minimumHeight, idealHeight: idealHeight, maxHeight: maximumHeight)
-            .onAppear {
-                scrollToSelection(using: proxy)
-            }
-            .onChange(of: selectedTag) { _, _ in
-                scrollToSelection(using: proxy)
-            }
-            .onChange(of: visibleRows.map(\.id)) { _, _ in
-                scrollToSelection(using: proxy)
+        LazyVStack(alignment: .leading, spacing: 4) {
+            ForEach(visibleRows) { row in
+                TagTreeOutlineRow(
+                    row: row,
+                    isExpanded: expandedTags.contains(row.tag),
+                    isSelected: selectedTag == row.tag,
+                    onToggleExpanded: { toggleExpanded(for: row.tag) },
+                    onSelect: { onSelect(row.tag) }
+                )
+                .id(row.tag)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func toggleExpanded(for tag: String) {
@@ -162,17 +125,6 @@ struct TagTreeOutlineView: View {
             expandedTags.insert(tag)
         }
     }
-
-    private func scrollToSelection(using proxy: ScrollViewProxy) {
-        guard !selectedTag.isEmpty else { return }
-        guard visibleRows.contains(where: { $0.tag == selectedTag }) else { return }
-
-        DispatchQueue.main.async {
-            withAnimation(.snappy(duration: 0.18, extraBounce: 0)) {
-                proxy.scrollTo(selectedTag, anchor: .center)
-            }
-        }
-    }
 }
 
 private struct TagTreeOutlineRow: View {
@@ -180,9 +132,22 @@ private struct TagTreeOutlineRow: View {
     let isExpanded: Bool
     let isSelected: Bool
     let onToggleExpanded: () -> Void
+    let onSelect: () -> Void
 
     private var indentationWidth: CGFloat {
         CGFloat(row.depth) * 14
+    }
+
+    private var selectionBackground: some View {
+        RoundedRectangle(cornerRadius: 12, style: .continuous)
+            .fill(isSelected ? WeimoTheme.primary.opacity(0.1) : Color.clear)
+            .overlay {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(
+                        isSelected ? WeimoTheme.primary.opacity(0.18) : Color.clear,
+                        lineWidth: 1
+                    )
+            }
     }
 
     var body: some View {
@@ -222,8 +187,14 @@ private struct TagTreeOutlineRow: View {
                         .fill(isSelected ? WeimoTheme.primary.opacity(0.16) : WeimoTheme.accentFill)
                 )
         }
+        .padding(.horizontal, 8)
         .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+        .background(selectionBackground)
         .contentShape(Rectangle())
+        .gesture(
+            TapGesture().onEnded { onSelect() },
+            including: .gesture
+        )
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("workspace.tagTree.row.\(row.tag)")
         .accessibilityValue(isSelected ? "selected" : "unselected")

@@ -239,6 +239,17 @@ final class MemoUtilitiesTests: XCTestCase {
         assertColor(resolved(WeimoTheme.NSColors.accent, with: darkAppearance), hex: 0x272D35)
     }
 
+    func testHeatmapEmptyCellsStayDistinctFromHeatmapBackground() {
+        assertColorsAreDistinct(
+            WeimoTheme.heatmapResolvedColor(for: 0, colorScheme: .light),
+            WeimoTheme.heatmapBackgroundResolvedColor(for: .light)
+        )
+        assertColorsAreDistinct(
+            WeimoTheme.heatmapResolvedColor(for: 0, colorScheme: .dark),
+            WeimoTheme.heatmapBackgroundResolvedColor(for: .dark)
+        )
+    }
+
     private func assertColor(
         _ color: NSColor,
         hex: UInt32,
@@ -263,5 +274,23 @@ final class MemoUtilitiesTests: XCTestCase {
             resolvedColor = color.usingColorSpace(.sRGB) ?? color
         }
         return resolvedColor ?? color
+    }
+
+    private func assertColorsAreDistinct(
+        _ lhs: NSColor,
+        _ rhs: NSColor,
+        minimumDistance: CGFloat = 0.08,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        let left = lhs.usingColorSpace(.sRGB) ?? lhs
+        let right = rhs.usingColorSpace(.sRGB) ?? rhs
+        let distance =
+            abs(left.redComponent - right.redComponent) +
+            abs(left.greenComponent - right.greenComponent) +
+            abs(left.blueComponent - right.blueComponent) +
+            abs(left.alphaComponent - right.alphaComponent)
+
+        XCTAssertGreaterThan(distance, minimumDistance, file: file, line: line)
     }
 }

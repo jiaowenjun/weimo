@@ -77,6 +77,7 @@ pnpm --dir weimo-react build
 
 - [`weimo-server`](./weimo-server/README.md)
 - [`weimo-react`](./weimo-react/README.md)
+- [`Debian 12 HTTPS 部署（192.168.0.4）`](./docs/deploy/debian12-https-192.168.0.4.md)
 - [`weimo-mac`](./weimo-mac/README.md)
 - [`weimo-cli`](./weimo-cli/README.md)
 - [`treebag`](./treebag/README.md)

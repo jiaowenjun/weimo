@@ -6,11 +6,11 @@ final class TagTreeAndWorkspaceViewModelTests: XCTestCase {
     func testTagTreeIndexBuildsAncestorChainAndVisibleRows() {
         let index = TagTreeIndex(root: Self.makeTagTree())
 
-        XCTAssertEqual(index.defaultExpandedTags, Set(["工作", "学习", "生活"]))
+        XCTAssertEqual(index.defaultExpandedTags, [])
         XCTAssertEqual(index.ancestorTags(for: "工作/规划/季度"), ["工作", "工作/规划"])
         XCTAssertEqual(
             index.visibleRows(expandedTags: index.defaultExpandedTags).map(\.tag),
-            ["工作", "工作/规划", "工作/研发", "学习", "学习/SwiftUI", "生活", "生活/回顾"]
+            ["工作", "学习", "生活"]
         )
 
         let revealedTags = index.expandedTags(
@@ -21,7 +21,7 @@ final class TagTreeAndWorkspaceViewModelTests: XCTestCase {
         XCTAssertTrue(revealedTags.contains("工作/规划"))
         XCTAssertEqual(
             index.visibleRows(expandedTags: revealedTags).map(\.tag),
-            ["工作", "工作/规划", "工作/规划/季度", "工作/研发", "学习", "学习/SwiftUI", "生活", "生活/回顾"]
+            ["工作", "工作/规划", "工作/规划/季度", "工作/研发", "学习", "生活"]
         )
     }
 

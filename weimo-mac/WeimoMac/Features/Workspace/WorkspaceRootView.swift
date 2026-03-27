@@ -14,8 +14,19 @@ struct WorkspaceRootView: View {
 
     var body: some View {
         NavigationSplitView {
-            sidebar
-                .navigationSplitViewColumnWidth(min: 300, ideal: 340)
+            ScrollViewReader { proxy in
+                sidebar
+                    .navigationSplitViewColumnWidth(min: 300, ideal: 340)
+                    .onAppear {
+                        scrollToSelectedTag(using: proxy)
+                    }
+                    .onChange(of: viewModel.selectedTag) { _, _ in
+                        scrollToSelectedTag(using: proxy)
+                    }
+                    .onChange(of: visibleTagRowIDs) { _, _ in
+                        scrollToSelectedTag(using: proxy)
+                    }
+            }
         } detail: {
             detail
                 .background {
@@ -74,34 +85,59 @@ struct WorkspaceRootView: View {
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
-        ToolbarItemGroup(placement: .primaryAction) {
-            Button {
-                dateFilterPresented.toggle()
-            } label: {
-                Label("日期", systemImage: "calendar")
-            }
-            .weimoGlassButton()
-            .popover(isPresented: $dateFilterPresented, arrowEdge: .bottom) {
-                DateFilterPopover(viewModel: viewModel)
-                    .padding(8)
-            }
-            .accessibilityIdentifier("workspace.dateFilter")
+        ToolbarItem(placement: .primaryAction) {
+            HStack(spacing: 10) {
+                HStack(spacing: 4) {
+                    Button {
+                        dateFilterPresented.toggle()
+                    } label: {
+                        WorkspaceToolbarButtonLabel(
+                            title: "日期",
+                            systemImage: "calendar"
+                        )
+                    }
+                    .buttonStyle(WorkspaceToolbarSecondaryButtonStyle())
+                    .popover(isPresented: $dateFilterPresented, arrowEdge: .bottom) {
+                        DateFilterPopover(viewModel: viewModel)
+                            .padding(8)
+                    }
+                    .accessibilityIdentifier("workspace.dateFilter")
 
-            SettingsLink {
-                Label("设置", systemImage: "gearshape")
-            }
-            .weimoGlassButton()
-            .accessibilityIdentifier("workspace.settings")
+                    toolbarDivider
 
-            Button {
-                viewModel.openNewMemo()
-            } label: {
-                Label("新建", systemImage: "plus")
+                    SettingsLink {
+                        WorkspaceToolbarButtonLabel(
+                            title: "设置",
+                            systemImage: "gearshape"
+                        )
+                    }
+                    .buttonStyle(WorkspaceToolbarSecondaryButtonStyle())
+                    .accessibilityIdentifier("workspace.settings")
+                }
+                .padding(4)
+                .background(WorkspaceToolbarClusterBackground())
+
+                Button {
+                    viewModel.openNewMemo()
+                } label: {
+                    WorkspaceToolbarButtonLabel(
+                        title: "新建",
+                        systemImage: "plus",
+                        prominent: true
+                    )
+                }
+                .buttonStyle(WorkspaceToolbarProminentButtonStyle())
+                .keyboardShortcut("n")
+                .accessibilityIdentifier("workspace.newMemo")
             }
-            .weimoGlassButton(prominent: true)
-            .keyboardShortcut("n")
-            .accessibilityIdentifier("workspace.newMemo")
+            .fixedSize(horizontal: true, vertical: false)
         }
+    }
+
+    private var toolbarDivider: some View {
+        Rectangle()
+            .fill(WeimoTheme.border.opacity(0.24))
+            .frame(width: 1, height: 18)
     }
 
     private var sidebar: some View {
@@ -312,6 +348,12 @@ struct WorkspaceRootView: View {
         return currentUser.nickname.isEmpty ? currentUser.username : currentUser.nickname
     }
 
+    private var visibleTagRowIDs: [String] {
+        guard let tagTree = viewModel.tagTree else { return [] }
+        let index = TagTreeIndex(root: tagTree)
+        return index.visibleRows(expandedTags: expandedTags).map(\.id)
+    }
+
     private var hasActiveMemoFilters: Bool {
         !viewModel.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
             !viewModel.selectedTag.isEmpty ||
@@ -334,16 +376,26 @@ struct WorkspaceRootView: View {
 
         let index = TagTreeIndex(root: tagTree)
         let preservedExpandedTags = Set(expandedTags.filter(index.contains))
-        let baselineExpandedTags = preservedExpandedTags.union(index.defaultExpandedTags)
-        expandedTags = index.expandedTags(revealing: viewModel.selectedTag, from: baselineExpandedTags)
+        expandedTags = index.expandedTags(revealing: viewModel.selectedTag, from: preservedExpandedTags)
     }
 
     private func revealSelectedTag(_ tag: String) {
         guard let tagTree = viewModel.tagTree, !tag.isEmpty else { return }
 
         let index = TagTreeIndex(root: tagTree)
-        let baselineExpandedTags = expandedTags.union(index.defaultExpandedTags)
-        expandedTags = index.expandedTags(revealing: tag, from: baselineExpandedTags)
+        expandedTags = index.expandedTags(revealing: tag, from: expandedTags)
+    }
+
+    private func scrollToSelectedTag(using proxy: ScrollViewProxy) {
+        let selectedTag = viewModel.selectedTag
+        guard !selectedTag.isEmpty else { return }
+        guard visibleTagRowIDs.contains(selectedTag) else { return }
+
+        DispatchQueue.main.async {
+            withAnimation(.snappy(duration: 0.18, extraBounce: 0)) {
+                proxy.scrollTo(selectedTag, anchor: .center)
+            }
+        }
     }
 }
 
@@ -358,6 +410,124 @@ private enum WorkspaceDialogState: Identifiable {
         case let .error(message):
             return "error-\(message)"
         }
+    }
+}
+
+private struct WorkspaceToolbarButtonLabel: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    let title: String
+    let systemImage: String
+    var prominent = false
+
+    var body: some View {
+        HStack(spacing: prominent ? 9 : 8) {
+            if prominent {
+                Image(systemName: systemImage)
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(WeimoTheme.primary)
+                    .frame(width: 18, height: 18)
+                    .background(
+                        Circle()
+                            .fill(Color.white.opacity(colorScheme == .dark ? 0.94 : 0.92))
+                    )
+            } else {
+                Image(systemName: systemImage)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(WeimoTheme.secondaryText)
+                    .frame(width: 14)
+            }
+
+            Text(title)
+                .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                .foregroundStyle(prominent ? Color.white.opacity(0.96) : WeimoTheme.foreground)
+        }
+        .lineLimit(1)
+    }
+}
+
+private struct WorkspaceToolbarClusterBackground: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        Capsule(style: .continuous)
+            .fill(colorScheme == .dark ? WeimoTheme.panel.opacity(0.74) : Color.white.opacity(0.9))
+            .overlay {
+                Capsule(style: .continuous)
+                    .strokeBorder(
+                        WeimoTheme.border.opacity(colorScheme == .dark ? 0.34 : 0.22),
+                        lineWidth: 0.8
+                    )
+            }
+            .shadow(
+                color: .black.opacity(colorScheme == .dark ? 0.12 : 0.04),
+                radius: 12,
+                x: 0,
+                y: 4
+            )
+    }
+}
+
+private struct WorkspaceToolbarSecondaryButtonStyle: ButtonStyle {
+    @Environment(\.colorScheme) private var colorScheme
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background {
+                Capsule(style: .continuous)
+                    .fill(
+                        configuration.isPressed
+                            ? WeimoTheme.primary.opacity(colorScheme == .dark ? 0.18 : 0.1)
+                            : Color.clear
+                    )
+            }
+            .contentShape(Capsule(style: .continuous))
+            .scaleEffect(configuration.isPressed ? 0.985 : 1)
+            .animation(.snappy(duration: 0.16, extraBounce: 0), value: configuration.isPressed)
+    }
+}
+
+private struct WorkspaceToolbarProminentButtonStyle: ButtonStyle {
+    @Environment(\.colorScheme) private var colorScheme
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .padding(.horizontal, 14)
+            .padding(.vertical, 9)
+            .background(background(isPressed: configuration.isPressed))
+            .overlay {
+                Capsule(style: .continuous)
+                    .strokeBorder(
+                        Color.white.opacity(colorScheme == .dark ? 0.16 : 0.24),
+                        lineWidth: 0.8
+                    )
+            }
+            .contentShape(Capsule(style: .continuous))
+            .shadow(
+                color: WeimoTheme.primary.opacity(colorScheme == .dark ? 0.28 : 0.18),
+                radius: configuration.isPressed ? 8 : 12,
+                x: 0,
+                y: configuration.isPressed ? 3 : 6
+            )
+            .scaleEffect(configuration.isPressed ? 0.985 : 1)
+            .animation(.snappy(duration: 0.16, extraBounce: 0), value: configuration.isPressed)
+    }
+
+    @ViewBuilder
+    private func background(isPressed: Bool) -> some View {
+        Capsule(style: .continuous)
+            .fill(
+                LinearGradient(
+                    colors: [
+                        WeimoTheme.primary.opacity(colorScheme == .dark ? (isPressed ? 0.82 : 0.94) : (isPressed ? 0.88 : 1)),
+                        WeimoTheme.primary.opacity(colorScheme == .dark ? (isPressed ? 0.66 : 0.78) : (isPressed ? 0.82 : 0.92)),
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            )
     }
 }
 
@@ -778,6 +948,12 @@ private struct HeatmapView: View {
                             if activeDate == cell.dateString {
                                 RoundedRectangle(cornerRadius: 4, style: .continuous)
                                     .stroke(WeimoTheme.primary, lineWidth: 1.2)
+                            } else if cell.count == 0 {
+                                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                    .stroke(
+                                        WeimoTheme.border.opacity(colorScheme == .dark ? 0.38 : 0.28),
+                                        lineWidth: 0.8
+                                    )
                             }
                         }
                         .aspectRatio(1, contentMode: .fit)
@@ -789,7 +965,7 @@ private struct HeatmapView: View {
         .padding(12)
         .background(
             RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(WeimoTheme.accentFill)
+                .fill(WeimoTheme.heatmapBackground(for: colorScheme))
         )
         .overlay {
             RoundedRectangle(cornerRadius: 18, style: .continuous)

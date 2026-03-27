@@ -128,6 +128,17 @@ final class WeimoMacUITests: XCTestCase {
         XCTAssertEqual(treeRow.value as? String, "selected")
     }
 
+    func testMemoCardMenuShowsEditAndDeleteActions() throws {
+        let app = launchAuthenticatedApp()
+        let menuButton = anyElement("workspace.memoCard.menu.8", in: app)
+
+        XCTAssertTrue(menuButton.waitForExistence(timeout: 2))
+        menuButton.tap()
+
+        XCTAssertTrue(app.menuItems["编辑"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.menuItems["删除"].exists)
+    }
+
     func testMemoFeedAutomaticallyLoadsNextPageWhenScrollingNearBottom() throws {
         let app = launchAuthenticatedApp(additionalArguments: ["--ui-memo-count=25"])
 

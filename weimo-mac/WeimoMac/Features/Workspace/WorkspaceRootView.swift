@@ -524,16 +524,14 @@ private struct MemoCard: View {
 
                 Spacer()
 
-                Menu {
+                Menu("更多", systemImage: "ellipsis") {
                     Button("编辑", action: onEdit)
                     Button("删除", role: .destructive, action: onDelete)
-                } label: {
-                    Image(systemName: "ellipsis")
-                        .font(.headline.weight(.semibold))
-                        .padding(10)
-                        .weimoGlassSurface(.chip, interactive: true)
                 }
+                .labelStyle(.iconOnly)
+                .menuIndicator(.hidden)
                 .menuStyle(.borderlessButton)
+                .accessibilityIdentifier("workspace.memoCard.menu.\(memo.id)")
             }
 
             if memo.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {

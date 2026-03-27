@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-struct WeimoPalette: Equatable {
+struct WeimoPalette {
     let background: NSColor
     let foreground: NSColor
     let muted: NSColor

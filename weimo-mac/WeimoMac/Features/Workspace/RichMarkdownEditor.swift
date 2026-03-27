@@ -152,9 +152,10 @@ final class RichMarkdownEditorView: NSScrollView, NSTextViewDelegate {
             height: CGFloat.greatestFiniteMagnitude
         )
         textView.textContainer?.widthTracksTextView = true
+        textView.insertionPointColor = WeimoTheme.NSColors.primary
         textView.typingAttributes = [
             .font: NSFont.systemFont(ofSize: 16),
-            .foregroundColor: NSColor.labelColor,
+            .foregroundColor: WeimoTheme.NSColors.foreground,
         ]
 
         documentView = textView
@@ -179,7 +180,7 @@ final class RichMarkdownEditorView: NSScrollView, NSTextViewDelegate {
         guard let textStorage = textView.textStorage, textStorage.length > 0 else {
             textView.typingAttributes = [
                 .font: NSFont.systemFont(ofSize: 16),
-                .foregroundColor: NSColor.labelColor,
+                .foregroundColor: WeimoTheme.NSColors.foreground,
             ]
             return
         }

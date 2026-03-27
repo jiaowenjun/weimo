@@ -176,7 +176,7 @@ struct WorkspaceRootView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 Text("暂无标签")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(WeimoTheme.secondaryText)
                     .font(.footnote)
             }
         }
@@ -382,7 +382,7 @@ private struct QuickActionsPanel: View {
                             style: .continuous
                         )
                     )
-                    .weimoGlassSurface(.card, tint: Color.white.opacity(0.04), interactive: true)
+                    .weimoGlassSurface(.card, tint: WeimoTheme.accentFill.opacity(0.5), interactive: true)
                     .accessibilityIdentifier("workspace.quickAction.allNotes")
 
                     Button(action: onToday) {
@@ -400,7 +400,7 @@ private struct QuickActionsPanel: View {
                     )
                     .weimoGlassSurface(
                         .card,
-                        tint: Color.accentColor.opacity(0.12),
+                        tint: WeimoTheme.primary.opacity(0.12),
                         interactive: true
                     )
                     .accessibilityIdentifier("workspace.quickAction.today")
@@ -418,7 +418,7 @@ private struct SidebarActionRow: View {
         HStack(spacing: 12) {
             Image(systemName: systemImage)
                 .font(.title3.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(WeimoTheme.secondaryText)
 
             Text(title)
                 .font(.body.weight(.medium))
@@ -452,13 +452,13 @@ private struct FilterChip: View {
 
             Button(role: .none, action: onRemove) {
                 Image(systemName: "xmark.circle.fill")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(WeimoTheme.secondaryText)
             }
             .buttonStyle(.plain)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .weimoGlassSurface(.chip, tint: Color.accentColor.opacity(0.12), interactive: true)
+        .weimoGlassSurface(.chip, tint: WeimoTheme.primary.opacity(0.12), interactive: true)
         .accessibilityIdentifier(accessibilityIdentifier ?? "workspace.filterChip")
     }
 }
@@ -509,7 +509,7 @@ private struct MemoCard: View {
             HStack {
                 Text(memo.createdAtDisplay)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(WeimoTheme.secondaryText)
 
                 Spacer()
 
@@ -519,7 +519,7 @@ private struct MemoCard: View {
                 } label: {
                     Image(systemName: "ellipsis")
                         .font(.title3.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(WeimoTheme.secondaryText)
                         .frame(width: 28, height: 28)
                 }
                 .menuStyle(.borderlessButton)
@@ -530,7 +530,7 @@ private struct MemoCard: View {
             if memo.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Text("空白笔记")
                     .font(.footnote)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(WeimoTheme.tertiaryText)
             } else {
                 MarkdownPreviewView(
                     markdown: memo.content,
@@ -733,7 +733,7 @@ private struct StatBlock: View {
                 .font(.title2.weight(.semibold))
             Text(title)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(WeimoTheme.secondaryText)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
@@ -749,6 +749,8 @@ private struct HeatmapCell: Identifiable {
 }
 
 private struct HeatmapView: View {
+    @Environment(\.colorScheme) private var colorScheme
+
     let stats: Stats
     let activeDate: String
     let onSelectDate: (String) -> Void
@@ -775,7 +777,7 @@ private struct HeatmapView: View {
                         .overlay {
                             if activeDate == cell.dateString {
                                 RoundedRectangle(cornerRadius: 4, style: .continuous)
-                                    .stroke(Color.primary, lineWidth: 1.2)
+                                    .stroke(WeimoTheme.primary, lineWidth: 1.2)
                             }
                         }
                         .aspectRatio(1, contentMode: .fit)
@@ -787,11 +789,11 @@ private struct HeatmapView: View {
         .padding(12)
         .background(
             RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(Color.primary.opacity(0.05))
+                .fill(WeimoTheme.accentFill)
         )
         .overlay {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
+                .strokeBorder(WeimoTheme.border.opacity(0.35), lineWidth: 1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -850,17 +852,6 @@ private struct HeatmapView: View {
     }
 
     private func color(for count: Int) -> Color {
-        switch count {
-        case ..<1:
-            return Color.primary.opacity(0.08)
-        case 1:
-            return Color.green.opacity(0.28)
-        case 2...3:
-            return Color.green.opacity(0.48)
-        case 4...5:
-            return Color.green.opacity(0.68)
-        default:
-            return Color.green.opacity(0.88)
-        }
+        WeimoTheme.heatmapColor(for: count, colorScheme: colorScheme)
     }
 }

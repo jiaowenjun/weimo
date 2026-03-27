@@ -214,4 +214,54 @@ final class MemoUtilitiesTests: XCTestCase {
             "item"
         )
     }
+
+    func testWeimoThemePalettesMatchWeimoReactTokens() throws {
+        assertColor(WeimoTheme.light.background, hex: 0xF8F5F1)
+        assertColor(WeimoTheme.light.foreground, hex: 0x1B232C)
+        assertColor(WeimoTheme.light.panelSoft, hex: 0xF4F1EB)
+        assertColor(WeimoTheme.light.primary, hex: 0xCA4E21)
+        assertColor(WeimoTheme.light.accent, hex: 0xEEE9E2)
+
+        assertColor(WeimoTheme.dark.background, hex: 0x161B22)
+        assertColor(WeimoTheme.dark.foreground, hex: 0xF3F1EC)
+        assertColor(WeimoTheme.dark.panelSoft, hex: 0x222830)
+        assertColor(WeimoTheme.dark.primary, hex: 0xF38144)
+        assertColor(WeimoTheme.dark.accent, hex: 0x272D35)
+    }
+
+    func testWeimoThemeDynamicNSColorsResolveForLightAndDarkAppearances() throws {
+        let lightAppearance = try XCTUnwrap(NSAppearance(named: .aqua))
+        let darkAppearance = try XCTUnwrap(NSAppearance(named: .darkAqua))
+
+        assertColor(resolved(WeimoTheme.NSColors.primary, with: lightAppearance), hex: 0xCA4E21)
+        assertColor(resolved(WeimoTheme.NSColors.primary, with: darkAppearance), hex: 0xF38144)
+        assertColor(resolved(WeimoTheme.NSColors.accent, with: lightAppearance), hex: 0xEEE9E2)
+        assertColor(resolved(WeimoTheme.NSColors.accent, with: darkAppearance), hex: 0x272D35)
+    }
+
+    private func assertColor(
+        _ color: NSColor,
+        hex: UInt32,
+        alpha: CGFloat = 1,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        let srgb = color.usingColorSpace(.sRGB) ?? color
+        let expectedRed = CGFloat((hex >> 16) & 0xFF) / 255
+        let expectedGreen = CGFloat((hex >> 8) & 0xFF) / 255
+        let expectedBlue = CGFloat(hex & 0xFF) / 255
+
+        XCTAssertEqual(srgb.redComponent, expectedRed, accuracy: 0.001, file: file, line: line)
+        XCTAssertEqual(srgb.greenComponent, expectedGreen, accuracy: 0.001, file: file, line: line)
+        XCTAssertEqual(srgb.blueComponent, expectedBlue, accuracy: 0.001, file: file, line: line)
+        XCTAssertEqual(srgb.alphaComponent, alpha, accuracy: 0.001, file: file, line: line)
+    }
+
+    private func resolved(_ color: NSColor, with appearance: NSAppearance) -> NSColor {
+        var resolvedColor: NSColor?
+        appearance.performAsCurrentDrawingAppearance {
+            resolvedColor = color.usingColorSpace(.sRGB) ?? color
+        }
+        return resolvedColor ?? color
+    }
 }

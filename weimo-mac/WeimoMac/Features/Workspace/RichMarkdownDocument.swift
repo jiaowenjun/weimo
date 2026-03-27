@@ -984,9 +984,9 @@ enum RichMarkdownDocument {
         ]
 
         if inlineStyle.contains(.inlineCode) {
-            attributes[.backgroundColor] = NSColor.controlAccentColor.withAlphaComponent(0.12)
+            attributes[.backgroundColor] = WeimoTheme.NSColors.accent.withAlphaComponent(0.96)
         } else if case .codeBlock = kind {
-            attributes[.backgroundColor] = NSColor.controlAccentColor.withAlphaComponent(0.08)
+            attributes[.backgroundColor] = WeimoTheme.NSColors.panelSoft.withAlphaComponent(0.92)
         }
 
         return attributes
@@ -1070,18 +1070,18 @@ enum RichMarkdownDocument {
     private static func baseForegroundColor(for kind: RichMarkdownLineKind) -> NSColor {
         switch kind {
         case .quote, .tagLine:
-            return .secondaryLabelColor
+            return WeimoTheme.NSColors.mutedForeground
         default:
-            return .labelColor
+            return WeimoTheme.NSColors.foreground
         }
     }
 
     private static func prefixForegroundColor(for kind: RichMarkdownLineKind) -> NSColor {
         switch kind {
         case .taskList:
-            return .secondaryLabelColor
+            return WeimoTheme.NSColors.mutedForeground
         case .unorderedList, .orderedList:
-            return .secondaryLabelColor
+            return WeimoTheme.NSColors.mutedForeground
         default:
             return baseForegroundColor(for: kind)
         }

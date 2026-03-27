@@ -225,12 +225,12 @@ struct MarkdownPreviewView: View {
     @ViewBuilder
     private var content: some View {
         VStack(alignment: .leading, spacing: style.blockSpacing) {
-            if renderedBlocks.isEmpty {
-                if showsPlaceholder {
-                    Text("在左侧输入 Markdown，右侧会实时预览。")
-                        .foregroundStyle(.secondary)
-                }
-            } else {
+                if renderedBlocks.isEmpty {
+                    if showsPlaceholder {
+                        Text("在左侧输入 Markdown，右侧会实时预览。")
+                            .foregroundStyle(WeimoTheme.secondaryText)
+                    }
+                } else {
                 ForEach(Array(renderedBlocks.enumerated()), id: \.offset) { _, block in
                     MarkdownBlockView(block: block, style: style)
                 }
@@ -271,7 +271,7 @@ private struct MarkdownBlockView: View {
                 ForEach(Array(displayedListItems(items).enumerated()), id: \.offset) { _, item in
                     HStack(alignment: .top, spacing: 10) {
                         Circle()
-                            .fill(Color.secondary)
+                            .fill(WeimoTheme.secondaryText)
                             .frame(width: style.bulletSize, height: style.bulletSize)
                             .padding(.top, 8)
 
@@ -288,7 +288,7 @@ private struct MarkdownBlockView: View {
                     HStack(alignment: .top, spacing: 10) {
                         Text("\(item.number).")
                             .font(.body.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(WeimoTheme.secondaryText)
                             .frame(width: style.orderedListNumberWidth, alignment: .trailing)
 
                         Text(MemoContent.inlineAttributedString(for: item.text))
@@ -303,7 +303,7 @@ private struct MarkdownBlockView: View {
                 ForEach(Array(displayedListItems(items).enumerated()), id: \.offset) { _, item in
                     HStack(alignment: .top, spacing: 10) {
                         Image(systemName: item.isCompleted ? "checkmark.square.fill" : "square")
-                            .foregroundStyle(item.isCompleted ? Color.accentColor : Color.secondary)
+                            .foregroundStyle(item.isCompleted ? WeimoTheme.primary : WeimoTheme.secondaryText)
                             .padding(.top, 2)
 
                         Text(MemoContent.inlineAttributedString(for: item.text))
@@ -316,11 +316,11 @@ private struct MarkdownBlockView: View {
         case let .blockquote(text):
             HStack(alignment: .top, spacing: style.quoteSpacing) {
                 RoundedRectangle(cornerRadius: 999, style: .continuous)
-                    .fill(Color.accentColor.opacity(0.45))
+                    .fill(WeimoTheme.primary.opacity(0.45))
                     .frame(width: style.quoteBarWidth)
 
                 Text(MemoContent.previewAttributedString(for: text))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(WeimoTheme.secondaryText)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .lineSpacing(style.paragraphLineSpacing)
                     .lineLimit(style.textLineLimit)
@@ -332,7 +332,7 @@ private struct MarkdownBlockView: View {
                 if let language, !language.isEmpty {
                     Text(language.uppercased())
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(WeimoTheme.secondaryText)
                 }
 
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -344,7 +344,7 @@ private struct MarkdownBlockView: View {
                 }
                 .background(
                     RoundedRectangle(cornerRadius: style.codeCornerRadius, style: .continuous)
-                        .fill(Color.primary.opacity(0.05))
+                        .fill(WeimoTheme.panelSoft)
                 )
             }
 
@@ -358,13 +358,13 @@ private struct MarkdownBlockView: View {
                             ForEach(Array(headers.enumerated()), id: \.offset) { _, header in
                                 Text(MemoContent.inlineAttributedString(for: header))
                                     .font(.caption.weight(.semibold))
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(WeimoTheme.secondaryText)
                                     .lineLimit(style.listLineLimit)
                             }
                         }
 
                         Rectangle()
-                            .fill(Color.secondary.opacity(0.15))
+                            .fill(WeimoTheme.border.opacity(0.6))
                             .frame(height: 1)
                             .gridCellColumns(max(headers.count, 1))
 
@@ -382,7 +382,7 @@ private struct MarkdownBlockView: View {
                 }
                 .background(
                     RoundedRectangle(cornerRadius: style.codeCornerRadius, style: .continuous)
-                        .fill(Color.primary.opacity(0.05))
+                        .fill(WeimoTheme.panelSoft)
                 )
             }
 
@@ -410,13 +410,13 @@ private struct MarkdownTagChip: View {
     var body: some View {
         Text("#\(tag)")
             .font(.caption)
-            .foregroundStyle(Color.accentColor)
+            .foregroundStyle(WeimoTheme.primary)
             .lineLimit(1)
             .padding(.horizontal, style.tagHorizontalPadding)
             .padding(.vertical, style.tagVerticalPadding)
             .background(
                 RoundedRectangle(cornerRadius: style.tagCornerRadius, style: .continuous)
-                    .fill(Color.accentColor.opacity(0.12))
+                    .fill(WeimoTheme.accentFill)
             )
             .fixedSize()
     }

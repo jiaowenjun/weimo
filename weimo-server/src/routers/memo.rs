@@ -3,8 +3,7 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 
 use crate::data::{
-    Claims, Memo, MemoCreate, MemoDb, MemoId, MemoSearchPage, MemoSearchRequest, MemoUpdate,
-    UserDb,
+    Claims, Memo, MemoCreate, MemoDb, MemoId, MemoSearchPage, MemoSearchRequest, MemoUpdate, UserDb,
 };
 use crate::error::WeimoResult;
 use crate::routers::AppState;
@@ -114,8 +113,8 @@ mod tests {
     use super::*;
     use crate::data::{DataManager, MdDb, MemoSearchQuery, MemoTextFilter, UserCreate};
     use crate::error::WeimoError;
-    use tokio::time::{Duration, sleep};
     use time::OffsetDateTime;
+    use tokio::time::{Duration, sleep};
 
     async fn setup_state() -> AppState<crate::data::JsonUsers, crate::data::MdMemos> {
         let temp_dir = tempfile::tempdir().expect("应能创建临时目录");
@@ -135,9 +134,16 @@ mod tests {
             (3, "Third page memo", vec!["work/rust".to_string()]),
             (4, "Newest memo", vec!["life/review".to_string()]),
         ] {
-            db.create_memo("test_user", MemoCreate { content: content.to_string(), tags }, id)
-                .await
-                .unwrap();
+            db.create_memo(
+                "test_user",
+                MemoCreate {
+                    content: content.to_string(),
+                    tags,
+                },
+                id,
+            )
+            .await
+            .unwrap();
             sleep(Duration::from_millis(2)).await;
         }
 
@@ -178,7 +184,10 @@ mod tests {
         .unwrap();
 
         assert_eq!(page.total_count, 1);
-        assert_eq!(page.items.iter().map(|memo| *memo.id()).collect::<Vec<_>>(), vec![1]);
+        assert_eq!(
+            page.items.iter().map(|memo| *memo.id()).collect::<Vec<_>>(),
+            vec![1]
+        );
         assert!(!page.has_more);
     }
 
@@ -198,7 +207,11 @@ mod tests {
         .unwrap();
 
         assert_eq!(
-            first_page.items.iter().map(|memo| *memo.id()).collect::<Vec<_>>(),
+            first_page
+                .items
+                .iter()
+                .map(|memo| *memo.id())
+                .collect::<Vec<_>>(),
             vec![4, 3]
         );
         assert_eq!(first_page.total_count, 4);
@@ -217,7 +230,11 @@ mod tests {
         .unwrap();
 
         assert_eq!(
-            second_page.items.iter().map(|memo| *memo.id()).collect::<Vec<_>>(),
+            second_page
+                .items
+                .iter()
+                .map(|memo| *memo.id())
+                .collect::<Vec<_>>(),
             vec![2, 1]
         );
         assert_eq!(second_page.total_count, 4);

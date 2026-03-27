@@ -137,10 +137,6 @@ impl ApiPort for ApiClient {
         ApiClient::get_memo(self, id).await
     }
 
-    async fn get_memos_batch(&mut self, ids: &[MemoId]) -> Result<Vec<Memo>> {
-        ApiClient::get_memos_batch(self, ids).await
-    }
-
     async fn create_memo(&mut self, info: MemoCreate) -> Result<MemoId> {
         ApiClient::create_memo(self, info).await
     }

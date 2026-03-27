@@ -1,3 +1,4 @@
+#[cfg(test)]
 use std::sync::Mutex;
 
 use anyhow::Result;
@@ -35,8 +36,6 @@ pub trait ApiPort {
         page_size: usize,
     ) -> Result<MemoSearchPage>;
     async fn get_memo(&mut self, id: MemoId) -> Result<Memo>;
-    #[allow(dead_code)]
-    async fn get_memos_batch(&mut self, ids: &[MemoId]) -> Result<Vec<Memo>>;
     async fn create_memo(&mut self, info: MemoCreate) -> Result<MemoId>;
     async fn update_memo(&mut self, id: MemoId, info: MemoCreate) -> Result<MemoId>;
     async fn delete_memo(&mut self, id: MemoId) -> Result<MemoId>;
@@ -49,12 +48,13 @@ pub trait SessionStore {
     async fn clear(&self) -> Result<()>;
 }
 
+#[cfg(test)]
 #[derive(Default)]
-#[allow(dead_code)]
 pub struct InMemorySessionStore {
     session: Mutex<Option<Session>>,
 }
 
+#[cfg(test)]
 #[async_trait]
 impl SessionStore for InMemorySessionStore {
     async fn load(&self) -> Result<Option<Session>> {

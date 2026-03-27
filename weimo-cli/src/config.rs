@@ -619,28 +619,6 @@ pub fn resolved_base_url(cfg: &AppConfig) -> Result<Url> {
     normalize_base_url("http://localhost:8000").context("默认 base_url 不是合法 URL")
 }
 
-#[allow(dead_code)]
-pub fn base_url() -> Result<Url> {
-    if let Ok(v) = env::var("WEIMO_API_BASE_URL")
-        && !v.trim().is_empty()
-    {
-        return normalize_base_url(&v).context("WEIMO_API_BASE_URL 不是合法 URL");
-    }
-
-    let cfg = load_or_init_config()?;
-    resolved_base_url(&cfg)
-}
-
-#[allow(dead_code)]
-pub fn base_url_string() -> Result<String> {
-    Ok(base_url()?.to_string())
-}
-
-#[allow(dead_code)]
-pub fn config_file_path() -> Result<PathBuf> {
-    config_file()
-}
-
 fn normalize_base_url(raw: &str) -> Result<Url> {
     let mut base_url = Url::parse(raw).context("不是合法 URL")?;
     if !base_url.as_str().ends_with('/') {
@@ -771,7 +749,7 @@ mod tests {
         let prev_xdg = set_env("XDG_CONFIG_HOME", Some(xdg.path().to_str().unwrap()));
         let prev_home = set_env("HOME", Some("/nope"));
 
-        let got = config_file_path().unwrap();
+        let got = super::config_file().unwrap();
 
         restore_env("XDG_CONFIG_HOME", prev_xdg);
         restore_env("HOME", prev_home);
@@ -1169,7 +1147,8 @@ open_preview = { default = ["Enter"] }
         let prev_home = set_env("HOME", Some("/nope"));
 
         let prev = set_env("WEIMO_API_BASE_URL", None);
-        let got = base_url().unwrap().to_string();
+        let cfg = load_or_init_config().unwrap();
+        let got = resolved_base_url(&cfg).unwrap().to_string();
         restore_env("WEIMO_API_BASE_URL", prev);
         restore_env("XDG_CONFIG_HOME", prev_xdg);
         restore_env("HOME", prev_home);
@@ -1188,7 +1167,8 @@ open_preview = { default = ["Enter"] }
         let prev_home = set_env("HOME", Some("/nope"));
 
         let prev = set_env("WEIMO_API_BASE_URL", Some("http://example.com"));
-        let got = base_url().unwrap().to_string();
+        let cfg = load_or_init_config().unwrap();
+        let got = resolved_base_url(&cfg).unwrap().to_string();
         restore_env("WEIMO_API_BASE_URL", prev);
         restore_env("XDG_CONFIG_HOME", prev_xdg);
         restore_env("HOME", prev_home);
@@ -1203,7 +1183,8 @@ open_preview = { default = ["Enter"] }
         let prev_home = set_env("HOME", Some("/nope"));
 
         let prev = set_env("WEIMO_API_BASE_URL", Some("http://[::1"));
-        let err = base_url().unwrap_err().to_string();
+        let cfg = load_or_init_config().unwrap();
+        let err = resolved_base_url(&cfg).unwrap_err().to_string();
         restore_env("WEIMO_API_BASE_URL", prev);
         restore_env("XDG_CONFIG_HOME", prev_xdg);
         restore_env("HOME", prev_home);

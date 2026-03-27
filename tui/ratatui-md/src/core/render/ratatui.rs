@@ -338,8 +338,14 @@ impl<'a, S: RenderStyleSheet> RatatuiRenderer<'a, S> {
         let padding = 1usize;
         let inner_width = content_width + padding * 2;
 
+        let lang_on_border = if self.render_cfg.code_show_language {
+            lang
+        } else {
+            None
+        };
+
         self.line_styles.push(self.styles.code_fence());
-        self.push_line(Line::from(code_top_border(inner_width, lang)));
+        self.push_line(Line::from(code_top_border(inner_width, lang_on_border)));
         self.line_styles.pop();
 
         let border_style = self.styles.code_fence();

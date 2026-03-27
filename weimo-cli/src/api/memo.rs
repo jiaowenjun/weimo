@@ -44,19 +44,6 @@ impl ApiClient {
         mapper::memo_from_dto(dto)
     }
 
-    #[allow(dead_code)]
-    pub async fn get_memos_batch(&mut self, ids: &[MemoId]) -> Result<Vec<Memo>> {
-        if ids.is_empty() {
-            return Ok(Vec::new());
-        }
-        let url = self.url("memo/batch")?;
-        let res = self.send_authed(|c| c.post(url.clone()).json(&ids)).await?;
-        let dtos: Vec<MemoDto> = Self::parse_json(res).await?;
-        dtos.into_iter()
-            .map(mapper::memo_from_dto)
-            .collect::<Result<Vec<_>>>()
-    }
-
     pub async fn create_memo(&mut self, info: MemoCreate) -> Result<MemoId> {
         let url = self.url("memo")?;
         let res = self

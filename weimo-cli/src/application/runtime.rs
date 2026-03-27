@@ -318,10 +318,6 @@ mod tests {
             })
         }
 
-        async fn get_memos_batch(&mut self, _ids: &[MemoId]) -> anyhow::Result<Vec<Memo>> {
-            bail!("unused")
-        }
-
         async fn create_memo(&mut self, _info: MemoCreate) -> anyhow::Result<MemoId> {
             bail!("unused")
         }
@@ -450,10 +446,6 @@ mod tests {
 
         async fn get_memo(&mut self, _id: MemoId) -> anyhow::Result<Memo> {
             bail!("unused")
-        }
-
-        async fn get_memos_batch(&mut self, _ids: &[MemoId]) -> anyhow::Result<Vec<Memo>> {
-            Ok(Vec::new())
         }
 
         async fn create_memo(&mut self, _info: MemoCreate) -> anyhow::Result<MemoId> {
@@ -598,10 +590,6 @@ mod tests {
         }
 
         async fn get_memo(&mut self, _id: MemoId) -> anyhow::Result<Memo> {
-            bail!("unused")
-        }
-
-        async fn get_memos_batch(&mut self, _ids: &[MemoId]) -> anyhow::Result<Vec<Memo>> {
             bail!("unused")
         }
 

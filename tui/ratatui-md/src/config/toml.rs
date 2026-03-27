@@ -258,12 +258,12 @@ pub(crate) struct TableChars {
 }
 
 #[derive(Debug, Clone)]
-#[allow(dead_code)]
 pub(crate) struct ResolvedRenderConfig {
     pub blockquote_prefix: String,
     pub rule_text: String,
     pub metadata_fence: String,
     pub metadata_blank_line_after_open: bool,
+    #[allow(dead_code)]
     pub code_fence: String,
     pub code_show_language: bool,
     pub list_indent_width: u16,

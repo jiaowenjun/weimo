@@ -37,4 +37,71 @@ final class MemoUtilitiesTests: XCTestCase {
         let payload = MemoContent.parseEditorContent("纯文本内容")
         XCTAssertEqual(payload.tags, ["无"])
     }
+
+    func testMarkdownEditWrapsSelection() {
+        let source = "hello world"
+        let result = MemoContent.applyEditAction(
+            .bold,
+            to: source,
+            selectedRange: NSRange(location: 0, length: 5)
+        )
+
+        XCTAssertEqual(result.text, "**hello** world")
+    }
+
+    func testMarkdownEditPrefixesSelectedLines() {
+        let source = "first\nsecond"
+        let result = MemoContent.applyEditAction(
+            .taskList,
+            to: source,
+            selectedRange: NSRange(location: 0, length: (source as NSString).length)
+        )
+
+        XCTAssertEqual(result.text, "- [ ] first\n- [ ] second")
+    }
+
+    func testMarkdownParserBuildsMajorBlocks() {
+        let markdown = """
+        # 标题
+
+        一段普通文本。
+
+        - 列表项
+        - 第二项
+
+        - [x] 已完成
+        - [ ] 待处理
+
+        > 引用内容
+
+        ```swift
+        print("hi")
+        ```
+
+        | 列1 | 列2 |
+        | --- | --- |
+        | A | B |
+        """
+
+        let blocks = MemoContent.blocks(for: markdown)
+
+        XCTAssertEqual(blocks[0], .heading(level: 1, text: "标题"))
+        XCTAssertEqual(blocks[1], .paragraph(text: "一段普通文本。"))
+        XCTAssertEqual(blocks[2], .unorderedList(items: ["列表项", "第二项"]))
+        XCTAssertEqual(
+            blocks[3],
+            .taskList(
+                items: [
+                    MarkdownTaskListItem(isCompleted: true, text: "已完成"),
+                    MarkdownTaskListItem(isCompleted: false, text: "待处理"),
+                ]
+            )
+        )
+        XCTAssertEqual(blocks[4], .blockquote(text: "引用内容"))
+        XCTAssertEqual(blocks[5], .codeBlock(language: "swift", code: "print(\"hi\")"))
+        XCTAssertEqual(
+            blocks[6],
+            .table(headers: ["列1", "列2"], rows: [["A", "B"]])
+        )
+    }
 }

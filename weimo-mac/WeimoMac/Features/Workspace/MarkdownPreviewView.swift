@@ -63,12 +63,13 @@ struct MarkdownPreviewView: View {
     enum Style {
         case editor
         case card
+        case cardFull
 
         var blockSpacing: CGFloat {
             switch self {
             case .editor:
                 return 18
-            case .card:
+            case .card, .cardFull:
                 return MarkdownCardStyleTokens.blockSpacing
             }
         }
@@ -77,7 +78,7 @@ struct MarkdownPreviewView: View {
             switch self {
             case .editor:
                 return 10
-            case .card:
+            case .card, .cardFull:
                 return MarkdownCardStyleTokens.itemSpacing
             }
         }
@@ -86,7 +87,7 @@ struct MarkdownPreviewView: View {
             switch self {
             case .editor:
                 return 4
-            case .card:
+            case .card, .cardFull:
                 return MarkdownCardStyleTokens.paragraphLineSpacing
             }
         }
@@ -97,6 +98,8 @@ struct MarkdownPreviewView: View {
                 return nil
             case .card:
                 return MarkdownCardStyleTokens.maximumTextLines
+            case .cardFull:
+                return nil
             }
         }
 
@@ -106,6 +109,8 @@ struct MarkdownPreviewView: View {
                 return nil
             case .card:
                 return MarkdownCardStyleTokens.maximumListLines
+            case .cardFull:
+                return nil
             }
         }
 
@@ -115,6 +120,8 @@ struct MarkdownPreviewView: View {
                 return nil
             case .card:
                 return MarkdownCardStyleTokens.maximumCodeLines
+            case .cardFull:
+                return nil
             }
         }
 
@@ -124,6 +131,8 @@ struct MarkdownPreviewView: View {
                 return nil
             case .card:
                 return MarkdownCardStyleTokens.maximumListItems
+            case .cardFull:
+                return nil
             }
         }
 
@@ -133,6 +142,8 @@ struct MarkdownPreviewView: View {
                 return nil
             case .card:
                 return MarkdownCardStyleTokens.maximumTableRows
+            case .cardFull:
+                return nil
             }
         }
 
@@ -140,7 +151,7 @@ struct MarkdownPreviewView: View {
             switch self {
             case .editor:
                 return 6
-            case .card:
+            case .card, .cardFull:
                 return MarkdownCardStyleTokens.bulletSize
             }
         }
@@ -149,7 +160,7 @@ struct MarkdownPreviewView: View {
             switch self {
             case .editor:
                 return 14
-            case .card:
+            case .card, .cardFull:
                 return MarkdownCardStyleTokens.quoteSpacing
             }
         }
@@ -158,7 +169,7 @@ struct MarkdownPreviewView: View {
             switch self {
             case .editor:
                 return 4
-            case .card:
+            case .card, .cardFull:
                 return MarkdownCardStyleTokens.quoteBarWidth
             }
         }
@@ -167,7 +178,7 @@ struct MarkdownPreviewView: View {
             switch self {
             case .editor:
                 return 16
-            case .card:
+            case .card, .cardFull:
                 return MarkdownCardStyleTokens.codePadding
             }
         }
@@ -176,7 +187,7 @@ struct MarkdownPreviewView: View {
             switch self {
             case .editor:
                 return 16
-            case .card:
+            case .card, .cardFull:
                 return MarkdownCardStyleTokens.codeCornerRadius
             }
         }
@@ -185,7 +196,7 @@ struct MarkdownPreviewView: View {
             switch self {
             case .editor:
                 return 28
-            case .card:
+            case .card, .cardFull:
                 return MarkdownCardStyleTokens.orderedListNumberWidth
             }
         }
@@ -194,7 +205,7 @@ struct MarkdownPreviewView: View {
             switch self {
             case .editor:
                 return 8
-            case .card:
+            case .card, .cardFull:
                 return MarkdownCardStyleTokens.tagSpacing
             }
         }
@@ -203,7 +214,7 @@ struct MarkdownPreviewView: View {
             switch self {
             case .editor:
                 return 10
-            case .card:
+            case .card, .cardFull:
                 return MarkdownCardStyleTokens.tagHorizontalPadding
             }
         }
@@ -212,7 +223,7 @@ struct MarkdownPreviewView: View {
             switch self {
             case .editor:
                 return 5
-            case .card:
+            case .card, .cardFull:
                 return MarkdownCardStyleTokens.tagVerticalPadding
             }
         }
@@ -221,7 +232,7 @@ struct MarkdownPreviewView: View {
             switch self {
             case .editor:
                 return 10
-            case .card:
+            case .card, .cardFull:
                 return MarkdownCardStyleTokens.tagCornerRadius
             }
         }
@@ -241,7 +252,7 @@ struct MarkdownPreviewView: View {
                 default:
                     return .headline
                 }
-            case .card:
+            case .card, .cardFull:
                 let typography = MarkdownCardStyleTokens.headingTypography(for: level)
                 return typography.swiftUIFont
             }

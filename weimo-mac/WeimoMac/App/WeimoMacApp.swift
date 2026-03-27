@@ -17,6 +17,7 @@ struct WeimoMacApp: App {
                 .tint(WeimoTheme.primary)
                 .frame(minWidth: 1000, minHeight: 680)
         }
+        .windowToolbarStyle(.unifiedCompact(showsTitle: false))
 
         Settings {
             SettingsView()

@@ -57,6 +57,24 @@ final class WeimoMacUITests: XCTestCase {
         XCTAssertTrue(memoCards(in: app).firstMatch.waitForExistence(timeout: 2))
     }
 
+    func testWorkspaceToolbarKeepsCoreControlsHittable() throws {
+        let app = launchAuthenticatedApp()
+
+        XCTAssertTrue(app.staticTexts["workspace.toolbar.title"].waitForExistence(timeout: 2))
+
+        let newMemoButton = app.buttons["workspace.newMemo"]
+        let searchField = app.textFields["workspace.search"]
+        let dateFilterButton = app.buttons["workspace.dateFilter"]
+
+        XCTAssertTrue(newMemoButton.waitForExistence(timeout: 2))
+        XCTAssertTrue(searchField.waitForExistence(timeout: 2))
+        XCTAssertTrue(dateFilterButton.waitForExistence(timeout: 2))
+
+        XCTAssertTrue(newMemoButton.isHittable)
+        XCTAssertTrue(searchField.isHittable)
+        XCTAssertTrue(dateFilterButton.isHittable)
+    }
+
     func testLogoutButtonReturnsToLogin() throws {
         let app = launchAuthenticatedApp()
 
@@ -105,6 +123,57 @@ final class WeimoMacUITests: XCTestCase {
         saveButton.tap()
 
         XCTAssertFalse(editor.waitForExistence(timeout: 1))
+    }
+
+    func testMemoCardShowsTailContentForLongMemo() throws {
+        let app = launchAuthenticatedApp()
+        let headMarker = "WEIMO_FULL_PREVIEW_HEAD"
+        let tailMarker = "WEIMO_FULL_PREVIEW_TAIL"
+        let markdown = """
+        # \(headMarker)
+
+        First paragraph with enough text to ensure the old summary mode would cut it off before the tail marker appears in the card.
+
+        Second paragraph keeps adding more content and increases card height naturally in the feed.
+
+        - list item alpha
+        - list item beta
+        - list item gamma
+
+        > quoted content for full preview verification
+
+        \(tailMarker)
+        """
+
+        XCTAssertTrue(app.buttons["workspace.newMemo"].waitForExistence(timeout: 2))
+        app.buttons["workspace.newMemo"].tap()
+
+        let editor = app.textViews["editor.text"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 2))
+        editor.tap()
+        editor.typeText(markdown)
+
+        let saveButton = app.buttons["editor.save"]
+        XCTAssertTrue(saveButton.isEnabled)
+        saveButton.tap()
+
+        XCTAssertFalse(editor.waitForExistence(timeout: 1))
+        XCTAssertTrue(app.staticTexts[headMarker].waitForExistence(timeout: 2))
+
+        let memoFeed = anyElement("workspace.memoFeed", in: app)
+        XCTAssertTrue(memoFeed.waitForExistence(timeout: 2))
+
+        let tailElement = app.staticTexts[tailMarker]
+        var tailVisible = tailElement.waitForExistence(timeout: 1)
+        var attempts = 0
+
+        while !tailVisible && attempts < 8 {
+            memoFeed.swipeUp()
+            tailVisible = tailElement.waitForExistence(timeout: 1)
+            attempts += 1
+        }
+
+        XCTAssertTrue(tailVisible)
     }
 
     func testSettingsLinkOpensSettingsWindow() throws {
@@ -167,6 +236,25 @@ final class WeimoMacUITests: XCTestCase {
         todayButton.tap()
 
         XCTAssertTrue(activeDateFilter.waitForExistence(timeout: 2))
+    }
+
+    func testSidebarFlowMatchesWebOrder() throws {
+        let app = launchAuthenticatedApp()
+        let statsSection = anyElement("workspace.sidebar.statsSection", in: app)
+        let allNotesButton = app.buttons["workspace.quickAction.allNotes"]
+        let todayButton = app.buttons["workspace.quickAction.today"]
+        let firstTagRow = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "workspace.tagTree.row."))
+            .firstMatch
+
+        XCTAssertTrue(statsSection.waitForExistence(timeout: 2))
+        XCTAssertTrue(allNotesButton.waitForExistence(timeout: 2))
+        XCTAssertTrue(todayButton.waitForExistence(timeout: 2))
+        XCTAssertTrue(firstTagRow.waitForExistence(timeout: 2))
+
+        XCTAssertLessThan(statsSection.frame.minY, allNotesButton.frame.minY)
+        XCTAssertLessThan(allNotesButton.frame.minY, todayButton.frame.minY)
+        XCTAssertLessThan(todayButton.frame.minY, firstTagRow.frame.minY)
     }
 
     func testWorkspaceEmptyStatesUseConciseCopy() throws {

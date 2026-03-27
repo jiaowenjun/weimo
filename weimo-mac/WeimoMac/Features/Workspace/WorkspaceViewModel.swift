@@ -24,7 +24,6 @@ final class WorkspaceViewModel: ObservableObject {
     private let sessionStore: SessionStore
     private let pageSize = 20
     private let loadMorePrefetchThreshold = 3
-    private let previewBlockCount = 4
 
     private var nextCursor: String?
     private var totalCount = 0
@@ -349,10 +348,10 @@ final class WorkspaceViewModel: ObservableObject {
 
     private func applyFirstPage(_ page: MemoSearchPage) {
         memos = page.items
-        memoRenderModels = MemoRenderModel.makeAll(from: page.items, maximumBlockCount: previewBlockCount)
+        memoRenderModels = MemoRenderModel.makeAll(from: page.items)
         MemoPreviewCache.shared.preload(
             markdowns: page.items.map(\.content),
-            maximumBlockCount: previewBlockCount
+            maximumBlockCount: nil
         )
         nextCursor = page.nextCursor
         totalCount = page.totalCount
@@ -361,15 +360,10 @@ final class WorkspaceViewModel: ObservableObject {
 
     private func appendPage(_ page: MemoSearchPage) {
         memos.append(contentsOf: page.items)
-        memoRenderModels.append(
-            contentsOf: MemoRenderModel.makeAll(
-                from: page.items,
-                maximumBlockCount: previewBlockCount
-            )
-        )
+        memoRenderModels.append(contentsOf: MemoRenderModel.makeAll(from: page.items))
         MemoPreviewCache.shared.preload(
             markdowns: page.items.map(\.content),
-            maximumBlockCount: previewBlockCount
+            maximumBlockCount: nil
         )
         nextCursor = page.nextCursor
         totalCount = page.totalCount
@@ -441,7 +435,7 @@ final class WorkspaceViewModel: ObservableObject {
         )
 
         memos[index] = updated
-        memoRenderModels[index] = MemoRenderModel(memo: updated, maximumBlockCount: previewBlockCount)
+        memoRenderModels[index] = MemoRenderModel(memo: updated)
     }
 
     private func removeMemoLocally(id: MemoID) {
@@ -503,144 +497,17 @@ struct MemoEditorDraft: Identifiable {
 
 struct MemoRenderModel: Identifiable, Equatable {
     let memo: Memo
-    let titleText: String
-    let summaryText: String
     let previewBlocks: [MarkdownBlock]
 
     var id: MemoID { memo.id }
 
-    init(memo: Memo, maximumBlockCount: Int = 4) {
+    init(memo: Memo) {
         self.memo = memo
-        let parsedBlocks = MemoPreviewCache.shared.blocks(for: memo.content, maximumBlockCount: nil)
-        let presentation = Self.presentation(for: memo, from: parsedBlocks)
-        self.titleText = presentation.title
-        self.summaryText = presentation.summary
-        self.previewBlocks = Array(presentation.previewBlocks.prefix(maximumBlockCount))
+        self.previewBlocks = MemoPreviewCache.shared.blocks(for: memo.content, maximumBlockCount: nil)
     }
 
-    static func makeAll(from memos: [Memo], maximumBlockCount: Int = 4) -> [MemoRenderModel] {
-        memos.map { MemoRenderModel(memo: $0, maximumBlockCount: maximumBlockCount) }
-    }
-
-    private static func presentation(
-        for memo: Memo,
-        from blocks: [MarkdownBlock]
-    ) -> (title: String, summary: String, previewBlocks: [MarkdownBlock]) {
-        let contentBlocks = blocks.filter {
-            if case .tagLine = $0 {
-                return false
-            }
-            return true
-        }
-
-        guard !contentBlocks.isEmpty else {
-            return ("空白手记", "", [])
-        }
-
-        if case let .heading(_, text) = contentBlocks[0] {
-            let trimmedHeading = condensed(text)
-            let summary = clipped(
-                contentBlocks
-                    .dropFirst()
-                    .map(plainText(for:))
-                    .filter { !$0.isEmpty }
-                    .joined(separator: " "),
-                limit: 180
-            )
-            return (
-                title: trimmedHeading.isEmpty ? memo.summary : trimmedHeading,
-                summary: summary,
-                previewBlocks: Array(contentBlocks.dropFirst())
-            )
-        }
-
-        let primaryText = contentBlocks
-            .lazy
-            .map(plainText(for:))
-            .first(where: { !$0.isEmpty }) ?? memo.summary
-        let title = titleCandidate(from: primaryText)
-
-        var summarySegments = contentBlocks.map(plainText(for:)).filter { !$0.isEmpty }
-        if let firstSegment = summarySegments.first {
-            summarySegments[0] = stripLeadingTitle(title, from: firstSegment)
-            if summarySegments[0].isEmpty {
-                summarySegments.removeFirst()
-            }
-        }
-
-        return (
-            title: title,
-            summary: clipped(summarySegments.joined(separator: " "), limit: 180),
-            previewBlocks: contentBlocks
-        )
-    }
-
-    private static func plainText(for block: MarkdownBlock) -> String {
-        switch block {
-        case let .heading(_, text), let .paragraph(text), let .blockquote(text):
-            return condensed(text)
-        case let .unorderedList(items):
-            return condensed(items.joined(separator: " "))
-        case let .orderedList(items):
-            return condensed(items.map(\.text).joined(separator: " "))
-        case let .taskList(items):
-            return condensed(items.map(\.text).joined(separator: " "))
-        case let .codeBlock(language, code):
-            let languageLabel = language?.isEmpty == false ? "\(language!) 代码" : "代码片段"
-            return condensed("\(languageLabel) \(code)")
-        case let .table(headers, rows):
-            let cells = headers + rows.flatMap { $0 }
-            return condensed(cells.joined(separator: " "))
-        case .tagLine, .thematicBreak:
-            return ""
-        }
-    }
-
-    private static func titleCandidate(from text: String) -> String {
-        let condensedText = condensed(text)
-        guard !condensedText.isEmpty else { return "空白手记" }
-
-        let separators: Set<Character> = ["。", "！", "？", ".", "!", "?", "，", ",", "：", ":"]
-        if let boundary = condensedText.firstIndex(where: { separators.contains($0) }) {
-            let candidate = condensed(String(condensedText[..<boundary]))
-            if candidate.count >= 6 {
-                return clipped(candidate, limit: 26)
-            }
-        }
-
-        return clipped(condensedText, limit: 26)
-    }
-
-    private static func stripLeadingTitle(_ title: String, from text: String) -> String {
-        let condensedText = condensed(text)
-        guard condensedText.hasPrefix(title) else {
-            return condensedText
-        }
-
-        let remainder = condensedText.dropFirst(title.count)
-        return trimmedSummaryPrefix(String(remainder))
-    }
-
-    private static func condensed(_ text: String) -> String {
-        text
-            .replacingOccurrences(of: "\n", with: " ")
-            .split(whereSeparator: \.isWhitespace)
-            .joined(separator: " ")
-    }
-
-    private static func trimmedSummaryPrefix(_ text: String) -> String {
-        let trimmed = text.drop(while: {
-            $0.isWhitespace || "。！？，,.:：;；、-—".contains($0)
-        })
-        return condensed(String(trimmed))
-    }
-
-    private static func clipped(_ text: String, limit: Int) -> String {
-        let condensedText = condensed(text)
-        guard condensedText.count > limit else { return condensedText }
-
-        let endIndex = condensedText.index(condensedText.startIndex, offsetBy: limit)
-        return condensedText[..<endIndex].trimmingCharacters(in: .whitespacesAndNewlines) + "…"
+    static func makeAll(from memos: [Memo]) -> [MemoRenderModel] {
+        memos.map(MemoRenderModel.init)
     }
 }
 
@@ -686,7 +553,7 @@ final class MemoPreviewCache: @unchecked Sendable {
         return attributed
     }
 
-    func preload(markdowns: [String], maximumBlockCount: Int? = 4) {
+    func preload(markdowns: [String], maximumBlockCount: Int? = nil) {
         let unique = Array(Set(markdowns))
         guard !unique.isEmpty else { return }
 
@@ -782,17 +649,14 @@ extension WorkspaceViewModel {
         viewModel.stats = makePreviewStats(from: statsSource)
         viewModel.tagTree = makePreviewTagTree(from: statsSource)
         viewModel.memos = visibleMemos
-        viewModel.memoRenderModels = MemoRenderModel.makeAll(
-            from: visibleMemos,
-            maximumBlockCount: viewModel.previewBlockCount
-        )
+        viewModel.memoRenderModels = MemoRenderModel.makeAll(from: visibleMemos)
         viewModel.totalCount = visibleMemos.count
         viewModel.hasMorePages = false
         viewModel.nextCursor = nil
         viewModel.hasLoadedOnce = true
         MemoPreviewCache.shared.preload(
             markdowns: visibleMemos.map(\.content),
-            maximumBlockCount: viewModel.previewBlockCount
+            maximumBlockCount: nil
         )
         return viewModel
     }

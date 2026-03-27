@@ -39,6 +39,14 @@ enum WorkspaceJournalStyle {
             : Color.white.opacity(0.74)
     }
 
+    static func toolbarControlFill(for colorScheme: ColorScheme) -> Color {
+        colorScheme == .dark ? WeimoTheme.panel.opacity(0.5) : Color.white.opacity(0.34)
+    }
+
+    static func toolbarControlBorder(for colorScheme: ColorScheme) -> Color {
+        colorScheme == .dark ? WeimoTheme.border.opacity(0.24) : Color.white.opacity(0.5)
+    }
+
     static func chipFill(for colorScheme: ColorScheme) -> Color {
         colorScheme == .dark ? WeimoTheme.primary.opacity(0.18) : WeimoTheme.primary.opacity(0.1)
     }
@@ -127,31 +135,38 @@ struct WorkspaceSidebarView: View {
 
     var body: some View {
         VStack(spacing: 16) {
+            WorkspaceSidebarProfileRow(
+                currentUserDisplayName: currentUserDisplayName,
+                onLogout: onLogout
+            )
+
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 18) {
-                    WorkspaceSidebarProfileRow(currentUserDisplayName: currentUserDisplayName)
-                    WorkspaceSidebarHeroCard(resultCountLabel: resultCountLabel, stats: stats)
-                    WorkspaceSidebarActivityCard(
-                        stats: stats,
-                        isLoading: isLoading,
-                        activeDate: activeDate,
-                        onSelectDate: onSelectDate,
-                        onToday: onToday
-                    )
+                    VStack(alignment: .leading, spacing: 18) {
+                        WorkspaceSidebarHeroCard(resultCountLabel: resultCountLabel, stats: stats)
+                        WorkspaceSidebarActivityCard(
+                            stats: stats,
+                            isLoading: isLoading,
+                            activeDate: activeDate,
+                            onSelectDate: onSelectDate
+                        )
+                    }
+                    .accessibilityIdentifier("workspace.sidebar.statsSection")
+
                     WorkspaceSidebarLibrarySection(
                         stats: stats,
                         isLoading: isLoading,
+                        activeDate: activeDate,
                         tagTree: tagTree,
                         selectedTag: selectedTag,
                         expandedTags: $expandedTags,
                         onSelectTag: onSelectTag,
-                        onClearTag: onClearTag
+                        onClearTag: onClearTag,
+                        onToday: onToday
                     )
                 }
                 .padding(.vertical, 4)
             }
-
-            WorkspaceSidebarFooter(onLogout: onLogout)
         }
         .padding(18)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -164,30 +179,54 @@ private struct WorkspaceSidebarProfileRow: View {
     @Environment(\.colorScheme) private var colorScheme
 
     let currentUserDisplayName: String
+    let onLogout: () -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
-            Circle()
-                .fill(WorkspaceJournalStyle.selectionFill(for: colorScheme))
-                .frame(width: 44, height: 44)
-                .overlay {
-                    Image(systemName: "person.crop.circle.fill")
-                        .font(.title3)
-                        .foregroundStyle(WeimoTheme.primary)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
+                Circle()
+                    .fill(WorkspaceJournalStyle.selectionFill(for: colorScheme))
+                    .frame(width: 44, height: 44)
+                    .overlay {
+                        Image(systemName: "person.crop.circle.fill")
+                            .font(.title3)
+                            .foregroundStyle(WeimoTheme.primary)
+                    }
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(currentUserDisplayName)
+                        .font(.headline)
+                        .lineLimit(1)
+
+                    Text("桌面手记工作台")
+                        .font(.footnote)
+                        .foregroundStyle(WeimoTheme.secondaryText)
                 }
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text(currentUserDisplayName)
-                    .font(.headline)
-                    .lineLimit(1)
-
-                Text("桌面手记工作台")
-                    .font(.footnote)
-                    .foregroundStyle(WeimoTheme.secondaryText)
+                Spacer()
             }
 
-            Spacer()
+            HStack(spacing: 12) {
+                SettingsLink {
+                    Label("设置", systemImage: "gearshape")
+                        .frame(maxWidth: .infinity)
+                }
+                .weimoGlassButton()
+                .accessibilityIdentifier("workspace.settings")
+
+                Button(role: .destructive, action: onLogout) {
+                    Label("登出", systemImage: "rectangle.portrait.and.arrow.right")
+                        .frame(maxWidth: .infinity)
+                }
+                .weimoGlassButton()
+                .accessibilityIdentifier("workspace.logout")
+            }
         }
+        .padding(18)
+        .workspaceStaticCardSurface(
+            cornerRadius: WorkspaceJournalStyle.sectionCornerRadius,
+            fill: WorkspaceJournalStyle.cardFill(for: colorScheme)
+        )
     }
 }
 
@@ -261,7 +300,6 @@ private struct WorkspaceSidebarActivityCard: View {
     let isLoading: Bool
     let activeDate: String
     let onSelectDate: (String) -> Void
-    let onToday: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -295,18 +333,6 @@ private struct WorkspaceSidebarActivityCard: View {
                     .foregroundStyle(WeimoTheme.secondaryText)
                     .padding(.vertical, 12)
             }
-
-            Button(action: onToday) {
-                Label("今日回看", systemImage: "sun.max.fill")
-                    .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
-                    .background(WorkspaceJournalStyle.chipFill(for: colorScheme))
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("workspace.quickAction.today")
         }
         .padding(18)
         .workspaceStaticCardSurface(
@@ -321,11 +347,27 @@ private struct WorkspaceSidebarLibrarySection: View {
 
     let stats: Stats?
     let isLoading: Bool
+    let activeDate: String
     let tagTree: TagTree?
     let selectedTag: String
     @Binding var expandedTags: Set<String>
     let onSelectTag: (String) -> Void
     let onClearTag: () -> Void
+    let onToday: () -> Void
+
+    private var isTodaySelected: Bool {
+        activeDate == todayDateValue
+    }
+
+    private var todayDateValue: String {
+        let components = Calendar.current.dateComponents([.year, .month, .day], from: Date())
+        return String(
+            format: "%04d-%02d-%02d",
+            components.year ?? 0,
+            components.month ?? 0,
+            components.day ?? 0
+        )
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -339,6 +381,15 @@ private struct WorkspaceSidebarLibrarySection: View {
                 isSelected: selectedTag.isEmpty,
                 accessibilityIdentifier: "workspace.quickAction.allNotes",
                 action: onClearTag
+            )
+
+            WorkspaceSidebarCollectionButton(
+                title: "今日回看",
+                systemImage: "sun.max.fill",
+                countText: nil,
+                isSelected: isTodaySelected,
+                accessibilityIdentifier: "workspace.quickAction.today",
+                action: onToday
             )
 
             Divider()
@@ -374,7 +425,7 @@ private struct WorkspaceSidebarCollectionButton: View {
 
     let title: String
     let systemImage: String
-    let countText: String
+    let countText: String?
     let isSelected: Bool
     let accessibilityIdentifier: String
     let action: () -> Void
@@ -392,9 +443,11 @@ private struct WorkspaceSidebarCollectionButton: View {
 
                 Spacer()
 
-                Text(countText)
-                    .font(.headline.monospacedDigit())
-                    .foregroundStyle(WeimoTheme.secondaryText)
+                if let countText {
+                    Text(countText)
+                        .font(.headline.monospacedDigit())
+                        .foregroundStyle(WeimoTheme.secondaryText)
+                }
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
@@ -421,28 +474,6 @@ private struct WorkspaceSidebarCollectionButton: View {
     }
 }
 
-private struct WorkspaceSidebarFooter: View {
-    let onLogout: () -> Void
-
-    var body: some View {
-        HStack(spacing: 12) {
-            SettingsLink {
-                Label("设置", systemImage: "gearshape")
-                    .frame(maxWidth: .infinity)
-            }
-            .weimoGlassButton()
-            .accessibilityIdentifier("workspace.settings")
-
-            Button(role: .destructive, action: onLogout) {
-                Label("登出", systemImage: "rectangle.portrait.and.arrow.right")
-                    .frame(maxWidth: .infinity)
-            }
-            .weimoGlassButton()
-            .accessibilityIdentifier("workspace.logout")
-        }
-    }
-}
-
 struct WorkspaceDetailView: View {
     @ObservedObject var viewModel: WorkspaceViewModel
     @Binding var dateFilterPresented: Bool
@@ -454,32 +485,47 @@ struct WorkspaceDetailView: View {
         )
     }
 
-    var body: some View {
-        VStack(spacing: 18) {
-            WorkspaceHeaderView(
-                title: viewModel.workspaceTitle,
-                subtitle: viewModel.workspaceSubtitle,
-                searchText: searchBinding,
-                onNewMemo: viewModel.openNewMemo
-            )
+    private var hasActiveDateFilter: Bool {
+        !viewModel.activeDateFilterLabel.isEmpty
+    }
 
+    var body: some View {
+        VStack(spacing: 16) {
             WorkspaceFilterBar(
-                dateFilterPresented: $dateFilterPresented,
                 selectedTag: viewModel.selectedTag,
                 activeDateFilterLabel: viewModel.activeDateFilterLabel,
                 helperText: viewModel.hasActiveMemoFilters ? "当前筛选" : "按时间倒序显示最近内容",
                 onClearTag: viewModel.clearSelectedTag,
                 onClearDate: viewModel.clearDateFilter
-            ) {
-                DateFilterPopover(viewModel: viewModel)
-                    .padding(8)
-            }
+            )
 
             detailContent
         }
         .padding(.horizontal, WorkspaceJournalStyle.contentHorizontalPadding)
         .padding(.vertical, WorkspaceJournalStyle.contentVerticalPadding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .toolbar { workspaceToolbar }
+        .toolbarBackground(.thinMaterial, for: .windowToolbar)
+        .toolbarBackground(.visible, for: .windowToolbar)
+    }
+
+    @ToolbarContentBuilder
+    private var workspaceToolbar: some ToolbarContent {
+        ToolbarItem(placement: .principal) {
+            WorkspaceToolbarTitleView(title: viewModel.workspaceTitle)
+        }
+
+        ToolbarItemGroup(placement: .primaryAction) {
+            WorkspaceToolbarNewMemoButton(action: viewModel.openNewMemo)
+            WorkspaceToolbarSearchField(text: searchBinding)
+            WorkspaceToolbarDateFilterButton(
+                isActive: hasActiveDateFilter,
+                isPresented: $dateFilterPresented
+            ) {
+                DateFilterPopover(viewModel: viewModel)
+                    .padding(8)
+            }
+        }
     }
 
     @ViewBuilder
@@ -511,37 +557,19 @@ struct WorkspaceDetailView: View {
     }
 }
 
-private struct WorkspaceHeaderView: View {
+private struct WorkspaceToolbarTitleView: View {
     let title: String
-    let subtitle: String
-    @Binding var searchText: String
-    let onNewMemo: () -> Void
 
     var body: some View {
-        HStack(alignment: .center, spacing: 24) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(title)
-                    .font(.system(size: 36, weight: .bold, design: .rounded))
-                    .foregroundStyle(WeimoTheme.foreground)
-
-                Text(subtitle)
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(WeimoTheme.secondaryText)
-                    .lineLimit(1)
-            }
-
-            Spacer(minLength: 24)
-
-            HStack(spacing: 14) {
-                WorkspaceNewMemoButton(action: onNewMemo)
-                WorkspaceSearchField(text: $searchText)
-            }
-        }
-        .accessibilityIdentifier("workspace.header")
+        Text(title)
+            .font(.title3.weight(.semibold))
+            .lineLimit(1)
+            .foregroundStyle(WeimoTheme.foreground)
+            .accessibilityIdentifier("workspace.toolbar.title")
     }
 }
 
-private struct WorkspaceNewMemoButton: View {
+private struct WorkspaceToolbarNewMemoButton: View {
     @Environment(\.colorScheme) private var colorScheme
 
     let action: () -> Void
@@ -549,25 +577,19 @@ private struct WorkspaceNewMemoButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: "plus")
-                .font(.system(size: 24, weight: .semibold))
+                .font(.title2.weight(.semibold))
                 .foregroundStyle(WeimoTheme.foreground)
-                .frame(width: 56, height: 56)
+                .frame(width: 42, height: 42)
                 .background(
                     Circle()
-                        .fill(WorkspaceJournalStyle.searchFill(for: colorScheme))
+                        .fill(WorkspaceJournalStyle.toolbarControlFill(for: colorScheme))
                         .overlay {
                             Circle()
                                 .strokeBorder(
-                                    WorkspaceJournalStyle.searchBorder(for: colorScheme),
+                                    WorkspaceJournalStyle.toolbarControlBorder(for: colorScheme),
                                     lineWidth: 1
                                 )
                         }
-                        .shadow(
-                            color: WorkspaceJournalStyle.cardShadowColor(for: colorScheme),
-                            radius: 16,
-                            x: 0,
-                            y: 8
-                        )
                 )
         }
         .buttonStyle(.plain)
@@ -575,117 +597,133 @@ private struct WorkspaceNewMemoButton: View {
     }
 }
 
-private struct WorkspaceSearchField: View {
+private struct WorkspaceToolbarSearchField: View {
     @Environment(\.colorScheme) private var colorScheme
 
     @Binding var text: String
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             Image(systemName: "magnifyingglass")
-                .font(.headline)
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(WeimoTheme.secondaryText)
 
-            TextField("搜索手记", text: $text)
+            TextField("搜索", text: $text)
                 .textFieldStyle(.plain)
-                .font(.body.weight(.medium))
+                .font(.subheadline.weight(.medium))
                 .foregroundStyle(WeimoTheme.foreground)
                 .accessibilityLabel("搜索手记")
                 .accessibilityIdentifier("workspace.search")
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 14)
-        .frame(width: 280)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .frame(width: 250)
         .background(
             Capsule(style: .continuous)
-                .fill(WorkspaceJournalStyle.searchFill(for: colorScheme))
+                .fill(WorkspaceJournalStyle.toolbarControlFill(for: colorScheme))
                 .overlay {
                     Capsule(style: .continuous)
-                        .strokeBorder(WorkspaceJournalStyle.searchBorder(for: colorScheme), lineWidth: 1)
+                        .strokeBorder(WorkspaceJournalStyle.toolbarControlBorder(for: colorScheme), lineWidth: 1)
                 }
-                .shadow(
-                    color: WorkspaceJournalStyle.cardShadowColor(for: colorScheme),
-                    radius: 16,
-                    x: 0,
-                    y: 8
-                )
         )
     }
 }
 
-private struct WorkspaceFilterBar<PopoverContent: View>: View {
+private struct WorkspaceToolbarDateFilterButton<PopoverContent: View>: View {
     @Environment(\.colorScheme) private var colorScheme
 
-    @Binding var dateFilterPresented: Bool
+    let isActive: Bool
+    @Binding var isPresented: Bool
+    private let popoverContent: () -> PopoverContent
+
+    init(
+        isActive: Bool,
+        isPresented: Binding<Bool>,
+        @ViewBuilder popoverContent: @escaping () -> PopoverContent
+    ) {
+        self.isActive = isActive
+        _isPresented = isPresented
+        self.popoverContent = popoverContent
+    }
+
+    var body: some View {
+        Button {
+            isPresented.toggle()
+        } label: {
+            Label("日期", systemImage: isActive ? "calendar.badge.clock" : "calendar")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(WeimoTheme.foreground)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .background(
+                    Capsule(style: .continuous)
+                        .fill(WorkspaceJournalStyle.toolbarControlFill(for: colorScheme))
+                        .overlay {
+                            Capsule(style: .continuous)
+                                .strokeBorder(
+                                    WorkspaceJournalStyle.toolbarControlBorder(for: colorScheme),
+                                    lineWidth: 1
+                                )
+                        }
+                )
+        }
+        .buttonStyle(.plain)
+        .popover(isPresented: $isPresented, arrowEdge: .bottom) {
+            popoverContent()
+        }
+        .accessibilityIdentifier("workspace.dateFilter")
+    }
+}
+
+private struct WorkspaceFilterBar: View {
+    @Environment(\.colorScheme) private var colorScheme
+
     let selectedTag: String
     let activeDateFilterLabel: String
     let helperText: String
     let onClearTag: () -> Void
     let onClearDate: () -> Void
-    private let popoverContent: () -> PopoverContent
 
     init(
-        dateFilterPresented: Binding<Bool>,
         selectedTag: String,
         activeDateFilterLabel: String,
         helperText: String,
         onClearTag: @escaping () -> Void,
-        onClearDate: @escaping () -> Void,
-        @ViewBuilder popoverContent: @escaping () -> PopoverContent
+        onClearDate: @escaping () -> Void
     ) {
-        _dateFilterPresented = dateFilterPresented
         self.selectedTag = selectedTag
         self.activeDateFilterLabel = activeDateFilterLabel
         self.helperText = helperText
         self.onClearTag = onClearTag
         self.onClearDate = onClearDate
-        self.popoverContent = popoverContent
     }
 
     var body: some View {
-        HStack(spacing: 12) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    if !selectedTag.isEmpty {
-                        WorkspaceFilterChip(
-                            title: "#\(selectedTag)",
-                            accessibilityIdentifier: "workspace.activeFilter.tag",
-                            onRemove: onClearTag
-                        )
-                    }
-
-                    if !activeDateFilterLabel.isEmpty {
-                        WorkspaceFilterChip(
-                            title: activeDateFilterLabel,
-                            accessibilityIdentifier: "workspace.activeFilter.date",
-                            onRemove: onClearDate
-                        )
-                    }
-
-                    if selectedTag.isEmpty && activeDateFilterLabel.isEmpty {
-                        Text(helperText)
-                            .font(.footnote.weight(.medium))
-                            .foregroundStyle(WeimoTheme.secondaryText)
-                    }
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                if !selectedTag.isEmpty {
+                    WorkspaceFilterChip(
+                        title: "#\(selectedTag)",
+                        accessibilityIdentifier: "workspace.activeFilter.tag",
+                        onRemove: onClearTag
+                    )
                 }
-                .padding(.leading, 2)
-            }
 
-            Button {
-                dateFilterPresented.toggle()
-            } label: {
-                Label("日期", systemImage: "calendar")
-                    .font(.subheadline.weight(.semibold))
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .background(WorkspaceJournalStyle.chipFill(for: colorScheme))
-                    .clipShape(Capsule(style: .continuous))
+                if !activeDateFilterLabel.isEmpty {
+                    WorkspaceFilterChip(
+                        title: activeDateFilterLabel,
+                        accessibilityIdentifier: "workspace.activeFilter.date",
+                        onRemove: onClearDate
+                    )
+                }
+
+                if selectedTag.isEmpty && activeDateFilterLabel.isEmpty {
+                    Text(helperText)
+                        .font(.footnote.weight(.medium))
+                        .foregroundStyle(WeimoTheme.secondaryText)
+                }
             }
-            .buttonStyle(.plain)
-            .popover(isPresented: $dateFilterPresented, arrowEdge: .bottom) {
-                popoverContent()
-            }
-            .accessibilityIdentifier("workspace.dateFilter")
+            .padding(.leading, 2)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
@@ -799,32 +837,19 @@ private struct WorkspaceMemoCardView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            VStack(alignment: .leading, spacing: 10) {
-                Text(renderModel.titleText)
-                    .font(.system(.title2, design: .rounded, weight: .bold))
-                    .foregroundStyle(WeimoTheme.foreground)
-                    .lineLimit(2)
-
-                if !renderModel.summaryText.isEmpty {
-                    Text(renderModel.summaryText)
-                        .font(.system(.body, design: .rounded))
-                        .foregroundStyle(WeimoTheme.foreground)
-                        .lineSpacing(5)
-                        .lineLimit(5)
-                } else if !renderModel.previewBlocks.isEmpty {
-                    MarkdownPreviewView(
-                        markdown: renderModel.memo.content,
-                        style: .card,
-                        maximumBlockCount: 4,
-                        precomputedBlocks: renderModel.previewBlocks,
-                        showsPlaceholder: false,
-                        allowsTextSelection: false
-                    )
-                } else {
-                    Text("空白手记")
-                        .font(.body)
-                        .foregroundStyle(WeimoTheme.secondaryText)
-                }
+            if !renderModel.previewBlocks.isEmpty {
+                MarkdownPreviewView(
+                    markdown: renderModel.memo.content,
+                    style: .cardFull,
+                    maximumBlockCount: nil,
+                    precomputedBlocks: renderModel.previewBlocks,
+                    showsPlaceholder: false,
+                    allowsTextSelection: false
+                )
+            } else {
+                Text("空白手记")
+                    .font(.body)
+                    .foregroundStyle(WeimoTheme.secondaryText)
             }
 
             if !renderModel.memo.tags.isEmpty {

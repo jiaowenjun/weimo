@@ -16,6 +16,12 @@ import { AppHeader } from "@/components/workspace/app-header";
 import { MemoComposer } from "@/components/workspace/memo-composer";
 import { MemoList } from "@/components/workspace/memo-list";
 import { Sidebar } from "@/components/workspace/sidebar";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Sheet,
@@ -45,6 +51,7 @@ import { cn } from "@/lib/utils";
 import { useUiStore } from "@/store/ui-store";
 
 const MEMO_LIST_SCROLL_VIEWPORT_ID = "memo-list-scroll-viewport";
+const COMPACT_WORKSPACE_MEDIA_QUERY = "(max-width: 768px)";
 const MOBILE_SIDEBAR_MEDIA_QUERY = "(max-width: 1023px)";
 
 export function WorkspaceScreen() {
@@ -63,11 +70,14 @@ export function WorkspaceScreen() {
   const sidebarOpen = useUiStore((state) => state.sidebarOpen);
   const setSidebarOpen = useUiStore((state) => state.setSidebarOpen);
   const isMobile = useMediaQuery(MOBILE_SIDEBAR_MEDIA_QUERY);
+  const isCompactWorkspace = useMediaQuery(COMPACT_WORKSPACE_MEDIA_QUERY);
   const [searchValue, setSearchValue] = useState("");
   const [dateMode, setDateMode] = useState<MemoDateFilterMode>("day");
   const [dateValue, setDateValue] = useState("");
   const [composerExpanded, setComposerExpanded] = useState(false);
   const [composerIsEmpty, setComposerIsEmpty] = useState(true);
+  const [composerDialogOpen, setComposerDialogOpen] = useState(false);
+  const [composerDraftMarkdown, setComposerDraftMarkdown] = useState("");
   const memoListScrollTopRef = useRef(0);
   const searchTerm = useDeferredValue(searchValue.trim());
   const dateFilter = useMemo(
@@ -105,9 +115,15 @@ export function WorkspaceScreen() {
     }
   }, [isMobile, setSidebarOpen]);
 
+  useEffect(() => {
+    if (!isCompactWorkspace) {
+      setComposerDialogOpen(false);
+    }
+  }, [isCompactWorkspace]);
+
   if (!hydrated) {
     return (
-      <main className="box-border h-dvh overflow-hidden px-3 sm:px-4">
+      <main className="page-shell-frame-tight box-border h-dvh overflow-hidden">
         <div className="page-shell grid h-full gap-0 overflow-hidden rounded-[2rem] border border-border/70 bg-panel/88 lg:grid-cols-[318px_minmax(0,1fr)]">
           <Skeleton className="hidden h-full lg:block" />
           <div className="grid min-h-0 min-w-0 grid-rows-[auto_auto_minmax(0,1fr)] gap-0 overflow-hidden">
@@ -126,6 +142,7 @@ export function WorkspaceScreen() {
 
   const activeFilterCount =
     Number(Boolean(selectedTag)) + Number(Boolean(searchTerm)) + Number(Boolean(dateLabel));
+  const hasComposerDraft = composerDraftMarkdown.trim().length > 0;
 
   function handleDateModeChange(nextMode: MemoDateFilterMode) {
     setDateMode(nextMode);
@@ -160,8 +177,17 @@ export function WorkspaceScreen() {
     setDesktopSidebarCollapsed(false);
   }
 
+  function handleOpenComposer() {
+    if (window.matchMedia(COMPACT_WORKSPACE_MEDIA_QUERY).matches) {
+      setComposerDialogOpen(true);
+      return;
+    }
+
+    setComposerExpanded(true);
+  }
+
   return (
-    <main className="box-border h-dvh overflow-hidden px-3 sm:px-4">
+    <main className="page-shell-frame-tight box-border h-dvh overflow-hidden">
       <div className="page-shell flex h-full overflow-hidden rounded-[2rem] border border-border/70 bg-panel/90 shadow-soft backdrop-blur">
         {!desktopSidebarCollapsed ? (
           <aside className="hidden h-full w-[318px] shrink-0 overflow-hidden border-r border-border/70 lg:block">
@@ -182,19 +208,26 @@ export function WorkspaceScreen() {
             dateValue={dateValue}
             dateLabel={dateLabel}
             showSidebarToggle={desktopSidebarCollapsed}
+            isCompactWorkspace={isCompactWorkspace}
+            hasComposerDraft={hasComposerDraft}
             onSearchChange={setSearchValue}
             onClearSearch={() => setSearchValue("")}
             onDateModeChange={handleDateModeChange}
             onDateValueChange={setDateValue}
             onClearDateFilter={() => setDateValue("")}
             onOpenSidebar={handleOpenSidebar}
+            onOpenComposer={handleOpenComposer}
           />
 
-          <MemoComposer
-            expanded={composerExpanded}
-            onExpandedChange={setComposerExpanded}
-            onEmptyChange={setComposerIsEmpty}
-          />
+          {!isCompactWorkspace ? (
+            <MemoComposer
+              initialContent={composerDraftMarkdown}
+              expanded={composerExpanded}
+              onExpandedChange={setComposerExpanded}
+              onEmptyChange={setComposerIsEmpty}
+              onDraftChange={setComposerDraftMarkdown}
+            />
+          ) : null}
 
           <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-4 pb-4 sm:px-6 sm:pb-6">
             <ScrollArea
@@ -204,7 +237,7 @@ export function WorkspaceScreen() {
                 onScroll: handleMemoListScroll,
               }}
             >
-              <div className="min-w-0 pr-3">
+              <div className="min-w-0 pr-1 sm:pr-3">
                 <AnimatePresence initial={false}>
                   {activeFilterCount > 0 ? (
                     <m.div
@@ -266,6 +299,8 @@ export function WorkspaceScreen() {
                   searchTerm={searchTerm}
                   selectedTag={selectedTag}
                   dateLabel={dateLabel}
+                  isCompactWorkspace={isCompactWorkspace}
+                  composerEntryMode={isCompactWorkspace ? "header" : "inline"}
                   scrollableTargetId={MEMO_LIST_SCROLL_VIEWPORT_ID}
                   onClearSearch={() => setSearchValue("")}
                   onClearDateFilter={() => setDateValue("")}
@@ -287,6 +322,26 @@ export function WorkspaceScreen() {
           </div>
         </section>
       </div>
+
+      <Dialog open={composerDialogOpen} onOpenChange={setComposerDialogOpen}>
+        <DialogContent className="max-h-[calc(100dvh-1rem)] w-[min(calc(100vw-1rem),44rem)] overflow-hidden rounded-[1.75rem] border-border/70 bg-panel/96 p-4 sm:p-5">
+          <DialogHeader className="pr-8">
+            <DialogTitle className="text-base tracking-[-0.02em] text-foreground">
+              新建笔记
+            </DialogTitle>
+          </DialogHeader>
+
+          <MemoComposer
+            presentation="dialog"
+            initialContent={composerDraftMarkdown}
+            autoFocus
+            onCancel={() => setComposerDialogOpen(false)}
+            onEmptyChange={setComposerIsEmpty}
+            onSaveSuccess={() => setComposerDialogOpen(false)}
+            onDraftChange={setComposerDraftMarkdown}
+          />
+        </DialogContent>
+      </Dialog>
 
       <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
         <SheetContent

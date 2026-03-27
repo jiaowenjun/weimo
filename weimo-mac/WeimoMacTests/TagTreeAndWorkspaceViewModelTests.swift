@@ -66,6 +66,62 @@ final class TagTreeAndWorkspaceViewModelTests: XCTestCase {
 
         XCTAssertEqual(service.searchQueries.count, searchCountAfterFirstSelection)
     }
+
+    func testSaveDraftForEditUpdatesMemoAndRenderModel() async {
+        let service = WorkspaceViewModelTestService(memos: Self.makeMemos())
+        let viewModel = WorkspaceViewModel(
+            service: service,
+            sessionStore: SessionStore(storage: InMemoryTokenStorage(token: "token"))
+        )
+
+        await viewModel.reloadWorkspace()
+        guard let originalMemo = viewModel.memos.first(where: { $0.id == 2 }) else {
+            XCTFail("Missing memo to edit")
+            return
+        }
+
+        let draft = MemoEditorDraft(
+            mode: .edit(originalMemo),
+            initialMarkdown: MemoContent.appendTags(content: originalMemo.content, tags: originalMemo.tags)
+        )
+        let updatedMarkdown = "更新后的正文\n\n#项目/weimo/mac #项目/回归"
+        await viewModel.saveDraft(draft, markdown: updatedMarkdown)
+
+        guard let updatedMemo = viewModel.memos.first(where: { $0.id == originalMemo.id }) else {
+            XCTFail("Edited memo not found")
+            return
+        }
+
+        XCTAssertEqual(updatedMemo.content, "更新后的正文")
+        XCTAssertEqual(updatedMemo.tags, ["项目/weimo/mac", "项目/回归"])
+
+        guard let renderModel = viewModel.memoRenderModels.first(where: { $0.id == originalMemo.id }) else {
+            XCTFail("Render model missing after edit")
+            return
+        }
+
+        XCTAssertEqual(renderModel.memo.content, "更新后的正文")
+        XCTAssertFalse(renderModel.previewBlocks.isEmpty)
+    }
+
+    func testDeleteMemoRemovesMemoAndRenderModel() async {
+        let service = WorkspaceViewModelTestService(memos: Self.makeMemos())
+        let viewModel = WorkspaceViewModel(
+            service: service,
+            sessionStore: SessionStore(storage: InMemoryTokenStorage(token: "token"))
+        )
+
+        await viewModel.reloadWorkspace()
+        guard let targetMemo = viewModel.memos.first(where: { $0.id == 2 }) else {
+            XCTFail("Missing memo to delete")
+            return
+        }
+
+        await viewModel.deleteMemo(targetMemo)
+
+        XCTAssertFalse(viewModel.memos.contains(where: { $0.id == targetMemo.id }))
+        XCTAssertFalse(viewModel.memoRenderModels.contains(where: { $0.id == targetMemo.id }))
+    }
 }
 
 private extension TagTreeAndWorkspaceViewModelTests {
@@ -272,7 +328,19 @@ private final class WorkspaceViewModelTestService: WeimoServicing {
     }
 
     func updateMemo(id: MemoID, payload: MemoUpdatePayload) async throws -> MemoID {
-        id
+        guard let index = memos.firstIndex(where: { $0.id == id }) else {
+            throw APIError.httpStatus(404, "笔记不存在。")
+        }
+
+        let current = memos[index]
+        memos[index] = Memo(
+            id: current.id,
+            createdAt: current.createdAt,
+            updatedAt: Date(),
+            tags: payload.tags ?? current.tags,
+            content: payload.content ?? current.content
+        )
+        return id
     }
 
     func deleteMemo(id: MemoID) async throws -> MemoID {

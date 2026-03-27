@@ -22,6 +22,7 @@
 			C10000000000000000000014 /* WeimoGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000017 /* WeimoGlass.swift */; };
 			C10000000000000000000013 /* MarkdownPreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000016 /* MarkdownPreviewView.swift */; };
 			C1000000000000000000001A /* RichMarkdownDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000001D /* RichMarkdownDocument.swift */; };
+			C1000000000000000000001B /* WorkspaceJournalViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000001E /* WorkspaceJournalViews.swift */; };
 			C10000000000000000000017 /* RichMarkdownEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000001A /* RichMarkdownEditor.swift */; };
 			C10000000000000000000018 /* RichMarkdownEditorState.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000001B /* RichMarkdownEditorState.swift */; };
 			C10000000000000000000015 /* TagTreeOutlineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000018 /* TagTreeOutlineView.swift */; };
@@ -71,6 +72,7 @@
 			B1000000000000000000001A /* RichMarkdownEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RichMarkdownEditor.swift; sourceTree = "<group>"; };
 			B1000000000000000000001B /* RichMarkdownEditorState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RichMarkdownEditorState.swift; sourceTree = "<group>"; };
 			B1000000000000000000001D /* RichMarkdownDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RichMarkdownDocument.swift; sourceTree = "<group>"; };
+			B1000000000000000000001E /* WorkspaceJournalViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceJournalViews.swift; sourceTree = "<group>"; };
 			B1000000000000000000000D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B1000000000000000000000E /* MemoUtilitiesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoUtilitiesTests.swift; sourceTree = "<group>"; };
 		B1000000000000000000000F /* MemoDateFilterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoDateFilterTests.swift; sourceTree = "<group>"; };
@@ -240,6 +242,7 @@
 					B1000000000000000000001B /* RichMarkdownEditorState.swift */,
 					B10000000000000000000016 /* MarkdownPreviewView.swift */,
 					B10000000000000000000018 /* TagTreeOutlineView.swift */,
+					B1000000000000000000001E /* WorkspaceJournalViews.swift */,
 					B1000000000000000000000B /* WorkspaceRootView.swift */,
 				);
 			path = Workspace;
@@ -398,6 +401,7 @@
 					C10000000000000000000014 /* WeimoGlass.swift in Sources */,
 					C10000000000000000000013 /* MarkdownPreviewView.swift in Sources */,
 					C10000000000000000000015 /* TagTreeOutlineView.swift in Sources */,
+					C1000000000000000000001B /* WorkspaceJournalViews.swift in Sources */,
 					C1000000000000000000000B /* WorkspaceRootView.swift in Sources */,
 					C1000000000000000000000C /* SettingsView.swift in Sources */,
 			);

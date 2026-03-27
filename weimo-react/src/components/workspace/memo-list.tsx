@@ -19,6 +19,8 @@ interface MemoListProps {
   searchTerm: string;
   selectedTag: string;
   dateLabel: string;
+  isCompactWorkspace: boolean;
+  composerEntryMode?: "inline" | "header";
   scrollableTargetId: string;
   onClearSearch: () => void;
   onClearDateFilter: () => void;
@@ -37,6 +39,8 @@ export function MemoList({
   searchTerm,
   selectedTag,
   dateLabel,
+  isCompactWorkspace,
+  composerEntryMode = "inline",
   scrollableTargetId,
   onClearSearch,
   onClearDateFilter,
@@ -53,7 +57,9 @@ export function MemoList({
   const contextSuffix = contexts.length > 0 ? `，${contexts.join("，")}` : "";
   const emptyDescription = hasSearchContext
     ? `没有找到${hasSearch ? `包含“${searchTerm}”的` : ""}笔记${contextSuffix}。试试换个条件。`
-    : "先在上方快速记录里写下一段 Markdown，或从左侧标签树切换到其他上下文。";
+    : composerEntryMode === "header"
+      ? "点右上角的新建按钮写下第一条笔记，或从左侧标签树切换到其他上下文。"
+      : "先在上方快速记录里写下一段 Markdown，或从左侧标签树切换到其他上下文。";
 
   return (
     <div className="min-w-0 space-y-3 py-4">
@@ -118,7 +124,7 @@ export function MemoList({
         >
           <div className="content-auto-list space-y-3">
             {memos.map((memo) => (
-              <MemoCard key={memo.id} memo={memo} />
+              <MemoCard key={memo.id} memo={memo} isCompactWorkspace={isCompactWorkspace} />
             ))}
           </div>
         </InfiniteScroll>

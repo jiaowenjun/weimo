@@ -1,0 +1,1146 @@
+import SwiftUI
+import os.signpost
+
+enum WorkspaceJournalStyle {
+    static let contentHorizontalPadding: CGFloat = 30
+    static let contentVerticalPadding: CGFloat = 24
+    static let cardCornerRadius: CGFloat = 30
+    static let sectionCornerRadius: CGFloat = 24
+
+    static func sidebarTint(for colorScheme: ColorScheme) -> Color {
+        colorScheme == .dark ? WeimoTheme.primary.opacity(0.08) : Color.white.opacity(0.18)
+    }
+
+    static func cardFill(for colorScheme: ColorScheme) -> Color {
+        colorScheme == .dark ? WeimoTheme.panel.opacity(0.9) : Color.white.opacity(0.92)
+    }
+
+    static func softCardFill(for colorScheme: ColorScheme) -> Color {
+        colorScheme == .dark ? WeimoTheme.panelSoft.opacity(0.94) : WeimoTheme.panelSoft.opacity(0.88)
+    }
+
+    static func cardBorder(for colorScheme: ColorScheme) -> Color {
+        colorScheme == .dark
+            ? WeimoTheme.border.opacity(0.36)
+            : Color.white.opacity(0.72)
+    }
+
+    static func cardShadowColor(for colorScheme: ColorScheme) -> Color {
+        colorScheme == .dark ? Color.black.opacity(0.24) : Color.black.opacity(0.08)
+    }
+
+    static func searchFill(for colorScheme: ColorScheme) -> Color {
+        colorScheme == .dark ? WeimoTheme.panel.opacity(0.9) : Color.white.opacity(0.84)
+    }
+
+    static func searchBorder(for colorScheme: ColorScheme) -> Color {
+        colorScheme == .dark
+            ? WeimoTheme.border.opacity(0.32)
+            : Color.white.opacity(0.74)
+    }
+
+    static func chipFill(for colorScheme: ColorScheme) -> Color {
+        colorScheme == .dark ? WeimoTheme.primary.opacity(0.18) : WeimoTheme.primary.opacity(0.1)
+    }
+
+    static func selectionFill(for colorScheme: ColorScheme) -> Color {
+        colorScheme == .dark ? WeimoTheme.primary.opacity(0.22) : WeimoTheme.primary.opacity(0.1)
+    }
+
+    static func selectionStroke(for colorScheme: ColorScheme) -> Color {
+        colorScheme == .dark ? WeimoTheme.primary.opacity(0.36) : WeimoTheme.primary.opacity(0.18)
+    }
+
+    static func heroGradient(for colorScheme: ColorScheme) -> LinearGradient {
+        if colorScheme == .dark {
+            return LinearGradient(
+                colors: [
+                    Color(nsColor: .systemIndigo).opacity(0.56),
+                    Color(nsColor: .systemBlue).opacity(0.44),
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        }
+
+        return LinearGradient(
+            colors: [
+                Color(nsColor: .systemIndigo).opacity(0.62),
+                Color(nsColor: .systemBlue).opacity(0.48),
+            ],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+}
+
+private struct WorkspaceStaticCardSurface: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+
+    let cornerRadius: CGFloat
+    let fill: Color?
+
+    func body(content: Content) -> some View {
+        content
+            .background {
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(fill ?? WorkspaceJournalStyle.cardFill(for: colorScheme))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                            .strokeBorder(WorkspaceJournalStyle.cardBorder(for: colorScheme), lineWidth: 1)
+                    }
+                    .shadow(
+                        color: WorkspaceJournalStyle.cardShadowColor(for: colorScheme),
+                        radius: 22,
+                        x: 0,
+                        y: 12
+                    )
+            }
+    }
+}
+
+extension View {
+    func workspaceStaticCardSurface(
+        cornerRadius: CGFloat = WorkspaceJournalStyle.cardCornerRadius,
+        fill: Color? = nil
+    ) -> some View {
+        modifier(WorkspaceStaticCardSurface(cornerRadius: cornerRadius, fill: fill))
+    }
+}
+
+struct WorkspaceSidebarView: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    let currentUserDisplayName: String
+    let resultCountLabel: String
+    let stats: Stats?
+    let isLoading: Bool
+    let activeDate: String
+    let tagTree: TagTree?
+    let selectedTag: String
+    @Binding var expandedTags: Set<String>
+    let onSelectDate: (String) -> Void
+    let onSelectTag: (String) -> Void
+    let onClearTag: () -> Void
+    let onToday: () -> Void
+    let onLogout: () -> Void
+
+    var body: some View {
+        VStack(spacing: 16) {
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 18) {
+                    WorkspaceSidebarProfileRow(currentUserDisplayName: currentUserDisplayName)
+                    WorkspaceSidebarHeroCard(resultCountLabel: resultCountLabel, stats: stats)
+                    WorkspaceSidebarActivityCard(
+                        stats: stats,
+                        isLoading: isLoading,
+                        activeDate: activeDate,
+                        onSelectDate: onSelectDate,
+                        onToday: onToday
+                    )
+                    WorkspaceSidebarLibrarySection(
+                        stats: stats,
+                        isLoading: isLoading,
+                        tagTree: tagTree,
+                        selectedTag: selectedTag,
+                        expandedTags: $expandedTags,
+                        onSelectTag: onSelectTag,
+                        onClearTag: onClearTag
+                    )
+                }
+                .padding(.vertical, 4)
+            }
+
+            WorkspaceSidebarFooter(onLogout: onLogout)
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .weimoGlassSurface(.panel, tint: WorkspaceJournalStyle.sidebarTint(for: colorScheme))
+        .padding(16)
+    }
+}
+
+private struct WorkspaceSidebarProfileRow: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    let currentUserDisplayName: String
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Circle()
+                .fill(WorkspaceJournalStyle.selectionFill(for: colorScheme))
+                .frame(width: 44, height: 44)
+                .overlay {
+                    Image(systemName: "person.crop.circle.fill")
+                        .font(.title3)
+                        .foregroundStyle(WeimoTheme.primary)
+                }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(currentUserDisplayName)
+                    .font(.headline)
+                    .lineLimit(1)
+
+                Text("桌面手记工作台")
+                    .font(.footnote)
+                    .foregroundStyle(WeimoTheme.secondaryText)
+            }
+
+            Spacer()
+        }
+    }
+}
+
+private struct WorkspaceSidebarHeroCard: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    let resultCountLabel: String
+    let stats: Stats?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("手记概览")
+                .font(.headline.weight(.semibold))
+                .foregroundStyle(Color.white.opacity(0.94))
+
+            Text("\(stats?.noteCount ?? 0)")
+                .font(.system(size: 58, weight: .bold, design: .rounded))
+                .foregroundStyle(.white)
+
+            Text(resultCountLabel)
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(Color.white.opacity(0.92))
+
+            HStack(spacing: 10) {
+                SidebarHeroMetric(title: "标签", value: "\(stats?.tagCount ?? 0)")
+                SidebarHeroMetric(title: "活跃天", value: "\(stats?.dayCount ?? 0)")
+            }
+        }
+        .padding(22)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(WorkspaceJournalStyle.heroGradient(for: colorScheme))
+        .overlay {
+            RoundedRectangle(cornerRadius: WorkspaceJournalStyle.sectionCornerRadius, style: .continuous)
+                .strokeBorder(Color.white.opacity(colorScheme == .dark ? 0.16 : 0.24), lineWidth: 1)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: WorkspaceJournalStyle.sectionCornerRadius, style: .continuous))
+        .shadow(
+            color: WorkspaceJournalStyle.cardShadowColor(for: colorScheme),
+            radius: 22,
+            x: 0,
+            y: 12
+        )
+    }
+}
+
+private struct SidebarHeroMetric: View {
+    let title: String
+    let value: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(value)
+                .font(.headline.weight(.semibold))
+                .foregroundStyle(.white)
+            Text(title)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(Color.white.opacity(0.74))
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.white.opacity(0.12))
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+}
+
+private struct WorkspaceSidebarActivityCard: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    let stats: Stats?
+    let isLoading: Bool
+    let activeDate: String
+    let onSelectDate: (String) -> Void
+    let onToday: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("活动")
+                        .font(.headline.weight(.semibold))
+                    Text("近 12 周的记录节奏")
+                        .font(.footnote)
+                        .foregroundStyle(WeimoTheme.secondaryText)
+                }
+
+                Spacer()
+
+                if let stats {
+                    Text("\(stats.dayCount) 天")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(WeimoTheme.secondaryText)
+                }
+            }
+
+            if let stats {
+                HeatmapView(stats: stats, activeDate: activeDate, onSelectDate: onSelectDate)
+            } else if isLoading {
+                ProgressView()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 12)
+            } else {
+                Text("暂无活动数据")
+                    .font(.footnote)
+                    .foregroundStyle(WeimoTheme.secondaryText)
+                    .padding(.vertical, 12)
+            }
+
+            Button(action: onToday) {
+                Label("今日回看", systemImage: "sun.max.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 12)
+                    .background(WorkspaceJournalStyle.chipFill(for: colorScheme))
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("workspace.quickAction.today")
+        }
+        .padding(18)
+        .workspaceStaticCardSurface(
+            cornerRadius: WorkspaceJournalStyle.sectionCornerRadius,
+            fill: WorkspaceJournalStyle.softCardFill(for: colorScheme)
+        )
+    }
+}
+
+private struct WorkspaceSidebarLibrarySection: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    let stats: Stats?
+    let isLoading: Bool
+    let tagTree: TagTree?
+    let selectedTag: String
+    @Binding var expandedTags: Set<String>
+    let onSelectTag: (String) -> Void
+    let onClearTag: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("手记")
+                .font(.title3.weight(.semibold))
+
+            WorkspaceSidebarCollectionButton(
+                title: "所有手记",
+                systemImage: "square.grid.2x2",
+                countText: "\(stats?.noteCount ?? 0)",
+                isSelected: selectedTag.isEmpty,
+                accessibilityIdentifier: "workspace.quickAction.allNotes",
+                action: onClearTag
+            )
+
+            Divider()
+                .overlay(WeimoTheme.border.opacity(colorScheme == .dark ? 0.32 : 0.24))
+
+            if let tagTree, !tagTree.children.isEmpty {
+                TagTreeOutlineView(
+                    index: TagTreeIndex(root: tagTree),
+                    selectedTag: selectedTag,
+                    expandedTags: $expandedTags,
+                    onSelect: onSelectTag
+                )
+            } else if isLoading {
+                ProgressView()
+                    .padding(.vertical, 12)
+            } else {
+                Text("暂无标签")
+                    .font(.footnote)
+                    .foregroundStyle(WeimoTheme.secondaryText)
+                    .padding(.vertical, 12)
+            }
+        }
+        .padding(18)
+        .workspaceStaticCardSurface(
+            cornerRadius: WorkspaceJournalStyle.sectionCornerRadius,
+            fill: WorkspaceJournalStyle.cardFill(for: colorScheme)
+        )
+    }
+}
+
+private struct WorkspaceSidebarCollectionButton: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    let title: String
+    let systemImage: String
+    let countText: String
+    let isSelected: Bool
+    let accessibilityIdentifier: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: systemImage)
+                    .font(.headline)
+                    .foregroundStyle(isSelected ? WeimoTheme.primary : WeimoTheme.secondaryText)
+
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(WeimoTheme.foreground)
+
+                Spacer()
+
+                Text(countText)
+                    .font(.headline.monospacedDigit())
+                    .foregroundStyle(WeimoTheme.secondaryText)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .background(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(
+                        isSelected
+                            ? WorkspaceJournalStyle.selectionFill(for: colorScheme)
+                            : Color.clear
+                    )
+            )
+            .overlay {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .strokeBorder(
+                            WorkspaceJournalStyle.selectionStroke(for: colorScheme),
+                            lineWidth: 1
+                        )
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(accessibilityIdentifier)
+    }
+}
+
+private struct WorkspaceSidebarFooter: View {
+    let onLogout: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            SettingsLink {
+                Label("设置", systemImage: "gearshape")
+                    .frame(maxWidth: .infinity)
+            }
+            .weimoGlassButton()
+            .accessibilityIdentifier("workspace.settings")
+
+            Button(role: .destructive, action: onLogout) {
+                Label("登出", systemImage: "rectangle.portrait.and.arrow.right")
+                    .frame(maxWidth: .infinity)
+            }
+            .weimoGlassButton()
+            .accessibilityIdentifier("workspace.logout")
+        }
+    }
+}
+
+struct WorkspaceDetailView: View {
+    @ObservedObject var viewModel: WorkspaceViewModel
+    @Binding var dateFilterPresented: Bool
+
+    private var searchBinding: Binding<String> {
+        Binding(
+            get: { viewModel.searchText },
+            set: { viewModel.updateSearchText($0) }
+        )
+    }
+
+    var body: some View {
+        VStack(spacing: 18) {
+            WorkspaceHeaderView(
+                title: viewModel.workspaceTitle,
+                subtitle: viewModel.workspaceSubtitle,
+                searchText: searchBinding,
+                onNewMemo: viewModel.openNewMemo
+            )
+
+            WorkspaceFilterBar(
+                dateFilterPresented: $dateFilterPresented,
+                selectedTag: viewModel.selectedTag,
+                activeDateFilterLabel: viewModel.activeDateFilterLabel,
+                helperText: viewModel.hasActiveMemoFilters ? "当前筛选" : "按时间倒序显示最近内容",
+                onClearTag: viewModel.clearSelectedTag,
+                onClearDate: viewModel.clearDateFilter
+            ) {
+                DateFilterPopover(viewModel: viewModel)
+                    .padding(8)
+            }
+
+            detailContent
+        }
+        .padding(.horizontal, WorkspaceJournalStyle.contentHorizontalPadding)
+        .padding(.vertical, WorkspaceJournalStyle.contentVerticalPadding)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+
+    @ViewBuilder
+    private var detailContent: some View {
+        if viewModel.isLoading && viewModel.memoRenderModels.isEmpty {
+            VStack {
+                Spacer()
+                ProgressView("加载中…")
+                Spacer()
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if viewModel.memoRenderModels.isEmpty {
+            WorkspaceEmptyStateView(
+                title: viewModel.emptyStateTitle,
+                description: viewModel.emptyStateDescription
+            )
+        } else {
+            WorkspaceMemoFeedView(
+                renderModels: viewModel.memoRenderModels,
+                isLoadingMore: viewModel.isLoadingMore,
+                onEdit: viewModel.openEditor(for:),
+                onDelete: { viewModel.deleteCandidate = $0 },
+                onSelectTag: viewModel.selectTag,
+                onMemoAppear: { memoID in
+                    Task { await viewModel.loadMoreIfNeeded(currentMemoID: memoID) }
+                }
+            )
+        }
+    }
+}
+
+private struct WorkspaceHeaderView: View {
+    let title: String
+    let subtitle: String
+    @Binding var searchText: String
+    let onNewMemo: () -> Void
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 24) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(title)
+                    .font(.system(size: 36, weight: .bold, design: .rounded))
+                    .foregroundStyle(WeimoTheme.foreground)
+
+                Text(subtitle)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(WeimoTheme.secondaryText)
+                    .lineLimit(1)
+            }
+
+            Spacer(minLength: 24)
+
+            HStack(spacing: 14) {
+                WorkspaceNewMemoButton(action: onNewMemo)
+                WorkspaceSearchField(text: $searchText)
+            }
+        }
+        .accessibilityIdentifier("workspace.header")
+    }
+}
+
+private struct WorkspaceNewMemoButton: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "plus")
+                .font(.system(size: 24, weight: .semibold))
+                .foregroundStyle(WeimoTheme.foreground)
+                .frame(width: 56, height: 56)
+                .background(
+                    Circle()
+                        .fill(WorkspaceJournalStyle.searchFill(for: colorScheme))
+                        .overlay {
+                            Circle()
+                                .strokeBorder(
+                                    WorkspaceJournalStyle.searchBorder(for: colorScheme),
+                                    lineWidth: 1
+                                )
+                        }
+                        .shadow(
+                            color: WorkspaceJournalStyle.cardShadowColor(for: colorScheme),
+                            radius: 16,
+                            x: 0,
+                            y: 8
+                        )
+                )
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("workspace.newMemo")
+    }
+}
+
+private struct WorkspaceSearchField: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    @Binding var text: String
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "magnifyingglass")
+                .font(.headline)
+                .foregroundStyle(WeimoTheme.secondaryText)
+
+            TextField("搜索手记", text: $text)
+                .textFieldStyle(.plain)
+                .font(.body.weight(.medium))
+                .foregroundStyle(WeimoTheme.foreground)
+                .accessibilityLabel("搜索手记")
+                .accessibilityIdentifier("workspace.search")
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 14)
+        .frame(width: 280)
+        .background(
+            Capsule(style: .continuous)
+                .fill(WorkspaceJournalStyle.searchFill(for: colorScheme))
+                .overlay {
+                    Capsule(style: .continuous)
+                        .strokeBorder(WorkspaceJournalStyle.searchBorder(for: colorScheme), lineWidth: 1)
+                }
+                .shadow(
+                    color: WorkspaceJournalStyle.cardShadowColor(for: colorScheme),
+                    radius: 16,
+                    x: 0,
+                    y: 8
+                )
+        )
+    }
+}
+
+private struct WorkspaceFilterBar<PopoverContent: View>: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    @Binding var dateFilterPresented: Bool
+    let selectedTag: String
+    let activeDateFilterLabel: String
+    let helperText: String
+    let onClearTag: () -> Void
+    let onClearDate: () -> Void
+    private let popoverContent: () -> PopoverContent
+
+    init(
+        dateFilterPresented: Binding<Bool>,
+        selectedTag: String,
+        activeDateFilterLabel: String,
+        helperText: String,
+        onClearTag: @escaping () -> Void,
+        onClearDate: @escaping () -> Void,
+        @ViewBuilder popoverContent: @escaping () -> PopoverContent
+    ) {
+        _dateFilterPresented = dateFilterPresented
+        self.selectedTag = selectedTag
+        self.activeDateFilterLabel = activeDateFilterLabel
+        self.helperText = helperText
+        self.onClearTag = onClearTag
+        self.onClearDate = onClearDate
+        self.popoverContent = popoverContent
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    if !selectedTag.isEmpty {
+                        WorkspaceFilterChip(
+                            title: "#\(selectedTag)",
+                            accessibilityIdentifier: "workspace.activeFilter.tag",
+                            onRemove: onClearTag
+                        )
+                    }
+
+                    if !activeDateFilterLabel.isEmpty {
+                        WorkspaceFilterChip(
+                            title: activeDateFilterLabel,
+                            accessibilityIdentifier: "workspace.activeFilter.date",
+                            onRemove: onClearDate
+                        )
+                    }
+
+                    if selectedTag.isEmpty && activeDateFilterLabel.isEmpty {
+                        Text(helperText)
+                            .font(.footnote.weight(.medium))
+                            .foregroundStyle(WeimoTheme.secondaryText)
+                    }
+                }
+                .padding(.leading, 2)
+            }
+
+            Button {
+                dateFilterPresented.toggle()
+            } label: {
+                Label("日期", systemImage: "calendar")
+                    .font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .background(WorkspaceJournalStyle.chipFill(for: colorScheme))
+                    .clipShape(Capsule(style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .popover(isPresented: $dateFilterPresented, arrowEdge: .bottom) {
+                popoverContent()
+            }
+            .accessibilityIdentifier("workspace.dateFilter")
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .weimoGlassSurface(.toolbar, tint: colorScheme == .dark ? WeimoTheme.panelSoft.opacity(0.08) : Color.white.opacity(0.08))
+    }
+}
+
+private struct WorkspaceFilterChip: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    let title: String
+    let accessibilityIdentifier: String
+    let onRemove: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(title)
+                .font(.subheadline.weight(.medium))
+
+            Button(action: onRemove) {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.subheadline)
+                    .foregroundStyle(WeimoTheme.secondaryText)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(WorkspaceJournalStyle.chipFill(for: colorScheme))
+        .clipShape(Capsule(style: .continuous))
+        .accessibilityIdentifier(accessibilityIdentifier)
+    }
+}
+
+private struct WorkspaceEmptyStateView: View {
+    let title: String
+    let description: String
+
+    var body: some View {
+        VStack {
+            Spacer()
+
+            ContentUnavailableView(
+                title,
+                systemImage: "square.and.pencil",
+                description: Text(description)
+            )
+            .padding(30)
+            .frame(maxWidth: 420)
+            .workspaceStaticCardSurface(cornerRadius: WorkspaceJournalStyle.sectionCornerRadius)
+
+            Spacer()
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+private struct WorkspaceMemoFeedView: View {
+    @State private var didEmitFirstCard = false
+
+    let renderModels: [MemoRenderModel]
+    let isLoadingMore: Bool
+    let onEdit: (Memo) -> Void
+    let onDelete: (Memo) -> Void
+    let onSelectTag: (String) -> Void
+    let onMemoAppear: (MemoID) -> Void
+
+    private static let performanceLog = OSLog(subsystem: "com.weimo.mac", category: .pointsOfInterest)
+
+    var body: some View {
+        ScrollView(showsIndicators: false) {
+            LazyVStack(spacing: 20) {
+                ForEach(renderModels) { renderModel in
+                    WorkspaceMemoCardView(
+                        renderModel: renderModel,
+                        onEdit: { onEdit(renderModel.memo) },
+                        onDelete: { onDelete(renderModel.memo) },
+                        onSelectTag: onSelectTag
+                    )
+                    .onAppear {
+                        if !didEmitFirstCard {
+                            didEmitFirstCard = true
+                            os_signpost(.event, log: Self.performanceLog, name: "MemoFeedFirstRow")
+                        }
+                        onMemoAppear(renderModel.id)
+                    }
+                    .accessibilityIdentifier("workspace.memoCard.\(renderModel.id)")
+                }
+
+                if isLoadingMore {
+                    HStack {
+                        Spacer()
+                        ProgressView()
+                            .padding(.vertical, 10)
+                            .accessibilityIdentifier("workspace.memoFeed.loadingMore")
+                        Spacer()
+                    }
+                }
+            }
+            .padding(.vertical, 4)
+        }
+        .accessibilityIdentifier("workspace.memoFeed")
+    }
+}
+
+private struct WorkspaceMemoCardView: View {
+    let renderModel: MemoRenderModel
+    let onEdit: () -> Void
+    let onDelete: () -> Void
+    let onSelectTag: (String) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(renderModel.titleText)
+                    .font(.system(.title2, design: .rounded, weight: .bold))
+                    .foregroundStyle(WeimoTheme.foreground)
+                    .lineLimit(2)
+
+                if !renderModel.summaryText.isEmpty {
+                    Text(renderModel.summaryText)
+                        .font(.system(.body, design: .rounded))
+                        .foregroundStyle(WeimoTheme.foreground)
+                        .lineSpacing(5)
+                        .lineLimit(5)
+                } else if !renderModel.previewBlocks.isEmpty {
+                    MarkdownPreviewView(
+                        markdown: renderModel.memo.content,
+                        style: .card,
+                        maximumBlockCount: 4,
+                        precomputedBlocks: renderModel.previewBlocks,
+                        showsPlaceholder: false,
+                        allowsTextSelection: false
+                    )
+                } else {
+                    Text("空白手记")
+                        .font(.body)
+                        .foregroundStyle(WeimoTheme.secondaryText)
+                }
+            }
+
+            if !renderModel.memo.tags.isEmpty {
+                WorkspaceMemoTagChips(tags: renderModel.memo.tags, onSelectTag: onSelectTag)
+            }
+
+            Divider()
+                .overlay(WeimoTheme.border.opacity(0.28))
+
+            HStack(spacing: 12) {
+                Label(renderModel.memo.createdDayDisplay, systemImage: "book.pages.fill")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(WeimoTheme.secondaryText)
+
+                Spacer()
+
+                Menu {
+                    Button("编辑", action: onEdit)
+                    Button("删除", role: .destructive, action: onDelete)
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.title3.weight(.bold))
+                        .foregroundStyle(WeimoTheme.secondaryText)
+                        .frame(width: 32, height: 32)
+                        .contentShape(Rectangle())
+                }
+                .menuStyle(.borderlessButton)
+                .accessibilityLabel("更多操作")
+                .accessibilityIdentifier("workspace.memoCard.menu.\(renderModel.id)")
+            }
+        }
+        .padding(24)
+        .workspaceStaticCardSurface()
+        .onTapGesture(count: 2, perform: onEdit)
+    }
+}
+
+private struct WorkspaceMemoTagChips: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    let tags: [String]
+    let onSelectTag: (String) -> Void
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(tags, id: \.self) { tag in
+                    Button {
+                        onSelectTag(tag)
+                    } label: {
+                        Text("#\(tag)")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(WeimoTheme.primary)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 7)
+                            .background(WorkspaceJournalStyle.chipFill(for: colorScheme))
+                            .clipShape(Capsule(style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("workspace.memoTag.\(tag)")
+                }
+            }
+        }
+    }
+}
+
+struct DateFilterPopover: View {
+    @ObservedObject var viewModel: WorkspaceViewModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Picker("筛选方式", selection: Binding(
+                get: { viewModel.dateMode },
+                set: { viewModel.updateDateMode($0) }
+            )) {
+                ForEach(MemoDateFilterMode.allCases) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+
+            switch viewModel.dateMode {
+            case .day:
+                DatePicker(
+                    "日期",
+                    selection: Binding(
+                        get: {
+                            WorkspaceDateHelpers.date(from: viewModel.dateInput) ?? Date()
+                        },
+                        set: { value in
+                            viewModel.updateDateInput(WorkspaceDateHelpers.isoString(from: value))
+                        }
+                    ),
+                    displayedComponents: .date
+                )
+            case .month:
+                TextField(
+                    "2026-03",
+                    text: Binding(
+                        get: { viewModel.dateInput },
+                        set: { viewModel.updateDateInput($0) }
+                    )
+                )
+                .accessibilityLabel("月份")
+            case .year:
+                TextField(
+                    "2026",
+                    text: Binding(
+                        get: { viewModel.dateInput },
+                        set: { viewModel.updateDateInput(String($0.prefix(4)).filter(\.isNumber)) }
+                    )
+                )
+                .accessibilityLabel("年份")
+            }
+
+            HStack(spacing: 8) {
+                Button("今天") {
+                    viewModel.selectToday()
+                }
+                .accessibilityIdentifier("workspace.dateFilter.today")
+
+                Button("本月") {
+                    let now = Date()
+                    let components = Calendar.current.dateComponents([.year, .month], from: now)
+                    let year = components.year ?? 2026
+                    let month = components.month ?? 1
+                    viewModel.updateDateMode(.month)
+                    viewModel.updateDateInput(String(format: "%04d-%02d", year, month))
+                }
+
+                Button("今年") {
+                    let year = Calendar.current.component(.year, from: Date())
+                    viewModel.updateDateMode(.year)
+                    viewModel.updateDateInput(String(year))
+                }
+            }
+
+            HStack {
+                Spacer()
+                Button("清空") {
+                    viewModel.clearDateFilter()
+                }
+                .accessibilityIdentifier("workspace.dateFilter.clear")
+            }
+        }
+        .padding(12)
+        .frame(width: 320)
+    }
+}
+
+private enum WorkspaceDateHelpers {
+    static func date(from input: String) -> Date? {
+        dayFormatter.date(from: input)
+    }
+
+    static func isoString(from date: Date) -> String {
+        dayFormatter.string(from: date)
+    }
+
+    private static let dayFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter
+    }()
+}
+
+private struct HeatmapCell: Identifiable {
+    let dateString: String
+    let count: Int
+
+    var id: String { dateString }
+}
+
+private struct HeatmapView: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    let stats: Stats
+    let activeDate: String
+    let onSelectDate: (String) -> Void
+
+    private let rowCount = 7
+    private let cellSpacing: CGFloat = 4
+    private let minimumCellSize: CGFloat = 12
+
+    var body: some View {
+        let cells = buildCells()
+        let columnCount = max((cells.count + rowCount - 1) / rowCount, 1)
+        let columns = Array(
+            repeating: GridItem(.flexible(minimum: minimumCellSize), spacing: cellSpacing),
+            count: columnCount
+        )
+
+        LazyVGrid(columns: columns, alignment: .leading, spacing: cellSpacing) {
+            ForEach(transposedCells(from: cells, columnCount: columnCount)) { cell in
+                Button {
+                    onSelectDate(cell.dateString)
+                } label: {
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        .fill(color(for: cell.count))
+                        .overlay {
+                            if activeDate == cell.dateString {
+                                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                    .stroke(WeimoTheme.primary, lineWidth: 1.2)
+                            } else if cell.count == 0 {
+                                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                    .stroke(
+                                        WeimoTheme.border.opacity(colorScheme == .dark ? 0.38 : 0.28),
+                                        lineWidth: 0.8
+                                    )
+                            }
+                        }
+                        .aspectRatio(1, contentMode: .fit)
+                }
+                .buttonStyle(.plain)
+                .help("\(cell.dateString)：\(cell.count) 条笔记")
+            }
+        }
+        .padding(8)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(WeimoTheme.heatmapBackground(for: colorScheme))
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(WeimoTheme.border.opacity(0.35), lineWidth: 1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func buildCells(totalDays: Int = 84) -> [HeatmapCell] {
+        let calendar = Calendar(identifier: .gregorian)
+        let endDate = Date()
+        guard let startDate = calendar.date(byAdding: .day, value: -totalDays, to: endDate) else {
+            return []
+        }
+
+        let map = Dictionary(uniqueKeysWithValues: stats.dailyNoteCount.map { ($0.dateString, $0.count) })
+        let start = startOfISOWeek(for: startDate)
+        let end = endOfISOWeek(for: endDate)
+
+        var cursor = start
+        var cells: [HeatmapCell] = []
+
+        while cursor <= end {
+            let dayString = WorkspaceDateHelpers.isoString(from: cursor)
+            cells.append(HeatmapCell(dateString: dayString, count: map[dayString] ?? 0))
+            cursor = calendar.date(byAdding: .day, value: 1, to: cursor) ?? cursor
+        }
+
+        return cells
+    }
+
+    private func transposedCells(from cells: [HeatmapCell], columnCount: Int) -> [HeatmapCell] {
+        guard !cells.isEmpty else { return [] }
+
+        var reordered: [HeatmapCell] = []
+        reordered.reserveCapacity(cells.count)
+
+        for row in 0..<rowCount {
+            for column in 0..<columnCount {
+                let index = (column * rowCount) + row
+                guard index < cells.count else { continue }
+                reordered.append(cells[index])
+            }
+        }
+
+        return reordered
+    }
+
+    private func startOfISOWeek(for date: Date) -> Date {
+        let calendar = Calendar(identifier: .iso8601)
+        let weekday = calendar.component(.weekday, from: date)
+        let diff = weekday == 1 ? -6 : 2 - weekday
+        return calendar.startOfDay(for: calendar.date(byAdding: .day, value: diff, to: date) ?? date)
+    }
+
+    private func endOfISOWeek(for date: Date) -> Date {
+        let calendar = Calendar(identifier: .iso8601)
+        let start = startOfISOWeek(for: date)
+        return calendar.date(byAdding: .day, value: 6, to: start) ?? date
+    }
+
+    private func color(for count: Int) -> Color {
+        WeimoTheme.heatmapColor(for: count, colorScheme: colorScheme)
+    }
+}
+
+private struct WorkspacePreviewCanvas: View {
+    let viewModel: WorkspaceViewModel
+
+    var body: some View {
+        WorkspaceRootView(viewModel: viewModel)
+            .frame(width: 1360, height: 860)
+    }
+}
+
+struct WorkspaceJournalViews_Previews: PreviewProvider {
+    static var previews: some View {
+        Group {
+            WorkspacePreviewCanvas(viewModel: .preview(state: .standard))
+                .previewDisplayName("Workspace Default")
+
+            WorkspacePreviewCanvas(viewModel: .preview(state: .filtered))
+                .previewDisplayName("Workspace Filtered")
+
+            WorkspacePreviewCanvas(viewModel: .preview(state: .empty))
+                .previewDisplayName("Workspace Empty")
+
+            WorkspacePreviewCanvas(viewModel: .preview(state: .longList))
+                .previewDisplayName("Workspace Long List")
+
+            WorkspacePreviewCanvas(viewModel: .preview(state: .standard))
+                .preferredColorScheme(.dark)
+                .previewDisplayName("Workspace Dark")
+        }
+    }
+}

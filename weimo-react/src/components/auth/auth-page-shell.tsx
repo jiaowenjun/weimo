@@ -20,7 +20,7 @@ export function AuthPageShell({
   children,
 }: AuthPageShellProps) {
   return (
-    <main className="min-h-screen px-4 sm:px-6">
+    <main className="page-shell-frame min-h-screen">
       <div className="page-shell flex min-h-screen overflow-hidden rounded-[2rem] border border-border/70 bg-panel/88 shadow-soft backdrop-blur">
         <section className="flex min-h-screen w-full items-center justify-center px-6 py-8 sm:px-8 sm:py-10 lg:px-10">
           <m.div

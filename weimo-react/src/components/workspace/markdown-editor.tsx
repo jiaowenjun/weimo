@@ -230,15 +230,46 @@ interface MarkdownEditorProps {
   initialContent?: string;
   onSave: (markdown: string) => void;
   onCancel?: () => void;
+  onMarkdownChange?: (markdown: string) => void;
   onEmptyChange?: (isEmpty: boolean) => void;
   placeholder?: string;
   autoFocus?: boolean;
+  autoFocusPosition?: "start" | "end";
   saving?: boolean;
   className?: string;
   mode?: "composer" | "editor";
+  scrollVariant?: "composer-inline" | "composer-dialog" | "editor";
   expanded?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
   saveLabel?: string;
+}
+
+function resolveScrollVariant(
+  mode: MarkdownEditorProps["mode"],
+  scrollVariant?: MarkdownEditorProps["scrollVariant"],
+) {
+  if (scrollVariant) {
+    return scrollVariant;
+  }
+
+  return mode === "composer" ? "composer-inline" : "editor";
+}
+
+function editorViewportHeightClass(
+  scrollVariant: NonNullable<MarkdownEditorProps["scrollVariant"]>,
+  showControls: boolean,
+) {
+  if (scrollVariant === "composer-inline") {
+    return showControls
+      ? "min-h-[120px] max-h-[min(42dvh,22rem)]"
+      : "min-h-[44px]";
+  }
+
+  if (scrollVariant === "composer-dialog") {
+    return "min-h-[160px] max-h-[min(55dvh,30rem)]";
+  }
+
+  return "min-h-[220px] max-h-[min(60dvh,34rem)]";
 }
 
 export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
@@ -247,12 +278,15 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
       initialContent = "",
       onSave,
       onCancel,
+      onMarkdownChange,
       onEmptyChange,
       placeholder,
       autoFocus = false,
+      autoFocusPosition = "end",
       saving = false,
       className,
       mode = "editor",
+      scrollVariant,
       expanded,
       onExpandedChange,
       saveLabel = "保存",
@@ -275,8 +309,11 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
       onCancel,
     });
     const emptyChangeRef = useRef(onEmptyChange);
+    const markdownChangeRef = useRef(onMarkdownChange);
     const reportedEmptyRef = useRef<boolean | null>(null);
+    const reportedMarkdownRef = useRef<string | null>(null);
     const editorRootRef = useRef<HTMLDivElement>(null);
+    const editorViewportRef = useRef<HTMLDivElement>(null);
     const editorRef = useRef<TiptapEditor | null>(null);
     const tagTreeRef = useRef<TagTree | null>(null);
     const completionRef = useRef<EditorTagCompletionState | null>(null);
@@ -286,6 +323,11 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
     const isComposer = mode === "composer";
     const isExpanded = mode === "editor" ? true : (expanded ?? internalExpanded);
     const showControls = mode === "editor" || isExpanded || !isEmpty;
+    const resolvedScrollVariant = resolveScrollVariant(mode, scrollVariant);
+    const viewportHeightClass = editorViewportHeightClass(
+      resolvedScrollVariant,
+      showControls,
+    );
 
     function setExpanded(nextExpanded: boolean) {
       onExpandedChange?.(nextExpanded);
@@ -296,6 +338,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
 
     interactionRef.current = { saving, onSave, onCancel };
     emptyChangeRef.current = onEmptyChange;
+    markdownChangeRef.current = onMarkdownChange;
     tagTreeRef.current = tagTree ?? null;
 
     function updateCompletionState(
@@ -442,6 +485,15 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
       emptyChangeRef.current?.(nextIsEmpty);
     }
 
+    function syncMarkdownState(nextMarkdown: string) {
+      if (reportedMarkdownRef.current === nextMarkdown) {
+        return;
+      }
+
+      reportedMarkdownRef.current = nextMarkdown;
+      markdownChangeRef.current?.(nextMarkdown);
+    }
+
     const editor = useEditor({
       extensions: [
         StarterKit,
@@ -534,11 +586,13 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
       },
       onCreate: ({ editor: created }) => {
         syncEmptyState(created.isEmpty);
+        syncMarkdownState(created.isEmpty ? "" : created.getMarkdown());
         editorRef.current = created;
         recomputeCompletion();
       },
       onUpdate: ({ editor: current }) => {
         syncEmptyState(current.isEmpty);
+        syncMarkdownState(current.isEmpty ? "" : current.getMarkdown());
         editorRef.current = current;
         recomputeCompletion();
       },
@@ -549,9 +603,9 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
     useEffect(() => {
       if (autoFocus && editor) {
         setExpanded(true);
-        editor.commands.focus("end");
+        editor.commands.focus(autoFocusPosition);
       }
-    }, [autoFocus, editor]);
+    }, [autoFocus, autoFocusPosition, editor]);
 
     useEffect(() => {
       recomputeCompletion();
@@ -591,11 +645,17 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
       const syncPosition = () => {
         scheduleCompletionPopupPosition();
       };
+      const viewport = editorViewportRef.current;
 
       scheduleCompletionPopupPosition();
+      viewport?.addEventListener("scroll", syncPosition, { passive: true });
       window.addEventListener("resize", syncPosition);
-      window.addEventListener("scroll", syncPosition, true);
+      window.addEventListener("scroll", syncPosition, {
+        capture: true,
+        passive: true,
+      });
       return () => {
+        viewport?.removeEventListener("scroll", syncPosition);
         window.removeEventListener("resize", syncPosition);
         window.removeEventListener("scroll", syncPosition, true);
       };
@@ -617,6 +677,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
           if (!editor) return;
           editor.commands.clearContent();
           syncEmptyState(true);
+          syncMarkdownState("");
         },
         focus: () => {
           editor?.commands.focus();
@@ -717,17 +778,14 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
         </BubbleMenu>
 
         <div
+          ref={editorViewportRef}
           className={cn(
-            isComposer
-              ? showControls
-                ? "min-h-[120px]"
-                : "min-h-[44px]"
-              : showControls
-                ? "min-h-[220px]"
-                : "min-h-[128px]",
+            "min-w-0 overflow-x-hidden overflow-y-auto overscroll-contain pr-1",
+            viewportHeightClass,
+            "[&_.tiptap]:min-h-full",
           )}
         >
-          <EditorContent editor={editor} />
+          <EditorContent editor={editor} className="h-full" />
         </div>
 
         <AnimatePresence initial={false}>

@@ -1,6 +1,15 @@
 import SwiftUI
 import os.signpost
 
+private let richMarkdownEditorPerformanceLog = OSLog(
+    subsystem: "com.weimo.mac",
+    category: .pointsOfInterest
+)
+
+private struct SendableAttributedSnapshot: @unchecked Sendable {
+    let value: NSAttributedString
+}
+
 @MainActor
 final class RichMarkdownEditorState: ObservableObject {
     @Published private(set) var markdown: String
@@ -10,8 +19,6 @@ final class RichMarkdownEditorState: ObservableObject {
     private weak var textView: RichMarkdownEditorView?
     private var serializationTask: Task<Void, Never>?
     private var serializationGeneration = 0
-
-    private static let performanceLog = OSLog(subsystem: "com.weimo.mac", category: .pointsOfInterest)
 
     init(markdown: String) {
         let attributedText = RichMarkdownDocument.makeAttributedString(from: markdown)
@@ -61,7 +68,9 @@ final class RichMarkdownEditorState: ObservableObject {
         serializationTask?.cancel()
         serializationGeneration += 1
         let generation = serializationGeneration
-        let snapshot = NSAttributedString(attributedString: attributedText)
+        let snapshot = SendableAttributedSnapshot(
+            value: NSAttributedString(attributedString: attributedText)
+        )
 
         serializationTask = Task.detached(priority: .userInitiated) { [weak self] in
             if !immediate {
@@ -69,11 +78,21 @@ final class RichMarkdownEditorState: ObservableObject {
             }
             guard !Task.isCancelled else { return }
 
-            let signpostID = OSSignpostID(log: Self.performanceLog)
-            os_signpost(.begin, log: Self.performanceLog, name: "EditorSerialize", signpostID: signpostID)
-            let markdown = RichMarkdownDocument.markdown(from: snapshot)
+            let signpostID = OSSignpostID(log: richMarkdownEditorPerformanceLog)
+            os_signpost(
+                .begin,
+                log: richMarkdownEditorPerformanceLog,
+                name: "EditorSerialize",
+                signpostID: signpostID
+            )
+            let markdown = RichMarkdownDocument.markdown(from: snapshot.value)
             let stats = MemoContent.editorStats(for: markdown)
-            os_signpost(.end, log: Self.performanceLog, name: "EditorSerialize", signpostID: signpostID)
+            os_signpost(
+                .end,
+                log: richMarkdownEditorPerformanceLog,
+                name: "EditorSerialize",
+                signpostID: signpostID
+            )
 
             await MainActor.run {
                 guard let self, generation == self.serializationGeneration else { return }

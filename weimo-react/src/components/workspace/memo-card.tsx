@@ -31,17 +31,34 @@ import { useUiStore } from "@/store/ui-store";
 import { MarkdownEditor } from "@/components/workspace/markdown-editor";
 import { MarkdownPreview } from "@/components/workspace/markdown-preview";
 
-export function MemoCard({ memo }: { memo: Memo }) {
+interface MemoCardProps {
+  memo: Memo;
+  isCompactWorkspace: boolean;
+}
+
+export function MemoCard({ memo, isCompactWorkspace }: MemoCardProps) {
   const updateMemoMutation = useUpdateMemoMutation(memo.id);
   const deleteMemoMutation = useDeleteMemoMutation();
   const setSelectedTag = useUiStore((state) => state.setSelectedTag);
-  const [isEditing, setIsEditing] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [editDraft, setEditDraft] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const baseDraft = appendTagsToContent(memo.content, memo.tags);
+
+  function handleOpenEdit() {
+    setEditDraft(baseDraft);
+    setEditOpen(true);
+  }
+
+  function handleCloseEdit() {
+    setEditOpen(false);
+    setEditDraft(null);
+  }
 
   async function handleSave(markdown: string) {
     try {
       await updateMemoMutation.mutateAsync(parseMemoEditorContent(markdown));
-      setIsEditing(false);
+      handleCloseEdit();
       toast.success("已保存");
     } catch (error) {
       toast.error(toUserMessage(error, "保存失败"));
@@ -58,31 +75,57 @@ export function MemoCard({ memo }: { memo: Memo }) {
     }
   }
 
-  if (isEditing) {
+  const currentDraft = editDraft ?? baseDraft;
+  const deleteDialog = (
+    <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>删除笔记</DialogTitle>
+          <DialogDescription>
+            确定删除这条笔记？这个操作无法撤销。
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setDeleteOpen(false)}>
+            取消
+          </Button>
+          <Button variant="destructive" onClick={handleDelete} disabled={deleteMemoMutation.isPending}>
+            删除
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+
+  if (editOpen && !isCompactWorkspace) {
     return (
-      <article className="content-auto-card min-w-0 overflow-hidden rounded-[1.5rem] border border-primary/25 bg-background/76 px-4 py-4">
-        <div className="mb-4 flex items-center justify-between gap-3 text-xs text-muted-foreground">
-          <span>编辑笔记</span>
-          <span>{formatMemoTimestamp(memo.createdAt)}</span>
-        </div>
-        <MarkdownEditor
-          initialContent={appendTagsToContent(memo.content, memo.tags)}
-          onSave={handleSave}
-          onCancel={() => setIsEditing(false)}
-          saving={updateMemoMutation.isPending}
-          autoFocus
-          mode="editor"
-          saveLabel="保存修改"
-        />
-      </article>
+      <>
+        <article className="content-auto-card w-full max-w-full min-w-0 overflow-hidden rounded-[1.5rem] border border-primary/25 bg-background/76 px-4 py-4">
+          <div className="mb-4 flex items-center justify-between gap-3 text-xs text-muted-foreground">
+            <span>编辑笔记</span>
+            <span>{formatMemoTimestamp(memo.createdAt)}</span>
+          </div>
+          <MarkdownEditor
+            initialContent={currentDraft}
+            onSave={handleSave}
+            onCancel={handleCloseEdit}
+            onMarkdownChange={setEditDraft}
+            saving={updateMemoMutation.isPending}
+            autoFocus
+            mode="editor"
+            saveLabel="保存修改"
+          />
+        </article>
+        {deleteDialog}
+      </>
     );
   }
 
   return (
     <>
       <article
-        className="content-auto-card transition-interactive-colors group min-w-0 overflow-hidden rounded-[1.5rem] border border-border/60 bg-background/72 px-5 py-4 hover:bg-background/94 focus-within:bg-background/94"
-        onDoubleClick={() => setIsEditing(true)}
+        className="content-auto-card transition-interactive-colors group w-full max-w-full min-w-0 overflow-hidden rounded-[1.5rem] border border-border/60 bg-background/72 px-4 py-4 hover:bg-background/94 focus-within:bg-background/94 sm:px-5"
+        onDoubleClick={!isCompactWorkspace ? handleOpenEdit : undefined}
       >
         <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
           <span>{formatMemoTimestamp(memo.createdAt)}</span>
@@ -99,7 +142,7 @@ export function MemoCard({ memo }: { memo: Memo }) {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => setIsEditing(true)}>
+              <DropdownMenuItem onClick={handleOpenEdit}>
                 <PencilLine />
                 编辑
               </DropdownMenuItem>
@@ -134,24 +177,37 @@ export function MemoCard({ memo }: { memo: Memo }) {
         ) : null}
       </article>
 
-      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>删除笔记</DialogTitle>
-            <DialogDescription>
-              确定删除这条笔记？这个操作无法撤销。
-            </DialogDescription>
+      <Dialog
+        open={isCompactWorkspace && editOpen}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) {
+            handleCloseEdit();
+          }
+        }}
+      >
+        <DialogContent className="max-h-[calc(100dvh-1rem)] w-[min(calc(100vw-1rem),44rem)] overflow-hidden rounded-[1.75rem] border-border/70 bg-panel/96 p-4 sm:p-5">
+          <DialogHeader className="pr-8">
+            <DialogTitle className="text-base tracking-[-0.02em] text-foreground">
+              编辑笔记
+            </DialogTitle>
+            <DialogDescription>{formatMemoTimestamp(memo.createdAt)}</DialogDescription>
           </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteOpen(false)}>
-              取消
-            </Button>
-            <Button variant="destructive" onClick={handleDelete} disabled={deleteMemoMutation.isPending}>
-              删除
-            </Button>
-          </DialogFooter>
+
+          <MarkdownEditor
+            initialContent={currentDraft}
+            onSave={handleSave}
+            onCancel={handleCloseEdit}
+            onMarkdownChange={setEditDraft}
+            saving={updateMemoMutation.isPending}
+            autoFocus
+            autoFocusPosition="start"
+            mode="editor"
+            saveLabel="保存修改"
+          />
         </DialogContent>
       </Dialog>
+
+      {deleteDialog}
     </>
   );
 }

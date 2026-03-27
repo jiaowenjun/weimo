@@ -1,5 +1,6 @@
 import XCTest
 
+@MainActor
 final class WeimoMacUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -51,6 +52,8 @@ final class WeimoMacUITests: XCTestCase {
         app.launch()
 
         XCTAssertTrue(app.buttons["workspace.newMemo"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.staticTexts["所有手记"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.textFields["workspace.search"].exists)
         XCTAssertTrue(memoCards(in: app).firstMatch.waitForExistence(timeout: 2))
     }
 
@@ -175,7 +178,7 @@ final class WeimoMacUITests: XCTestCase {
         emptyApp.terminate()
 
         let filteredApp = launchAuthenticatedApp()
-        let searchField = filteredApp.searchFields["搜索笔记"]
+        let searchField = filteredApp.textFields["workspace.search"]
 
         XCTAssertTrue(searchField.waitForExistence(timeout: 2))
         searchField.tap()

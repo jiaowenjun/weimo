@@ -60,6 +60,10 @@ struct Memo: Identifiable, Equatable {
         Self.displayFormatter.string(from: createdAt)
     }
 
+    var createdDayDisplay: String {
+        Self.dayFormatter.string(from: createdAt)
+    }
+
     var summary: String {
         let compact = content
             .split(whereSeparator: \.isNewline)
@@ -74,6 +78,13 @@ struct Memo: Identifiable, Equatable {
         formatter.locale = Locale(identifier: "zh_CN")
         formatter.dateStyle = .long
         formatter.timeStyle = .short
+        return formatter
+    }()
+
+    private static let dayFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_CN")
+        formatter.dateFormat = "yyyy 年 M 月 d 日 EEEE"
         return formatter
     }()
 }

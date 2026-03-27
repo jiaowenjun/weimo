@@ -95,6 +95,26 @@
   .page-shell {
     margin-inline: auto;
     width: min(100%, 1000px);
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .page-shell-frame {
+    padding-inline: 1rem;
+  }
+
+  .page-shell-frame-tight {
+    padding-inline: 0.75rem;
+  }
+
+  .narrow-window-inline-flex,
+  .narrow-window-flex,
+  .narrow-window-block {
+    display: none !important;
+  }
+
+  .narrow-window-ml-auto {
+    margin-left: 0;
   }
 
   .text-balance {
@@ -153,6 +173,43 @@
     contain: layout paint style;
     content-visibility: auto;
     contain-intrinsic-size: 240px;
+  }
+
+  @media (min-width: 640px) {
+    .page-shell-frame {
+      padding-inline: 1.5rem;
+    }
+
+    .page-shell-frame-tight {
+      padding-inline: 1rem;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .page-shell-frame,
+    .page-shell-frame-tight {
+      padding-inline: 0;
+    }
+
+    .narrow-window-hidden {
+      display: none !important;
+    }
+
+    .narrow-window-inline-flex {
+      display: inline-flex !important;
+    }
+
+    .narrow-window-flex {
+      display: flex !important;
+    }
+
+    .narrow-window-block {
+      display: block !important;
+    }
+
+    .narrow-window-ml-auto {
+      margin-left: auto;
+    }
   }
 }
 
@@ -216,7 +273,7 @@
   @apply outline-none;
 }
 
-:where(.markdown-body, .tiptap) :where(h1, h2, h3, h4, h5, h6, p, ul, ol, blockquote, table, pre, hr, figure, .katex-display, .tiptap-mathematics-render[data-type="block-math"]) {
+:where(.markdown-body, .tiptap) :where(h1, h2, h3, h4, h5, h6, p, ul, ol, blockquote, table, pre, hr, figure, .markdown-scroll-block, .katex-display, .tiptap-mathematics-render[data-type="block-math"]) {
   margin: 0;
 }
 
@@ -228,11 +285,11 @@
   margin-top: var(--md-flow-gap);
 }
 
-:where(.markdown-body, .tiptap)> :where(pre, table, hr, img, .katex-display, .tiptap-mathematics-render[data-type="block-math"]):not(:first-child) {
+:where(.markdown-body, .tiptap)> :where(pre, table, hr, img, .markdown-scroll-block, .katex-display, .tiptap-mathematics-render[data-type="block-math"]):not(:first-child) {
   margin-top: var(--md-heavy-gap);
 }
 
-:where(.markdown-body, .tiptap)> :where(pre, table, hr, img, .katex-display, .tiptap-mathematics-render[data-type="block-math"])+* {
+:where(.markdown-body, .tiptap)> :where(pre, table, hr, img, .markdown-scroll-block, .katex-display, .tiptap-mathematics-render[data-type="block-math"])+* {
   margin-top: var(--md-heavy-gap);
 }
 
@@ -285,15 +342,15 @@
   margin-top: var(--md-heading-gap-top-3);
 }
 
-:where(.markdown-body, .tiptap)>h1+ :where(p, ul, ol, blockquote, pre, table, hr, img, .katex-display, .tiptap-mathematics-render[data-type="block-math"]) {
+:where(.markdown-body, .tiptap)>h1+ :where(p, ul, ol, blockquote, pre, table, hr, img, .markdown-scroll-block, .katex-display, .tiptap-mathematics-render[data-type="block-math"]) {
   margin-top: var(--md-heading-gap-bottom-1);
 }
 
-:where(.markdown-body, .tiptap)>h2+ :where(p, ul, ol, blockquote, pre, table, hr, img, .katex-display, .tiptap-mathematics-render[data-type="block-math"]) {
+:where(.markdown-body, .tiptap)>h2+ :where(p, ul, ol, blockquote, pre, table, hr, img, .markdown-scroll-block, .katex-display, .tiptap-mathematics-render[data-type="block-math"]) {
   margin-top: var(--md-heading-gap-bottom-2);
 }
 
-:where(.markdown-body, .tiptap)>h3+ :where(p, ul, ol, blockquote, pre, table, hr, img, .katex-display, .tiptap-mathematics-render[data-type="block-math"]) {
+:where(.markdown-body, .tiptap)>h3+ :where(p, ul, ol, blockquote, pre, table, hr, img, .markdown-scroll-block, .katex-display, .tiptap-mathematics-render[data-type="block-math"]) {
   margin-top: var(--md-heading-gap-bottom-3);
 }
 
@@ -436,7 +493,7 @@
   font-weight: 600;
 }
 
-:where(.markdown-body, .tiptap) li> :where(p, blockquote, pre, table, ul, ol) {
+:where(.markdown-body, .tiptap) li> :where(p, blockquote, pre, table, ul, ol, .markdown-scroll-block) {
   margin-block: 0.56rem;
 }
 
@@ -444,12 +501,21 @@
   margin-top: 0.56rem;
 }
 
-:where(.markdown-body, .tiptap) li> :where(p, blockquote, pre, table, ul, ol):first-child {
+:where(.markdown-body, .tiptap) li> :where(p, blockquote, pre, table, ul, ol, .markdown-scroll-block):first-child {
   margin-top: 0;
 }
 
-:where(.markdown-body, .tiptap) li> :where(p, blockquote, pre, table, ul, ol):last-child {
+:where(.markdown-body, .tiptap) li> :where(p, blockquote, pre, table, ul, ol, .markdown-scroll-block):last-child {
   margin-bottom: 0;
+}
+
+.markdown-scroll-block {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .markdown-body ul.contains-task-list,
@@ -497,6 +563,11 @@
   background: var(--md-table-fill);
 }
 
+.markdown-scroll-block > table {
+  width: max-content;
+  min-width: 100%;
+}
+
 :where(.markdown-body, .tiptap) thead {
   background: var(--md-table-head);
 }
@@ -542,6 +613,12 @@
   overflow-x: auto;
   overflow-y: hidden;
   padding-bottom: 0.15rem;
+}
+
+@media (max-width: 640px) {
+  .markdown-scroll-block {
+    padding-bottom: 0.15rem;
+  }
 }
 
 .markdown-body .katex,

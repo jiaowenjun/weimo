@@ -1,4 +1,3 @@
-import Foundation
 import SwiftUI
 
 struct TagTreeVisibleRow: Identifiable, Hashable {
@@ -11,6 +10,23 @@ struct TagTreeVisibleRow: Identifiable, Hashable {
     var id: String { tag }
 }
 
+private final class TagTreeVisibleRowsCache {
+    private let lock = NSLock()
+    private var storage: [String: [TagTreeVisibleRow]] = [:]
+
+    func rows(for key: String) -> [TagTreeVisibleRow]? {
+        lock.lock()
+        defer { lock.unlock() }
+        return storage[key]
+    }
+
+    func store(_ rows: [TagTreeVisibleRow], for key: String) {
+        lock.lock()
+        storage[key] = rows
+        lock.unlock()
+    }
+}
+
 struct TagTreeIndex {
     let topLevelTags: [String]
     let defaultExpandedTags: Set<String>
@@ -18,9 +34,7 @@ struct TagTreeIndex {
     private let nodesByTag: [String: TagTree]
     private let parentTagByTag: [String: String]
     private let cacheSeed: String
-
-    private static var visibleRowsCache: [String: [TagTreeVisibleRow]] = [:]
-    private static let cacheLock = NSLock()
+    private let visibleRowsCache = TagTreeVisibleRowsCache()
 
     init(root: TagTree) {
         self.topLevelTags = root.children.map(\.tag)
@@ -75,7 +89,7 @@ struct TagTreeIndex {
 
     func visibleRows(expandedTags: Set<String>) -> [TagTreeVisibleRow] {
         let cacheKey = "\(cacheSeed)::\(expandedTags.sorted().joined(separator: ","))"
-        if let cached = Self.cachedRows(for: cacheKey) {
+        if let cached = visibleRowsCache.rows(for: cacheKey) {
             return cached
         }
 
@@ -101,20 +115,8 @@ struct TagTreeIndex {
         }
 
         appendRows(for: topLevelTags, depth: 0)
-        Self.store(rows: rows, for: cacheKey)
+        visibleRowsCache.store(rows, for: cacheKey)
         return rows
-    }
-
-    private static func cachedRows(for key: String) -> [TagTreeVisibleRow]? {
-        cacheLock.lock()
-        defer { cacheLock.unlock() }
-        return visibleRowsCache[key]
-    }
-
-    private static func store(rows: [TagTreeVisibleRow], for key: String) {
-        cacheLock.lock()
-        visibleRowsCache[key] = rows
-        cacheLock.unlock()
     }
 }
 
@@ -128,27 +130,19 @@ struct TagTreeOutlineView: View {
         index.visibleRows(expandedTags: expandedTags)
     }
 
-    private var selectionBinding: Binding<String?> {
-        Binding(
-            get: { selectedTag.isEmpty ? nil : selectedTag },
-            set: { onSelect($0 ?? "") }
-        )
-    }
-
     var body: some View {
-        List(selection: selectionBinding) {
+        VStack(alignment: .leading, spacing: 6) {
             ForEach(visibleRows) { row in
                 TagTreeOutlineRow(
                     row: row,
                     isExpanded: expandedTags.contains(row.tag),
                     isSelected: selectedTag == row.tag,
+                    onSelect: { onSelect(row.tag) },
                     onToggleExpanded: { toggleExpanded(for: row.tag) }
                 )
-                .tag(row.tag)
-                .accessibilityIdentifier("workspace.tagTree.row.\(row.tag)")
             }
         }
-        .listStyle(.sidebar)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityIdentifier("workspace.tagTree.list")
     }
 
@@ -162,9 +156,12 @@ struct TagTreeOutlineView: View {
 }
 
 private struct TagTreeOutlineRow: View {
+    @Environment(\.colorScheme) private var colorScheme
+
     let row: TagTreeVisibleRow
     let isExpanded: Bool
     let isSelected: Bool
+    let onSelect: () -> Void
     let onToggleExpanded: () -> Void
 
     private var indentationWidth: CGFloat {
@@ -190,18 +187,44 @@ private struct TagTreeOutlineRow: View {
                     .frame(width: 12, height: 12)
             }
 
-            Text(row.label)
-                .lineLimit(1)
+            Button(action: onSelect) {
+                HStack(spacing: 8) {
+                    Text(row.label)
+                        .lineLimit(1)
+                        .foregroundStyle(WeimoTheme.foreground)
 
-            Spacer(minLength: 8)
+                    Spacer(minLength: 8)
 
-            Text("\(row.itemCount)")
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(.secondary)
+                    Text("\(row.itemCount)")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(WeimoTheme.secondaryText)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+                .background(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(
+                            isSelected
+                                ? WorkspaceJournalStyle.selectionFill(for: colorScheme)
+                                : Color.clear
+                        )
+                )
+                .overlay {
+                    if isSelected {
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .strokeBorder(
+                                WorkspaceJournalStyle.selectionStroke(for: colorScheme),
+                                lineWidth: 1
+                            )
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("workspace.tagTree.row.\(row.tag)")
+            .accessibilityValue(isSelected ? "selected" : "unselected")
         }
-        .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-        .accessibilityValue(isSelected ? "selected" : "unselected")
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

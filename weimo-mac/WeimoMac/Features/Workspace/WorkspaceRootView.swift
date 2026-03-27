@@ -1,10 +1,9 @@
 import SwiftUI
+import os.signpost
 
 struct WorkspaceRootView: View {
     @StateObject private var viewModel: WorkspaceViewModel
-    @FocusState private var searchFocused: Bool
     @State private var dateFilterPresented = false
-    @State private var expandedTags: Set<String> = []
 
     init(service: any WeimoServicing, sessionStore: SessionStore) {
         _viewModel = StateObject(
@@ -14,24 +13,10 @@ struct WorkspaceRootView: View {
 
     var body: some View {
         NavigationSplitView {
-            ScrollViewReader { proxy in
-                sidebar
-                    .navigationSplitViewColumnWidth(min: 300, ideal: 340)
-                    .onAppear {
-                        scrollToSelectedTag(using: proxy)
-                    }
-                    .onChange(of: viewModel.selectedTag) { _, _ in
-                        scrollToSelectedTag(using: proxy)
-                    }
-                    .onChange(of: visibleTagRowIDs) { _, _ in
-                        scrollToSelectedTag(using: proxy)
-                    }
-            }
+            sidebar
+                .navigationSplitViewColumnWidth(min: 280, ideal: 320)
         } detail: {
             detail
-                .background {
-                    WeimoSceneBackground(style: .workspace)
-                }
         }
         .searchable(
             text: Binding(
@@ -41,16 +26,7 @@ struct WorkspaceRootView: View {
             placement: .toolbar,
             prompt: "搜索笔记"
         )
-        .searchFocused($searchFocused)
         .toolbar { toolbarContent }
-        .overlay(alignment: .topLeading) {
-            Button(action: { searchFocused = true }) {
-                Color.clear.frame(width: 1, height: 1)
-            }
-            .keyboardShortcut("f")
-            .opacity(0.001)
-            .accessibilityHidden(true)
-        }
         .task {
             await viewModel.loadIfNeeded()
         }
@@ -66,99 +42,140 @@ struct WorkspaceRootView: View {
                 }
             )
         }
-        .overlay {
-            if let activeDialog {
-                WeimoGlassOverlay {
-                    dialogView(for: activeDialog)
-                        .transition(.opacity.combined(with: .scale(scale: 0.98)))
+        .confirmationDialog(
+            "删除笔记",
+            isPresented: Binding(
+                get: { viewModel.deleteCandidate != nil },
+                set: { isPresented in
+                    if !isPresented {
+                        viewModel.deleteCandidate = nil
+                    }
                 }
+            ),
+            titleVisibility: .visible,
+            presenting: viewModel.deleteCandidate
+        ) { memo in
+            Button("删除", role: .destructive) {
+                Task { await viewModel.deleteMemo(memo) }
             }
+            .accessibilityIdentifier("workspace.delete.confirm")
+
+            Button("取消", role: .cancel) {
+                viewModel.deleteCandidate = nil
+            }
+        } message: { _ in
+            Text("确定删除这条笔记？这个操作无法撤销。")
         }
-        .animation(.spring(response: 0.24, dampingFraction: 0.9), value: activeDialog?.id ?? "")
+        .alert(
+            "提示",
+            isPresented: Binding(
+                get: { viewModel.errorMessage != nil },
+                set: { isPresented in
+                    if !isPresented {
+                        viewModel.errorMessage = nil
+                    }
+                }
+            )
+        ) {
+            Button("知道了", role: .cancel) {
+                viewModel.errorMessage = nil
+            }
+            .accessibilityIdentifier("workspace.error.dismiss")
+        } message: {
+            Text(viewModel.errorMessage ?? "")
+        }
+        .onAppear {
+            viewModel.syncExpandedSidebarTags(for: viewModel.tagTree)
+            viewModel.revealSelectedTagInSidebar(viewModel.selectedTag)
+        }
         .onChange(of: viewModel.tagTree) { _, newValue in
-            syncExpandedTags(for: newValue)
+            viewModel.syncExpandedSidebarTags(for: newValue)
         }
         .onChange(of: viewModel.selectedTag) { _, newValue in
-            revealSelectedTag(newValue)
+            viewModel.revealSelectedTagInSidebar(newValue)
         }
     }
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
-        ToolbarItem(placement: .primaryAction) {
-            HStack(spacing: 10) {
-                HStack(spacing: 4) {
-                    Button {
-                        dateFilterPresented.toggle()
-                    } label: {
-                        WorkspaceToolbarButtonLabel(
-                            title: "日期",
-                            systemImage: "calendar"
-                        )
-                    }
-                    .buttonStyle(WorkspaceToolbarSecondaryButtonStyle())
-                    .popover(isPresented: $dateFilterPresented, arrowEdge: .bottom) {
-                        DateFilterPopover(viewModel: viewModel)
-                            .padding(8)
-                    }
-                    .accessibilityIdentifier("workspace.dateFilter")
-
-                    toolbarDivider
-
-                    SettingsLink {
-                        WorkspaceToolbarButtonLabel(
-                            title: "设置",
-                            systemImage: "gearshape"
-                        )
-                    }
-                    .buttonStyle(WorkspaceToolbarSecondaryButtonStyle())
-                    .accessibilityIdentifier("workspace.settings")
-                }
-                .padding(4)
-                .background(WorkspaceToolbarClusterBackground())
-
-                Button {
-                    viewModel.openNewMemo()
-                } label: {
-                    WorkspaceToolbarButtonLabel(
-                        title: "新建",
-                        systemImage: "plus",
-                        prominent: true
-                    )
-                }
-                .buttonStyle(WorkspaceToolbarProminentButtonStyle())
-                .keyboardShortcut("n")
-                .accessibilityIdentifier("workspace.newMemo")
+        ToolbarItemGroup {
+            Button {
+                dateFilterPresented.toggle()
+            } label: {
+                Label("日期", systemImage: "calendar")
             }
-            .fixedSize(horizontal: true, vertical: false)
-        }
-    }
+            .popover(isPresented: $dateFilterPresented, arrowEdge: .bottom) {
+                DateFilterPopover(viewModel: viewModel)
+                    .padding(8)
+            }
+            .accessibilityIdentifier("workspace.dateFilter")
 
-    private var toolbarDivider: some View {
-        Rectangle()
-            .fill(WeimoTheme.border.opacity(0.24))
-            .frame(width: 1, height: 18)
+            SettingsLink {
+                Label("设置", systemImage: "gearshape")
+            }
+            .accessibilityIdentifier("workspace.settings")
+
+            Button {
+                viewModel.openNewMemo()
+            } label: {
+                Label("新建", systemImage: "plus")
+            }
+            .keyboardShortcut("n")
+            .accessibilityIdentifier("workspace.newMemo")
+        }
     }
 
     private var sidebar: some View {
-        ScrollView {
-            WeimoGlassGroup(spacing: 18) {
-                VStack(alignment: .leading, spacing: 18) {
-                    profilePanel
-                    statsAndActionsSection
-                    tagsPanel
+        VStack(alignment: .leading, spacing: 12) {
+            profilePanel
+
+            if let stats = viewModel.stats {
+                StatsPanel(
+                    stats: stats,
+                    activeDate: viewModel.activeHeatmapDate,
+                    onSelectDate: viewModel.selectHeatmapDay
+                )
+            } else if viewModel.isLoading {
+                ProgressView()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            QuickActionsPanel(
+                onClearTag: viewModel.clearSelectedTag,
+                onToday: viewModel.selectToday
+            )
+
+            GroupBox("标签") {
+                if let tagTree = viewModel.tagTree, !tagTree.children.isEmpty {
+                    TagTreeOutlineView(
+                        index: TagTreeIndex(root: tagTree),
+                        selectedTag: viewModel.selectedTag,
+                        expandedTags: $viewModel.expandedSidebarTags,
+                        onSelect: viewModel.selectTag
+                    )
+                    .frame(minHeight: 220, maxHeight: .infinity)
+                } else if viewModel.isLoading {
+                    ProgressView()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, 8)
+                } else {
+                    Text("暂无标签")
+                        .foregroundStyle(.secondary)
+                        .font(.footnote)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, 8)
                 }
-                .padding(20)
             }
         }
-        .background(Color.clear)
+        .padding(12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
     private var profilePanel: some View {
-        WeimoGlassPanel(role: .panel, spacing: 10, padding: 22) {
-            HStack(spacing: 14) {
+        GroupBox {
+            HStack(spacing: 12) {
                 Text(currentUserDisplayName)
-                    .font(.title3.weight(.semibold))
+                    .font(.headline)
                     .lineLimit(1)
 
                 Spacer()
@@ -168,109 +185,57 @@ struct WorkspaceRootView: View {
                 } label: {
                     Label("登出", systemImage: "rectangle.portrait.and.arrow.right")
                 }
-                .weimoGlassButton()
                 .accessibilityIdentifier("workspace.logout")
             }
         }
     }
 
-    private var statsAndActionsSection: some View {
-        WeimoGlassGroup(spacing: 16) {
-            VStack(spacing: 16) {
-                if let stats = viewModel.stats {
-                    StatsPanel(
-                        stats: stats,
-                        activeDate: viewModel.activeHeatmapDate,
-                        onSelectDate: viewModel.selectHeatmapDay
-                    )
-                } else if viewModel.isLoading {
-                    WeimoGlassPanel(role: .panel, padding: 18) {
-                        ProgressView()
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
-
-                QuickActionsPanel(
-                    onClearTag: viewModel.clearSelectedTag,
-                    onToday: viewModel.selectToday
-                )
-            }
-        }
-    }
-
-    private var tagsPanel: some View {
-        WeimoGlassPanel(role: .panel) {
-            if let tagTree = viewModel.tagTree, !tagTree.children.isEmpty {
-                TagTreeOutlineView(
-                    index: TagTreeIndex(root: tagTree),
-                    selectedTag: viewModel.selectedTag,
-                    expandedTags: $expandedTags,
-                    onSelect: viewModel.selectTag
-                )
-            } else if viewModel.isLoading {
-                ProgressView()
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                Text("暂无标签")
-                    .foregroundStyle(WeimoTheme.secondaryText)
-                    .font(.footnote)
-            }
-        }
-    }
-
     private var detail: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 0) {
             if !viewModel.activeDateFilterLabel.isEmpty || !viewModel.selectedTag.isEmpty {
                 activeFiltersBar
             }
 
             detailContent
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .padding(.top, 16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var activeFiltersBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            WeimoGlassGroup(spacing: 10) {
-                HStack(spacing: 10) {
-                    if !viewModel.selectedTag.isEmpty {
-                        FilterChip(
-                            title: "#\(viewModel.selectedTag)",
-                            accessibilityIdentifier: "workspace.activeFilter.tag"
-                        ) {
-                            viewModel.clearSelectedTag()
-                        }
+            HStack(spacing: 8) {
+                if !viewModel.selectedTag.isEmpty {
+                    FilterChip(
+                        title: "#\(viewModel.selectedTag)",
+                        accessibilityIdentifier: "workspace.activeFilter.tag"
+                    ) {
+                        viewModel.clearSelectedTag()
                     }
+                }
 
-                    if !viewModel.activeDateFilterLabel.isEmpty {
-                        FilterChip(
-                            title: viewModel.activeDateFilterLabel,
-                            accessibilityIdentifier: "workspace.activeFilter.date"
-                        ) {
-                            viewModel.clearDateFilter()
-                        }
+                if !viewModel.activeDateFilterLabel.isEmpty {
+                    FilterChip(
+                        title: viewModel.activeDateFilterLabel,
+                        accessibilityIdentifier: "workspace.activeFilter.date"
+                    ) {
+                        viewModel.clearDateFilter()
                     }
-
-                    Spacer(minLength: 0)
                 }
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
         }
     }
 
     @ViewBuilder
     private var detailContent: some View {
-        if viewModel.isLoading && viewModel.memos.isEmpty {
+        if viewModel.isLoading && viewModel.memoRenderModels.isEmpty {
             VStack {
                 Spacer()
-                WeimoGlassPanel(role: .panel, padding: 20) {
-                    ProgressView("加载中…")
-                }
+                ProgressView("加载中…")
                 Spacer()
             }
-            .padding(.horizontal, 20)
-        } else if viewModel.memos.isEmpty {
+        } else if viewModel.memoRenderModels.isEmpty {
             ContentUnavailableView(
                 emptyStateTitle,
                 systemImage: "square.and.pencil",
@@ -279,7 +244,7 @@ struct WorkspaceRootView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             MemoFeedView(
-                memos: viewModel.memos,
+                renderModels: viewModel.memoRenderModels,
                 isLoadingMore: viewModel.isLoadingMore,
                 onEdit: viewModel.openEditor(for:),
                 onDelete: { viewModel.deleteCandidate = $0 },
@@ -289,69 +254,6 @@ struct WorkspaceRootView: View {
                 }
             )
         }
-    }
-
-    private var activeDialog: WorkspaceDialogState? {
-        if let memo = viewModel.deleteCandidate {
-            return .delete(memo)
-        }
-
-        if let message = viewModel.errorMessage {
-            return .error(message)
-        }
-
-        return nil
-    }
-
-    @ViewBuilder
-    private func dialogView(for dialog: WorkspaceDialogState) -> some View {
-        switch dialog {
-        case let .delete(memo):
-            WeimoGlassDialog(
-                title: "删除笔记",
-                message: "确定删除这条笔记？这个操作无法撤销。",
-                systemImage: "trash",
-                tint: Color.red.opacity(0.18)
-            ) {
-                Button("取消", role: .cancel) {
-                    viewModel.deleteCandidate = nil
-                }
-                .weimoGlassButton()
-
-                Button("删除", role: .destructive) {
-                    Task { await viewModel.deleteMemo(memo) }
-                }
-                .weimoGlassButton(prominent: true)
-                .accessibilityIdentifier("workspace.delete.confirm")
-            }
-        case let .error(message):
-            WeimoGlassDialog(
-                title: "提示",
-                message: message,
-                systemImage: "exclamationmark.circle",
-                tint: Color.orange.opacity(0.18)
-            ) {
-                Button("知道了") {
-                    viewModel.errorMessage = nil
-                }
-                .weimoGlassButton(prominent: true)
-                .accessibilityIdentifier("workspace.error.dismiss")
-            }
-        }
-    }
-
-    private var currentUserDisplayName: String {
-        guard let currentUser = viewModel.currentUser else {
-            return "正在加载…"
-        }
-
-        return currentUser.nickname.isEmpty ? currentUser.username : currentUser.nickname
-    }
-
-    private var visibleTagRowIDs: [String] {
-        guard let tagTree = viewModel.tagTree else { return [] }
-        let index = TagTreeIndex(root: tagTree)
-        return index.visibleRows(expandedTags: expandedTags).map(\.id)
     }
 
     private var hasActiveMemoFilters: Bool {
@@ -368,166 +270,12 @@ struct WorkspaceRootView: View {
         hasActiveMemoFilters ? "换个条件试试。" : "写一条，或换个上下文。"
     }
 
-    private func syncExpandedTags(for tagTree: TagTree?) {
-        guard let tagTree else {
-            expandedTags = []
-            return
+    private var currentUserDisplayName: String {
+        guard let currentUser = viewModel.currentUser else {
+            return "正在加载…"
         }
 
-        let index = TagTreeIndex(root: tagTree)
-        let preservedExpandedTags = Set(expandedTags.filter(index.contains))
-        expandedTags = index.expandedTags(revealing: viewModel.selectedTag, from: preservedExpandedTags)
-    }
-
-    private func revealSelectedTag(_ tag: String) {
-        guard let tagTree = viewModel.tagTree, !tag.isEmpty else { return }
-
-        let index = TagTreeIndex(root: tagTree)
-        expandedTags = index.expandedTags(revealing: tag, from: expandedTags)
-    }
-
-    private func scrollToSelectedTag(using proxy: ScrollViewProxy) {
-        let selectedTag = viewModel.selectedTag
-        guard !selectedTag.isEmpty else { return }
-        guard visibleTagRowIDs.contains(selectedTag) else { return }
-
-        DispatchQueue.main.async {
-            withAnimation(.snappy(duration: 0.18, extraBounce: 0)) {
-                proxy.scrollTo(selectedTag, anchor: .center)
-            }
-        }
-    }
-}
-
-private enum WorkspaceDialogState: Identifiable {
-    case delete(Memo)
-    case error(String)
-
-    var id: String {
-        switch self {
-        case let .delete(memo):
-            return "delete-\(memo.id)"
-        case let .error(message):
-            return "error-\(message)"
-        }
-    }
-}
-
-private struct WorkspaceToolbarButtonLabel: View {
-    @Environment(\.colorScheme) private var colorScheme
-
-    let title: String
-    let systemImage: String
-    var prominent = false
-
-    var body: some View {
-        HStack(spacing: prominent ? 9 : 8) {
-            if prominent {
-                Image(systemName: systemImage)
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(WeimoTheme.primary)
-                    .frame(width: 18, height: 18)
-                    .background(
-                        Circle()
-                            .fill(Color.white.opacity(colorScheme == .dark ? 0.94 : 0.92))
-                    )
-            } else {
-                Image(systemName: systemImage)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(WeimoTheme.secondaryText)
-                    .frame(width: 14)
-            }
-
-            Text(title)
-                .font(.system(.subheadline, design: .rounded).weight(.semibold))
-                .foregroundStyle(prominent ? Color.white.opacity(0.96) : WeimoTheme.foreground)
-        }
-        .lineLimit(1)
-    }
-}
-
-private struct WorkspaceToolbarClusterBackground: View {
-    @Environment(\.colorScheme) private var colorScheme
-
-    var body: some View {
-        Capsule(style: .continuous)
-            .fill(colorScheme == .dark ? WeimoTheme.panel.opacity(0.74) : Color.white.opacity(0.9))
-            .overlay {
-                Capsule(style: .continuous)
-                    .strokeBorder(
-                        WeimoTheme.border.opacity(colorScheme == .dark ? 0.34 : 0.22),
-                        lineWidth: 0.8
-                    )
-            }
-            .shadow(
-                color: .black.opacity(colorScheme == .dark ? 0.12 : 0.04),
-                radius: 12,
-                x: 0,
-                y: 4
-            )
-    }
-}
-
-private struct WorkspaceToolbarSecondaryButtonStyle: ButtonStyle {
-    @Environment(\.colorScheme) private var colorScheme
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background {
-                Capsule(style: .continuous)
-                    .fill(
-                        configuration.isPressed
-                            ? WeimoTheme.primary.opacity(colorScheme == .dark ? 0.18 : 0.1)
-                            : Color.clear
-                    )
-            }
-            .contentShape(Capsule(style: .continuous))
-            .scaleEffect(configuration.isPressed ? 0.985 : 1)
-            .animation(.snappy(duration: 0.16, extraBounce: 0), value: configuration.isPressed)
-    }
-}
-
-private struct WorkspaceToolbarProminentButtonStyle: ButtonStyle {
-    @Environment(\.colorScheme) private var colorScheme
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .padding(.horizontal, 14)
-            .padding(.vertical, 9)
-            .background(background(isPressed: configuration.isPressed))
-            .overlay {
-                Capsule(style: .continuous)
-                    .strokeBorder(
-                        Color.white.opacity(colorScheme == .dark ? 0.16 : 0.24),
-                        lineWidth: 0.8
-                    )
-            }
-            .contentShape(Capsule(style: .continuous))
-            .shadow(
-                color: WeimoTheme.primary.opacity(colorScheme == .dark ? 0.28 : 0.18),
-                radius: configuration.isPressed ? 8 : 12,
-                x: 0,
-                y: configuration.isPressed ? 3 : 6
-            )
-            .scaleEffect(configuration.isPressed ? 0.985 : 1)
-            .animation(.snappy(duration: 0.16, extraBounce: 0), value: configuration.isPressed)
-    }
-
-    @ViewBuilder
-    private func background(isPressed: Bool) -> some View {
-        Capsule(style: .continuous)
-            .fill(
-                LinearGradient(
-                    colors: [
-                        WeimoTheme.primary.opacity(colorScheme == .dark ? (isPressed ? 0.82 : 0.94) : (isPressed ? 0.88 : 1)),
-                        WeimoTheme.primary.opacity(colorScheme == .dark ? (isPressed ? 0.66 : 0.78) : (isPressed ? 0.82 : 0.92)),
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            )
+        return currentUser.nickname.isEmpty ? currentUser.username : currentUser.nickname
     }
 }
 
@@ -536,67 +284,24 @@ private struct QuickActionsPanel: View {
     let onToday: () -> Void
 
     var body: some View {
-        WeimoGlassPanel(role: .panel, spacing: 12, padding: 16) {
-            WeimoGlassGroup(spacing: 12) {
-                VStack(spacing: 12) {
-                    Button(action: onClearTag) {
-                        SidebarActionRow(
-                            title: "全部笔记",
-                            systemImage: "tray.full"
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    .contentShape(
-                        RoundedRectangle(
-                            cornerRadius: WeimoGlassRole.card.cornerRadius,
-                            style: .continuous
-                        )
-                    )
-                    .weimoGlassSurface(.card, tint: WeimoTheme.accentFill.opacity(0.5), interactive: true)
-                    .accessibilityIdentifier("workspace.quickAction.allNotes")
-
-                    Button(action: onToday) {
-                        SidebarActionRow(
-                            title: "今日回看",
-                            systemImage: "sun.max"
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    .contentShape(
-                        RoundedRectangle(
-                            cornerRadius: WeimoGlassRole.card.cornerRadius,
-                            style: .continuous
-                        )
-                    )
-                    .weimoGlassSurface(
-                        .card,
-                        tint: WeimoTheme.primary.opacity(0.12),
-                        interactive: true
-                    )
-                    .accessibilityIdentifier("workspace.quickAction.today")
+        GroupBox("快捷操作") {
+            VStack(alignment: .leading, spacing: 8) {
+                Button(action: onClearTag) {
+                    Label("全部笔记", systemImage: "tray.full")
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .buttonStyle(.borderless)
+                .accessibilityIdentifier("workspace.quickAction.allNotes")
+
+                Button(action: onToday) {
+                    Label("今日回看", systemImage: "sun.max")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.borderless)
+                .accessibilityIdentifier("workspace.quickAction.today")
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-    }
-}
-
-private struct SidebarActionRow: View {
-    let title: String
-    let systemImage: String
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: systemImage)
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(WeimoTheme.secondaryText)
-
-            Text(title)
-                .font(.body.weight(.medium))
-
-            Spacer()
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
     }
 }
 
@@ -616,70 +321,85 @@ private struct FilterChip: View {
     }
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             Text(title)
-                .font(.subheadline.weight(.medium))
+                .font(.subheadline)
 
             Button(role: .none, action: onRemove) {
                 Image(systemName: "xmark.circle.fill")
-                    .foregroundStyle(WeimoTheme.secondaryText)
+                    .foregroundStyle(.secondary)
             }
             .buttonStyle(.plain)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .weimoGlassSurface(.chip, tint: WeimoTheme.primary.opacity(0.12), interactive: true)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(
+            Capsule(style: .continuous)
+                .fill(Color(nsColor: .controlBackgroundColor))
+        )
         .accessibilityIdentifier(accessibilityIdentifier ?? "workspace.filterChip")
     }
 }
 
 private struct MemoFeedView: View {
-    let memos: [Memo]
+    @State private var didEmitFirstRow = false
+
+    let renderModels: [MemoRenderModel]
     let isLoadingMore: Bool
     let onEdit: (Memo) -> Void
     let onDelete: (Memo) -> Void
     let onSelectTag: (String) -> Void
     let onMemoAppear: (MemoID) -> Void
 
-    var body: some View {
-        ScrollView(.vertical) {
-            LazyVStack(alignment: .leading, spacing: 18) {
-                ForEach(memos) { memo in
-                    MemoCard(
-                        memo: memo,
-                        onEdit: { onEdit(memo) },
-                        onDelete: { onDelete(memo) },
-                        onSelectTag: onSelectTag
-                    )
-                    .onAppear {
-                        onMemoAppear(memo.id)
-                    }
-                }
+    private static let performanceLog = OSLog(subsystem: "com.weimo.mac", category: .pointsOfInterest)
 
-                if isLoadingMore {
-                    LoadMoreProgressSection()
+    var body: some View {
+        List {
+            ForEach(renderModels) { renderModel in
+                MemoRow(
+                    renderModel: renderModel,
+                    onEdit: { onEdit(renderModel.memo) },
+                    onDelete: { onDelete(renderModel.memo) },
+                    onSelectTag: onSelectTag
+                )
+                .onAppear {
+                    if !didEmitFirstRow {
+                        didEmitFirstRow = true
+                        os_signpost(.event, log: Self.performanceLog, name: "MemoFeedFirstRow")
+                    }
+                    onMemoAppear(renderModel.id)
+                }
+                .listRowInsets(EdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12))
+                .accessibilityIdentifier("workspace.memoCard.\(renderModel.id)")
+            }
+
+            if isLoadingMore {
+                HStack {
+                    Spacer()
+                    ProgressView()
+                        .padding(.vertical, 6)
+                        .accessibilityIdentifier("workspace.memoFeed.loadingMore")
+                    Spacer()
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 20)
         }
+        .listStyle(.plain)
         .accessibilityIdentifier("workspace.memoFeed")
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 }
 
-private struct MemoCard: View {
-    let memo: Memo
+private struct MemoRow: View {
+    let renderModel: MemoRenderModel
     let onEdit: () -> Void
     let onDelete: () -> Void
     let onSelectTag: (String) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(memo.createdAtDisplay)
+                Text(renderModel.memo.createdAtDisplay)
                     .font(.caption)
-                    .foregroundStyle(WeimoTheme.secondaryText)
+                    .foregroundStyle(.secondary)
 
                 Spacer()
 
@@ -687,55 +407,39 @@ private struct MemoCard: View {
                     Button("编辑", action: onEdit)
                     Button("删除", role: .destructive, action: onDelete)
                 } label: {
-                    Image(systemName: "ellipsis")
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(WeimoTheme.secondaryText)
-                        .frame(width: 28, height: 28)
+                    Image(systemName: "ellipsis.circle")
+                        .font(.title3)
                 }
                 .menuStyle(.borderlessButton)
                 .accessibilityLabel("更多操作")
-                .accessibilityIdentifier("workspace.memoCard.menu.\(memo.id)")
+                .accessibilityIdentifier("workspace.memoCard.menu.\(renderModel.id)")
             }
 
-            if memo.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            if renderModel.memo.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Text("空白笔记")
                     .font(.footnote)
-                    .foregroundStyle(WeimoTheme.tertiaryText)
+                    .foregroundStyle(.secondary)
             } else {
                 MarkdownPreviewView(
-                    markdown: memo.content,
+                    markdown: renderModel.memo.content,
                     style: .card,
                     maximumBlockCount: 4,
+                    precomputedBlocks: renderModel.previewBlocks,
                     showsPlaceholder: false,
                     allowsTextSelection: false
                 )
             }
 
-            if !memo.tags.isEmpty {
-                FlowTags(tags: memo.tags, onSelectTag: onSelectTag)
+            if !renderModel.memo.tags.isEmpty {
+                FlowTags(tags: renderModel.memo.tags, onSelectTag: onSelectTag)
             }
         }
-        .padding(20)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .weimoGlassSurface(.card, interactive: true)
-        .contentShape(RoundedRectangle(cornerRadius: WeimoGlassRole.card.cornerRadius, style: .continuous))
+        .padding(12)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(Color(nsColor: .controlBackgroundColor))
+        )
         .onTapGesture(count: 2, perform: onEdit)
-        .accessibilityIdentifier("workspace.memoCard.\(memo.id)")
-    }
-}
-
-private struct LoadMoreProgressSection: View {
-    var body: some View {
-        HStack {
-            Spacer()
-            ProgressView()
-                .padding(.vertical, 6)
-                .accessibilityIdentifier("workspace.memoFeed.loadingMore")
-
-            Spacer()
-        }
-        .frame(maxWidth: .infinity, alignment: .center)
-        .padding(.top, 4)
     }
 }
 
@@ -745,19 +449,17 @@ private struct FlowTags: View {
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            WeimoGlassGroup(spacing: 8) {
-                HStack(spacing: 8) {
-                    ForEach(tags, id: \.self) { tag in
-                        Button {
-                            onSelectTag(tag)
-                        } label: {
-                            Text("#\(tag)")
-                                .font(.caption)
-                        }
-                        .weimoGlassButton()
-                        .controlSize(.small)
-                        .accessibilityIdentifier("workspace.memoTag.\(tag)")
+            HStack(spacing: 6) {
+                ForEach(tags, id: \.self) { tag in
+                    Button {
+                        onSelectTag(tag)
+                    } label: {
+                        Text("#\(tag)")
+                            .font(.caption)
                     }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .accessibilityIdentifier("workspace.memoTag.\(tag)")
                 }
             }
         }
@@ -768,7 +470,7 @@ private struct DateFilterPopover: View {
     @ObservedObject var viewModel: WorkspaceViewModel
 
     var body: some View {
-        WeimoGlassPanel(role: .overlay, spacing: 16, padding: 18) {
+        VStack(alignment: .leading, spacing: 14) {
             Picker("筛选方式", selection: Binding(
                 get: { viewModel.dateMode },
                 set: { viewModel.updateDateMode($0) }
@@ -801,7 +503,6 @@ private struct DateFilterPopover: View {
                         set: { viewModel.updateDateInput($0) }
                     )
                 )
-                .weimoInputFieldStyle()
                 .accessibilityLabel("月份")
             case .year:
                 TextField(
@@ -811,34 +512,28 @@ private struct DateFilterPopover: View {
                         set: { viewModel.updateDateInput(String($0.prefix(4)).filter(\.isNumber)) }
                     )
                 )
-                .weimoInputFieldStyle()
                 .accessibilityLabel("年份")
             }
 
-            WeimoGlassGroup(spacing: 8) {
-                HStack(spacing: 8) {
-                    Button("今天") {
-                        viewModel.selectToday()
-                    }
-                    .weimoGlassButton()
-                    .accessibilityIdentifier("workspace.dateFilter.today")
+            HStack(spacing: 8) {
+                Button("今天") {
+                    viewModel.selectToday()
+                }
+                .accessibilityIdentifier("workspace.dateFilter.today")
 
-                    Button("本月") {
-                        let now = Date()
-                        let components = Calendar.current.dateComponents([.year, .month], from: now)
-                        let year = components.year ?? 2026
-                        let month = components.month ?? 1
-                        viewModel.updateDateMode(.month)
-                        viewModel.updateDateInput(String(format: "%04d-%02d", year, month))
-                    }
-                    .weimoGlassButton()
+                Button("本月") {
+                    let now = Date()
+                    let components = Calendar.current.dateComponents([.year, .month], from: now)
+                    let year = components.year ?? 2026
+                    let month = components.month ?? 1
+                    viewModel.updateDateMode(.month)
+                    viewModel.updateDateInput(String(format: "%04d-%02d", year, month))
+                }
 
-                    Button("今年") {
-                        let year = Calendar.current.component(.year, from: Date())
-                        viewModel.updateDateMode(.year)
-                        viewModel.updateDateInput(String(year))
-                    }
-                    .weimoGlassButton()
+                Button("今年") {
+                    let year = Calendar.current.component(.year, from: Date())
+                    viewModel.updateDateMode(.year)
+                    viewModel.updateDateInput(String(year))
                 }
             }
 
@@ -847,30 +542,30 @@ private struct DateFilterPopover: View {
                 Button("清空") {
                     viewModel.clearDateFilter()
                 }
-                .weimoGlassButton()
                 .accessibilityIdentifier("workspace.dateFilter.clear")
             }
         }
+        .padding(12)
         .frame(width: 320)
     }
 }
 
 private enum WorkspaceDateHelpers {
     static func date(from input: String) -> Date? {
-        let formatter = DateFormatter()
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyy-MM-dd"
-        return formatter.date(from: input)
+        dayFormatter.date(from: input)
     }
 
     static func isoString(from date: Date) -> String {
+        dayFormatter.string(from: date)
+    }
+
+    private static let dayFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .gregorian)
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd"
-        return formatter.string(from: date)
-    }
+        return formatter
+    }()
 }
 
 private struct StatsPanel: View {
@@ -879,16 +574,16 @@ private struct StatsPanel: View {
     let onSelectDate: (String) -> Void
 
     var body: some View {
-        WeimoGlassPanel(role: .panel, spacing: 16, padding: 18) {
-            WeimoGlassGroup(spacing: 10) {
+        GroupBox("统计") {
+            VStack(spacing: 12) {
                 HStack(spacing: 10) {
                     StatBlock(title: "笔记", value: "\(stats.noteCount)")
                     StatBlock(title: "标签", value: "\(stats.tagCount)")
                     StatBlock(title: "天", value: "\(stats.dayCount)")
                 }
-            }
 
-            HeatmapView(stats: stats, activeDate: activeDate, onSelectDate: onSelectDate)
+                HeatmapView(stats: stats, activeDate: activeDate, onSelectDate: onSelectDate)
+            }
         }
     }
 }
@@ -898,16 +593,19 @@ private struct StatBlock: View {
     let value: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 2) {
             Text(value)
-                .font(.title2.weight(.semibold))
+                .font(.headline)
             Text(title)
                 .font(.caption)
-                .foregroundStyle(WeimoTheme.secondaryText)
+                .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .weimoGlassSurface(.card)
+        .padding(8)
+        .background(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(Color(nsColor: .controlBackgroundColor))
+        )
     }
 }
 
@@ -962,13 +660,13 @@ private struct HeatmapView: View {
                 .help("\(cell.dateString)：\(cell.count) 条笔记")
             }
         }
-        .padding(12)
+        .padding(8)
         .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .fill(WeimoTheme.heatmapBackground(for: colorScheme))
         )
         .overlay {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .strokeBorder(WeimoTheme.border.opacity(0.35), lineWidth: 1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

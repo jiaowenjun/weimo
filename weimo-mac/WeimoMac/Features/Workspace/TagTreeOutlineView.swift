@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 
 struct TagTreeVisibleRow: Identifiable, Hashable {
@@ -16,6 +17,10 @@ struct TagTreeIndex {
 
     private let nodesByTag: [String: TagTree]
     private let parentTagByTag: [String: String]
+    private let cacheSeed: String
+
+    private static var visibleRowsCache: [String: [TagTreeVisibleRow]] = [:]
+    private static let cacheLock = NSLock()
 
     init(root: TagTree) {
         self.topLevelTags = root.children.map(\.tag)
@@ -23,10 +28,12 @@ struct TagTreeIndex {
 
         var nodesByTag: [String: TagTree] = [:]
         var parentTagByTag: [String: String] = [:]
+        var signature: [String] = []
 
         func index(nodes: [TagTree], parentTag: String?) {
             for node in nodes {
                 nodesByTag[node.tag] = node
+                signature.append("\(node.tag)#\(node.itemCount)#\(node.children.count)")
 
                 if let parentTag {
                     parentTagByTag[node.tag] = parentTag
@@ -40,6 +47,7 @@ struct TagTreeIndex {
 
         self.nodesByTag = nodesByTag
         self.parentTagByTag = parentTagByTag
+        self.cacheSeed = signature.joined(separator: "|")
     }
 
     func contains(_ tag: String) -> Bool {
@@ -66,6 +74,11 @@ struct TagTreeIndex {
     }
 
     func visibleRows(expandedTags: Set<String>) -> [TagTreeVisibleRow] {
+        let cacheKey = "\(cacheSeed)::\(expandedTags.sorted().joined(separator: ","))"
+        if let cached = Self.cachedRows(for: cacheKey) {
+            return cached
+        }
+
         var rows: [TagTreeVisibleRow] = []
 
         func appendRows(for tags: [String], depth: Int) {
@@ -88,7 +101,20 @@ struct TagTreeIndex {
         }
 
         appendRows(for: topLevelTags, depth: 0)
+        Self.store(rows: rows, for: cacheKey)
         return rows
+    }
+
+    private static func cachedRows(for key: String) -> [TagTreeVisibleRow]? {
+        cacheLock.lock()
+        defer { cacheLock.unlock() }
+        return visibleRowsCache[key]
+    }
+
+    private static func store(rows: [TagTreeVisibleRow], for key: String) {
+        cacheLock.lock()
+        visibleRowsCache[key] = rows
+        cacheLock.unlock()
     }
 }
 
@@ -102,20 +128,28 @@ struct TagTreeOutlineView: View {
         index.visibleRows(expandedTags: expandedTags)
     }
 
+    private var selectionBinding: Binding<String?> {
+        Binding(
+            get: { selectedTag.isEmpty ? nil : selectedTag },
+            set: { onSelect($0 ?? "") }
+        )
+    }
+
     var body: some View {
-        LazyVStack(alignment: .leading, spacing: 4) {
+        List(selection: selectionBinding) {
             ForEach(visibleRows) { row in
                 TagTreeOutlineRow(
                     row: row,
                     isExpanded: expandedTags.contains(row.tag),
                     isSelected: selectedTag == row.tag,
-                    onToggleExpanded: { toggleExpanded(for: row.tag) },
-                    onSelect: { onSelect(row.tag) }
+                    onToggleExpanded: { toggleExpanded(for: row.tag) }
                 )
-                .id(row.tag)
+                .tag(row.tag)
+                .accessibilityIdentifier("workspace.tagTree.row.\(row.tag)")
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .listStyle(.sidebar)
+        .accessibilityIdentifier("workspace.tagTree.list")
     }
 
     private func toggleExpanded(for tag: String) {
@@ -132,22 +166,9 @@ private struct TagTreeOutlineRow: View {
     let isExpanded: Bool
     let isSelected: Bool
     let onToggleExpanded: () -> Void
-    let onSelect: () -> Void
 
     private var indentationWidth: CGFloat {
         CGFloat(row.depth) * 14
-    }
-
-    private var selectionBackground: some View {
-        RoundedRectangle(cornerRadius: 12, style: .continuous)
-            .fill(isSelected ? WeimoTheme.primary.opacity(0.1) : Color.clear)
-            .overlay {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(
-                        isSelected ? WeimoTheme.primary.opacity(0.18) : Color.clear,
-                        lineWidth: 1
-                    )
-            }
     }
 
     var body: some View {
@@ -158,8 +179,7 @@ private struct TagTreeOutlineRow: View {
             if row.hasChildren {
                 Button(action: onToggleExpanded) {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(WeimoTheme.secondaryText)
+                        .font(.caption.weight(.semibold))
                         .rotationEffect(.degrees(isExpanded ? 90 : 0))
                         .frame(width: 12, height: 12)
                 }
@@ -171,32 +191,17 @@ private struct TagTreeOutlineRow: View {
             }
 
             Text(row.label)
-                .font(.system(size: 13, weight: .medium))
                 .lineLimit(1)
 
             Spacer(minLength: 8)
 
             Text("\(row.itemCount)")
-                .font(.system(size: 11, weight: .semibold, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(WeimoTheme.secondaryText)
-                .padding(.horizontal, 7)
-                .padding(.vertical, 3)
-                .background(
-                    Capsule(style: .continuous)
-                        .fill(isSelected ? WeimoTheme.primary.opacity(0.16) : WeimoTheme.accentFill)
-                )
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(.secondary)
         }
-        .padding(.horizontal, 8)
-        .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
-        .background(selectionBackground)
+        .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
         .contentShape(Rectangle())
-        .gesture(
-            TapGesture().onEnded { onSelect() },
-            including: .gesture
-        )
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("workspace.tagTree.row.\(row.tag)")
         .accessibilityValue(isSelected ? "selected" : "unselected")
     }
 }

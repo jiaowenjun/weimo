@@ -1,5 +1,64 @@
 import SwiftUI
 
+enum MarkdownCardTextStyle {
+    case title3
+    case headline
+    case body
+}
+
+enum MarkdownFontWeight {
+    case regular
+    case semibold
+    case bold
+}
+
+struct MarkdownHeadingTypographyToken {
+    let textStyle: MarkdownCardTextStyle
+    let weight: MarkdownFontWeight
+}
+
+enum MarkdownCardStyleTokens {
+    static let blockSpacing: CGFloat = 12
+    static let itemSpacing: CGFloat = 8
+    static let paragraphLineSpacing: CGFloat = 3
+    static let maximumTextLines = 4
+    static let maximumListLines = 2
+    static let maximumCodeLines = 8
+    static let maximumListItems = 4
+    static let maximumTableRows = 3
+    static let bulletSize: CGFloat = 5
+    static let quoteSpacing: CGFloat = 10
+    static let quoteBarWidth: CGFloat = 3
+    static let codePadding: CGFloat = 12
+    static let codeCornerRadius: CGFloat = 12
+    static let orderedListNumberWidth: CGFloat = 24
+    static let tagSpacing: CGFloat = 6
+    static let tagHorizontalPadding: CGFloat = 8
+    static let tagVerticalPadding: CGFloat = 4
+    static let tagCornerRadius: CGFloat = 8
+
+    // AppKit editor consumes the same values to avoid style drift.
+    static let editorLineSpacing: CGFloat = paragraphLineSpacing
+    static let editorParagraphSpacing: CGFloat = 6
+    static let editorHeadingParagraphSpacing: CGFloat = blockSpacing
+    static let editorListParagraphSpacing: CGFloat = itemSpacing
+    static let editorQuoteParagraphSpacing: CGFloat = itemSpacing
+    static let editorQuoteIndent: CGFloat = quoteSpacing
+    static let editorCodeParagraphSpacing: CGFloat = itemSpacing
+    static let editorCodeIndent: CGFloat = codePadding
+
+    static func headingTypography(for level: Int) -> MarkdownHeadingTypographyToken {
+        switch level {
+        case 1:
+            return MarkdownHeadingTypographyToken(textStyle: .title3, weight: .bold)
+        case 2:
+            return MarkdownHeadingTypographyToken(textStyle: .headline, weight: .bold)
+        default:
+            return MarkdownHeadingTypographyToken(textStyle: .body, weight: .semibold)
+        }
+    }
+}
+
 struct MarkdownPreviewView: View {
     enum Style {
         case editor
@@ -10,7 +69,7 @@ struct MarkdownPreviewView: View {
             case .editor:
                 return 18
             case .card:
-                return 12
+                return MarkdownCardStyleTokens.blockSpacing
             }
         }
 
@@ -19,7 +78,7 @@ struct MarkdownPreviewView: View {
             case .editor:
                 return 10
             case .card:
-                return 8
+                return MarkdownCardStyleTokens.itemSpacing
             }
         }
 
@@ -28,7 +87,7 @@ struct MarkdownPreviewView: View {
             case .editor:
                 return 4
             case .card:
-                return 3
+                return MarkdownCardStyleTokens.paragraphLineSpacing
             }
         }
 
@@ -37,7 +96,7 @@ struct MarkdownPreviewView: View {
             case .editor:
                 return nil
             case .card:
-                return 4
+                return MarkdownCardStyleTokens.maximumTextLines
             }
         }
 
@@ -46,7 +105,7 @@ struct MarkdownPreviewView: View {
             case .editor:
                 return nil
             case .card:
-                return 2
+                return MarkdownCardStyleTokens.maximumListLines
             }
         }
 
@@ -55,7 +114,7 @@ struct MarkdownPreviewView: View {
             case .editor:
                 return nil
             case .card:
-                return 8
+                return MarkdownCardStyleTokens.maximumCodeLines
             }
         }
 
@@ -64,7 +123,7 @@ struct MarkdownPreviewView: View {
             case .editor:
                 return nil
             case .card:
-                return 4
+                return MarkdownCardStyleTokens.maximumListItems
             }
         }
 
@@ -73,7 +132,7 @@ struct MarkdownPreviewView: View {
             case .editor:
                 return nil
             case .card:
-                return 3
+                return MarkdownCardStyleTokens.maximumTableRows
             }
         }
 
@@ -82,7 +141,7 @@ struct MarkdownPreviewView: View {
             case .editor:
                 return 6
             case .card:
-                return 5
+                return MarkdownCardStyleTokens.bulletSize
             }
         }
 
@@ -91,7 +150,7 @@ struct MarkdownPreviewView: View {
             case .editor:
                 return 14
             case .card:
-                return 10
+                return MarkdownCardStyleTokens.quoteSpacing
             }
         }
 
@@ -100,7 +159,7 @@ struct MarkdownPreviewView: View {
             case .editor:
                 return 4
             case .card:
-                return 3
+                return MarkdownCardStyleTokens.quoteBarWidth
             }
         }
 
@@ -109,7 +168,7 @@ struct MarkdownPreviewView: View {
             case .editor:
                 return 16
             case .card:
-                return 12
+                return MarkdownCardStyleTokens.codePadding
             }
         }
 
@@ -118,7 +177,7 @@ struct MarkdownPreviewView: View {
             case .editor:
                 return 16
             case .card:
-                return 12
+                return MarkdownCardStyleTokens.codeCornerRadius
             }
         }
 
@@ -127,7 +186,7 @@ struct MarkdownPreviewView: View {
             case .editor:
                 return 28
             case .card:
-                return 24
+                return MarkdownCardStyleTokens.orderedListNumberWidth
             }
         }
 
@@ -136,7 +195,7 @@ struct MarkdownPreviewView: View {
             case .editor:
                 return 8
             case .card:
-                return 6
+                return MarkdownCardStyleTokens.tagSpacing
             }
         }
 
@@ -145,7 +204,7 @@ struct MarkdownPreviewView: View {
             case .editor:
                 return 10
             case .card:
-                return 8
+                return MarkdownCardStyleTokens.tagHorizontalPadding
             }
         }
 
@@ -154,7 +213,7 @@ struct MarkdownPreviewView: View {
             case .editor:
                 return 5
             case .card:
-                return 4
+                return MarkdownCardStyleTokens.tagVerticalPadding
             }
         }
 
@@ -163,7 +222,7 @@ struct MarkdownPreviewView: View {
             case .editor:
                 return 10
             case .card:
-                return 8
+                return MarkdownCardStyleTokens.tagCornerRadius
             }
         }
 
@@ -183,14 +242,8 @@ struct MarkdownPreviewView: View {
                     return .headline
                 }
             case .card:
-                switch level {
-                case 1:
-                    return .title3
-                case 2:
-                    return .headline
-                default:
-                    return .body.weight(.semibold)
-                }
+                let typography = MarkdownCardStyleTokens.headingTypography(for: level)
+                return typography.swiftUIFont
             }
         }
     }
@@ -198,16 +251,17 @@ struct MarkdownPreviewView: View {
     let markdown: String
     var style: Style = .editor
     var maximumBlockCount: Int?
+    var precomputedBlocks: [MarkdownBlock]?
     var showsPlaceholder = true
     var allowsTextSelection = true
 
-    private var blocks: [MarkdownBlock] {
-        MemoContent.blocks(for: markdown)
-    }
-
     private var renderedBlocks: [MarkdownBlock] {
-        guard let maximumBlockCount else { return blocks }
-        return Array(blocks.prefix(maximumBlockCount))
+        if let precomputedBlocks {
+            guard let maximumBlockCount else { return precomputedBlocks }
+            return Array(precomputedBlocks.prefix(maximumBlockCount))
+        }
+
+        return MemoPreviewCache.shared.blocks(for: markdown, maximumBlockCount: maximumBlockCount)
     }
 
     var body: some View {
@@ -239,6 +293,34 @@ struct MarkdownPreviewView: View {
     }
 }
 
+private extension MarkdownHeadingTypographyToken {
+    var swiftUIFont: Font {
+        var base: Font
+        switch textStyle {
+        case .title3:
+            base = .title3
+        case .headline:
+            base = .headline
+        case .body:
+            base = .body
+        }
+        return base.weight(weight.swiftUIFontWeight)
+    }
+}
+
+private extension MarkdownFontWeight {
+    var swiftUIFontWeight: Font.Weight {
+        switch self {
+        case .regular:
+            return .regular
+        case .semibold:
+            return .semibold
+        case .bold:
+            return .bold
+        }
+    }
+}
+
 private struct MarkdownBlockView: View {
     let block: MarkdownBlock
     let style: MarkdownPreviewView.Style
@@ -246,7 +328,7 @@ private struct MarkdownBlockView: View {
     var body: some View {
         switch block {
         case let .heading(level, text):
-            Text(MemoContent.inlineAttributedString(for: text))
+            Text(MemoPreviewCache.shared.inlineAttributedString(for: text))
                 .font(style.headingFont(for: level))
                 .fontWeight(.bold)
                 .lineLimit(style.textLineLimit)
@@ -261,7 +343,7 @@ private struct MarkdownBlockView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
         case let .paragraph(text):
-            Text(MemoContent.previewAttributedString(for: text))
+            Text(MemoPreviewCache.shared.previewAttributedString(for: text))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .lineSpacing(style.paragraphLineSpacing)
                 .lineLimit(style.textLineLimit)
@@ -275,7 +357,7 @@ private struct MarkdownBlockView: View {
                             .frame(width: style.bulletSize, height: style.bulletSize)
                             .padding(.top, 8)
 
-                        Text(MemoContent.inlineAttributedString(for: item))
+                        Text(MemoPreviewCache.shared.inlineAttributedString(for: item))
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .lineLimit(style.listLineLimit)
                     }
@@ -291,7 +373,7 @@ private struct MarkdownBlockView: View {
                             .foregroundStyle(WeimoTheme.secondaryText)
                             .frame(width: style.orderedListNumberWidth, alignment: .trailing)
 
-                        Text(MemoContent.inlineAttributedString(for: item.text))
+                        Text(MemoPreviewCache.shared.inlineAttributedString(for: item.text))
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .lineLimit(style.listLineLimit)
                     }
@@ -306,7 +388,7 @@ private struct MarkdownBlockView: View {
                             .foregroundStyle(item.isCompleted ? WeimoTheme.primary : WeimoTheme.secondaryText)
                             .padding(.top, 2)
 
-                        Text(MemoContent.inlineAttributedString(for: item.text))
+                        Text(MemoPreviewCache.shared.inlineAttributedString(for: item.text))
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .lineLimit(style.listLineLimit)
                     }
@@ -319,7 +401,7 @@ private struct MarkdownBlockView: View {
                     .fill(WeimoTheme.primary.opacity(0.45))
                     .frame(width: style.quoteBarWidth)
 
-                Text(MemoContent.previewAttributedString(for: text))
+                Text(MemoPreviewCache.shared.previewAttributedString(for: text))
                     .foregroundStyle(WeimoTheme.secondaryText)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .lineSpacing(style.paragraphLineSpacing)
@@ -356,7 +438,7 @@ private struct MarkdownBlockView: View {
                     Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: style.itemSpacing) {
                         GridRow {
                             ForEach(Array(headers.enumerated()), id: \.offset) { _, header in
-                                Text(MemoContent.inlineAttributedString(for: header))
+                                Text(MemoPreviewCache.shared.inlineAttributedString(for: header))
                                     .font(.caption.weight(.semibold))
                                     .foregroundStyle(WeimoTheme.secondaryText)
                                     .lineLimit(style.listLineLimit)
@@ -371,7 +453,7 @@ private struct MarkdownBlockView: View {
                         ForEach(Array(displayedRows.enumerated()), id: \.offset) { _, row in
                             GridRow {
                                 ForEach(0..<max(headers.count, row.count), id: \.self) { index in
-                                    Text(MemoContent.inlineAttributedString(for: row[safe: index] ?? ""))
+                                    Text(MemoPreviewCache.shared.inlineAttributedString(for: row[safe: index] ?? ""))
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                         .lineLimit(style.listLineLimit)
                                 }

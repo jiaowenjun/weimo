@@ -215,6 +215,87 @@ final class MemoUtilitiesTests: XCTestCase {
         )
     }
 
+    func testRichMarkdownHeadingAndBodyTypographyAlignWithCardTokens() throws {
+        let attributed = RichMarkdownDocument.makeAttributedString(from: "# 标题\n正文")
+        let ranges = contentLineRanges(in: attributed.string as NSString)
+
+        let headingRange = try XCTUnwrap(ranges.first)
+        let bodyRange = try XCTUnwrap(ranges.last)
+        let headingFont = try XCTUnwrap(
+            attributed.attribute(.font, at: headingRange.location, effectiveRange: nil) as? NSFont
+        )
+        let bodyFont = try XCTUnwrap(
+            attributed.attribute(.font, at: bodyRange.location, effectiveRange: nil) as? NSFont
+        )
+        let headingWeight = NSFontManager.shared.weight(of: headingFont)
+        let bodyWeight = NSFontManager.shared.weight(of: bodyFont)
+
+        XCTAssertGreaterThan(headingFont.pointSize, bodyFont.pointSize)
+        XCTAssertGreaterThanOrEqual(headingWeight, bodyWeight)
+    }
+
+    func testRichMarkdownParagraphStylesAlignWithCardTokens() throws {
+        let markdown = """
+        正文
+        > 引用
+        - 列表
+        ```swift
+        print("hi")
+        ```
+        """
+        let attributed = RichMarkdownDocument.makeAttributedString(from: markdown)
+        let lines = contentLineTextsAndRanges(in: attributed.string as NSString)
+
+        let bodyStyle = try paragraphStyle(in: attributed, matchingLine: "正文")
+        XCTAssertEqual(bodyStyle.lineSpacing, MarkdownCardStyleTokens.editorLineSpacing, accuracy: 0.001)
+        XCTAssertEqual(bodyStyle.paragraphSpacing, MarkdownCardStyleTokens.editorParagraphSpacing, accuracy: 0.001)
+
+        let quoteStyle = try paragraphStyle(in: attributed, matchingLine: "引用")
+        XCTAssertEqual(quoteStyle.lineSpacing, MarkdownCardStyleTokens.editorLineSpacing, accuracy: 0.001)
+        XCTAssertEqual(quoteStyle.paragraphSpacing, MarkdownCardStyleTokens.editorQuoteParagraphSpacing, accuracy: 0.001)
+        XCTAssertEqual(quoteStyle.headIndent, MarkdownCardStyleTokens.editorQuoteIndent, accuracy: 0.001)
+        XCTAssertEqual(quoteStyle.firstLineHeadIndent, MarkdownCardStyleTokens.editorQuoteIndent, accuracy: 0.001)
+
+        let listLine = try XCTUnwrap(lines.first { $0.text.hasPrefix("• ") })
+        let listStyle = try paragraphStyle(in: attributed, range: listLine.range)
+        XCTAssertEqual(listStyle.lineSpacing, MarkdownCardStyleTokens.editorLineSpacing, accuracy: 0.001)
+        XCTAssertEqual(listStyle.paragraphSpacing, MarkdownCardStyleTokens.editorListParagraphSpacing, accuracy: 0.001)
+
+        let codeStyle = try paragraphStyle(in: attributed, matchingLine: "print(\"hi\")")
+        XCTAssertEqual(codeStyle.lineSpacing, MarkdownCardStyleTokens.editorLineSpacing, accuracy: 0.001)
+        XCTAssertEqual(codeStyle.paragraphSpacing, MarkdownCardStyleTokens.editorCodeParagraphSpacing, accuracy: 0.001)
+        XCTAssertEqual(codeStyle.headIndent, MarkdownCardStyleTokens.editorCodeIndent, accuracy: 0.001)
+        XCTAssertEqual(codeStyle.firstLineHeadIndent, MarkdownCardStyleTokens.editorCodeIndent, accuracy: 0.001)
+    }
+
+    func testRichMarkdownTagLineUsesPrimaryColor() throws {
+        let attributed = RichMarkdownDocument.makeAttributedString(from: "#项目/weimo #学习/SwiftUI")
+        let color = try XCTUnwrap(
+            attributed.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor
+        )
+        let lightAppearance = try XCTUnwrap(NSAppearance(named: .aqua))
+        let darkAppearance = try XCTUnwrap(NSAppearance(named: .darkAqua))
+
+        assertColor(resolved(color, with: lightAppearance), hex: 0xCA4E21)
+        assertColor(resolved(color, with: darkAppearance), hex: 0xF38144)
+    }
+
+    func testRichMarkdownDefaultTypingAttributesMatchBodyTypography() throws {
+        let attributes = RichMarkdownDocument.defaultTypingAttributes()
+        let font = try XCTUnwrap(attributes[.font] as? NSFont)
+        let paragraphStyle = try XCTUnwrap(attributes[.paragraphStyle] as? NSParagraphStyle)
+        let color = try XCTUnwrap(attributes[.foregroundColor] as? NSColor)
+        let expectedBodyFont = NSFont.preferredFont(forTextStyle: .body)
+        let lightAppearance = try XCTUnwrap(NSAppearance(named: .aqua))
+        let darkAppearance = try XCTUnwrap(NSAppearance(named: .darkAqua))
+
+        XCTAssertEqual(font.pointSize, expectedBodyFont.pointSize, accuracy: 0.001)
+        XCTAssertEqual(paragraphStyle.lineSpacing, MarkdownCardStyleTokens.editorLineSpacing, accuracy: 0.001)
+        XCTAssertEqual(paragraphStyle.paragraphSpacing, MarkdownCardStyleTokens.editorParagraphSpacing, accuracy: 0.001)
+        assertColor(resolved(color, with: lightAppearance), hex: 0x1B232C)
+        assertColor(resolved(color, with: darkAppearance), hex: 0xF3F1EC)
+    }
+
     func testWeimoThemePalettesMatchWeimoReactTokens() throws {
         assertColor(WeimoTheme.light.background, hex: 0xF8F5F1)
         assertColor(WeimoTheme.light.foreground, hex: 0x1B232C)
@@ -266,6 +347,52 @@ final class MemoUtilitiesTests: XCTestCase {
         XCTAssertEqual(srgb.greenComponent, expectedGreen, accuracy: 0.001, file: file, line: line)
         XCTAssertEqual(srgb.blueComponent, expectedBlue, accuracy: 0.001, file: file, line: line)
         XCTAssertEqual(srgb.alphaComponent, alpha, accuracy: 0.001, file: file, line: line)
+    }
+
+    private func contentLineRanges(in string: NSString) -> [NSRange] {
+        var ranges: [NSRange] = []
+        var cursor = 0
+
+        while cursor < string.length {
+            let fullRange = string.lineRange(for: NSRange(location: cursor, length: 0))
+            let hasTrailingNewline = fullRange.length > 0
+                && string.substring(with: NSRange(location: NSMaxRange(fullRange) - 1, length: 1)) == "\n"
+            let contentRange = hasTrailingNewline
+                ? NSRange(location: fullRange.location, length: fullRange.length - 1)
+                : fullRange
+
+            if contentRange.length > 0 {
+                ranges.append(contentRange)
+            }
+
+            cursor = NSMaxRange(fullRange)
+        }
+
+        return ranges
+    }
+
+    private func contentLineTextsAndRanges(in string: NSString) -> [(text: String, range: NSRange)] {
+        contentLineRanges(in: string).map { range in
+            (string.substring(with: range), range)
+        }
+    }
+
+    private func paragraphStyle(
+        in attributed: NSAttributedString,
+        matchingLine target: String
+    ) throws -> NSParagraphStyle {
+        let lines = contentLineTextsAndRanges(in: attributed.string as NSString)
+        let line = try XCTUnwrap(lines.first { $0.text == target })
+        return try paragraphStyle(in: attributed, range: line.range)
+    }
+
+    private func paragraphStyle(
+        in attributed: NSAttributedString,
+        range: NSRange
+    ) throws -> NSParagraphStyle {
+        try XCTUnwrap(
+            attributed.attribute(.paragraphStyle, at: range.location, effectiveRange: nil) as? NSParagraphStyle
+        )
     }
 
     private func resolved(_ color: NSColor, with appearance: NSAppearance) -> NSColor {

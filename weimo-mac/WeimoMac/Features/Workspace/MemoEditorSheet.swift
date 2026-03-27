@@ -104,7 +104,10 @@ struct MemoEditorSheet: View {
                 .accessibilityIdentifier("editor.cancel")
 
             Button(draft.saveLabel) {
-                Task { await onSave(editorState.markdown) }
+                Task {
+                    await editorState.commitPendingChanges()
+                    await onSave(editorState.markdown)
+                }
             }
             .weimoGlassButton(prominent: true)
             .keyboardShortcut("s")

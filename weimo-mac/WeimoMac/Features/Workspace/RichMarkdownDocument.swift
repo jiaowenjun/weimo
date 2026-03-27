@@ -350,6 +350,10 @@ enum RichMarkdownDocument {
         textView.typingAttributes = typingAttributes
     }
 
+    static func defaultTypingAttributes() -> [NSAttributedString.Key: Any] {
+        baseContentAttributes(for: .paragraph)
+    }
+
     private static func applyInlineStyle(
         _ style: RichMarkdownInlineStyle,
         to attributedString: NSAttributedString,
@@ -1001,23 +1005,23 @@ enum RichMarkdownDocument {
 
     private static func paragraphStyle(for kind: RichMarkdownLineKind) -> NSParagraphStyle {
         let style = NSMutableParagraphStyle()
-        style.lineSpacing = 4
+        style.lineSpacing = MarkdownCardStyleTokens.editorLineSpacing
 
         switch kind {
         case .heading:
-            style.paragraphSpacing = 10
+            style.paragraphSpacing = MarkdownCardStyleTokens.editorHeadingParagraphSpacing
         case .quote:
-            style.headIndent = 18
-            style.firstLineHeadIndent = 18
-            style.paragraphSpacing = 6
+            style.headIndent = MarkdownCardStyleTokens.editorQuoteIndent
+            style.firstLineHeadIndent = MarkdownCardStyleTokens.editorQuoteIndent
+            style.paragraphSpacing = MarkdownCardStyleTokens.editorQuoteParagraphSpacing
         case .unorderedList, .orderedList, .taskList:
-            style.paragraphSpacing = 4
+            style.paragraphSpacing = MarkdownCardStyleTokens.editorListParagraphSpacing
         case .codeBlock:
-            style.paragraphSpacing = 6
-            style.headIndent = 10
-            style.firstLineHeadIndent = 10
+            style.paragraphSpacing = MarkdownCardStyleTokens.editorCodeParagraphSpacing
+            style.headIndent = MarkdownCardStyleTokens.editorCodeIndent
+            style.firstLineHeadIndent = MarkdownCardStyleTokens.editorCodeIndent
         default:
-            style.paragraphSpacing = 6
+            style.paragraphSpacing = MarkdownCardStyleTokens.editorParagraphSpacing
         }
 
         return style
@@ -1031,22 +1035,18 @@ enum RichMarkdownDocument {
 
         switch kind {
         case let .heading(level):
-            switch level {
-            case 1:
-                baseFont = .systemFont(ofSize: 30, weight: .bold)
-            case 2:
-                baseFont = .systemFont(ofSize: 24, weight: .bold)
-            case 3:
-                baseFont = .systemFont(ofSize: 20, weight: .semibold)
-            case 4:
-                baseFont = .systemFont(ofSize: 18, weight: .semibold)
-            default:
-                baseFont = .systemFont(ofSize: 16, weight: .semibold)
-            }
+            baseFont = semanticFont(
+                from: MarkdownCardStyleTokens.headingTypography(for: level)
+            )
         case .codeBlock:
-            baseFont = .monospacedSystemFont(ofSize: 15, weight: .regular)
+            let bodyFont = semanticFont(
+                from: MarkdownHeadingTypographyToken(textStyle: .body, weight: .regular)
+            )
+            baseFont = .monospacedSystemFont(ofSize: bodyFont.pointSize, weight: .regular)
         default:
-            baseFont = .systemFont(ofSize: 16)
+            baseFont = semanticFont(
+                from: MarkdownHeadingTypographyToken(textStyle: .body, weight: .regular)
+            )
         }
 
         if inlineStyle.contains(.inlineCode) {
@@ -1069,8 +1069,10 @@ enum RichMarkdownDocument {
 
     private static func baseForegroundColor(for kind: RichMarkdownLineKind) -> NSColor {
         switch kind {
-        case .quote, .tagLine:
+        case .quote:
             return WeimoTheme.NSColors.mutedForeground
+        case .tagLine:
+            return WeimoTheme.NSColors.primary
         default:
             return WeimoTheme.NSColors.foreground
         }
@@ -1084,6 +1086,28 @@ enum RichMarkdownDocument {
             return WeimoTheme.NSColors.mutedForeground
         default:
             return baseForegroundColor(for: kind)
+        }
+    }
+
+    private static func semanticFont(from token: MarkdownHeadingTypographyToken) -> NSFont {
+        let baseFont: NSFont
+        switch token.textStyle {
+        case .title3:
+            baseFont = .preferredFont(forTextStyle: .title3)
+        case .headline:
+            baseFont = .preferredFont(forTextStyle: .headline)
+        case .body:
+            baseFont = .preferredFont(forTextStyle: .body)
+        }
+
+        let manager = NSFontManager.shared
+        switch token.weight {
+        case .regular:
+            return manager.convert(baseFont, toNotHaveTrait: .boldFontMask)
+        case .semibold:
+            return NSFont.systemFont(ofSize: baseFont.pointSize, weight: .semibold)
+        case .bold:
+            return NSFont.systemFont(ofSize: baseFont.pointSize, weight: .bold)
         }
     }
 

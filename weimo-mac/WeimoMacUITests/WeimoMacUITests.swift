@@ -232,7 +232,7 @@ final class WeimoMacUITests: XCTestCase {
     func testMemoFeedAutomaticallyLoadsNextPageWhenScrollingNearBottom() throws {
         let app = launchAuthenticatedApp(additionalArguments: ["--ui-memo-count=25"])
 
-        let memoFeed = app.scrollViews["workspace.memoFeed"]
+        let memoFeed = anyElement("workspace.memoFeed", in: app)
         XCTAssertTrue(memoFeed.waitForExistence(timeout: 2))
         XCTAssertFalse(app.buttons["workspace.loadMoreMemos"].exists)
 

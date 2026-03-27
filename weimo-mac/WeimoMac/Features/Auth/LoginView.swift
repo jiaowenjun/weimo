@@ -19,124 +19,82 @@ struct LoginView: View {
     }
 
     var body: some View {
-        ZStack {
-            WeimoSceneBackground(style: .auth)
+        VStack(spacing: 18) {
+            VStack(spacing: 6) {
+                Text("weimo")
+                    .font(.system(size: 38, weight: .bold, design: .rounded))
 
-            VStack(spacing: 28) {
-                heroHeader
-
-                WeimoGlassGroup(spacing: 20) {
-                    VStack(spacing: 18) {
-                        formPanel
-                        serverPanel
-                    }
-                    .frame(width: 500)
-                }
+                Text("记录、标记、回看。")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
             }
-            .padding(40)
-        }
-        .onAppear {
-            focusedField = .username
-        }
-    }
+            .padding(.top, 8)
 
-    private var heroHeader: some View {
-        VStack(spacing: 8) {
-            Text("weimo")
-                .font(.system(size: 44, weight: .bold, design: .rounded))
-
-            Text("记录、标记、回看。")
-                .font(.body)
-                .foregroundStyle(WeimoTheme.secondaryText)
-                .multilineTextAlignment(.center)
-        }
-    }
-
-    private var formPanel: some View {
-        WeimoGlassPanel(role: .hero, spacing: 20, padding: 24) {
-            VStack(alignment: .leading, spacing: 18) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("登录")
-                        .font(.title2.weight(.semibold))
-
-                    Text("使用已有账号继续进入笔记工作台。")
-                        .foregroundStyle(WeimoTheme.secondaryText)
-                }
-
-                VStack(alignment: .leading, spacing: 14) {
-                    fieldLabel("用户名")
-                    TextField("", text: $username)
-                        .weimoInputFieldStyle()
+            Form {
+                Section("账号") {
+                    TextField("用户名", text: $username)
+                        .textFieldStyle(.roundedBorder)
                         .focused($focusedField, equals: .username)
                         .accessibilityLabel("用户名")
                         .accessibilityIdentifier("login.username")
 
-                    fieldLabel("密码")
-                    SecureField("", text: $password)
-                        .weimoInputFieldStyle()
+                    SecureField("密码", text: $password)
+                        .textFieldStyle(.roundedBorder)
                         .focused($focusedField, equals: .password)
                         .accessibilityLabel("密码")
                         .accessibilityIdentifier("login.password")
                 }
 
-                if let errorMessage {
-                    Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
-                        .font(.callout)
-                        .foregroundStyle(.red)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .weimoGlassSurface(.chip, tint: Color.red.opacity(0.12))
-                        .accessibilityIdentifier("login.error")
+                Section("服务器") {
+                    Text(serverBaseURL)
+                        .font(.system(.footnote, design: .monospaced))
+                        .textSelection(.enabled)
+                        .foregroundStyle(.secondary)
                 }
 
-                WeimoGlassGroup(spacing: 12) {
-                    HStack(spacing: 12) {
-                        Button {
-                            Task { await submit() }
-                        } label: {
-                            HStack(spacing: 8) {
-                                if isSubmitting {
-                                    ProgressView()
-                                        .controlSize(.small)
-                                }
-                                Text("登录")
-                            }
-                            .frame(minWidth: 108)
-                        }
-                        .weimoGlassButton(prominent: true)
-                        .keyboardShortcut(.defaultAction)
-                        .disabled(isSubmitting || username.isEmpty || password.isEmpty)
-                        .accessibilityIdentifier("login.submit")
-
-                        SettingsLink {
-                            Label("设置", systemImage: "gearshape")
-                        }
-                        .weimoGlassButton()
-                        .accessibilityIdentifier("login.settings")
+                if let errorMessage {
+                    Section {
+                        Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
+                            .font(.callout)
+                            .foregroundStyle(.red)
+                            .accessibilityIdentifier("login.error")
                     }
                 }
             }
-        }
-    }
+            .formStyle(.grouped)
+            .frame(maxWidth: 520)
 
-    private var serverPanel: some View {
-        WeimoGlassPanel(role: .panel, spacing: 8, padding: 18) {
-            VStack(alignment: .leading, spacing: 8) {
-                fieldLabel("服务器")
+            HStack(spacing: 10) {
+                Button {
+                    Task { await submit() }
+                } label: {
+                    HStack(spacing: 8) {
+                        if isSubmitting {
+                            ProgressView()
+                                .controlSize(.small)
+                        }
+                        Text("登录")
+                    }
+                    .frame(minWidth: 96)
+                }
+                .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.defaultAction)
+                .disabled(isSubmitting || username.isEmpty || password.isEmpty)
+                .accessibilityIdentifier("login.submit")
 
-                Text(serverBaseURL)
-                    .font(.system(.caption, design: .monospaced))
-                    .textSelection(.enabled)
-                    .foregroundStyle(WeimoTheme.foreground)
+                SettingsLink {
+                    Label("设置", systemImage: "gearshape")
+                }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("login.settings")
             }
+            .padding(.bottom, 6)
         }
-    }
-
-    private func fieldLabel(_ text: String) -> some View {
-        Text(text)
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(WeimoTheme.secondaryText)
+        .padding(24)
+        .frame(minWidth: 560, minHeight: 480)
+        .onAppear {
+            focusedField = .username
+        }
     }
 
     private func submit() async {

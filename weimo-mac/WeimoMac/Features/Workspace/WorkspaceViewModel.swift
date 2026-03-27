@@ -1,4 +1,5 @@
 import Foundation
+import os.signpost
 
 @MainActor
 final class WorkspaceViewModel: ObservableObject {
@@ -6,6 +7,7 @@ final class WorkspaceViewModel: ObservableObject {
     @Published private(set) var stats: Stats?
     @Published private(set) var tagTree: TagTree?
     @Published private(set) var memos: [Memo] = []
+    @Published private(set) var memoRenderModels: [MemoRenderModel] = []
     @Published private(set) var isLoading = false
     @Published private(set) var isLoadingMore = false
     @Published private(set) var isSaving = false
@@ -16,11 +18,13 @@ final class WorkspaceViewModel: ObservableObject {
     @Published var dateInput = ""
     @Published var editorDraft: MemoEditorDraft?
     @Published var deleteCandidate: Memo?
+    @Published var expandedSidebarTags: Set<String> = []
 
     let service: any WeimoServicing
     private let sessionStore: SessionStore
     private let pageSize = 20
     private let loadMorePrefetchThreshold = 3
+    private let previewBlockCount = 4
 
     private var nextCursor: String?
     private var totalCount = 0
@@ -28,6 +32,9 @@ final class WorkspaceViewModel: ObservableObject {
     private var hasLoadedOnce = false
     private var filterRefreshTask: Task<Void, Never>?
     private var filterRefreshGeneration = 0
+    private var sidebarRefreshTask: Task<Void, Never>?
+
+    private static let performanceLog = OSLog(subsystem: "com.weimo.mac", category: .pointsOfInterest)
 
     init(service: any WeimoServicing, sessionStore: SessionStore) {
         self.service = service
@@ -54,15 +61,23 @@ final class WorkspaceViewModel: ObservableObject {
 
     func reloadWorkspace() async {
         filterRefreshTask?.cancel()
+        sidebarRefreshTask?.cancel()
         filterRefreshGeneration += 1
         isLoading = true
         defer { isLoading = false }
 
         do {
             errorMessage = nil
-            currentUser = try await service.getCurrentUser()
-            stats = try await service.getStats()
-            tagTree = try await service.getTagTree()
+            async let loadedUser = service.getCurrentUser()
+            async let loadedStats = service.getStats()
+            async let loadedTagTree = service.getTagTree()
+
+            let (user, stats, tagTree) = try await (loadedUser, loadedStats, loadedTagTree)
+            currentUser = user
+            self.stats = stats
+            self.tagTree = tagTree
+            syncExpandedSidebarTags(for: tagTree)
+
             try await loadFirstPage()
         } catch {
             handle(error)
@@ -71,6 +86,7 @@ final class WorkspaceViewModel: ObservableObject {
 
     func loadMore() async {
         guard !isLoadingMore, hasMore else { return }
+
         do {
             try await loadNextPage(reset: false)
         } catch {
@@ -84,6 +100,7 @@ final class WorkspaceViewModel: ObservableObject {
         let prefetchCandidates = memos.suffix(loadMorePrefetchThreshold)
         guard prefetchCandidates.contains(where: { $0.id == currentMemoID }) else { return }
 
+        os_signpost(.event, log: Self.performanceLog, name: "MemoFeedPrefetch")
         await loadMore()
     }
 
@@ -108,13 +125,16 @@ final class WorkspaceViewModel: ObservableObject {
             case .create:
                 _ = try await service.createMemo(payload: MemoContent.parseEditorContent(markdown))
             case let .edit(memo):
-                _ = try await service.updateMemo(
+                let payload = MemoContent.updatePayload(from: markdown)
+                _ = try await service.updateMemo(id: memo.id, payload: payload)
+                applyLocalUpdatedMemo(
                     id: memo.id,
-                    payload: MemoContent.updatePayload(from: markdown)
+                    content: payload.content ?? memo.content,
+                    tags: payload.tags ?? memo.tags
                 )
             }
             editorDraft = nil
-            await reloadWorkspace()
+            await refreshAfterMutation()
         } catch {
             handle(error)
         }
@@ -128,7 +148,8 @@ final class WorkspaceViewModel: ObservableObject {
             errorMessage = nil
             _ = try await service.deleteMemo(id: memo.id)
             deleteCandidate = nil
-            await reloadWorkspace()
+            removeMemoLocally(id: memo.id)
+            await refreshAfterMutation()
         } catch {
             handle(error)
         }
@@ -141,6 +162,8 @@ final class WorkspaceViewModel: ObservableObject {
     func selectTag(_ tag: String) {
         guard selectedTag != tag else { return }
         selectedTag = tag
+        revealSelectedTagInSidebar(tag)
+        os_signpost(.event, log: Self.performanceLog, name: "SelectTag")
         scheduleFilterRefresh()
     }
 
@@ -188,6 +211,24 @@ final class WorkspaceViewModel: ObservableObject {
         scheduleFilterRefresh()
     }
 
+    func syncExpandedSidebarTags(for tagTree: TagTree?) {
+        guard let tagTree else {
+            expandedSidebarTags = []
+            return
+        }
+
+        let index = TagTreeIndex(root: tagTree)
+        let preserved = Set(expandedSidebarTags.filter(index.contains))
+        expandedSidebarTags = index.expandedTags(revealing: selectedTag, from: preserved)
+    }
+
+    func revealSelectedTagInSidebar(_ tag: String) {
+        guard let tagTree, !tag.isEmpty else { return }
+
+        let index = TagTreeIndex(root: tagTree)
+        expandedSidebarTags = index.expandedTags(revealing: tag, from: expandedSidebarTags)
+    }
+
     private func scheduleFilterRefresh(debounce: Duration? = nil) {
         filterRefreshTask?.cancel()
         filterRefreshGeneration += 1
@@ -210,6 +251,12 @@ final class WorkspaceViewModel: ObservableObject {
     }
 
     private func performFilterRefresh(generation: Int) async {
+        let signpostID = OSSignpostID(log: Self.performanceLog)
+        os_signpost(.begin, log: Self.performanceLog, name: "FilterRefresh", signpostID: signpostID)
+        defer {
+            os_signpost(.end, log: Self.performanceLog, name: "FilterRefresh", signpostID: signpostID)
+        }
+
         do {
             errorMessage = nil
             let page = try await loadFirstPage(query: makeQuery())
@@ -235,6 +282,28 @@ final class WorkspaceViewModel: ObservableObject {
 
     private func applyFirstPage(_ page: MemoSearchPage) {
         memos = page.items
+        memoRenderModels = MemoRenderModel.makeAll(from: page.items, maximumBlockCount: previewBlockCount)
+        MemoPreviewCache.shared.preload(
+            markdowns: page.items.map(\.content),
+            maximumBlockCount: previewBlockCount
+        )
+        nextCursor = page.nextCursor
+        totalCount = page.totalCount
+        hasMorePages = page.hasMore
+    }
+
+    private func appendPage(_ page: MemoSearchPage) {
+        memos.append(contentsOf: page.items)
+        memoRenderModels.append(
+            contentsOf: MemoRenderModel.makeAll(
+                from: page.items,
+                maximumBlockCount: previewBlockCount
+            )
+        )
+        MemoPreviewCache.shared.preload(
+            markdowns: page.items.map(\.content),
+            maximumBlockCount: previewBlockCount
+        )
         nextCursor = page.nextCursor
         totalCount = page.totalCount
         hasMorePages = page.hasMore
@@ -255,10 +324,63 @@ final class WorkspaceViewModel: ObservableObject {
             cursor: cursor,
             pageSize: pageSize
         )
-        memos.append(contentsOf: page.items)
-        nextCursor = page.nextCursor
-        totalCount = page.totalCount
-        hasMorePages = page.hasMore
+        appendPage(page)
+    }
+
+    private func refreshAfterMutation() async {
+        await refreshMemoListOnly()
+        refreshSidebarDataInBackground()
+    }
+
+    private func refreshMemoListOnly() async {
+        do {
+            let page = try await loadFirstPage(query: makeQuery())
+            applyFirstPage(page)
+        } catch {
+            handle(error)
+        }
+    }
+
+    private func refreshSidebarDataInBackground() {
+        sidebarRefreshTask?.cancel()
+        sidebarRefreshTask = Task { [weak self] in
+            guard let self else { return }
+
+            do {
+                async let refreshedStats = self.service.getStats()
+                async let refreshedTagTree = self.service.getTagTree()
+                let (stats, tagTree) = try await (refreshedStats, refreshedTagTree)
+
+                guard !Task.isCancelled else { return }
+                self.stats = stats
+                self.tagTree = tagTree
+                self.syncExpandedSidebarTags(for: tagTree)
+            } catch {
+                guard !Task.isCancelled else { return }
+                self.handle(error)
+            }
+        }
+    }
+
+    private func applyLocalUpdatedMemo(id: MemoID, content: String, tags: [String]) {
+        guard let index = memos.firstIndex(where: { $0.id == id }) else { return }
+
+        let current = memos[index]
+        let updated = Memo(
+            id: current.id,
+            createdAt: current.createdAt,
+            updatedAt: Date(),
+            tags: tags,
+            content: content
+        )
+
+        memos[index] = updated
+        memoRenderModels[index] = MemoRenderModel(memo: updated, maximumBlockCount: previewBlockCount)
+    }
+
+    private func removeMemoLocally(id: MemoID) {
+        memos.removeAll { $0.id == id }
+        memoRenderModels.removeAll { $0.id == id }
     }
 
     private func makeQuery() -> MemoSearchQuery {
@@ -310,5 +432,121 @@ struct MemoEditorDraft: Identifiable {
         case .edit:
             return "保存"
         }
+    }
+}
+
+struct MemoRenderModel: Identifiable, Equatable {
+    let memo: Memo
+    let previewBlocks: [MarkdownBlock]
+
+    var id: MemoID { memo.id }
+
+    init(memo: Memo, maximumBlockCount: Int = 4) {
+        self.memo = memo
+        self.previewBlocks = MemoPreviewCache.shared.blocks(
+            for: memo.content,
+            maximumBlockCount: maximumBlockCount
+        )
+    }
+
+    static func makeAll(from memos: [Memo], maximumBlockCount: Int = 4) -> [MemoRenderModel] {
+        memos.map { MemoRenderModel(memo: $0, maximumBlockCount: maximumBlockCount) }
+    }
+}
+
+final class MemoPreviewCache {
+    static let shared = MemoPreviewCache()
+
+    private let lock = NSLock()
+    private var blockCache: [String: [MarkdownBlock]] = [:]
+    private var inlineCache: [String: AttributedString] = [:]
+    private var previewCache: [String: AttributedString] = [:]
+
+    private init() {}
+
+    func blocks(for markdown: String, maximumBlockCount: Int?) -> [MarkdownBlock] {
+        let key = cacheKey(markdown: markdown, maximumBlockCount: maximumBlockCount)
+        if let cached = readBlockCache(for: key) {
+            return cached
+        }
+
+        let parsedBlocks = MemoContent.blocks(for: markdown)
+        let rendered = maximumBlockCount.map { Array(parsedBlocks.prefix($0)) } ?? parsedBlocks
+        writeBlockCache(rendered, for: key)
+        return rendered
+    }
+
+    func inlineAttributedString(for markdown: String) -> AttributedString {
+        if let cached = readInlineCache(for: markdown) {
+            return cached
+        }
+
+        let attributed = MemoContent.inlineAttributedString(for: markdown)
+        writeInlineCache(attributed, for: markdown)
+        return attributed
+    }
+
+    func previewAttributedString(for markdown: String) -> AttributedString {
+        if let cached = readPreviewCache(for: markdown) {
+            return cached
+        }
+
+        let attributed = MemoContent.previewAttributedString(for: markdown)
+        writePreviewCache(attributed, for: markdown)
+        return attributed
+    }
+
+    func preload(markdowns: [String], maximumBlockCount: Int? = 4) {
+        let unique = Array(Set(markdowns))
+        guard !unique.isEmpty else { return }
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            for markdown in unique {
+                _ = self.blocks(for: markdown, maximumBlockCount: maximumBlockCount)
+            }
+        }
+    }
+
+    private func cacheKey(markdown: String, maximumBlockCount: Int?) -> String {
+        if let maximumBlockCount {
+            return "blocks:\(maximumBlockCount):\(markdown)"
+        }
+        return "blocks:all:\(markdown)"
+    }
+
+    private func readBlockCache(for key: String) -> [MarkdownBlock]? {
+        lock.lock()
+        defer { lock.unlock() }
+        return blockCache[key]
+    }
+
+    private func writeBlockCache(_ value: [MarkdownBlock], for key: String) {
+        lock.lock()
+        blockCache[key] = value
+        lock.unlock()
+    }
+
+    private func readInlineCache(for key: String) -> AttributedString? {
+        lock.lock()
+        defer { lock.unlock() }
+        return inlineCache[key]
+    }
+
+    private func writeInlineCache(_ value: AttributedString, for key: String) {
+        lock.lock()
+        inlineCache[key] = value
+        lock.unlock()
+    }
+
+    private func readPreviewCache(for key: String) -> AttributedString? {
+        lock.lock()
+        defer { lock.unlock() }
+        return previewCache[key]
+    }
+
+    private func writePreviewCache(_ value: AttributedString, for key: String) {
+        lock.lock()
+        previewCache[key] = value
+        lock.unlock()
     }
 }

@@ -14,7 +14,8 @@ struct WeimoMacApp: App {
                 .preferredColorScheme(
                     AppearancePreference(rawValue: appearanceRawValue)?.colorScheme
                 )
-                .frame(minWidth: 1120, minHeight: 760)
+                .tint(WeimoTheme.primary)
+                .frame(minWidth: 1000, minHeight: 680)
         }
 
         Settings {

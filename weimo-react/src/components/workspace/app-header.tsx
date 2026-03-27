@@ -3,8 +3,10 @@
 import {
   CalendarRange,
   Menu,
+  Moon,
   Search,
   SlidersHorizontal,
+  Sun,
   X,
 } from "lucide-react";
 
@@ -15,6 +17,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { useResolvedTheme } from "@/hooks/use-resolved-theme";
 import {
   formatLocalDateInputValue,
   formatLocalMonthInputValue,
@@ -22,12 +25,14 @@ import {
   type MemoDateFilterMode,
 } from "@/lib/date-filter";
 import { cn } from "@/lib/utils";
+import { useUiStore } from "@/store/ui-store";
 
 interface AppHeaderProps {
   searchValue: string;
   dateMode: MemoDateFilterMode;
   dateValue: string;
   dateLabel: string;
+  showSidebarToggle: boolean;
   onSearchChange: (value: string) => void;
   onClearSearch: () => void;
   onDateModeChange: (mode: MemoDateFilterMode) => void;
@@ -41,6 +46,7 @@ export function AppHeader({
   dateMode,
   dateValue,
   dateLabel,
+  showSidebarToggle,
   onSearchChange,
   onClearSearch,
   onDateModeChange,
@@ -48,8 +54,15 @@ export function AppHeader({
   onClearDateFilter,
   onOpenSidebar,
 }: AppHeaderProps) {
+  const setTheme = useUiStore((state) => state.setTheme);
+  const resolvedTheme = useResolvedTheme();
   const hasSearch = searchValue.trim().length > 0;
   const hasDateFilter = dateLabel.length > 0;
+
+  function toggleTheme() {
+    setTheme(resolvedTheme === "dark" ? "light" : "dark");
+  }
+
   const dateInput =
     dateMode === "day" ? (
       <Input
@@ -85,7 +98,7 @@ export function AppHeader({
           <Button
             variant="ghost"
             size="icon"
-            className="lg:hidden"
+            className={cn("shrink-0", !showSidebarToggle && "lg:hidden")}
             onClick={onOpenSidebar}
             aria-label="打开侧栏"
           >
@@ -110,7 +123,7 @@ export function AppHeader({
               <button
                 type="button"
                 onClick={onClearSearch}
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-background hover:text-foreground"
+                className="transition-interactive flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground"
                 aria-label="清空搜索"
               >
                 <X className="h-4 w-4" />
@@ -121,7 +134,7 @@ export function AppHeader({
                 <button
                   type="button"
                   className={cn(
-                    "relative ml-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-background hover:text-foreground",
+                    "transition-interactive relative ml-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground",
                     hasDateFilter && "bg-background text-foreground",
                   )}
                   aria-label="设置日期筛选"
@@ -148,7 +161,7 @@ export function AppHeader({
                       <button
                         type="button"
                         onClick={onClearDateFilter}
-                        className="text-xs text-muted-foreground transition hover:text-foreground"
+                        className="transition-interactive-colors text-xs text-muted-foreground hover:text-foreground"
                       >
                         清空
                       </button>
@@ -166,7 +179,7 @@ export function AppHeader({
                         type="button"
                         onClick={() => onDateModeChange(mode)}
                         className={cn(
-                          "rounded-full px-3 py-2 text-xs font-medium transition",
+                          "transition-interactive rounded-full px-3 py-2 text-xs font-medium",
                           dateMode === mode
                             ? "bg-foreground text-background"
                             : "text-muted-foreground hover:text-foreground",
@@ -186,7 +199,7 @@ export function AppHeader({
                           onDateModeChange("day");
                           onDateValueChange(formatLocalDateInputValue());
                         }}
-                        className="rounded-full bg-panel-soft px-3 py-1.5 text-xs text-muted-foreground transition hover:text-foreground"
+                        className="transition-interactive rounded-full bg-panel-soft px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"
                       >
                         今天
                       </button>
@@ -196,7 +209,7 @@ export function AppHeader({
                           onDateModeChange("month");
                           onDateValueChange(formatLocalMonthInputValue());
                         }}
-                        className="rounded-full bg-panel-soft px-3 py-1.5 text-xs text-muted-foreground transition hover:text-foreground"
+                        className="transition-interactive rounded-full bg-panel-soft px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"
                       >
                         本月
                       </button>
@@ -206,7 +219,7 @@ export function AppHeader({
                           onDateModeChange("year");
                           onDateValueChange(formatLocalYearInputValue());
                         }}
-                        className="rounded-full bg-panel-soft px-3 py-1.5 text-xs text-muted-foreground transition hover:text-foreground"
+                        className="transition-interactive rounded-full bg-panel-soft px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"
                       >
                         今年
                       </button>
@@ -227,6 +240,18 @@ export function AppHeader({
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
+        </div>
+
+        <div className="ml-auto flex items-center gap-2 sm:ml-0">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="shrink-0"
+            onClick={toggleTheme}
+            aria-label="切换主题"
+          >
+            {resolvedTheme === "dark" ? <Sun /> : <Moon />}
+          </Button>
         </div>
       </div>
     </header>

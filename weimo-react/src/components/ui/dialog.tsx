@@ -2,52 +2,97 @@
 
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { AnimatePresence, m } from "framer-motion";
 import { X } from "lucide-react";
 
+import { dialogContentPreset, overlayFadePreset } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-const Dialog = DialogPrimitive.Root;
+const DialogOpenContext = React.createContext(false);
+
+function useDialogOpen() {
+  return React.useContext(DialogOpenContext);
+}
+
+type DialogProps = React.ComponentPropsWithoutRef<typeof DialogPrimitive.Root>;
+
+function Dialog({
+  children,
+  defaultOpen = false,
+  onOpenChange,
+  open: openProp,
+  ...props
+}: DialogProps) {
+  const isControlled = openProp !== undefined;
+  const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen);
+  const open = isControlled ? openProp : uncontrolledOpen;
+
+  function handleOpenChange(nextOpen: boolean) {
+    if (!isControlled) {
+      setUncontrolledOpen(nextOpen);
+    }
+
+    onOpenChange?.(nextOpen);
+  }
+
+  return (
+    <DialogOpenContext.Provider value={open}>
+      <DialogPrimitive.Root open={open} onOpenChange={handleOpenChange} {...props}>
+        {children}
+      </DialogPrimitive.Root>
+    </DialogOpenContext.Provider>
+  );
+}
+
 const DialogTrigger = DialogPrimitive.Trigger;
 const DialogPortal = DialogPrimitive.Portal;
 const DialogClose = DialogPrimitive.Close;
 
-const DialogOverlay = React.forwardRef<
-  React.ElementRef<typeof DialogPrimitive.Overlay>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay>
->(({ className, ...props }, ref) => (
-  <DialogPrimitive.Overlay
-    ref={ref}
-    className={cn(
-      "fixed inset-0 z-50 bg-black/45 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out",
-      className,
-    )}
-    {...props}
-  />
-));
-DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
-
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, ...props }, ref) => (
-  <DialogPortal>
-    <DialogOverlay />
-    <DialogPrimitive.Content
-      ref={ref}
-      className={cn(
-        "fixed left-[50%] top-[50%] z-50 grid w-[min(92vw,32rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-[1.75rem] border border-border bg-panel p-6 shadow-pane duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out",
-        className,
-      )}
-      {...props}
-    >
-      {children}
-      <DialogPrimitive.Close className="absolute right-4 top-4 rounded-full p-2 text-muted-foreground transition hover:bg-accent hover:text-foreground">
-        <X className="h-4 w-4" />
-        <span className="sr-only">关闭</span>
-      </DialogPrimitive.Close>
-    </DialogPrimitive.Content>
-  </DialogPortal>
-));
+>(({ className, children, ...props }, ref) => {
+  const open = useDialogOpen();
+
+  return (
+    <DialogPortal forceMount>
+      <AnimatePresence initial={false}>
+        {open ? (
+          <React.Fragment>
+            <DialogPrimitive.Overlay forceMount asChild>
+              <m.div
+                initial={overlayFadePreset.initial}
+                animate={overlayFadePreset.animate}
+                exit={overlayFadePreset.exit}
+                transition={overlayFadePreset.transition}
+                className="fixed inset-0 z-50 bg-black/45 backdrop-blur-sm"
+              />
+            </DialogPrimitive.Overlay>
+            <DialogPrimitive.Content forceMount asChild {...props}>
+              <m.div
+                ref={ref}
+                initial={dialogContentPreset.initial}
+                animate={dialogContentPreset.animate}
+                exit={dialogContentPreset.exit}
+                transition={dialogContentPreset.transition}
+                className={cn(
+                  "fixed left-[50%] top-[50%] z-50 grid w-[min(92vw,32rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-[1.75rem] border border-border bg-panel p-6 shadow-pane",
+                  className,
+                )}
+              >
+                {children}
+                <DialogPrimitive.Close className="transition-interactive absolute right-4 top-4 rounded-full p-2 text-muted-foreground hover:bg-accent hover:text-foreground">
+                  <X className="h-4 w-4" />
+                  <span className="sr-only">关闭</span>
+                </DialogPrimitive.Close>
+              </m.div>
+            </DialogPrimitive.Content>
+          </React.Fragment>
+        ) : null}
+      </AnimatePresence>
+    </DialogPortal>
+  );
+});
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
 const DialogHeader = ({

@@ -23,6 +23,11 @@
     --destructive: 0 74% 48%;
     --destructive-foreground: 0 0% 98%;
     --radius: 1.15rem;
+    --motion-duration-micro: 160ms;
+    --motion-duration-panel: 220ms;
+    --motion-duration-screen: 380ms;
+    --motion-ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+    --motion-ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .dark {
@@ -99,6 +104,55 @@
   .bg-dot-grid {
     background-image: radial-gradient(circle, rgba(117, 96, 76, 0.15) 1px, transparent 1px);
     background-size: 18px 18px;
+  }
+
+  .transition-interactive {
+    transition-property:
+      background-color,
+      border-color,
+      color,
+      fill,
+      stroke,
+      opacity,
+      box-shadow,
+      transform;
+    transition-duration: var(--motion-duration-micro);
+    transition-timing-function: var(--motion-ease-standard);
+  }
+
+  .transition-interactive-colors {
+    transition-property:
+      background-color,
+      border-color,
+      color,
+      fill,
+      stroke,
+      text-decoration-color;
+    transition-duration: var(--motion-duration-micro);
+    transition-timing-function: var(--motion-ease-standard);
+  }
+
+  .transition-interactive-opacity {
+    transition-property: opacity;
+    transition-duration: var(--motion-duration-micro);
+    transition-timing-function: var(--motion-ease-standard);
+  }
+
+  .transition-surface {
+    transition-property: opacity, transform, box-shadow;
+    transition-duration: var(--motion-duration-panel);
+    transition-timing-function: var(--motion-ease-emphasized);
+  }
+
+  .content-auto-list {
+    content-visibility: auto;
+    contain-intrinsic-size: 720px;
+  }
+
+  .content-auto-card {
+    contain: layout paint style;
+    content-visibility: auto;
+    contain-intrinsic-size: 240px;
   }
 }
 
@@ -275,8 +329,8 @@
   text-decoration-thickness: 1px;
   text-underline-offset: 0.22em;
   transition:
-    color 180ms ease,
-    text-decoration-color 180ms ease;
+    color var(--motion-duration-micro) var(--motion-ease-standard),
+    text-decoration-color var(--motion-duration-micro) var(--motion-ease-standard);
 }
 
 :where(.markdown-body, .tiptap) a:hover {
@@ -515,7 +569,10 @@
 }
 
 .heat-cell {
-  @apply h-3.5 w-3.5 cursor-pointer rounded-[5px] border border-black/5 p-0 transition-transform duration-200 hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+  @apply h-3.5 w-3.5 cursor-pointer rounded-[5px] border border-black/5 p-0 hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+  transition-property: transform, box-shadow, background-color, border-color;
+  transition-duration: var(--motion-duration-micro);
+  transition-timing-function: var(--motion-ease-standard);
 }
 
 .heat-cell-active {
@@ -560,4 +617,24 @@
 
 .dark .heat-level-4 {
   background: rgba(255, 115, 53, 0.92);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  .transition-interactive,
+  .transition-interactive-colors,
+  .transition-interactive-opacity,
+  .transition-surface,
+  .heat-cell,
+  :where(.markdown-body, .tiptap) a {
+    transition-duration: 0.01ms !important;
+  }
+
+  .heat-cell:hover,
+  .heat-cell-active {
+    transform: none;
+  }
 }

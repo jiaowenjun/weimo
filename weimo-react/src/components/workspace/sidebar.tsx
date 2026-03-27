@@ -1,17 +1,26 @@
 "use client";
 
-import { LogOut, Moon, Sun, X } from "lucide-react";
+import { LogOut, PanelLeftClose, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { StatsPanel } from "@/components/workspace/stats-panel";
 import { TagTree } from "@/components/workspace/tag-tree";
-import { useResolvedTheme } from "@/hooks/use-resolved-theme";
 import { formatLocalDateInputValue } from "@/lib/date-filter";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth-store";
 import { useUiStore } from "@/store/ui-store";
+
+interface SidebarProps {
+  userName?: string;
+  userLoading: boolean;
+  activeDate: string;
+  onSelectDate: (date: string) => void;
+  onNavigate?: () => void;
+  onCollapse?: () => void;
+  onClose?: () => void;
+}
 
 export function Sidebar({
   userName,
@@ -19,28 +28,16 @@ export function Sidebar({
   activeDate,
   onSelectDate,
   onNavigate,
+  onCollapse,
   onClose,
-}: {
-  userName?: string;
-  userLoading: boolean;
-  activeDate: string;
-  onSelectDate: (date: string) => void;
-  onNavigate?: () => void;
-  onClose?: () => void;
-}) {
+}: SidebarProps) {
   const router = useRouter();
   const clearAuth = useAuthStore((state) => state.clearAuth);
   const selectedTag = useUiStore((state) => state.selectedTag);
   const setSelectedTag = useUiStore((state) => state.setSelectedTag);
-  const setTheme = useUiStore((state) => state.setTheme);
-  const resolvedTheme = useResolvedTheme();
   const todayValue = formatLocalDateInputValue();
 
   const todaySelected = activeDate === todayValue;
-
-  function toggleTheme() {
-    setTheme(resolvedTheme === "dark" ? "light" : "dark");
-  }
 
   function handleLogout() {
     clearAuth();
@@ -51,23 +48,44 @@ export function Sidebar({
     <div className="flex h-full min-w-0 flex-col overflow-hidden bg-panel-soft/56">
       <div className="border-b border-border/70 px-4 py-4 sm:px-5 lg:py-0">
         <div className="flex min-h-10 items-center justify-between gap-3 lg:min-h-[72px]">
-          <p className="text-base leading-none font-semibold tracking-[-0.03em] text-foreground">
-            {userLoading ? "正在加载…" : userName || "匿名用户"}
-          </p>
-
-          <div className="flex items-center gap-1">
-            <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label="切换主题">
-              {resolvedTheme === "dark" ? <Sun /> : <Moon />}
-            </Button>
-            <Button variant="ghost" size="icon" onClick={handleLogout} aria-label="登出">
+          <div className="flex min-w-0 items-center gap-1">
+            <p className="truncate text-base leading-none font-semibold tracking-[-0.03em] text-foreground">
+              {userLoading ? "正在加载…" : userName || "匿名用户"}
+            </p>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 shrink-0"
+              onClick={handleLogout}
+              aria-label="登出"
+            >
               <LogOut />
             </Button>
-            {onClose ? (
-              <Button variant="ghost" size="icon" onClick={onClose} aria-label="关闭侧边栏">
-                <X />
-              </Button>
-            ) : null}
           </div>
+
+          {onCollapse ? (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 shrink-0"
+              onClick={onCollapse}
+              aria-label="收起侧边栏"
+            >
+              <PanelLeftClose />
+            </Button>
+          ) : null}
+
+          {!onCollapse && onClose ? (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 shrink-0"
+              onClick={onClose}
+              aria-label="关闭侧边栏"
+            >
+              <X />
+            </Button>
+          ) : null}
         </div>
       </div>
 
@@ -84,7 +102,7 @@ export function Sidebar({
                   onNavigate?.();
                 }}
                 className={cn(
-                  "flex min-w-0 w-full items-center rounded-[1rem] px-3 py-2.5 text-sm transition-colors",
+                  "transition-interactive-colors flex min-w-0 w-full items-center rounded-[1rem] px-3 py-2.5 text-sm",
                   selectedTag === ""
                     ? "bg-primary text-primary-foreground"
                     : "text-foreground hover:bg-background/70",
@@ -96,7 +114,7 @@ export function Sidebar({
                 type="button"
                 onClick={() => onSelectDate(todayValue)}
                 className={cn(
-                  "flex min-w-0 w-full items-center rounded-[1rem] px-3 py-2.5 text-sm transition-colors",
+                  "transition-interactive-colors flex min-w-0 w-full items-center rounded-[1rem] px-3 py-2.5 text-sm",
                   todaySelected
                     ? "bg-background text-foreground"
                     : "text-muted-foreground hover:bg-background/70 hover:text-foreground",

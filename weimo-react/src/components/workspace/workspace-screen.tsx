@@ -9,7 +9,7 @@ import {
   useState,
   type UIEvent,
 } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { CalendarRange, Hash, Search, X } from "lucide-react";
 
 import { AppHeader } from "@/components/workspace/app-header";
@@ -39,11 +39,13 @@ import {
   useMemoSearchInfiniteQuery,
 } from "@/hooks/use-weimo-data";
 import { MEMO_PAGE_SIZE } from "@/lib/constants";
+import { filterRevealPreset } from "@/lib/motion";
 import type { MemoSearchQuery } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/store/ui-store";
 
 const MEMO_LIST_SCROLL_VIEWPORT_ID = "memo-list-scroll-viewport";
+const MOBILE_SIDEBAR_MEDIA_QUERY = "(max-width: 1023px)";
 
 export function WorkspaceScreen() {
   const { hydrated, isAuthenticated } = useAuthGuard("/me");
@@ -52,9 +54,15 @@ export function WorkspaceScreen() {
   );
   const selectedTag = useUiStore((state) => state.selectedTag);
   const setSelectedTag = useUiStore((state) => state.setSelectedTag);
+  const desktopSidebarCollapsed = useUiStore(
+    (state) => state.desktopSidebarCollapsed,
+  );
+  const setDesktopSidebarCollapsed = useUiStore(
+    (state) => state.setDesktopSidebarCollapsed,
+  );
   const sidebarOpen = useUiStore((state) => state.sidebarOpen);
   const setSidebarOpen = useUiStore((state) => state.setSidebarOpen);
-  const isMobile = useMediaQuery("(max-width: 1023px)");
+  const isMobile = useMediaQuery(MOBILE_SIDEBAR_MEDIA_QUERY);
   const [searchValue, setSearchValue] = useState("");
   const [dateMode, setDateMode] = useState<MemoDateFilterMode>("day");
   const [dateValue, setDateValue] = useState("");
@@ -143,17 +151,29 @@ export function WorkspaceScreen() {
     }
   }
 
+  function handleOpenSidebar() {
+    if (window.matchMedia(MOBILE_SIDEBAR_MEDIA_QUERY).matches) {
+      setSidebarOpen(true);
+      return;
+    }
+
+    setDesktopSidebarCollapsed(false);
+  }
+
   return (
     <main className="box-border h-dvh overflow-hidden px-3 sm:px-4">
       <div className="page-shell flex h-full overflow-hidden rounded-[2rem] border border-border/70 bg-panel/90 shadow-soft backdrop-blur">
-        <aside className="hidden h-full w-[318px] shrink-0 overflow-hidden border-r border-border/70 lg:block">
-          <Sidebar
-            userName={me?.nickname}
-            userLoading={userLoading}
-            activeDate={activeHeatmapDate}
-            onSelectDate={handleHeatmapDateSelect}
-          />
-        </aside>
+        {!desktopSidebarCollapsed ? (
+          <aside className="hidden h-full w-[318px] shrink-0 overflow-hidden border-r border-border/70 lg:block">
+            <Sidebar
+              userName={me?.nickname}
+              userLoading={userLoading}
+              activeDate={activeHeatmapDate}
+              onSelectDate={handleHeatmapDateSelect}
+              onCollapse={() => setDesktopSidebarCollapsed(true)}
+            />
+          </aside>
+        ) : null}
 
         <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <AppHeader
@@ -161,12 +181,13 @@ export function WorkspaceScreen() {
             dateMode={dateMode}
             dateValue={dateValue}
             dateLabel={dateLabel}
+            showSidebarToggle={desktopSidebarCollapsed}
             onSearchChange={setSearchValue}
             onClearSearch={() => setSearchValue("")}
             onDateModeChange={handleDateModeChange}
             onDateValueChange={setDateValue}
             onClearDateFilter={() => setDateValue("")}
-            onOpenSidebar={() => setSidebarOpen(true)}
+            onOpenSidebar={handleOpenSidebar}
           />
 
           <MemoComposer
@@ -186,11 +207,11 @@ export function WorkspaceScreen() {
               <div className="min-w-0 pr-3">
                 <AnimatePresence initial={false}>
                   {activeFilterCount > 0 ? (
-                    <motion.div
-                      initial={{ opacity: 0, y: -8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -6 }}
-                      transition={{ duration: 0.18, ease: "easeOut" }}
+                    <m.div
+                      initial={filterRevealPreset.initial}
+                      animate={filterRevealPreset.animate}
+                      exit={filterRevealPreset.exit}
+                      transition={filterRevealPreset.transition}
                       className="flex min-w-0 flex-wrap items-center gap-2 border-b border-border/70 py-4"
                     >
                       {selectedTag ? (
@@ -198,7 +219,7 @@ export function WorkspaceScreen() {
                           type="button"
                           onClick={() => setSelectedTag("")}
                           className={cn(
-                            "inline-flex min-w-0 max-w-full items-center gap-2 rounded-full bg-panel-soft px-3 py-1.5 text-sm text-foreground transition hover:bg-accent",
+                            "transition-interactive inline-flex min-w-0 max-w-full items-center gap-2 rounded-full bg-panel-soft px-3 py-1.5 text-sm text-foreground hover:bg-accent",
                           )}
                         >
                           <Hash className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
@@ -211,7 +232,7 @@ export function WorkspaceScreen() {
                         <button
                           type="button"
                           onClick={() => setSearchValue("")}
-                          className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-full bg-panel-soft px-3 py-1.5 text-sm text-foreground transition hover:bg-accent"
+                          className="transition-interactive inline-flex min-w-0 max-w-full items-center gap-2 rounded-full bg-panel-soft px-3 py-1.5 text-sm text-foreground hover:bg-accent"
                         >
                           <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                           <span className="truncate">{searchTerm}</span>
@@ -223,14 +244,14 @@ export function WorkspaceScreen() {
                         <button
                           type="button"
                           onClick={() => setDateValue("")}
-                          className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-full bg-panel-soft px-3 py-1.5 text-sm text-foreground transition hover:bg-accent"
+                          className="transition-interactive inline-flex min-w-0 max-w-full items-center gap-2 rounded-full bg-panel-soft px-3 py-1.5 text-sm text-foreground hover:bg-accent"
                         >
                           <CalendarRange className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                           <span className="truncate">{dateLabel}</span>
                           <X className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                         </button>
                       ) : null}
-                    </motion.div>
+                    </m.div>
                   ) : null}
                 </AnimatePresence>
 

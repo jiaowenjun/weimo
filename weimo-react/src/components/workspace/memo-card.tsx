@@ -60,7 +60,7 @@ export function MemoCard({ memo }: { memo: Memo }) {
 
   if (isEditing) {
     return (
-      <article className="min-w-0 overflow-hidden rounded-[1.5rem] border border-primary/25 bg-background/76 px-4 py-4">
+      <article className="content-auto-card min-w-0 overflow-hidden rounded-[1.5rem] border border-primary/25 bg-background/76 px-4 py-4">
         <div className="mb-4 flex items-center justify-between gap-3 text-xs text-muted-foreground">
           <span>编辑笔记</span>
           <span>{formatMemoTimestamp(memo.createdAt)}</span>
@@ -81,7 +81,7 @@ export function MemoCard({ memo }: { memo: Memo }) {
   return (
     <>
       <article
-        className="group min-w-0 overflow-hidden rounded-[1.5rem] border border-border/60 bg-background/72 px-5 py-4 transition-colors duration-200 hover:bg-background/94 focus-within:bg-background/94"
+        className="content-auto-card transition-interactive-colors group min-w-0 overflow-hidden rounded-[1.5rem] border border-border/60 bg-background/72 px-5 py-4 hover:bg-background/94 focus-within:bg-background/94"
         onDoubleClick={() => setIsEditing(true)}
       >
         <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
@@ -93,7 +93,7 @@ export function MemoCard({ memo }: { memo: Memo }) {
                 size="icon"
                 variant="ghost"
                 aria-label="更多操作"
-                className="h-8 w-8 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
+                className="transition-interactive-opacity h-8 w-8 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
               >
                 <MoreVertical />
               </Button>
@@ -124,7 +124,7 @@ export function MemoCard({ memo }: { memo: Memo }) {
               <button
                 key={tag}
                 type="button"
-                className="max-w-full truncate rounded-full bg-panel px-3 py-1 text-xs text-muted-foreground transition hover:bg-primary/10 hover:text-primary"
+                className="transition-interactive max-w-full truncate rounded-full bg-panel px-3 py-1 text-xs text-muted-foreground hover:bg-primary/10 hover:text-primary"
                 onClick={() => setSelectedTag(tag)}
               >
                 #{tag}

@@ -1,6 +1,7 @@
 "use client";
 
 import { QueryClientProvider } from "@tanstack/react-query";
+import { LazyMotion, MotionConfig, domAnimation } from "framer-motion";
 import { useEffect, useState } from "react";
 import { Toaster } from "sonner";
 
@@ -38,18 +39,22 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <EnsureHydrated />
-      <ThemeSync />
-      {children}
-      <Toaster
-        richColors
-        position="top-center"
-        toastOptions={{
-          classNames: {
-            toast: "!rounded-[1.25rem] !border-border !bg-panel !text-foreground",
-          },
-        }}
-      />
+      <LazyMotion features={domAnimation}>
+        <MotionConfig reducedMotion="user">
+          <EnsureHydrated />
+          <ThemeSync />
+          {children}
+          <Toaster
+            richColors
+            position="top-center"
+            toastOptions={{
+              classNames: {
+                toast: "!rounded-[1.25rem] !border-border !bg-panel !text-foreground",
+              },
+            }}
+          />
+        </MotionConfig>
+      </LazyMotion>
     </QueryClientProvider>
   );
 }

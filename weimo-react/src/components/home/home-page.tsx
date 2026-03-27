@@ -1,11 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { ArrowRight, DoorOpen, PenSquare } from "lucide-react";
 
 import { EntryAppPreview } from "@/components/entry/app-preview";
 import { Button } from "@/components/ui/button";
+import {
+  pagePrimaryRevealPreset,
+  pageSecondaryRevealPreset,
+} from "@/lib/motion";
 import { useAuthStore } from "@/store/auth-store";
 
 export function HomePage() {
@@ -35,10 +39,10 @@ export function HomePage() {
         </header>
 
         <section className="grid flex-1 lg:grid-cols-[0.84fr_1.16fr]">
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, ease: "easeOut" }}
+          <m.div
+            initial={pagePrimaryRevealPreset.initial}
+            animate={pagePrimaryRevealPreset.animate}
+            transition={pagePrimaryRevealPreset.transition}
             className="flex flex-col justify-between px-6 py-8 sm:px-8 sm:py-10 lg:px-10 lg:py-12"
           >
             <div className="max-w-xl">
@@ -84,16 +88,16 @@ export function HomePage() {
               <p>标签是回看的入口，不是需要维护的负担。</p>
               <p>热力图与归档让记录节奏始终可见。</p>
             </div>
-          </motion.div>
+          </m.div>
 
-          <motion.div
-            initial={{ opacity: 0, scale: 0.985 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.6, delay: 0.08, ease: "easeOut" }}
+          <m.div
+            initial={pageSecondaryRevealPreset.initial}
+            animate={pageSecondaryRevealPreset.animate}
+            transition={pageSecondaryRevealPreset.transition}
             className="border-t border-border/70 p-4 sm:p-6 lg:border-t-0 lg:border-l"
           >
             <EntryAppPreview className="h-full" />
-          </motion.div>
+          </m.div>
         </section>
       </div>
     </main>

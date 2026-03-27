@@ -10,9 +10,10 @@ final class RichMarkdownEditorState: ObservableObject {
 
     init(markdown: String) {
         let attributedText = RichMarkdownDocument.makeAttributedString(from: markdown)
+        let renderedMarkdown = RichMarkdownDocument.markdown(from: attributedText)
         self.attributedText = attributedText
-        self.markdown = RichMarkdownDocument.markdown(from: attributedText)
-        self.stats = MemoContent.editorStats(for: self.markdown)
+        self.markdown = renderedMarkdown
+        self.stats = MemoContent.editorStats(for: renderedMarkdown)
     }
 
     var canSave: Bool {
@@ -20,6 +21,7 @@ final class RichMarkdownEditorState: ObservableObject {
     }
 
     func attach(_ textView: RichMarkdownEditorView) {
+        guard self.textView !== textView else { return }
         self.textView = textView
         textView.loadDocument(attributedText)
     }
@@ -31,7 +33,7 @@ final class RichMarkdownEditorState: ObservableObject {
     }
 
     func focusEditor() {
-        textView?.window?.makeFirstResponder(textView)
+        textView?.focus()
     }
 
     func showFindNavigator() {

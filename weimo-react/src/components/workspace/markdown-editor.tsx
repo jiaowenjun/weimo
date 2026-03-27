@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { Bold, Check, Code, Italic, X } from "lucide-react";
 import { Extension, type Editor as TiptapEditor, type JSONContent } from "@tiptap/core";
 import { Mathematics } from "@tiptap/extension-mathematics";
@@ -31,6 +31,10 @@ import {
   type TagCompletionSession,
   type TagCompletionSuggestion,
 } from "@/lib/tag-completion";
+import {
+  collapsePreset,
+  completionPanelPreset,
+} from "@/lib/motion";
 import type { TagTree } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -58,7 +62,6 @@ type EditorTagCompletionState = {
   currentLine: string;
   lineFrom: number;
   lineTo: number;
-  popup: TagCompletionPopupPosition;
   selected: number;
 };
 
@@ -112,7 +115,6 @@ function completionSessionKey(session: TagCompletionSession) {
 
 function buildTagCompletionState(
   editor: TiptapEditor,
-  root: HTMLDivElement,
   tagTree: TagTree,
 ): Omit<EditorTagCompletionState, "key" | "selected"> | null {
   const { doc, selection } = editor.state;
@@ -146,6 +148,24 @@ function buildTagCompletionState(
     return null;
   }
 
+  return {
+    session,
+    currentLine,
+    lineFrom: parentStart + lineStartOffset,
+    lineTo: parentStart + lineEndOffset,
+  };
+}
+
+function buildTagCompletionPopupPosition(
+  editor: TiptapEditor,
+  root: HTMLDivElement,
+  itemCount: number,
+): TagCompletionPopupPosition | null {
+  const { selection } = editor.state;
+  if (!editor.isFocused || !selection.empty) {
+    return null;
+  }
+
   const rootRect = root.getBoundingClientRect();
   if (rootRect.width <= 0 || rootRect.height <= 0) {
     return null;
@@ -158,8 +178,7 @@ function buildTagCompletionState(
     return null;
   }
 
-  const estimatedHeight =
-    Math.min(session.suggestions.length, MAX_VISIBLE_COMPLETION_ITEMS) * 40 + 22;
+  const estimatedHeight = Math.min(itemCount, MAX_VISIBLE_COMPLETION_ITEMS) * 40 + 22;
   const estimatedWidth = Math.min(320, Math.max(220, rootRect.width - 24));
   let left = cursorCoords.left - rootRect.left;
   let top = cursorCoords.bottom - rootRect.top + 10;
@@ -175,15 +194,9 @@ function buildTagCompletionState(
   }
 
   return {
-    session,
-    currentLine,
-    lineFrom: parentStart + lineStartOffset,
-    lineTo: parentStart + lineEndOffset,
-    popup: {
-      top,
-      left,
-      maxWidth: Math.max(160, rootRect.width - left - 8),
-    },
+    top,
+    left,
+    maxWidth: Math.max(160, rootRect.width - left - 8),
   };
 }
 
@@ -254,6 +267,8 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
     const [internalExpanded, setInternalExpanded] = useState(autoFocus);
     const [isEmpty, setIsEmpty] = useState(!hasInitialContent);
     const [completion, setCompletion] = useState<EditorTagCompletionState | null>(null);
+    const [completionPopup, setCompletionPopup] =
+      useState<TagCompletionPopupPosition | null>(null);
     const interactionRef = useRef<InteractionContext>({
       saving,
       onSave,
@@ -265,6 +280,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
     const editorRef = useRef<TiptapEditor | null>(null);
     const tagTreeRef = useRef<TagTree | null>(null);
     const completionRef = useRef<EditorTagCompletionState | null>(null);
+    const completionFrameRef = useRef<number | null>(null);
     const { data: tagTree } = useTagTreeQuery();
 
     const isComposer = mode === "composer";
@@ -297,19 +313,22 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
     function recomputeCompletion() {
       const currentEditor = editorRef.current;
       const currentTagTree = tagTreeRef.current;
-      const root = editorRootRef.current;
 
-      if (!currentEditor || !currentTagTree || !root) {
+      if (!currentEditor || !currentTagTree) {
         updateCompletionState(() => null);
+        setCompletionPopup(null);
         return;
       }
 
+      let shouldSyncPopup = false;
+
       updateCompletionState((current) => {
-        const next = buildTagCompletionState(currentEditor, root, currentTagTree);
+        const next = buildTagCompletionState(currentEditor, currentTagTree);
         if (!next) {
           return null;
         }
 
+        shouldSyncPopup = true;
         const key = completionSessionKey(next.session);
         const selected =
           current?.key === key
@@ -321,6 +340,57 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
           key,
           selected,
         };
+      });
+
+      if (shouldSyncPopup) {
+        scheduleCompletionPopupPosition();
+      } else {
+        setCompletionPopup(null);
+      }
+    }
+
+    function syncCompletionPopupPosition() {
+      const currentEditor = editorRef.current;
+      const currentCompletion = completionRef.current;
+      const root = editorRootRef.current;
+
+      if (!currentEditor || !currentCompletion || !root) {
+        setCompletionPopup(null);
+        return;
+      }
+
+      const nextPopup = buildTagCompletionPopupPosition(
+        currentEditor,
+        root,
+        currentCompletion.session.suggestions.length,
+      );
+
+      setCompletionPopup((current) => {
+        if (!nextPopup) {
+          return null;
+        }
+
+        if (
+          current &&
+          current.top === nextPopup.top &&
+          current.left === nextPopup.left &&
+          current.maxWidth === nextPopup.maxWidth
+        ) {
+          return current;
+        }
+
+        return nextPopup;
+      });
+    }
+
+    function scheduleCompletionPopupPosition() {
+      if (completionFrameRef.current !== null) {
+        return;
+      }
+
+      completionFrameRef.current = window.requestAnimationFrame(() => {
+        completionFrameRef.current = null;
+        syncCompletionPopupPosition();
       });
     }
 
@@ -460,6 +530,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
       onBlur: () => {
         setHasFocus(false);
         updateCompletionState(() => null);
+        setCompletionPopup(null);
       },
       onCreate: ({ editor: created }) => {
         syncEmptyState(created.isEmpty);
@@ -489,6 +560,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
     useEffect(() => {
       if (!editor) {
         updateCompletionState(() => null);
+        setCompletionPopup(null);
         return;
       }
 
@@ -512,13 +584,15 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
 
     useEffect(() => {
       if (!completion) {
+        setCompletionPopup(null);
         return;
       }
 
       const syncPosition = () => {
-        recomputeCompletion();
+        scheduleCompletionPopupPosition();
       };
 
+      scheduleCompletionPopupPosition();
       window.addEventListener("resize", syncPosition);
       window.addEventListener("scroll", syncPosition, true);
       return () => {
@@ -526,6 +600,14 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
         window.removeEventListener("scroll", syncPosition, true);
       };
     }, [completion]);
+
+    useEffect(() => {
+      return () => {
+        if (completionFrameRef.current !== null) {
+          window.cancelAnimationFrame(completionFrameRef.current);
+        }
+      };
+    }, []);
 
     useImperativeHandle(
       ref,
@@ -590,7 +672,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
       <div
         ref={editorRootRef}
         className={cn(
-          "relative rounded-[1.5rem] border border-border/70 bg-panel-soft/68 px-4 py-4 transition-colors",
+          "transition-interactive-colors relative rounded-[1.5rem] border border-border/70 bg-panel-soft/68 px-4 py-4",
           (hasFocus || showControls) && "border-primary/30 bg-panel-soft/78",
           className,
         )}
@@ -649,17 +731,17 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
         </div>
 
         <AnimatePresence initial={false}>
-          {completion ? (
-            <motion.div
-              initial={{ opacity: 0, y: 4, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 4, scale: 0.98 }}
-              transition={{ duration: 0.15, ease: "easeOut" }}
+          {completion && completionPopup ? (
+            <m.div
+              initial={completionPanelPreset.initial}
+              animate={completionPanelPreset.animate}
+              exit={completionPanelPreset.exit}
+              transition={completionPanelPreset.transition}
               className="pointer-events-none absolute z-20"
               style={{
-                top: completion.popup.top,
-                left: completion.popup.left,
-                maxWidth: completion.popup.maxWidth,
+                top: completionPopup.top,
+                left: completionPopup.left,
+                maxWidth: completionPopup.maxWidth,
               }}
             >
               <div className="pointer-events-auto w-max max-w-[20rem] overflow-hidden rounded-[1.1rem] border border-border/80 bg-panel/96 shadow-pane backdrop-blur-sm">
@@ -678,7 +760,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
                         role="option"
                         aria-selected={selected}
                         className={cn(
-                          "flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm transition-colors",
+                          "transition-interactive-colors flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm",
                           selected
                             ? "bg-primary/10 text-foreground"
                             : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
@@ -707,17 +789,17 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
                   })}
                 </div>
               </div>
-            </motion.div>
+            </m.div>
           ) : null}
         </AnimatePresence>
 
         <AnimatePresence initial={false}>
           {showControls ? (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.2, ease: "easeOut" }}
+            <m.div
+              initial={collapsePreset.initial}
+              animate={collapsePreset.animate}
+              exit={collapsePreset.exit}
+              transition={collapsePreset.transition}
               className="overflow-hidden"
             >
               <div
@@ -786,7 +868,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
                   </div>
                 </div>
               </div>
-            </motion.div>
+            </m.div>
           ) : null}
         </AnimatePresence>
       </div>

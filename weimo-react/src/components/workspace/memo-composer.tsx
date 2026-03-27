@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { motion } from "framer-motion";
 import { toast } from "sonner";
 
 import { useCreateMemoMutation } from "@/hooks/use-weimo-data";
@@ -52,11 +51,7 @@ export function MemoComposer({
   }
 
   return (
-    <motion.section
-      layout
-      transition={{ duration: 0.2, ease: "easeOut" }}
-      className="border-b border-border/70 px-4 py-5 sm:px-6"
-    >
+    <section className="border-b border-border/70 px-4 py-5 sm:px-6">
       <div className="pr-3">
         <MarkdownEditor
           ref={editorRef}
@@ -71,6 +66,6 @@ export function MemoComposer({
           className="bg-background/74 px-5"
         />
       </div>
-    </motion.section>
+    </section>
   );
 }

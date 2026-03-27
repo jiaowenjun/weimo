@@ -130,4 +130,88 @@ final class MemoUtilitiesTests: XCTestCase {
             .table(headers: ["列1", "列2"], rows: [["A", "B"]])
         )
     }
+
+    func testRichMarkdownDocumentRoundTripsSupportedBlocks() {
+        let markdown = """
+        # 标题
+
+        **加粗** *斜体* `code`
+
+        - 列表项
+        1. 有序项
+        - [x] 已完成
+        > 引用内容
+
+        ```swift
+        print("hi")
+        ```
+        """
+
+        let attributed = RichMarkdownDocument.makeAttributedString(from: markdown)
+
+        XCTAssertEqual(RichMarkdownDocument.markdown(from: attributed), markdown)
+    }
+
+    func testRichMarkdownDocumentPreservesTagLineAndUnsupportedTable() {
+        let markdown = """
+        第一行
+        #项目/weimo #学习/SwiftUI
+
+        | 列1 | 列2 |
+        | --- | --- |
+        | A | B |
+        """
+
+        let attributed = RichMarkdownDocument.makeAttributedString(from: markdown)
+
+        XCTAssertEqual(RichMarkdownDocument.markdown(from: attributed), markdown)
+    }
+
+    func testRichMarkdownNormalizesTypedMarkdownIntoStyledDocument() {
+        let raw = NSAttributedString(string: "# 标题")
+        let result = RichMarkdownDocument.normalizedEditingResult(
+            in: raw,
+            selectedRange: NSRange(location: raw.length, length: 0)
+        )
+
+        XCTAssertNotNil(result)
+        XCTAssertEqual(
+            RichMarkdownDocument.markdown(from: result?.attributedString ?? raw),
+            "# 标题"
+        )
+    }
+
+    func testRichMarkdownToolbarActionSerializesToCanonicalMarkdown() {
+        let source = RichMarkdownDocument.makeAttributedString(from: "hello")
+        let result = RichMarkdownDocument.editingResult(
+            applying: .bold,
+            to: source,
+            selectedRange: NSRange(location: 0, length: 5)
+        )
+
+        XCTAssertEqual(RichMarkdownDocument.markdown(from: result.attributedString), "**hello**")
+    }
+
+    func testRichMarkdownInsertNewlineContinuesListAndDeleteRemovesStyle() {
+        let source = RichMarkdownDocument.makeAttributedString(from: "- item")
+        let continued = RichMarkdownDocument.insertNewlineResult(
+            in: source,
+            selectedRange: NSRange(location: source.length, length: 0)
+        )
+
+        XCTAssertEqual(
+            RichMarkdownDocument.markdown(from: continued?.attributedString ?? source),
+            "- item\n- "
+        )
+
+        let removed = RichMarkdownDocument.deleteBackwardResult(
+            in: source,
+            selectedRange: NSRange(location: 2, length: 0)
+        )
+
+        XCTAssertEqual(
+            RichMarkdownDocument.markdown(from: removed?.attributedString ?? source),
+            "item"
+        )
+    }
 }

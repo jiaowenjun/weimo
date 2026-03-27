@@ -116,7 +116,7 @@ export function MemoList({
           }
           scrollableTarget={scrollableTargetId}
         >
-          <div className="space-y-3">
+          <div className="content-auto-list space-y-3">
             {memos.map((memo) => (
               <MemoCard key={memo.id} memo={memo} />
             ))}

@@ -69,7 +69,7 @@ final class AppEnvironment {
             self.service = MockWeimoService(
                 sessionStore: sessionStore,
                 startsAuthenticated: uiTestConfiguration.startsAuthenticated,
-                memoCount: uiTestConfiguration.mockMemoCount ?? 3
+                memoCount: uiTestConfiguration.mockMemoCount ?? 12
             )
         } else {
             self.service = WeimoAPI(sessionStore: sessionStore)

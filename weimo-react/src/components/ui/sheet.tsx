@@ -2,44 +2,66 @@
 
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { AnimatePresence, m } from "framer-motion";
 import { X } from "lucide-react";
 import { cva, type VariantProps } from "class-variance-authority";
 
+import { createSheetSlidePreset, overlayFadePreset } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-const Sheet = DialogPrimitive.Root;
+const SheetOpenContext = React.createContext(false);
+
+function useSheetOpen() {
+  return React.useContext(SheetOpenContext);
+}
+
+type SheetProps = React.ComponentPropsWithoutRef<typeof DialogPrimitive.Root>;
+
+function Sheet({
+  children,
+  defaultOpen = false,
+  onOpenChange,
+  open: openProp,
+  ...props
+}: SheetProps) {
+  const isControlled = openProp !== undefined;
+  const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen);
+  const open = isControlled ? openProp : uncontrolledOpen;
+
+  function handleOpenChange(nextOpen: boolean) {
+    if (!isControlled) {
+      setUncontrolledOpen(nextOpen);
+    }
+
+    onOpenChange?.(nextOpen);
+  }
+
+  return (
+    <SheetOpenContext.Provider value={open}>
+      <DialogPrimitive.Root open={open} onOpenChange={handleOpenChange} {...props}>
+        {children}
+      </DialogPrimitive.Root>
+    </SheetOpenContext.Provider>
+  );
+}
+
 const SheetTrigger = DialogPrimitive.Trigger;
 const SheetClose = DialogPrimitive.Close;
 const SheetPortal = DialogPrimitive.Portal;
 
-const SheetOverlay = React.forwardRef<
-  React.ElementRef<typeof DialogPrimitive.Overlay>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay>
->(({ className, ...props }, ref) => (
-  <DialogPrimitive.Overlay
-    className={cn("fixed inset-0 z-50 bg-black/40 backdrop-blur-sm", className)}
-    {...props}
-    ref={ref}
-  />
-));
-SheetOverlay.displayName = DialogPrimitive.Overlay.displayName;
-
-const sheetVariants = cva(
-  "fixed z-50 gap-4 bg-panel p-6 shadow-pane transition ease-in-out data-[state=closed]:duration-300 data-[state=open]:duration-500",
-  {
-    variants: {
-      side: {
-        top: "inset-x-0 top-0 border-b border-border",
-        bottom: "inset-x-0 bottom-0 border-t border-border",
-        left: "inset-y-0 left-0 h-dvh max-h-dvh w-[min(88vw,22rem)] border-r border-border",
-        right: "inset-y-0 right-0 h-dvh max-h-dvh w-[min(88vw,22rem)] border-l border-border",
-      },
-    },
-    defaultVariants: {
-      side: "right",
+const sheetVariants = cva("fixed z-50 gap-4 bg-panel p-6 shadow-pane", {
+  variants: {
+    side: {
+      top: "inset-x-0 top-0 border-b border-border",
+      bottom: "inset-x-0 bottom-0 border-t border-border",
+      left: "inset-y-0 left-0 h-dvh max-h-dvh w-[min(88vw,22rem)] border-r border-border",
+      right: "inset-y-0 right-0 h-dvh max-h-dvh w-[min(88vw,22rem)] border-l border-border",
     },
   },
-);
+  defaultVariants: {
+    side: "right",
+  },
+});
 
 interface SheetContentProps
   extends React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>,
@@ -50,24 +72,49 @@ interface SheetContentProps
 const SheetContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   SheetContentProps
->(({ side = "right", className, children, hideCloseButton = false, ...props }, ref) => (
-  <SheetPortal>
-    <SheetOverlay />
-    <DialogPrimitive.Content
-      ref={ref}
-      className={cn(sheetVariants({ side }), className)}
-      {...props}
-    >
-      {children}
-      {hideCloseButton ? null : (
-        <DialogPrimitive.Close className="absolute right-4 top-4 rounded-full p-2 text-muted-foreground transition hover:bg-accent hover:text-foreground">
-          <X className="h-4 w-4" />
-          <span className="sr-only">关闭</span>
-        </DialogPrimitive.Close>
-      )}
-    </DialogPrimitive.Content>
-  </SheetPortal>
-));
+>(({ side = "right", className, children, hideCloseButton = false, ...props }, ref) => {
+  const open = useSheetOpen();
+  const resolvedSide = side ?? "right";
+  const sheetPreset = createSheetSlidePreset(resolvedSide);
+
+  return (
+    <SheetPortal forceMount>
+      <AnimatePresence initial={false}>
+        {open ? (
+          <React.Fragment>
+            <DialogPrimitive.Overlay forceMount asChild>
+              <m.div
+                initial={overlayFadePreset.initial}
+                animate={overlayFadePreset.animate}
+                exit={overlayFadePreset.exit}
+                transition={overlayFadePreset.transition}
+                className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm"
+              />
+            </DialogPrimitive.Overlay>
+            <DialogPrimitive.Content forceMount asChild {...props}>
+              <m.div
+                ref={ref}
+                initial={sheetPreset.initial}
+                animate={sheetPreset.animate}
+                exit={sheetPreset.exit}
+                transition={sheetPreset.transition}
+                className={cn(sheetVariants({ side: resolvedSide }), className)}
+              >
+                {children}
+                {hideCloseButton ? null : (
+                  <DialogPrimitive.Close className="transition-interactive absolute right-4 top-4 rounded-full p-2 text-muted-foreground hover:bg-accent hover:text-foreground">
+                    <X className="h-4 w-4" />
+                    <span className="sr-only">关闭</span>
+                  </DialogPrimitive.Close>
+                )}
+              </m.div>
+            </DialogPrimitive.Content>
+          </React.Fragment>
+        ) : null}
+      </AnimatePresence>
+    </SheetPortal>
+  );
+});
 SheetContent.displayName = DialogPrimitive.Content.displayName;
 
 const SheetHeader = ({

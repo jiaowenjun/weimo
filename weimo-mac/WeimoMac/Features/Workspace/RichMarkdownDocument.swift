@@ -327,6 +327,7 @@ enum RichMarkdownDocument {
         )
     }
 
+    @MainActor
     static func setTypingInlineStyle(
         _ style: RichMarkdownInlineStyle,
         on textView: NSTextView

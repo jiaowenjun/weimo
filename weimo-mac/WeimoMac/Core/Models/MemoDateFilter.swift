@@ -164,8 +164,16 @@ enum MemoDateFilter: Codable, Equatable {
 
     static func isValidDay(year: Int, month: Int, day: Int) -> Bool {
         guard (1...12).contains(month), (1...31).contains(day) else { return false }
-        return Calendar(identifier: .gregorian).date(
+        let calendar = Calendar(identifier: .gregorian)
+        guard let date = calendar.date(
             from: DateComponents(year: year, month: month, day: day)
-        ) != nil
+        ) else {
+            return false
+        }
+
+        let resolved = calendar.dateComponents([.year, .month, .day], from: date)
+        return resolved.year == year &&
+            resolved.month == month &&
+            resolved.day == day
     }
 }

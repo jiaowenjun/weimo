@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { ChevronRight, Hash } from "lucide-react";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTagTreeQuery } from "@/hooks/use-weimo-data";
+import { collapsePreset, motionTransition } from "@/lib/motion";
 import type { TagTree as TagTreeNode } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/store/ui-store";
@@ -26,12 +27,10 @@ function TagNode({
   node,
   depth = 0,
   onSelectTag,
-  reducedMotion,
 }: {
   node: TagTreeNode;
   depth?: number;
   onSelectTag?: () => void;
-  reducedMotion: boolean;
 }) {
   const selectedTag = useUiStore((state) => state.selectedTag);
   const setSelectedTag = useUiStore((state) => state.setSelectedTag);
@@ -42,12 +41,6 @@ function TagNode({
 
   const label = node.tag.split("/").at(-1) || node.tag || "未命名";
   const isSelected = selectedTag === node.tag;
-  const contentTransition = reducedMotion
-    ? { duration: 0 }
-    : { duration: 0.2, ease: "easeOut" as const };
-  const iconTransition = reducedMotion
-    ? { duration: 0 }
-    : { duration: 0.18, ease: "easeOut" as const };
 
   useEffect(() => {
     if (hasChildren && containsSelectedTag(node, selectedTag)) {
@@ -56,10 +49,10 @@ function TagNode({
   }, [hasChildren, node, selectedTag]);
 
   return (
-    <motion.div layout="position" className="min-w-0 space-y-0.5">
+    <div className="min-w-0 space-y-0.5">
       <div
         className={cn(
-          "flex min-w-0 items-center gap-1 rounded-[1rem] px-2 py-1 text-sm transition-colors",
+          "transition-interactive-colors flex min-w-0 items-center gap-1 rounded-[1rem] px-2 py-1 text-sm",
           isSelected
             ? "bg-background text-foreground"
             : "text-muted-foreground hover:bg-background/70 hover:text-foreground",
@@ -74,13 +67,13 @@ function TagNode({
             aria-label={expanded ? `收起标签 ${label}` : `展开标签 ${label}`}
             aria-expanded={expanded}
           >
-            <motion.span
+            <m.span
               animate={{ rotate: expanded ? 90 : 0 }}
-              transition={iconTransition}
+              transition={motionTransition.micro}
               className="flex items-center justify-center"
             >
               <ChevronRight className="h-4 w-4" />
-            </motion.span>
+            </m.span>
           </button>
         ) : (
           <span className="flex h-7 w-7 shrink-0 items-center justify-center text-muted-foreground">
@@ -101,12 +94,12 @@ function TagNode({
 
       <AnimatePresence initial={false}>
         {expanded ? (
-          <motion.div
+          <m.div
             key={`${node.tag}-children`}
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={contentTransition}
+            initial={collapsePreset.initial}
+            animate={collapsePreset.animate}
+            exit={collapsePreset.exit}
+            transition={collapsePreset.transition}
             className="min-w-0 overflow-hidden"
           >
             <div className="min-w-0 space-y-0.5">
@@ -116,20 +109,18 @@ function TagNode({
                   node={child}
                   depth={depth + 1}
                   onSelectTag={onSelectTag}
-                  reducedMotion={reducedMotion}
                 />
               ))}
             </div>
-          </motion.div>
+          </m.div>
         ) : null}
       </AnimatePresence>
-    </motion.div>
+    </div>
   );
 }
 
 export function TagTree({ onSelectTag }: { onSelectTag?: () => void }) {
   const { data, isLoading } = useTagTreeQuery();
-  const reducedMotion = useReducedMotion() ?? false;
 
   return (
     <section className="min-w-0">
@@ -145,12 +136,7 @@ export function TagTree({ onSelectTag }: { onSelectTag?: () => void }) {
       {!isLoading && data ? (
         <div className="min-w-0 space-y-0.5">
           {data.children.map((node) => (
-            <TagNode
-              key={node.tag}
-              node={node}
-              onSelectTag={onSelectTag}
-              reducedMotion={reducedMotion}
-            />
+            <TagNode key={node.tag} node={node} onSelectTag={onSelectTag} />
           ))}
         </div>
       ) : null}

@@ -52,9 +52,9 @@ struct TagTreeIndex {
         var ancestors: [String] = []
         var currentTag = parentTagByTag[tag]
 
-        while let currentTag {
-            ancestors.append(currentTag)
-            currentTag = parentTagByTag[currentTag]
+        while let tag = currentTag {
+            ancestors.append(tag)
+            currentTag = parentTagByTag[tag]
         }
 
         return ancestors.reversed()

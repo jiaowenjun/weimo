@@ -13,6 +13,17 @@ final class WeimoMacUITests: XCTestCase {
         return app
     }
 
+    private func memoCards(in app: XCUIApplication) -> XCUIElementQuery {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "workspace.memoCard."))
+    }
+
+    private func anyElement(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(identifier: identifier)
+            .firstMatch
+    }
+
     func testLaunchShowsLoginByDefault() throws {
         let app = XCUIApplication()
         app.launchArguments = ["--uitesting"]
@@ -28,9 +39,7 @@ final class WeimoMacUITests: XCTestCase {
         app.launch()
 
         XCTAssertTrue(app.buttons["workspace.newMemo"].waitForExistence(timeout: 2))
-        let memoCards = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "workspace.memoCard."))
-        XCTAssertTrue(memoCards.firstMatch.waitForExistence(timeout: 2))
+        XCTAssertTrue(memoCards(in: app).firstMatch.waitForExistence(timeout: 2))
     }
 
     func testDateFilterPopoverCanOpen() throws {
@@ -53,6 +62,24 @@ final class WeimoMacUITests: XCTestCase {
         XCTAssertTrue(app.buttons["editor.cancel"].exists)
     }
 
+    func testNewMemoEditorSupportsRichMarkdownInput() throws {
+        let app = launchAuthenticatedApp()
+
+        XCTAssertTrue(app.buttons["workspace.newMemo"].waitForExistence(timeout: 2))
+        app.buttons["workspace.newMemo"].tap()
+
+        let editor = app.textViews["editor.text"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 2))
+        editor.tap()
+        editor.typeText("# 标题\n- [ ] 待办")
+
+        let saveButton = app.buttons["editor.save"]
+        XCTAssertTrue(saveButton.isEnabled)
+        saveButton.tap()
+
+        XCTAssertFalse(editor.waitForExistence(timeout: 1))
+    }
+
     func testSettingsLinkOpensSettingsWindow() throws {
         let app = launchAuthenticatedApp()
 
@@ -61,6 +88,44 @@ final class WeimoMacUITests: XCTestCase {
 
         XCTAssertTrue(app.textFields["settings.serverURL"].waitForExistence(timeout: 2))
         XCTAssertTrue(app.otherElements["settings.appearance"].exists)
+    }
+
+    func testSelectingParentTagRowAppliesFilter() throws {
+        let app = launchAuthenticatedApp()
+        let planningRow = anyElement("workspace.tagTree.row.工作/规划", in: app)
+
+        XCTAssertTrue(planningRow.waitForExistence(timeout: 2))
+        planningRow.tap()
+
+        XCTAssertTrue(anyElement("workspace.activeFilter.tag", in: app).waitForExistence(timeout: 2))
+        XCTAssertEqual(memoCards(in: app).count, 3)
+    }
+
+    func testTappingDisclosureOnlyCollapsesTree() throws {
+        let app = launchAuthenticatedApp()
+        let disclosure = anyElement("workspace.tagTree.disclosure.项目", in: app)
+        let nestedRow = anyElement("workspace.tagTree.row.项目/weimo", in: app)
+
+        XCTAssertTrue(disclosure.waitForExistence(timeout: 2))
+        XCTAssertTrue(nestedRow.exists)
+
+        disclosure.tap()
+
+        XCTAssertFalse(anyElement("workspace.activeFilter.tag", in: app).exists)
+        XCTAssertFalse(nestedRow.exists)
+    }
+
+    func testSelectingMemoTagRevealsAndHighlightsTreeRow() throws {
+        let app = launchAuthenticatedApp()
+        let memoTag = app.buttons["workspace.memoTag.项目/weimo/mac"]
+        let treeRow = anyElement("workspace.tagTree.row.项目/weimo/mac", in: app)
+
+        XCTAssertTrue(memoTag.waitForExistence(timeout: 2))
+        memoTag.tap()
+
+        XCTAssertTrue(anyElement("workspace.activeFilter.tag", in: app).waitForExistence(timeout: 2))
+        XCTAssertTrue(treeRow.waitForExistence(timeout: 2))
+        XCTAssertEqual(treeRow.value as? String, "selected")
     }
 
     func testMemoFeedAutomaticallyLoadsNextPageWhenScrollingNearBottom() throws {

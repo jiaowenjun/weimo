@@ -14,11 +14,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="zh-CN"
-      suppressHydrationWarning
-      data-scroll-behavior="smooth"
-    >
+    <html lang="zh-CN" suppressHydrationWarning>
       <body className="font-sans">
         <AppProviders>{children}</AppProviders>
       </body>

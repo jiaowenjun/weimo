@@ -1,5 +1,4 @@
 import type { Config } from "tailwindcss";
-import animate from "tailwindcss-animate";
 
 const config: Config = {
   darkMode: "class",
@@ -60,28 +59,8 @@ const config: Config = {
         pane: "0 24px 64px -28px rgba(32, 30, 24, 0.28)",
         soft: "0 20px 50px -30px rgba(24, 20, 14, 0.18)",
       },
-      keyframes: {
-        "accordion-down": {
-          from: { height: "0" },
-          to: { height: "var(--radix-accordion-content-height)" },
-        },
-        "accordion-up": {
-          from: { height: "var(--radix-accordion-content-height)" },
-          to: { height: "0" },
-        },
-        float: {
-          "0%, 100%": { transform: "translateY(0px)" },
-          "50%": { transform: "translateY(-6px)" },
-        },
-      },
-      animation: {
-        "accordion-down": "accordion-down 0.2s ease-out",
-        "accordion-up": "accordion-up 0.2s ease-out",
-        float: "float 8s ease-in-out infinite",
-      },
     },
   },
-  plugins: [animate],
 };
 
 export default config;

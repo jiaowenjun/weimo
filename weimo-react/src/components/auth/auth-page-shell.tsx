@@ -1,7 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
+
+import {
+  pagePrimaryRevealPreset,
+  pageSecondaryRevealPreset,
+} from "@/lib/motion";
 
 interface AuthPageShellProps {
   title: string;
@@ -17,13 +22,13 @@ export function AuthPageShell({
   return (
     <main className="min-h-screen px-4 sm:px-6">
       <div className="page-shell flex min-h-screen overflow-hidden rounded-[2rem] border border-border/70 bg-panel/88 shadow-soft backdrop-blur">
-        <motion.section
-          initial={{ opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, ease: "easeOut" }}
-          className="flex min-h-screen w-full items-center justify-center px-6 py-8 sm:px-8 sm:py-10 lg:px-10"
-        >
-          <div className="w-full max-w-[28rem]">
+        <section className="flex min-h-screen w-full items-center justify-center px-6 py-8 sm:px-8 sm:py-10 lg:px-10">
+          <m.div
+            initial={pagePrimaryRevealPreset.initial}
+            animate={pagePrimaryRevealPreset.animate}
+            transition={pagePrimaryRevealPreset.transition}
+            className="w-full max-w-[28rem]"
+          >
             <div className="space-y-2">
               <Link
                 href="/"
@@ -36,7 +41,12 @@ export function AuthPageShell({
               </p>
             </div>
 
-            <div className="mt-8 border-t border-border/70 pt-8">
+            <m.div
+              initial={pageSecondaryRevealPreset.initial}
+              animate={pageSecondaryRevealPreset.animate}
+              transition={pageSecondaryRevealPreset.transition}
+              className="mt-8 border-t border-border/70 pt-8"
+            >
               <div className="space-y-3">
                 <h1 className="text-3xl font-semibold tracking-[-0.03em] text-foreground sm:text-[2rem]">
                   {title}
@@ -45,9 +55,9 @@ export function AuthPageShell({
               </div>
 
               <div className="mt-8">{children}</div>
-            </div>
-          </div>
-        </motion.section>
+            </m.div>
+          </m.div>
+        </section>
       </div>
     </main>
   );

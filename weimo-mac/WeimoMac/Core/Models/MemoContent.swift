@@ -36,6 +36,7 @@ struct MarkdownTaskListItem: Equatable {
 
 enum MarkdownBlock: Equatable {
     case heading(level: Int, text: String)
+    case tagLine(tags: [String])
     case paragraph(text: String)
     case unorderedList(items: [String])
     case orderedList(items: [MarkdownOrderedListItem])
@@ -191,6 +192,12 @@ enum MemoContent {
 
             if let heading = parseHeading(line) {
                 blocks.append(.heading(level: heading.level, text: heading.text))
+                index += 1
+                continue
+            }
+
+            if let tags = parseTagLine(line) {
+                blocks.append(.tagLine(tags: tags))
                 index += 1
                 continue
             }
@@ -356,9 +363,28 @@ enum MemoContent {
 
         let hashes = trimmed.prefix { $0 == "#" }
         let level = min(hashes.count, 6)
-        let text = trimmed.dropFirst(level).trimmingCharacters(in: .whitespaces)
+        let remainder = trimmed.dropFirst(level)
+        guard remainder.first?.isWhitespace == true else { return nil }
+
+        let text = remainder.trimmingCharacters(in: .whitespaces)
         guard !text.isEmpty else { return nil }
         return (level, text)
+    }
+
+    private static func parseTagLine(_ line: String) -> [String]? {
+        let trimmed = line.trimmingCharacters(in: .whitespaces)
+        let tokens = trimmed.split { $0.isWhitespace }
+        guard !tokens.isEmpty else { return nil }
+
+        let tags = tokens.compactMap(parseTagToken)
+        guard tags.count == tokens.count else { return nil }
+        return tags
+    }
+
+    private static func parseTagToken(_ token: Substring) -> String? {
+        guard token.count > 1, token.first == "#" else { return nil }
+        guard token.dropFirst().first != "#" else { return nil }
+        return String(token.dropFirst())
     }
 
     private static func parseCodeBlock(
@@ -582,6 +608,7 @@ enum MemoContent {
         let line = lines[index]
         if isThematicBreak(line) { return true }
         if parseHeading(line) != nil { return true }
+        if parseTagLine(line) != nil { return true }
         if parseTaskItem(line) != nil { return true }
         if parseOrderedItem(line) != nil { return true }
         if parseUnorderedItem(line) != nil { return true }

@@ -20,5 +20,8 @@ final class WeimoMacUITests: XCTestCase {
         app.launch()
 
         XCTAssertTrue(app.buttons["workspace.newMemo"].waitForExistence(timeout: 2))
+        let memoCards = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "workspace.memoCard."))
+        XCTAssertTrue(memoCards.firstMatch.waitForExistence(timeout: 2))
     }
 }

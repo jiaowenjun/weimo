@@ -196,37 +196,17 @@ struct WorkspaceRootView: View {
                     description: Text("试试新建一条 Markdown 笔记，或调整搜索和日期筛选。")
                 )
             } else {
-                List {
-                    ForEach(viewModel.memos) { memo in
-                        MemoRow(
-                            memo: memo,
-                            onEdit: { viewModel.openEditor(for: memo) },
-                            onDelete: { viewModel.deleteCandidate = memo },
-                            onSelectTag: { tag in
-                                viewModel.selectTag(tag)
-                            }
-                        )
-                        .onTapGesture(count: 2) {
-                            viewModel.openEditor(for: memo)
-                        }
+                MemoFeedView(
+                    memos: viewModel.memos,
+                    hasMore: viewModel.hasMore,
+                    isLoadingMore: viewModel.isLoadingMore,
+                    onEdit: viewModel.openEditor(for:),
+                    onDelete: { viewModel.deleteCandidate = $0 },
+                    onSelectTag: viewModel.selectTag,
+                    onLoadMore: {
+                        Task { await viewModel.loadMore() }
                     }
-
-                    if viewModel.hasMore {
-                        HStack {
-                            Spacer()
-                            if viewModel.isLoadingMore {
-                                ProgressView()
-                            } else {
-                                Button("加载更多") {
-                                    Task { await viewModel.loadMore() }
-                                }
-                            }
-                            Spacer()
-                        }
-                        .listRowSeparator(.hidden)
-                    }
-                }
-                .listStyle(.inset(alternatesRowBackgrounds: true))
+                )
             }
         }
     }
@@ -289,22 +269,55 @@ private struct FilterChip: View {
     }
 }
 
-private struct MemoRow: View {
+private struct MemoFeedView: View {
+    let memos: [Memo]
+    let hasMore: Bool
+    let isLoadingMore: Bool
+    let onEdit: (Memo) -> Void
+    let onDelete: (Memo) -> Void
+    let onSelectTag: (String) -> Void
+    let onLoadMore: () -> Void
+
+    var body: some View {
+        ScrollView(.vertical) {
+            LazyVStack(alignment: .leading, spacing: 16) {
+                ForEach(memos) { memo in
+                    MemoCard(
+                        memo: memo,
+                        onEdit: { onEdit(memo) },
+                        onDelete: { onDelete(memo) },
+                        onSelectTag: onSelectTag
+                    )
+                }
+
+                if hasMore {
+                    LoadMoreSection(
+                        isLoadingMore: isLoadingMore,
+                        onLoadMore: onLoadMore
+                    )
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 16)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+}
+
+private struct MemoCard: View {
     let memo: Memo
     let onEdit: () -> Void
     let onDelete: () -> Void
     let onSelectTag: (String) -> Void
 
+    private let cornerRadius: CGFloat = 18
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(memo.createdAtDisplay)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Text(memo.summary)
-                        .font(.headline)
-                }
+                Text(memo.createdAtDisplay)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 Spacer()
                 Menu {
                     Button("编辑", action: onEdit)
@@ -315,15 +328,58 @@ private struct MemoRow: View {
                 .menuStyle(.borderlessButton)
             }
 
-            Text(memo.content)
-                .foregroundStyle(.secondary)
-                .lineLimit(4)
+            if memo.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                Text("空白笔记")
+                    .foregroundStyle(.secondary)
+            } else {
+                MarkdownPreviewView(
+                    markdown: memo.content,
+                    style: .card,
+                    maximumBlockCount: 4,
+                    showsPlaceholder: false,
+                    allowsTextSelection: false
+                )
+            }
 
             if !memo.tags.isEmpty {
                 FlowTags(tags: memo.tags, onSelectTag: onSelectTag)
             }
         }
-        .padding(.vertical, 8)
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(cardShape.fill(Color(nsColor: .controlBackgroundColor)))
+        .overlay(
+            cardShape.stroke(Color.primary.opacity(0.06), lineWidth: 1)
+        )
+        .shadow(color: .black.opacity(0.04), radius: 10, x: 0, y: 4)
+        .contentShape(cardShape)
+        .onTapGesture(count: 2, perform: onEdit)
+        .accessibilityIdentifier("workspace.memoCard.\(memo.id)")
+    }
+
+    private var cardShape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+    }
+}
+
+private struct LoadMoreSection: View {
+    let isLoadingMore: Bool
+    let onLoadMore: () -> Void
+
+    var body: some View {
+        HStack {
+            Spacer()
+            if isLoadingMore {
+                ProgressView()
+                    .padding(.vertical, 6)
+            } else {
+                Button("加载更多", action: onLoadMore)
+                    .accessibilityIdentifier("workspace.loadMoreMemos")
+            }
+            Spacer()
+        }
+        .frame(maxWidth: .infinity, alignment: .center)
+        .padding(.top, 4)
     }
 }
 
@@ -543,6 +599,7 @@ private struct StatsPanel: View {
 
             HeatmapView(stats: stats, activeDate: activeDate, onSelectDate: onSelectDate)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -568,9 +625,10 @@ private struct StatBlock: View {
 }
 
 private struct HeatmapCell: Identifiable {
-    let id = UUID()
     let dateString: String
     let count: Int
+
+    var id: String { dateString }
 }
 
 private struct HeatmapView: View {
@@ -578,34 +636,39 @@ private struct HeatmapView: View {
     let activeDate: String
     let onSelectDate: (String) -> Void
 
-    private let rows = Array(repeating: GridItem(.fixed(12), spacing: 4), count: 7)
+    private let rowCount = 7
+    private let cellSpacing: CGFloat = 4
+    private let minimumCellSize: CGFloat = 12
 
     var body: some View {
         let cells = buildCells()
+        let columnCount = max((cells.count + rowCount - 1) / rowCount, 1)
+        let columns = Array(
+            repeating: GridItem(.flexible(minimum: minimumCellSize), spacing: cellSpacing),
+            count: columnCount
+        )
 
-        ScrollView(.horizontal, showsIndicators: false) {
-            LazyHGrid(rows: rows, spacing: 4) {
-                ForEach(cells) { cell in
-                    Button {
-                        onSelectDate(cell.dateString)
-                    } label: {
-                        RoundedRectangle(cornerRadius: 3, style: .continuous)
-                            .fill(color(for: cell.count))
-                            .overlay {
-                                if activeDate == cell.dateString {
-                                    RoundedRectangle(cornerRadius: 3, style: .continuous)
-                                        .stroke(Color.primary, lineWidth: 1)
-                                }
+        LazyVGrid(columns: columns, alignment: .leading, spacing: cellSpacing) {
+            ForEach(transposedCells(from: cells, columnCount: columnCount)) { cell in
+                Button {
+                    onSelectDate(cell.dateString)
+                } label: {
+                    RoundedRectangle(cornerRadius: 3, style: .continuous)
+                        .fill(color(for: cell.count))
+                        .overlay {
+                            if activeDate == cell.dateString {
+                                RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                    .stroke(Color.primary, lineWidth: 1)
                             }
-                            .frame(width: 12, height: 12)
-                    }
-                    .buttonStyle(.plain)
-                    .help("\(cell.dateString)：\(cell.count) 条笔记")
+                        }
+                        .aspectRatio(1, contentMode: .fit)
                 }
+                .buttonStyle(.plain)
+                .help("\(cell.dateString)：\(cell.count) 条笔记")
             }
-            .padding(2)
         }
-        .frame(height: 120)
+        .padding(2)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func buildCells(totalDays: Int = 84) -> [HeatmapCell] {
@@ -629,6 +692,23 @@ private struct HeatmapView: View {
         }
 
         return cells
+    }
+
+    private func transposedCells(from cells: [HeatmapCell], columnCount: Int) -> [HeatmapCell] {
+        guard !cells.isEmpty else { return [] }
+
+        var reordered: [HeatmapCell] = []
+        reordered.reserveCapacity(cells.count)
+
+        for row in 0..<rowCount {
+            for column in 0..<columnCount {
+                let index = (column * rowCount) + row
+                guard index < cells.count else { continue }
+                reordered.append(cells[index])
+            }
+        }
+
+        return reordered
     }
 
     private func startOfISOWeek(for date: Date) -> Date {

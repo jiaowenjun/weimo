@@ -8,3 +8,4 @@ target/
 xcuserdata/
 .swift-module-cache
 .swift-build
+.xcode-deriveddata/

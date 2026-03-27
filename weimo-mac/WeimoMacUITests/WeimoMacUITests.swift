@@ -31,6 +31,14 @@ final class WeimoMacUITests: XCTestCase {
         return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
     }
 
+    private func todayISODateString() -> String {
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: Date())
+    }
+
     private func toggleTagDisclosure(_ tag: String, in app: XCUIApplication) {
         let disclosure = anyElement("workspace.tagTree.disclosure.\(tag)", in: app)
         XCTAssertTrue(disclosure.waitForExistence(timeout: 2))
@@ -80,6 +88,7 @@ final class WeimoMacUITests: XCTestCase {
 
         let logoutButton = app.buttons["workspace.logout"]
         XCTAssertTrue(logoutButton.waitForExistence(timeout: 2))
+        XCTAssertTrue(logoutButton.isHittable)
 
         logoutButton.tap()
 
@@ -179,8 +188,10 @@ final class WeimoMacUITests: XCTestCase {
     func testSettingsLinkOpensSettingsWindow() throws {
         let app = launchAuthenticatedApp()
 
-        XCTAssertTrue(app.buttons["workspace.settings"].waitForExistence(timeout: 2))
-        app.buttons["workspace.settings"].tap()
+        let settingsButton = app.buttons["workspace.settings"]
+        XCTAssertTrue(settingsButton.waitForExistence(timeout: 2))
+        XCTAssertTrue(settingsButton.isHittable)
+        settingsButton.tap()
 
         XCTAssertTrue(app.textFields["settings.serverURL"].waitForExistence(timeout: 2))
         XCTAssertTrue(app.otherElements["settings.appearance"].exists)
@@ -255,6 +266,25 @@ final class WeimoMacUITests: XCTestCase {
         XCTAssertLessThan(statsSection.frame.minY, allNotesButton.frame.minY)
         XCTAssertLessThan(allNotesButton.frame.minY, todayButton.frame.minY)
         XCTAssertLessThan(todayButton.frame.minY, firstTagRow.frame.minY)
+    }
+
+    func testSidebarStatsPanelUsesSimplifiedCopyAndHeatmapFiltering() throws {
+        let app = launchAuthenticatedApp()
+        let statsSection = anyElement("workspace.sidebar.statsSection", in: app)
+        let activeDateFilter = anyElement("workspace.activeFilter.date", in: app)
+        let todayHeatmapCell = app.buttons["workspace.heatmap.day.\(todayISODateString())"]
+
+        XCTAssertTrue(statsSection.waitForExistence(timeout: 2))
+        XCTAssertFalse(statsSection.staticTexts["手记概览"].exists)
+        XCTAssertFalse(statsSection.staticTexts["活动"].exists)
+        XCTAssertTrue(statsSection.staticTexts["笔记"].waitForExistence(timeout: 2))
+        XCTAssertTrue(statsSection.staticTexts["标签"].exists)
+        XCTAssertTrue(statsSection.staticTexts["天"].exists)
+
+        XCTAssertTrue(todayHeatmapCell.waitForExistence(timeout: 2))
+        todayHeatmapCell.tap()
+
+        XCTAssertTrue(activeDateFilter.waitForExistence(timeout: 2))
     }
 
     func testWorkspaceEmptyStatesUseConciseCopy() throws {

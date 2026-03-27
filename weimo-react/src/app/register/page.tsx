@@ -1,5 +1,5 @@
-import { RegisterForm } from "@/components/auth/register-form";
+import { RegisterPageFeature } from "@/features/auth/pages/register-page-feature";
 
 export default function RegisterPage() {
-  return <RegisterForm />;
+  return <RegisterPageFeature />;
 }

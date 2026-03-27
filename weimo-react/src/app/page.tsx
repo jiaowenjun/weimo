@@ -1,5 +1,5 @@
-import { HomePage } from "@/components/home/home-page";
+import { HomePageFeature } from "@/features/home/home-page-feature";
 
 export default function Page() {
-  return <HomePage />;
+  return <HomePageFeature />;
 }

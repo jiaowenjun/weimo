@@ -6,6 +6,14 @@ enum WorkspaceJournalStyle {
     static let contentVerticalPadding: CGFloat = 24
     static let cardCornerRadius: CGFloat = 30
     static let sectionCornerRadius: CGFloat = 24
+    static let statsPanelSpacing: CGFloat = 18
+    static let statsMetricSpacing: CGFloat = 16
+    static let statsMetricValueSize: CGFloat = 40
+    static let statsMetricPlaceholderHeight: CGFloat = 36
+    static let statsHeatmapCornerRadius: CGFloat = 14
+    static let statsLoadingHeatmapHeight: CGFloat = 132
+    static let heatmapMonthLabelHeight: CGFloat = 20
+    static let heatmapMonthLabelSpacing: CGFloat = 12
 
     static func sidebarTint(for colorScheme: ColorScheme) -> Color {
         colorScheme == .dark ? WeimoTheme.primary.opacity(0.08) : Color.white.opacity(0.18)
@@ -57,6 +65,10 @@ enum WorkspaceJournalStyle {
 
     static func selectionStroke(for colorScheme: ColorScheme) -> Color {
         colorScheme == .dark ? WeimoTheme.primary.opacity(0.36) : WeimoTheme.primary.opacity(0.18)
+    }
+
+    static func placeholderFill(for colorScheme: ColorScheme) -> Color {
+        colorScheme == .dark ? WeimoTheme.input.opacity(0.68) : WeimoTheme.input.opacity(0.8)
     }
 
     static func heroGradient(for colorScheme: ColorScheme) -> LinearGradient {
@@ -120,7 +132,6 @@ struct WorkspaceSidebarView: View {
     @Environment(\.colorScheme) private var colorScheme
 
     let currentUserDisplayName: String
-    let resultCountLabel: String
     let stats: Stats?
     let isLoading: Bool
     let activeDate: String
@@ -142,15 +153,12 @@ struct WorkspaceSidebarView: View {
 
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 18) {
-                    VStack(alignment: .leading, spacing: 18) {
-                        WorkspaceSidebarHeroCard(resultCountLabel: resultCountLabel, stats: stats)
-                        WorkspaceSidebarActivityCard(
-                            stats: stats,
-                            isLoading: isLoading,
-                            activeDate: activeDate,
-                            onSelectDate: onSelectDate
-                        )
-                    }
+                    WorkspaceSidebarStatsPanel(
+                        stats: stats,
+                        isLoading: isLoading,
+                        activeDate: activeDate,
+                        onSelectDate: onSelectDate
+                    )
                     .accessibilityIdentifier("workspace.sidebar.statsSection")
 
                     WorkspaceSidebarLibrarySection(
@@ -182,47 +190,38 @@ private struct WorkspaceSidebarProfileRow: View {
     let onLogout: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
-                Circle()
-                    .fill(WorkspaceJournalStyle.selectionFill(for: colorScheme))
-                    .frame(width: 44, height: 44)
-                    .overlay {
-                        Image(systemName: "person.crop.circle.fill")
-                            .font(.title3)
-                            .foregroundStyle(WeimoTheme.primary)
-                    }
+        HStack(spacing: 12) {
+            Text(currentUserDisplayName)
+                .font(.headline)
+                .lineLimit(1)
+                .truncationMode(.tail)
 
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(currentUserDisplayName)
-                        .font(.headline)
-                        .lineLimit(1)
+            Spacer(minLength: 12)
 
-                    Text("桌面手记工作台")
-                        .font(.footnote)
-                        .foregroundStyle(WeimoTheme.secondaryText)
-                }
-
-                Spacer()
-            }
-
-            HStack(spacing: 12) {
+            HStack(spacing: 8) {
                 SettingsLink {
                     Label("设置", systemImage: "gearshape")
-                        .frame(maxWidth: .infinity)
+                        .labelStyle(.iconOnly)
+                        .font(.title3)
+                        .frame(width: 44, height: 44)
                 }
                 .weimoGlassButton()
                 .accessibilityIdentifier("workspace.settings")
+                .accessibilityLabel("设置")
 
                 Button(role: .destructive, action: onLogout) {
                     Label("登出", systemImage: "rectangle.portrait.and.arrow.right")
-                        .frame(maxWidth: .infinity)
+                        .labelStyle(.iconOnly)
+                        .font(.title3)
+                        .frame(width: 44, height: 44)
                 }
                 .weimoGlassButton()
                 .accessibilityIdentifier("workspace.logout")
+                .accessibilityLabel("登出")
             }
         }
-        .padding(18)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 14)
         .workspaceStaticCardSurface(
             cornerRadius: WorkspaceJournalStyle.sectionCornerRadius,
             fill: WorkspaceJournalStyle.cardFill(for: colorScheme)
@@ -230,70 +229,7 @@ private struct WorkspaceSidebarProfileRow: View {
     }
 }
 
-private struct WorkspaceSidebarHeroCard: View {
-    @Environment(\.colorScheme) private var colorScheme
-
-    let resultCountLabel: String
-    let stats: Stats?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("手记概览")
-                .font(.headline.weight(.semibold))
-                .foregroundStyle(Color.white.opacity(0.94))
-
-            Text("\(stats?.noteCount ?? 0)")
-                .font(.system(size: 58, weight: .bold, design: .rounded))
-                .foregroundStyle(.white)
-
-            Text(resultCountLabel)
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(Color.white.opacity(0.92))
-
-            HStack(spacing: 10) {
-                SidebarHeroMetric(title: "标签", value: "\(stats?.tagCount ?? 0)")
-                SidebarHeroMetric(title: "活跃天", value: "\(stats?.dayCount ?? 0)")
-            }
-        }
-        .padding(22)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(WorkspaceJournalStyle.heroGradient(for: colorScheme))
-        .overlay {
-            RoundedRectangle(cornerRadius: WorkspaceJournalStyle.sectionCornerRadius, style: .continuous)
-                .strokeBorder(Color.white.opacity(colorScheme == .dark ? 0.16 : 0.24), lineWidth: 1)
-        }
-        .clipShape(RoundedRectangle(cornerRadius: WorkspaceJournalStyle.sectionCornerRadius, style: .continuous))
-        .shadow(
-            color: WorkspaceJournalStyle.cardShadowColor(for: colorScheme),
-            radius: 22,
-            x: 0,
-            y: 12
-        )
-    }
-}
-
-private struct SidebarHeroMetric: View {
-    let title: String
-    let value: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(value)
-                .font(.headline.weight(.semibold))
-                .foregroundStyle(.white)
-            Text(title)
-                .font(.caption.weight(.medium))
-                .foregroundStyle(Color.white.opacity(0.74))
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.12))
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-    }
-}
-
-private struct WorkspaceSidebarActivityCard: View {
+private struct WorkspaceSidebarStatsPanel: View {
     @Environment(\.colorScheme) private var colorScheme
 
     let stats: Stats?
@@ -302,43 +238,109 @@ private struct WorkspaceSidebarActivityCard: View {
     let onSelectDate: (String) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("活动")
-                        .font(.headline.weight(.semibold))
-                    Text("近 12 周的记录节奏")
-                        .font(.footnote)
-                        .foregroundStyle(WeimoTheme.secondaryText)
-                }
-
-                Spacer()
-
-                if let stats {
-                    Text("\(stats.dayCount) 天")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(WeimoTheme.secondaryText)
-                }
-            }
-
+        VStack(alignment: .leading, spacing: WorkspaceJournalStyle.statsPanelSpacing) {
             if let stats {
+                WorkspaceSidebarStatsMetrics(stats: stats)
+
+                Divider()
+                    .overlay(WeimoTheme.border.opacity(colorScheme == .dark ? 0.32 : 0.24))
+
                 HeatmapView(stats: stats, activeDate: activeDate, onSelectDate: onSelectDate)
             } else if isLoading {
-                ProgressView()
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, 12)
+                WorkspaceSidebarStatsLoadingState()
             } else {
-                Text("暂无活动数据")
+                Text("暂时还拿不到统计信息。")
                     .font(.footnote)
                     .foregroundStyle(WeimoTheme.secondaryText)
-                    .padding(.vertical, 12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .workspaceStaticCardSurface(
             cornerRadius: WorkspaceJournalStyle.sectionCornerRadius,
-            fill: WorkspaceJournalStyle.softCardFill(for: colorScheme)
+            fill: WorkspaceJournalStyle.cardFill(for: colorScheme)
         )
+    }
+}
+
+private struct WorkspaceSidebarStatsMetrics: View {
+    let stats: Stats
+
+    var body: some View {
+        HStack(alignment: .top, spacing: WorkspaceJournalStyle.statsMetricSpacing) {
+            WorkspaceSidebarStatsMetric(title: "笔记", value: stats.noteCount)
+            WorkspaceSidebarStatsMetric(title: "标签", value: stats.tagCount)
+            WorkspaceSidebarStatsMetric(title: "天", value: stats.dayCount)
+        }
+    }
+}
+
+private struct WorkspaceSidebarStatsMetric: View {
+    let title: String
+    let value: Int
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("\(value)")
+                .font(.system(size: WorkspaceJournalStyle.statsMetricValueSize, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
+                .foregroundStyle(WeimoTheme.foreground)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            Text(title)
+                .font(.footnote)
+                .foregroundStyle(WeimoTheme.secondaryText)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct WorkspaceSidebarStatsLoadingState: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: WorkspaceJournalStyle.statsPanelSpacing) {
+            HStack(alignment: .top, spacing: WorkspaceJournalStyle.statsMetricSpacing) {
+                ForEach(["笔记", "标签", "天"], id: \.self) { title in
+                    VStack(alignment: .leading, spacing: 8) {
+                        RoundedRectangle(cornerRadius: 10)
+                            .fill(WorkspaceJournalStyle.placeholderFill(for: colorScheme))
+                            .frame(height: WorkspaceJournalStyle.statsMetricPlaceholderHeight)
+
+                        Text(title)
+                            .font(.footnote)
+                            .foregroundStyle(WeimoTheme.secondaryText)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+
+            Divider()
+                .overlay(WeimoTheme.border.opacity(colorScheme == .dark ? 0.32 : 0.24))
+
+            ZStack {
+                RoundedRectangle(cornerRadius: WorkspaceJournalStyle.statsHeatmapCornerRadius, style: .continuous)
+                    .fill(WeimoTheme.heatmapBackground(for: colorScheme))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: WorkspaceJournalStyle.statsHeatmapCornerRadius, style: .continuous)
+                            .strokeBorder(WeimoTheme.border.opacity(0.35), lineWidth: 1)
+                    }
+
+                VStack(alignment: .leading, spacing: 4) {
+                    ProgressView()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                    Text("正在加载统计信息…")
+                        .font(.footnote)
+                        .foregroundStyle(WeimoTheme.secondaryText)
+                }
+                .padding(16)
+            }
+            .frame(maxWidth: .infinity, minHeight: WorkspaceJournalStyle.statsLoadingHeatmapHeight)
+        }
     }
 }
 
@@ -1025,6 +1027,13 @@ private struct HeatmapCell: Identifiable {
     var id: String { dateString }
 }
 
+private struct HeatmapMonthLabel: Identifiable {
+    let name: String
+    let columnIndex: Int
+
+    var id: String { "\(name)-\(columnIndex)" }
+}
+
 private struct HeatmapView: View {
     @Environment(\.colorScheme) private var colorScheme
 
@@ -1039,44 +1048,62 @@ private struct HeatmapView: View {
     var body: some View {
         let cells = buildCells()
         let columnCount = max((cells.count + rowCount - 1) / rowCount, 1)
+        let monthLabels = buildMonthLabels(from: cells)
         let columns = Array(
             repeating: GridItem(.flexible(minimum: minimumCellSize), spacing: cellSpacing),
             count: columnCount
         )
 
-        LazyVGrid(columns: columns, alignment: .leading, spacing: cellSpacing) {
-            ForEach(transposedCells(from: cells, columnCount: columnCount)) { cell in
-                Button {
-                    onSelectDate(cell.dateString)
-                } label: {
-                    RoundedRectangle(cornerRadius: 4, style: .continuous)
-                        .fill(color(for: cell.count))
-                        .overlay {
-                            if activeDate == cell.dateString {
-                                RoundedRectangle(cornerRadius: 4, style: .continuous)
-                                    .stroke(WeimoTheme.primary, lineWidth: 1.2)
-                            } else if cell.count == 0 {
-                                RoundedRectangle(cornerRadius: 4, style: .continuous)
-                                    .stroke(
-                                        WeimoTheme.border.opacity(colorScheme == .dark ? 0.38 : 0.28),
-                                        lineWidth: 0.8
-                                    )
+        VStack(alignment: .leading, spacing: WorkspaceJournalStyle.heatmapMonthLabelSpacing) {
+            LazyVGrid(columns: columns, alignment: .leading, spacing: cellSpacing) {
+                ForEach(transposedCells(from: cells, columnCount: columnCount)) { cell in
+                    Button {
+                        onSelectDate(cell.dateString)
+                    } label: {
+                        RoundedRectangle(cornerRadius: 4, style: .continuous)
+                            .fill(color(for: cell.count))
+                            .overlay {
+                                if activeDate == cell.dateString {
+                                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                        .stroke(WeimoTheme.primary, lineWidth: 1.2)
+                                } else if cell.count == 0 {
+                                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                        .stroke(
+                                            WeimoTheme.border.opacity(colorScheme == .dark ? 0.38 : 0.28),
+                                            lineWidth: 0.8
+                                        )
+                                }
                             }
-                        }
-                        .aspectRatio(1, contentMode: .fit)
+                            .aspectRatio(1, contentMode: .fit)
+                    }
+                    .buttonStyle(.plain)
+                    .help("\(cell.dateString)：\(cell.count) 条笔记")
+                    .accessibilityIdentifier("workspace.heatmap.day.\(cell.dateString)")
                 }
-                .buttonStyle(.plain)
-                .help("\(cell.dateString)：\(cell.count) 条笔记")
             }
-        }
-        .padding(8)
-        .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(WeimoTheme.heatmapBackground(for: colorScheme))
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(WeimoTheme.border.opacity(0.35), lineWidth: 1)
+            .padding(8)
+            .background(
+                RoundedRectangle(cornerRadius: WorkspaceJournalStyle.statsHeatmapCornerRadius, style: .continuous)
+                    .fill(WeimoTheme.heatmapBackground(for: colorScheme))
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: WorkspaceJournalStyle.statsHeatmapCornerRadius, style: .continuous)
+                    .strokeBorder(WeimoTheme.border.opacity(0.35), lineWidth: 1)
+            }
+
+            if !monthLabels.isEmpty {
+                GeometryReader { proxy in
+                    ZStack(alignment: .leading) {
+                        ForEach(monthLabels) { label in
+                            Text(label.name)
+                                .font(.footnote)
+                                .foregroundStyle(WeimoTheme.secondaryText)
+                                .offset(x: monthLabelOffset(for: label.columnIndex, availableWidth: proxy.size.width, columnCount: columnCount))
+                        }
+                    }
+                }
+                .frame(height: WorkspaceJournalStyle.heatmapMonthLabelHeight)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -1102,6 +1129,27 @@ private struct HeatmapView: View {
         }
 
         return cells
+    }
+
+    private func buildMonthLabels(from cells: [HeatmapCell]) -> [HeatmapMonthLabel] {
+        guard !cells.isEmpty else { return [] }
+
+        var labels: [HeatmapMonthLabel] = []
+
+        for index in stride(from: 0, to: cells.count, by: rowCount) {
+            let column = cells[index..<min(index + rowCount, cells.count)]
+
+            if let monthStart = column.first(where: { dayOfMonth(for: $0.dateString) == 1 }) {
+                labels.append(
+                    HeatmapMonthLabel(
+                        name: "\(monthValue(for: monthStart.dateString))月",
+                        columnIndex: index / rowCount
+                    )
+                )
+            }
+        }
+
+        return labels
     }
 
     private func transposedCells(from cells: [HeatmapCell], columnCount: Int) -> [HeatmapCell] {
@@ -1132,6 +1180,25 @@ private struct HeatmapView: View {
         let calendar = Calendar(identifier: .iso8601)
         let start = startOfISOWeek(for: date)
         return calendar.date(byAdding: .day, value: 6, to: start) ?? date
+    }
+
+    private func dayOfMonth(for dateString: String) -> Int {
+        guard let date = WorkspaceDateHelpers.date(from: dateString) else { return 0 }
+        return Calendar(identifier: .gregorian).component(.day, from: date)
+    }
+
+    private func monthValue(for dateString: String) -> Int {
+        guard let date = WorkspaceDateHelpers.date(from: dateString) else { return 0 }
+        return Calendar(identifier: .gregorian).component(.month, from: date)
+    }
+
+    private func monthLabelOffset(for columnIndex: Int, availableWidth: CGFloat, columnCount: Int) -> CGFloat {
+        guard columnCount > 0 else { return 0 }
+
+        let totalSpacing = CGFloat(max(columnCount - 1, 0)) * cellSpacing
+        let usableWidth = max(availableWidth - totalSpacing, CGFloat(columnCount) * minimumCellSize)
+        let cellWidth = usableWidth / CGFloat(columnCount)
+        return CGFloat(columnIndex) * (cellWidth + cellSpacing)
     }
 
     private func color(for count: Int) -> Color {

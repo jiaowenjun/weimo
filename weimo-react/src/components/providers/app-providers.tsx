@@ -5,9 +5,9 @@ import { LazyMotion, MotionConfig, domAnimation } from "framer-motion";
 import { useEffect, useState } from "react";
 import { Toaster } from "sonner";
 
-import { createQueryClient } from "@/lib/query-client";
-import { useResolvedTheme } from "@/hooks/use-resolved-theme";
-import { useAuthStore } from "@/store/auth-store";
+import { useResolvedTheme } from "@/features/preferences/hooks/use-resolved-theme";
+import { useSessionStore } from "@/features/auth/store/session.store";
+import { createQueryClient } from "@/lib/query/create-query-client";
 
 function ThemeSync() {
   const resolvedTheme = useResolvedTheme();
@@ -22,8 +22,8 @@ function ThemeSync() {
 }
 
 function EnsureHydrated() {
-  const hydrated = useAuthStore((state) => state.hydrated);
-  const setHydrated = useAuthStore((state) => state.setHydrated);
+  const hydrated = useSessionStore((state) => state.hydrated);
+  const setHydrated = useSessionStore((state) => state.setHydrated);
 
   useEffect(() => {
     if (!hydrated) {

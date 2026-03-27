@@ -21,7 +21,6 @@ struct WorkspaceRootView: View {
             NavigationSplitView {
                 WorkspaceSidebarView(
                     currentUserDisplayName: currentUserDisplayName,
-                    resultCountLabel: viewModel.resultCountLabel,
                     stats: viewModel.stats,
                     isLoading: viewModel.isLoading,
                     activeDate: viewModel.activeHeatmapDate,

@@ -1,0 +1,111 @@
+"use client";
+
+import { Skeleton } from "@/components/ui/skeleton";
+import { useWorkspaceStatsQuery } from "@/features/workspace/stats/query/use-workspace-stats-query";
+import { buildHeatmapDays, buildHeatmapMonthLabels, getHeatmapLevel } from "@/lib/heatmap";
+import { cn } from "@/lib/utils";
+
+function StatsMetric({
+  value,
+  label,
+}: {
+  value: string | number;
+  label: string;
+}) {
+  return (
+    <div className="space-y-1">
+      <p className="text-[2rem] font-semibold tracking-[-0.05em] text-foreground">{value}</p>
+      <p className="text-xs text-muted-foreground">{label}</p>
+    </div>
+  );
+}
+
+function Heatmap({
+  activeDate,
+  data,
+  onSelectDate,
+}: {
+  activeDate: string;
+  data: Array<[number, number]>;
+  onSelectDate: (date: string) => void;
+}) {
+  const cells = buildHeatmapDays(data);
+  const labels = buildHeatmapMonthLabels(cells);
+
+  return (
+    <div className="rounded-[1.35rem] bg-background/72 px-3 py-3">
+      <div className="grid grid-flow-col grid-rows-7 gap-1">
+        {cells.map((cell) => (
+          <button
+            key={cell.date}
+            type="button"
+            title={`${cell.date}：${cell.count} 条，点击查看当天笔记`}
+            aria-label={`${cell.date}，${cell.count} 条笔记，点击按日筛选`}
+            aria-pressed={activeDate === cell.date}
+            className={cn(
+              "heat-cell",
+              `heat-level-${getHeatmapLevel(cell.count)}`,
+              activeDate === cell.date ? "heat-cell-active" : "",
+            )}
+            onClick={() => onSelectDate(cell.date)}
+          />
+        ))}
+      </div>
+
+      <div className="relative mt-3 h-4 text-[11px] text-muted-foreground">
+        {labels.map((label) => (
+          <span
+            key={`${label.name}-${label.columnIndex}`}
+            className="absolute top-0"
+            style={{ left: `${label.columnIndex * 18}px` }}
+          >
+            {label.name}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function StatsPanel({
+  activeDate,
+  onSelectDate,
+}: {
+  activeDate: string;
+  onSelectDate: (date: string) => void;
+}) {
+  const { data: stats, isLoading } = useWorkspaceStatsQuery();
+
+  if (isLoading) {
+    return (
+      <section className="space-y-4">
+        <div className="grid grid-cols-3 gap-3">
+          <Skeleton className="h-14 rounded-xl" />
+          <Skeleton className="h-14 rounded-xl" />
+          <Skeleton className="h-14 rounded-xl" />
+        </div>
+        <Skeleton className="h-28 rounded-[1.35rem]" />
+      </section>
+    );
+  }
+
+  if (!stats) {
+    return (
+      <section className="rounded-[1.35rem] bg-background/70 px-4 py-4 text-sm text-muted-foreground">
+        暂时还拿不到统计信息。
+      </section>
+    );
+  }
+
+  return (
+    <section className="space-y-4">
+      <div className="grid grid-cols-3 gap-3 border-b border-border/60 pb-4">
+        <StatsMetric value={stats.note_count} label="笔记" />
+        <StatsMetric value={stats.tag_count} label="标签" />
+        <StatsMetric value={stats.daily_note_count.length} label="天" />
+      </div>
+
+      <Heatmap activeDate={activeDate} data={stats.daily_note_count} onSelectDate={onSelectDate} />
+    </section>
+  );
+}

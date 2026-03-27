@@ -84,12 +84,21 @@ NEXT_PUBLIC_API_BASE_URL="http://localhost:8000" pnpm dev
 
 ```text
 src/
-├── app/                  # App Router 页面
-├── components/auth/      # 登录 / 注册表单
-├── components/home/      # 首页
-├── components/workspace/ # 工作台、编辑器、列表、标签树、统计
-├── hooks/                # 认证守卫与数据查询
-├── lib/api/              # API client 与数据请求
-├── lib/                  # 类型、解析、工具函数
-└── store/                # Zustand 状态
+├── app/                         # App Router 页面入口，只负责接入 feature entry
+├── features/
+│   ├── auth/                    # 认证表单、schema、query、session store
+│   ├── editor/                  # TipTap 编辑器、扩展、预览与交互 hook
+│   ├── home/                    # 首页营销内容
+│   ├── preferences/             # 主题等偏好设置
+│   └── workspace/               # 工作台布局、筛选、列表、侧栏、统计、标签
+├── components/
+│   ├── layout/                  # 通用布局壳
+│   ├── shared/                  # 跨 feature 的空态/错态/加载态
+│   └── ui/                      # shadcn/ui 基础组件
+├── hooks/                       # 通用交互 hook
+├── lib/
+│   ├── http/                    # axios client 与认证请求基础设施
+│   ├── query/                   # React Query client
+│   └── ...                      # constants、utils、mapper 等公共能力
+└── store/                       # 向后兼容的旧路径包装层
 ```

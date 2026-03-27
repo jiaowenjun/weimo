@@ -7,7 +7,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type UIEvent,
 } from "react";
 import { AnimatePresence, m } from "framer-motion";
 import { CalendarRange, Hash, Search, X } from "lucide-react";
@@ -22,7 +21,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Sheet,
   SheetContent,
@@ -50,9 +48,9 @@ import type { MemoSearchQuery } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/store/ui-store";
 
-const MEMO_LIST_SCROLL_VIEWPORT_ID = "memo-list-scroll-viewport";
 const COMPACT_WORKSPACE_MEDIA_QUERY = "(max-width: 768px)";
 const MOBILE_SIDEBAR_MEDIA_QUERY = "(max-width: 1023px)";
+const COMPACT_WORKSPACE_BOTTOM_PADDING = "calc(env(safe-area-inset-bottom, 0px) + 1.5rem)";
 
 export function WorkspaceScreen() {
   const { hydrated, isAuthenticated } = useAuthGuard("/me");
@@ -78,7 +76,7 @@ export function WorkspaceScreen() {
   const [composerIsEmpty, setComposerIsEmpty] = useState(true);
   const [composerDialogOpen, setComposerDialogOpen] = useState(false);
   const [composerDraftMarkdown, setComposerDraftMarkdown] = useState("");
-  const memoListScrollTopRef = useRef(0);
+  const pageScrollTopRef = useRef(0);
   const searchTerm = useDeferredValue(searchValue.trim());
   const dateFilter = useMemo(
     () => buildMemoDateFilter(dateMode, dateValue),
@@ -108,6 +106,7 @@ export function WorkspaceScreen() {
     () => memoPages?.pages.flatMap((page) => page.items) ?? [],
     [memoPages],
   );
+  const showDesktopSidebar = !desktopSidebarCollapsed;
 
   useEffect(() => {
     if (!isMobile) {
@@ -121,15 +120,49 @@ export function WorkspaceScreen() {
     }
   }, [isCompactWorkspace]);
 
+  useEffect(() => {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    pageScrollTopRef.current = window.scrollY;
+
+    if (isCompactWorkspace) {
+      return;
+    }
+
+    function handleWindowScroll() {
+      const currentScrollTop = window.scrollY;
+      const previousScrollTop = pageScrollTopRef.current;
+      pageScrollTopRef.current = currentScrollTop;
+
+      if (currentScrollTop > previousScrollTop && composerExpanded && composerIsEmpty) {
+        setComposerExpanded(false);
+      }
+    }
+
+    window.addEventListener("scroll", handleWindowScroll, { passive: true });
+
+    return () => {
+      window.removeEventListener("scroll", handleWindowScroll);
+    };
+  }, [composerExpanded, composerIsEmpty, isCompactWorkspace]);
+
   if (!hydrated) {
     return (
-      <main className="page-shell-frame-tight box-border h-dvh overflow-hidden">
-        <div className="page-shell grid h-full gap-0 overflow-hidden rounded-[2rem] border border-border/70 bg-panel/88 lg:grid-cols-[318px_minmax(0,1fr)]">
-          <Skeleton className="hidden h-full lg:block" />
-          <div className="grid min-h-0 min-w-0 grid-rows-[auto_auto_minmax(0,1fr)] gap-0 overflow-hidden">
-            <Skeleton className="h-24 border-b border-border/70" />
-            <Skeleton className="h-52 border-b border-border/70" />
-            <Skeleton className="h-full min-h-0" />
+      <main className="page-shell-frame-tight box-border min-h-dvh">
+        <div className="page-shell flex min-h-dvh rounded-[2rem] border border-border/70 bg-panel/88 shadow-soft backdrop-blur lg:items-start">
+          <div className="hidden lg:sticky lg:top-0 lg:block lg:h-dvh lg:w-[318px] lg:shrink-0 lg:self-start">
+            <div className="h-full overflow-hidden rounded-l-[1.95rem] border-r border-border/70">
+              <Skeleton className="h-full w-full rounded-none" />
+            </div>
+          </div>
+          <div className="flex min-h-dvh min-w-0 flex-1 flex-col overflow-hidden rounded-[1.95rem] lg:rounded-l-none">
+            <Skeleton className="h-24 rounded-none border-b border-border/70" />
+            <Skeleton className="h-52 rounded-none border-b border-border/70" />
+            <div className="min-w-0 flex-1 px-4 pb-4 sm:px-6 sm:pb-6">
+              <Skeleton className="h-full min-h-[320px] rounded-[1.5rem]" />
+            </div>
           </div>
         </div>
       </main>
@@ -143,6 +176,11 @@ export function WorkspaceScreen() {
   const activeFilterCount =
     Number(Boolean(selectedTag)) + Number(Boolean(searchTerm)) + Number(Boolean(dateLabel));
   const hasComposerDraft = composerDraftMarkdown.trim().length > 0;
+  const contentBottomStyle = isCompactWorkspace
+    ? {
+        paddingBottom: COMPACT_WORKSPACE_BOTTOM_PADDING,
+      }
+    : undefined;
 
   function handleDateModeChange(nextMode: MemoDateFilterMode) {
     setDateMode(nextMode);
@@ -155,16 +193,6 @@ export function WorkspaceScreen() {
 
     if (isMobile) {
       setSidebarOpen(false);
-    }
-  }
-
-  function handleMemoListScroll(event: UIEvent<HTMLDivElement>) {
-    const currentScrollTop = event.currentTarget.scrollTop;
-    const previousScrollTop = memoListScrollTopRef.current;
-    memoListScrollTopRef.current = currentScrollTop;
-
-    if (currentScrollTop > previousScrollTop && composerExpanded && composerIsEmpty) {
-      setComposerExpanded(false);
     }
   }
 
@@ -186,22 +214,112 @@ export function WorkspaceScreen() {
     setComposerExpanded(true);
   }
 
+  const memoListContent = (
+    <div className="min-w-0">
+      <AnimatePresence initial={false}>
+        {activeFilterCount > 0 ? (
+          <m.div
+            initial={filterRevealPreset.initial}
+            animate={filterRevealPreset.animate}
+            exit={filterRevealPreset.exit}
+            transition={filterRevealPreset.transition}
+            className="flex min-w-0 flex-wrap items-center gap-2 border-b border-border/70 py-4"
+          >
+            {selectedTag ? (
+              <button
+                type="button"
+                onClick={() => setSelectedTag("")}
+                className={cn(
+                  "transition-interactive inline-flex min-w-0 max-w-full items-center gap-2 rounded-full bg-panel-soft px-3 py-1.5 text-sm text-foreground hover:bg-accent",
+                )}
+              >
+                <Hash className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                <span className="truncate">{selectedTag}</span>
+                <X className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+              </button>
+            ) : null}
+
+            {searchTerm ? (
+              <button
+                type="button"
+                onClick={() => setSearchValue("")}
+                className="transition-interactive inline-flex min-w-0 max-w-full items-center gap-2 rounded-full bg-panel-soft px-3 py-1.5 text-sm text-foreground hover:bg-accent"
+              >
+                <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                <span className="truncate">{searchTerm}</span>
+                <X className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+              </button>
+            ) : null}
+
+            {dateLabel ? (
+              <button
+                type="button"
+                onClick={() => setDateValue("")}
+                className="transition-interactive inline-flex min-w-0 max-w-full items-center gap-2 rounded-full bg-panel-soft px-3 py-1.5 text-sm text-foreground hover:bg-accent"
+              >
+                <CalendarRange className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                <span className="truncate">{dateLabel}</span>
+                <X className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+              </button>
+            ) : null}
+          </m.div>
+        ) : null}
+      </AnimatePresence>
+
+      <MemoList
+        memos={visibleMemos}
+        hasMore={Boolean(hasNextPage)}
+        isEmpty={visibleMemos.length === 0}
+        isInitialError={memosError}
+        isInitialLoading={memosLoading}
+        isLoadingMore={isFetchingNextPage}
+        isLoadMoreError={isFetchNextPageError}
+        searchTerm={searchTerm}
+        selectedTag={selectedTag}
+        dateLabel={dateLabel}
+        isCompactWorkspace={isCompactWorkspace}
+        composerEntryMode={isCompactWorkspace ? "header" : "inline"}
+        onClearSearch={() => setSearchValue("")}
+        onClearDateFilter={() => setDateValue("")}
+        onRetryLoadMore={() => {
+          startTransition(() => {
+            void fetchNextPage();
+          });
+        }}
+        onLoadMore={() => {
+          if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) {
+            startTransition(() => {
+              void fetchNextPage();
+            });
+          }
+        }}
+      />
+    </div>
+  );
+
   return (
-    <main className="page-shell-frame-tight box-border h-dvh overflow-hidden">
-      <div className="page-shell flex h-full overflow-hidden rounded-[2rem] border border-border/70 bg-panel/90 shadow-soft backdrop-blur">
-        {!desktopSidebarCollapsed ? (
-          <aside className="hidden h-full w-[318px] shrink-0 overflow-hidden border-r border-border/70 lg:block">
-            <Sidebar
-              userName={me?.nickname}
-              userLoading={userLoading}
-              activeDate={activeHeatmapDate}
-              onSelectDate={handleHeatmapDateSelect}
-              onCollapse={() => setDesktopSidebarCollapsed(true)}
-            />
+    <main className="page-shell-frame-tight box-border min-h-dvh">
+      <div className="page-shell flex min-h-dvh rounded-[2rem] border border-border/70 bg-panel/90 shadow-soft backdrop-blur lg:items-start">
+        {showDesktopSidebar ? (
+          <aside className="hidden lg:sticky lg:top-0 lg:block lg:h-dvh lg:w-[318px] lg:shrink-0 lg:self-start">
+            <div className="h-full overflow-hidden rounded-l-[1.95rem] border-r border-border/70">
+              <Sidebar
+                userName={me?.nickname}
+                userLoading={userLoading}
+                activeDate={activeHeatmapDate}
+                onSelectDate={handleHeatmapDateSelect}
+                onCollapse={() => setDesktopSidebarCollapsed(true)}
+              />
+            </div>
           </aside>
         ) : null}
 
-        <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <section
+          className={cn(
+            "flex min-h-dvh min-w-0 flex-1 flex-col overflow-hidden rounded-[1.95rem]",
+            showDesktopSidebar && "lg:rounded-l-none",
+          )}
+        >
           <AppHeader
             searchValue={searchValue}
             dateMode={dateMode}
@@ -229,96 +347,11 @@ export function WorkspaceScreen() {
             />
           ) : null}
 
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-4 pb-4 sm:px-6 sm:pb-6">
-            <ScrollArea
-              className="min-h-0 flex-1"
-              viewportProps={{
-                id: MEMO_LIST_SCROLL_VIEWPORT_ID,
-                onScroll: handleMemoListScroll,
-              }}
-            >
-              <div className="min-w-0 pr-1 sm:pr-3">
-                <AnimatePresence initial={false}>
-                  {activeFilterCount > 0 ? (
-                    <m.div
-                      initial={filterRevealPreset.initial}
-                      animate={filterRevealPreset.animate}
-                      exit={filterRevealPreset.exit}
-                      transition={filterRevealPreset.transition}
-                      className="flex min-w-0 flex-wrap items-center gap-2 border-b border-border/70 py-4"
-                    >
-                      {selectedTag ? (
-                        <button
-                          type="button"
-                          onClick={() => setSelectedTag("")}
-                          className={cn(
-                            "transition-interactive inline-flex min-w-0 max-w-full items-center gap-2 rounded-full bg-panel-soft px-3 py-1.5 text-sm text-foreground hover:bg-accent",
-                          )}
-                        >
-                          <Hash className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                          <span className="truncate">{selectedTag}</span>
-                          <X className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                        </button>
-                      ) : null}
-
-                      {searchTerm ? (
-                        <button
-                          type="button"
-                          onClick={() => setSearchValue("")}
-                          className="transition-interactive inline-flex min-w-0 max-w-full items-center gap-2 rounded-full bg-panel-soft px-3 py-1.5 text-sm text-foreground hover:bg-accent"
-                        >
-                          <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                          <span className="truncate">{searchTerm}</span>
-                          <X className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                        </button>
-                      ) : null}
-
-                      {dateLabel ? (
-                        <button
-                          type="button"
-                          onClick={() => setDateValue("")}
-                          className="transition-interactive inline-flex min-w-0 max-w-full items-center gap-2 rounded-full bg-panel-soft px-3 py-1.5 text-sm text-foreground hover:bg-accent"
-                        >
-                          <CalendarRange className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                          <span className="truncate">{dateLabel}</span>
-                          <X className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                        </button>
-                      ) : null}
-                    </m.div>
-                  ) : null}
-                </AnimatePresence>
-
-                <MemoList
-                  memos={visibleMemos}
-                  hasMore={Boolean(hasNextPage)}
-                  isEmpty={visibleMemos.length === 0}
-                  isInitialError={memosError}
-                  isInitialLoading={memosLoading}
-                  isLoadingMore={isFetchingNextPage}
-                  isLoadMoreError={isFetchNextPageError}
-                  searchTerm={searchTerm}
-                  selectedTag={selectedTag}
-                  dateLabel={dateLabel}
-                  isCompactWorkspace={isCompactWorkspace}
-                  composerEntryMode={isCompactWorkspace ? "header" : "inline"}
-                  scrollableTargetId={MEMO_LIST_SCROLL_VIEWPORT_ID}
-                  onClearSearch={() => setSearchValue("")}
-                  onClearDateFilter={() => setDateValue("")}
-                  onRetryLoadMore={() => {
-                    startTransition(() => {
-                      void fetchNextPage();
-                    });
-                  }}
-                  onLoadMore={() => {
-                    if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) {
-                      startTransition(() => {
-                        void fetchNextPage();
-                      });
-                    }
-                  }}
-                />
-              </div>
-            </ScrollArea>
+          <div
+            className="min-w-0 flex-1 px-4 pb-4 sm:px-6 sm:pb-6"
+            style={contentBottomStyle}
+          >
+            {memoListContent}
           </div>
         </section>
       </div>

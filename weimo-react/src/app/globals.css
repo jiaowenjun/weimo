@@ -57,6 +57,8 @@
 
   html {
     @apply scroll-smooth;
+    max-width: 100%;
+    overflow-x: hidden;
     --font-sans:
       "Avenir Next",
       "Segoe UI",
@@ -74,10 +76,19 @@
 
   body {
     @apply min-h-screen bg-background text-foreground antialiased;
+    max-width: 100%;
+    overflow-x: hidden;
     background-image:
       radial-gradient(circle at top left, rgba(203, 120, 69, 0.1), transparent 28%),
       linear-gradient(180deg, rgba(255, 255, 255, 0.74), rgba(246, 242, 235, 0.96));
     letter-spacing: -0.01em;
+  }
+
+  @supports (overflow: clip) {
+    html,
+    body {
+      overflow-x: clip;
+    }
   }
 
   .dark body {

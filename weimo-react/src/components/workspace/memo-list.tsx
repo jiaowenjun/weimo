@@ -21,7 +21,6 @@ interface MemoListProps {
   dateLabel: string;
   isCompactWorkspace: boolean;
   composerEntryMode?: "inline" | "header";
-  scrollableTargetId: string;
   onClearSearch: () => void;
   onClearDateFilter: () => void;
   onRetryLoadMore: () => void;
@@ -41,7 +40,6 @@ export function MemoList({
   dateLabel,
   isCompactWorkspace,
   composerEntryMode = "inline",
-  scrollableTargetId,
   onClearSearch,
   onClearDateFilter,
   onRetryLoadMore,
@@ -120,7 +118,6 @@ export function MemoList({
               <span className="text-sm text-muted-foreground">已加载全部笔记</span>
             </div>
           }
-          scrollableTarget={scrollableTargetId}
         >
           <div className="content-auto-list space-y-3">
             {memos.map((memo) => (

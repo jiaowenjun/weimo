@@ -27,7 +27,6 @@ struct SidebarView: View {
                     SidebarFilterRow(title: "全部笔记", isSelected: sessionStore.selectedTag.isEmpty)
                 }
                 .buttonStyle(.plain)
-                .contentShape(Rectangle())
                 .accessibilityValue(sessionStore.selectedTag.isEmpty ? "已选中" : "")
             }
 

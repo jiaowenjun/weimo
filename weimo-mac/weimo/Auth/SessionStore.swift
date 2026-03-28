@@ -18,13 +18,16 @@ final class SessionStore {
     var selectedTag = ""
     var tagTreeRoots: [TagTreeNode] = []
     var readingMemos: [ReadingMemo] = []
+    var readingMemosNextCursor: String?
     var isLoggingIn = false
     var isRestoringSession = false
     var isLoadingTagTree = false
     var isLoadingReadingMemos = false
+    var isLoadingMoreReadingMemos = false
     var loginError: String?
     var tagTreeError: String?
     var readingMemosError: String?
+    var readingMemosLoadMoreError: String?
     var didAttemptRestore: Bool
 
     @ObservationIgnored private let configuration: AppConfiguration
@@ -32,7 +35,7 @@ final class SessionStore {
     @ObservationIgnored private let loginRequest: (LoginRequest) async throws -> TokenResponse
     @ObservationIgnored private let fetchCurrentUser: (String) async throws -> CurrentUser
     @ObservationIgnored private let fetchTagMeta: (String) async throws -> TagTreeMetaDTO
-    @ObservationIgnored private let fetchMemoSearchPage: (String, Int, String?) async throws -> MemoSearchPageDTO
+    @ObservationIgnored private let fetchMemoSearchPage: (String, Int, String?, String?) async throws -> MemoSearchPageDTO
     @ObservationIgnored private var readingMemoRequestGeneration = 0
 
     convenience init() {
@@ -55,7 +58,7 @@ final class SessionStore {
         loginRequest: ((LoginRequest) async throws -> TokenResponse)? = nil,
         fetchCurrentUser: ((String) async throws -> CurrentUser)? = nil,
         fetchTagMeta: ((String) async throws -> TagTreeMetaDTO)? = nil,
-        fetchMemoSearchPage: ((String, Int, String?) async throws -> MemoSearchPageDTO)? = nil
+        fetchMemoSearchPage: ((String, Int, String?, String?) async throws -> MemoSearchPageDTO)? = nil
     ) {
         self.configuration = configuration
         self.tokenStorage = tokenStorage
@@ -71,8 +74,13 @@ final class SessionStore {
         self.fetchTagMeta = fetchTagMeta ?? { token in
             try await apiClient.fetchTagMeta(token: token)
         }
-        self.fetchMemoSearchPage = fetchMemoSearchPage ?? { token, pageSize, tag in
-            try await memoAPIClient.searchMemos(token: token, pageSize: pageSize, tag: tag)
+        self.fetchMemoSearchPage = fetchMemoSearchPage ?? { token, pageSize, tag, cursor in
+            try await memoAPIClient.searchMemos(
+                token: token,
+                pageSize: pageSize,
+                tag: tag,
+                cursor: cursor
+            )
         }
 
         if configuration.usesMockAuthentication {
@@ -214,6 +222,7 @@ final class SessionStore {
 
     func loadFirstPageReadingMemos(for token: String? = nil) async {
         let requestGeneration = beginReadingMemoRequest()
+        resetReadingMemoPaginationState()
 
         if configuration.usesMockAuthentication {
             guard isCurrentReadingMemoRequest(requestGeneration) else {
@@ -245,19 +254,22 @@ final class SessionStore {
             let page = try await fetchMemoSearchPage(
                 resolvedToken,
                 Self.readingMemoPageSize,
-                normalizedTag
+                normalizedTag,
+                nil
             )
             guard isCurrentReadingMemoRequest(requestGeneration, token: resolvedToken) else {
                 return
             }
 
             readingMemos = page.items.map(ReadingMemo.init(dto:))
+            readingMemosNextCursor = page.nextCursor
         } catch {
             guard isCurrentReadingMemoRequest(requestGeneration, token: resolvedToken) else {
                 return
             }
 
             readingMemos = []
+            readingMemosNextCursor = nil
             readingMemosError = authUserMessage(from: error, fallback: "笔记加载失败")
         }
 
@@ -266,6 +278,59 @@ final class SessionStore {
         }
 
         isLoadingReadingMemos = false
+    }
+
+    var hasMoreReadingMemos: Bool {
+        readingMemosNextCursor != nil
+    }
+
+    func loadMoreReadingMemos() async {
+        guard
+            !isLoadingReadingMemos,
+            !isLoadingMoreReadingMemos,
+            readingMemosLoadMoreError == nil,
+            let resolvedToken = accessToken,
+            let cursor = readingMemosNextCursor
+        else {
+            return
+        }
+
+        let requestGeneration = readingMemoRequestGeneration
+        let normalizedTag = normalizedSelectedTagValue
+        isLoadingMoreReadingMemos = true
+
+        do {
+            let page = try await fetchMemoSearchPage(
+                resolvedToken,
+                Self.readingMemoPageSize,
+                normalizedTag,
+                cursor
+            )
+            guard isCurrentReadingMemoRequest(requestGeneration, token: resolvedToken) else {
+                return
+            }
+
+            readingMemos.append(contentsOf: page.items.map(ReadingMemo.init(dto:)))
+            readingMemosNextCursor = page.nextCursor
+            readingMemosLoadMoreError = nil
+        } catch {
+            guard isCurrentReadingMemoRequest(requestGeneration, token: resolvedToken) else {
+                return
+            }
+
+            readingMemosLoadMoreError = authUserMessage(from: error, fallback: "加载更多失败")
+        }
+
+        guard isCurrentReadingMemoRequest(requestGeneration, token: resolvedToken) else {
+            return
+        }
+
+        isLoadingMoreReadingMemos = false
+    }
+
+    func retryLoadMoreReadingMemos() async {
+        readingMemosLoadMoreError = nil
+        await loadMoreReadingMemos()
     }
 
     private var shouldUsePersistentStorage: Bool {
@@ -286,10 +351,13 @@ final class SessionStore {
         selectedTag = ""
         tagTreeRoots = []
         readingMemos = []
+        readingMemosNextCursor = nil
         isLoadingTagTree = false
         isLoadingReadingMemos = false
+        isLoadingMoreReadingMemos = false
         tagTreeError = nil
         readingMemosError = nil
+        readingMemosLoadMoreError = nil
         readingMemoRequestGeneration += 1
 
         guard shouldClearPersistedToken else {
@@ -312,6 +380,12 @@ final class SessionStore {
     private func beginReadingMemoRequest() -> Int {
         readingMemoRequestGeneration += 1
         return readingMemoRequestGeneration
+    }
+
+    private func resetReadingMemoPaginationState() {
+        readingMemosNextCursor = nil
+        isLoadingMoreReadingMemos = false
+        readingMemosLoadMoreError = nil
     }
 
     private func isCurrentReadingMemoRequest(_ generation: Int, token: String? = nil) -> Bool {

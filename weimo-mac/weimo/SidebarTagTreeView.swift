@@ -30,7 +30,6 @@ struct SidebarTagTreeView: View {
                         SidebarFilterRow(title: node.displayTitle, isSelected: node.path == sessionStore.selectedTag)
                     }
                     .buttonStyle(.plain)
-                    .contentShape(Rectangle())
                     .accessibilityValue(node.path == sessionStore.selectedTag ? "已选中" : "")
                 }
             }

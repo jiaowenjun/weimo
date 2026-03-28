@@ -29,13 +29,20 @@ actor MemoAPIClient {
         decoder = JSONDecoder()
     }
 
-    func searchMemos(token: String, pageSize: Int, tag: String? = nil) async throws -> MemoSearchPageDTO {
+    func searchMemos(
+        token: String,
+        pageSize: Int,
+        tag: String? = nil,
+        cursor: String? = nil
+    ) async throws -> MemoSearchPageDTO {
         var request = URLRequest(url: baseURL.appending(path: "memo/search"))
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        request.httpBody = try encoder.encode(MemoSearchRequestDTO(pageSize: pageSize, tag: tag))
+        request.httpBody = try encoder.encode(
+            MemoSearchRequestDTO(pageSize: pageSize, tag: tag, cursor: cursor)
+        )
         return try await send(request, as: MemoSearchPageDTO.self)
     }
 

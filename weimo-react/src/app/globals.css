@@ -151,13 +151,6 @@
     padding-block: 1.25rem;
   }
 
-  .home-nav-actions {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
   .home-hero {
     display: grid;
     align-items: center;

@@ -16,7 +16,7 @@ struct ContentView: View {
                 .ignoresSafeArea()
 
             NavigationSplitView {
-                SidebarTagTreeView()
+                SidebarView()
                     .navigationSplitViewColumnWidth(min: 180, ideal: 220)
             } detail: {
                 ReadingCardsView()

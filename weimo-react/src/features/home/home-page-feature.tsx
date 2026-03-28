@@ -37,16 +37,6 @@ export function HomePageFeature() {
           <Link href="/" className="text-base font-semibold tracking-[-0.03em] text-foreground">
             weimo
           </Link>
-          <div className="home-nav-actions">
-            {!loggedIn ? (
-              <Button asChild variant="ghost" size="sm">
-                <Link href="/register">注册</Link>
-              </Button>
-            ) : null}
-            <Button asChild size="sm">
-              <Link href={loggedIn ? "/me" : "/login"}>{loggedIn ? "进入应用" : "登录"}</Link>
-            </Button>
-          </div>
         </header>
 
         <section className="home-hero">

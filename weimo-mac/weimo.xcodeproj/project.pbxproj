@@ -27,6 +27,7 @@
 		7DF2005C2F776E7900E5DB55 /* weimo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = weimo.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7DF2006B2F776E7B00E5DB55 /* weimoTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = weimoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		7DF200752F776E7B00E5DB55 /* weimoUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = weimoUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		7DF2008A2F7774F900E5DB55 /* weimo.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = weimo.xcodeproj; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -89,6 +90,11 @@
 				7DF2006B2F776E7B00E5DB55 /* weimoTests.xctest */,
 				7DF200752F776E7B00E5DB55 /* weimoUITests.xctest */,
 			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		7DF2008C2F7774F900E5DB55 /* Products */ = {
+			isa = PBXGroup;
 			name = Products;
 			sourceTree = "<group>";
 		};
@@ -198,6 +204,12 @@
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 7DF2005D2F776E7900E5DB55 /* Products */;
 			projectDirPath = "";
+			projectReferences = (
+				{
+					ProductGroup = 7DF2008C2F7774F900E5DB55 /* Products */;
+					ProjectRef = 7DF2008A2F7774F900E5DB55 /* weimo.xcodeproj */;
+				},
+			);
 			projectRoot = "";
 			targets = (
 				7DF2005B2F776E7900E5DB55 /* weimo */,

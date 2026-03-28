@@ -118,14 +118,7 @@ function TagNode({
           {label}
         </button>
 
-        <div
-          className={cn(
-            "ml-auto flex h-8 min-w-[4.75rem] shrink-0 items-center justify-end gap-1",
-            "opacity-100",
-            "lg:pointer-events-none lg:opacity-0 lg:group-hover:pointer-events-auto lg:group-hover:opacity-100 lg:group-focus-within:pointer-events-auto lg:group-focus-within:opacity-100",
-            menuOpen && "lg:pointer-events-auto lg:opacity-100",
-          )}
-        >
+        <div className="ml-auto flex h-8 min-w-[4.75rem] shrink-0 items-center justify-end gap-1">
           <span
             className={cn(
               "min-w-[1.75rem] text-right text-xs tabular-nums",

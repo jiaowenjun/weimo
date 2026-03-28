@@ -244,6 +244,21 @@ export function useWeimoEditor({
     showControls,
   );
 
+  function clearCompletion() {
+    completionRef.current = null;
+    setCompletion(null);
+    setCompletionPopup(null);
+  }
+
+  function dismissCompletion() {
+    if (!completionRef.current) {
+      return false;
+    }
+
+    clearCompletion();
+    return true;
+  }
+
   function setExpanded(nextExpanded: boolean) {
     onExpandedChange?.(nextExpanded);
     if (expanded === undefined) {
@@ -251,7 +266,7 @@ export function useWeimoEditor({
     }
   }
 
-  interactionRef.current = { saving, onSave, onCancel };
+  interactionRef.current = { saving, onSave, onCancel, onEscape: dismissCompletion };
   emptyChangeRef.current = onEmptyChange;
   markdownChangeRef.current = onMarkdownChange;
   tagTreeRef.current = tagTree ?? null;
@@ -318,8 +333,7 @@ export function useWeimoEditor({
     const currentTagTree = tagTreeRef.current;
 
     if (!currentEditor || !currentTagTree) {
-      updateCompletionState(() => null);
-      setCompletionPopup(null);
+      clearCompletion();
       return;
     }
 
@@ -497,8 +511,7 @@ export function useWeimoEditor({
     },
     onBlur: () => {
       setHasFocus(false);
-      updateCompletionState(() => null);
-      setCompletionPopup(null);
+      clearCompletion();
     },
     onCreate: ({ editor: created }) => {
       syncEmptyState(created.isEmpty);
@@ -529,26 +542,25 @@ export function useWeimoEditor({
 
   useEffect(() => {
     if (!editor) {
-      updateCompletionState(() => null);
-      setCompletionPopup(null);
+      clearCompletion();
       return;
     }
 
     const syncCompletion = () => {
       recomputeCompletion();
     };
-    const clearCompletion = () => {
-      updateCompletionState(() => null);
+    const clearEditorCompletion = () => {
+      dismissCompletion();
     };
 
     editor.on("selectionUpdate", syncCompletion);
     editor.on("focus", syncCompletion);
-    editor.on("blur", clearCompletion);
+    editor.on("blur", clearEditorCompletion);
 
     return () => {
       editor.off("selectionUpdate", syncCompletion);
       editor.off("focus", syncCompletion);
-      editor.off("blur", clearCompletion);
+      editor.off("blur", clearEditorCompletion);
     };
   }, [editor]);
 

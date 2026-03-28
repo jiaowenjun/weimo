@@ -16,6 +16,7 @@ export type InteractionContext = {
   saving: boolean;
   onSave: (markdown: string) => void;
   onCancel?: () => void;
+  onEscape?: () => boolean;
 };
 
 export type TagCompletionPopupPosition = {

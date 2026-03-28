@@ -25,6 +25,7 @@ export const SaveKeymap = Extension.create<{
       },
       Escape: () => {
         const ctx = this.options.getInteraction();
+        if (ctx.onEscape?.()) return true;
         if (!ctx.onCancel) return false;
         ctx.onCancel();
         return true;

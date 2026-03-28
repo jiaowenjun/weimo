@@ -21,10 +21,12 @@ import {
   formatLocalMonthInputValue,
   formatLocalYearInputValue,
 } from "@/lib/date-filter";
+import {
+  WORKSPACE_HEADER_DESKTOP_MIN_HEIGHT_CLASS,
+  WORKSPACE_HEADER_MOBILE_PADDING_CLASS,
+} from "@/features/workspace/layout/workspace-header";
 import { cn } from "@/lib/utils";
 import type { MemoDateFilterMode } from "@/features/workspace/store/filter.store";
-
-const NARROW_WINDOW_MEDIA_QUERY = "(max-width: 768px)";
 
 interface MemoFilterBarProps {
   searchValue: string;
@@ -65,11 +67,7 @@ export function MemoFilterBar({
   const hasDateFilter = dateLabel.length > 0;
 
   useEffect(() => {
-    if (
-      !isCompactWorkspace &&
-      typeof window !== "undefined" &&
-      !window.matchMedia(NARROW_WINDOW_MEDIA_QUERY).matches
-    ) {
+    if (!isCompactWorkspace) {
       setMobileSearchOpen(false);
     }
   }, [isCompactWorkspace]);
@@ -226,8 +224,18 @@ export function MemoFilterBar({
   }
 
   return (
-    <header className="border-b border-border/70 bg-panel/84 px-4 py-4 sm:px-6 lg:py-0">
-      <div className="flex flex-wrap items-center gap-3 lg:min-h-[72px]">
+    <header
+      className={cn(
+        "border-b border-border/70 bg-panel/84 lg:px-6 lg:py-0",
+        WORKSPACE_HEADER_MOBILE_PADDING_CLASS,
+      )}
+    >
+      <div
+        className={cn(
+          "flex flex-wrap items-center gap-3",
+          WORKSPACE_HEADER_DESKTOP_MIN_HEIGHT_CLASS,
+        )}
+      >
         <div className="flex min-w-0 items-center gap-3">
           <Button
             variant="ghost"
@@ -238,20 +246,20 @@ export function MemoFilterBar({
           >
             <Menu />
           </Button>
-          <p className="text-lg font-semibold tracking-[-0.03em] text-foreground sm:text-xl">
+          <p className="text-lg font-semibold tracking-[-0.03em] text-foreground lg:text-xl">
             weimo
           </p>
         </div>
 
-        <div className="narrow-window-hidden ml-auto flex max-w-[440px] flex-1">
-          <div className="flex h-11 items-center rounded-full border border-border/70 bg-panel-soft/82 px-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]">
+        <div className="narrow-window-hidden ml-auto min-w-0 flex flex-1 justify-end">
+          <div className="flex h-11 w-full max-w-[16rem] min-w-0 items-center rounded-full border border-border/70 bg-panel-soft/82 px-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]">
             <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
             <Input
               value={searchValue}
               onChange={(event) => onSearchChange(event.target.value)}
               placeholder="搜索"
               aria-label="搜索笔记"
-              className="h-full border-none bg-transparent px-3 text-sm shadow-none focus-visible:ring-0"
+              className="h-full min-w-0 flex-1 border-none bg-transparent px-3 text-sm shadow-none focus-visible:ring-0"
             />
             {hasSearch ? (
               <button
@@ -269,7 +277,7 @@ export function MemoFilterBar({
           </div>
         </div>
 
-        <div className="narrow-window-ml-auto flex items-center gap-2">
+        <div className="narrow-window-ml-auto narrow-window-flex items-center gap-2">
           <Button
             variant="ghost"
             size="icon"
@@ -309,7 +317,7 @@ export function MemoFilterBar({
       </div>
 
       <Dialog open={mobileSearchOpen} onOpenChange={setMobileSearchOpen}>
-        <DialogContent className="w-[min(calc(100vw-1rem),28rem)] rounded-[1.6rem] border-border/70 bg-panel/96 p-4 sm:p-5">
+        <DialogContent className="w-[min(calc(100vw-1rem),28rem)] rounded-[1.6rem] border-border/70 bg-panel/96 p-4 lg:p-5">
           <DialogHeader className="pr-8">
             <DialogTitle className="text-base tracking-[-0.02em] text-foreground">
               搜索笔记

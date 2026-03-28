@@ -22,7 +22,7 @@ export function AuthPageShell({
 }: AuthPageShellProps) {
   return (
     <PageShell>
-      <section className="flex min-h-screen w-full items-center justify-center px-6 py-8 sm:px-8 sm:py-10 lg:px-10">
+      <section className="flex min-h-screen w-full items-center justify-center px-6 py-8 lg:px-10 lg:py-10">
         <m.div
           initial={pagePrimaryRevealPreset.initial}
           animate={pagePrimaryRevealPreset.animate}
@@ -48,7 +48,7 @@ export function AuthPageShell({
             className="mt-8 border-t border-border/70 pt-8"
           >
             <div className="space-y-3">
-              <h1 className="text-3xl font-semibold tracking-[-0.03em] text-foreground sm:text-[2rem]">
+              <h1 className="text-3xl font-semibold tracking-[-0.03em] text-foreground lg:text-[2rem]">
                 {title}
               </h1>
               <p className="text-sm leading-7 text-muted-foreground">{subtitle}</p>

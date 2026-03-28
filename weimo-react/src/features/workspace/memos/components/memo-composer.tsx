@@ -83,7 +83,7 @@ export function MemoComposerSection({
       className={
         presentation === "inline"
           ? "bg-background/74 px-5"
-          : "bg-background/74 px-4 sm:px-5"
+          : "bg-background/74 px-4 lg:px-5"
       }
     />
   );
@@ -93,8 +93,8 @@ export function MemoComposerSection({
   }
 
   return (
-    <section className="border-b border-border/70 px-4 py-5 sm:px-6">
-      <div className="pr-3">{editor}</div>
+    <section className="border-b border-border/70 px-4 py-5 lg:px-6">
+      {editor}
     </section>
   );
 }

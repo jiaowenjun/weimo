@@ -130,7 +130,7 @@ export function MemoCard({
   return (
     <>
       <article
-        className="content-auto-card transition-interactive-colors group w-full max-w-full min-w-0 overflow-hidden rounded-[1.5rem] border border-border/60 bg-background/72 px-4 py-4 hover:bg-background/94 focus-within:bg-background/94 sm:px-5"
+        className="content-auto-card transition-interactive-colors group w-full max-w-full min-w-0 overflow-hidden rounded-[1.5rem] border border-border/60 bg-background/72 px-4 py-4 hover:bg-background/94 focus-within:bg-background/94 lg:px-5"
         onDoubleClick={!isCompactWorkspace ? handleOpenEdit : undefined}
       >
         <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
@@ -142,7 +142,7 @@ export function MemoCard({
                 size="icon"
                 variant="ghost"
                 aria-label="更多操作"
-                className="transition-interactive-opacity h-8 w-8 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
+                className="transition-interactive-opacity h-8 w-8 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100"
               >
                 <MoreVertical />
               </Button>
@@ -191,7 +191,7 @@ export function MemoCard({
           }
         }}
       >
-        <DialogContent className="max-h-[calc(100dvh-1rem)] w-[min(calc(100vw-1rem),44rem)] overflow-hidden rounded-[1.75rem] border-border/70 bg-panel/96 p-4 sm:p-5">
+        <DialogContent className="max-h-[calc(100dvh-1rem)] w-[min(calc(100vw-1rem),44rem)] overflow-hidden rounded-[1.75rem] border-border/70 bg-panel/96 p-4 lg:p-5">
           <DialogHeader className="pr-8">
             <DialogTitle className="text-base tracking-[-0.02em] text-foreground">
               编辑笔记

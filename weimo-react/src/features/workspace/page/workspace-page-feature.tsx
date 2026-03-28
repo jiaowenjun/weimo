@@ -16,6 +16,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { ActiveFilterChips } from "@/features/workspace/filters/components/active-filter-chips";
 import { MemoFilterBar } from "@/features/workspace/filters/components/memo-filter-bar";
+import { WORKSPACE_HEADER_SKELETON_HEIGHT_CLASS } from "@/features/workspace/layout/workspace-header";
 import { WorkspaceLayout } from "@/features/workspace/layout/workspace-layout";
 import { MemoComposerSection } from "@/features/workspace/memos/components/memo-composer";
 import { MemoListSection } from "@/features/workspace/memos/components/memo-list";
@@ -32,9 +33,11 @@ function WorkspaceLoadingSkeleton() {
           </div>
         </div>
         <div className="flex min-h-dvh min-w-0 flex-1 flex-col overflow-hidden rounded-[1.95rem] lg:rounded-l-none">
-          <Skeleton className="h-24 rounded-none border-b border-border/70" />
+          <Skeleton
+            className={`${WORKSPACE_HEADER_SKELETON_HEIGHT_CLASS} rounded-none border-b border-border/70`}
+          />
           <Skeleton className="h-52 rounded-none border-b border-border/70" />
-          <div className="min-w-0 flex-1 px-4 pb-4 sm:px-6 sm:pb-6">
+          <div className="min-w-0 flex-1 px-4 pb-4 lg:px-6 lg:pb-6">
             <Skeleton className="h-full min-h-[320px] rounded-[1.5rem]" />
           </div>
         </div>
@@ -99,7 +102,7 @@ export function WorkspacePageFeature() {
         }
         content={
           <div
-            className="min-w-0 flex-1 px-4 pb-4 sm:px-6 sm:pb-6"
+            className="min-w-0 flex-1 px-4 pb-4 lg:px-6 lg:pb-6"
             style={vm.contentBottomStyle}
           >
             <div className="min-w-0">
@@ -137,7 +140,7 @@ export function WorkspacePageFeature() {
       />
 
       <Dialog open={vm.composerDialogOpen} onOpenChange={vm.setComposerDialogOpen}>
-        <DialogContent className="max-h-[calc(100dvh-1rem)] w-[min(calc(100vw-1rem),44rem)] overflow-hidden rounded-[1.75rem] border-border/70 bg-panel/96 p-4 sm:p-5">
+        <DialogContent className="max-h-[calc(100dvh-1rem)] w-[min(calc(100vw-1rem),44rem)] overflow-hidden rounded-[1.75rem] border-border/70 bg-panel/96 p-4 lg:p-5">
           <DialogHeader className="pr-8">
             <DialogTitle className="text-base tracking-[-0.02em] text-foreground">
               新建笔记

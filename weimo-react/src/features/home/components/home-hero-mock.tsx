@@ -1,8 +1,15 @@
 "use client";
 
+import { ChevronRight, Hash, Search } from "lucide-react";
+
 const mockHeat = [
   0, 1, 1, 2, 0, 1, 2, 0, 1, 2, 3, 0, 1, 2, 2, 0, 1, 2, 3, 1, 0, 1, 2, 1, 0,
   1, 2, 3,
+];
+
+const mockTagTree = [
+  { label: "写作" },
+  { label: "方法", children: ["方法/结构"] },
 ];
 
 const mockMemos = [
@@ -13,13 +20,13 @@ const mockMemos = [
   },
   {
     time: "13:45",
-    content: "标签不是分类学，而是回看的快速入口。",
+    content: "标签不是分类学，而是帮回看建立方法。",
     tag: "#方法",
   },
   {
     time: "22:08",
-    content: "界面越安静，注意力越回到内容本身。",
-    tag: "#产品",
+    content: "方法一旦长出层级，回看就更容易回到结构。",
+    tag: "#方法/结构",
   },
 ];
 
@@ -27,9 +34,11 @@ export function HomeHeroMock() {
   return (
     <div className="home-hero-mock">
       <div className="home-hero-mock-sidebar">
-        <p className="text-xs uppercase tracking-[0.28em] text-muted-foreground">Flow</p>
-        <p className="mt-2 text-lg font-semibold tracking-[-0.03em] text-foreground">weimo</p>
-        <p className="mt-1 text-xs text-muted-foreground">记录 · 标记 · 回看</p>
+        <div className="home-hero-sidebar-header">
+          <p className="text-base leading-none font-semibold tracking-[-0.03em] text-foreground">
+            张三
+          </p>
+        </div>
 
         <div className="mt-5 grid grid-cols-2 gap-x-5 gap-y-3">
           <div>
@@ -48,23 +57,54 @@ export function HomeHeroMock() {
           ))}
         </div>
 
-        <div className="mt-5 border-t border-border/65 pt-4 text-sm">
+        <div className="home-hero-sidebar-nav">
           <p className="rounded-lg bg-primary/12 px-3 py-2 font-medium text-primary">全部笔记</p>
           <p className="mt-1 px-3 py-2 text-muted-foreground">今日回看</p>
+        </div>
+
+        <div className="home-hero-sidebar-tree">
+          <div className="home-hero-tag-tree">
+            {mockTagTree.map((node) => (
+              <div key={node.label}>
+                <div className="home-hero-tag-node">
+                  <span
+                    className={`home-hero-tag-icon ${node.children ? "home-hero-tag-icon-expanded" : ""}`}
+                  >
+                    {node.children ? (
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    ) : (
+                      <Hash className="h-3.5 w-3.5" />
+                    )}
+                  </span>
+                  <span>{node.label}</span>
+                </div>
+
+                {node.children ? (
+                  <div className="home-hero-tag-children">
+                    {node.children.map((child) => (
+                      <div key={child} className="home-hero-tag-node">
+                        <span className="home-hero-tag-icon">
+                          <Hash className="h-3.5 w-3.5" />
+                        </span>
+                        <span>{child}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
       <div className="home-hero-mock-main">
-        <div className="flex items-center gap-3 border-b border-border/70 pb-3">
-          <div>
-            <p className="text-[11px] uppercase tracking-[0.26em] text-muted-foreground">Notebook</p>
-            <p className="mt-1 text-base font-semibold tracking-[-0.02em] text-foreground">
-              全部笔记
-            </p>
+        <div className="home-hero-mock-toolbar">
+          <p className="text-lg font-semibold tracking-[-0.03em] text-foreground">weimo</p>
+
+          <div className="home-hero-search" aria-hidden="true">
+            <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <span className="home-hero-search-label">搜索</span>
           </div>
-          <p className="ml-auto rounded-full bg-panel-soft px-3 py-1.5 text-xs text-muted-foreground">
-            搜索
-          </p>
         </div>
 
         <div className="mt-4 rounded-2xl border border-border/70 bg-panel-soft/76 px-4 py-4">

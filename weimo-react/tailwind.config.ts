@@ -4,6 +4,9 @@ const config: Config = {
   darkMode: "class",
   content: ["./src/**/*.{ts,tsx}"],
   theme: {
+    screens: {
+      lg: "768px",
+    },
     container: {
       center: true,
       padding: "1.25rem",

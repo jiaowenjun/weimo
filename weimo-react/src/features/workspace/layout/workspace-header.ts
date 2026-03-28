@@ -1,0 +1,5 @@
+export const WORKSPACE_HEADER_MOBILE_PADDING_CLASS = "px-4 py-3";
+
+export const WORKSPACE_HEADER_DESKTOP_MIN_HEIGHT_CLASS = "lg:min-h-16";
+
+export const WORKSPACE_HEADER_SKELETON_HEIGHT_CLASS = "h-20 lg:h-16";

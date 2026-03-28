@@ -25,8 +25,7 @@ import {
 } from "@/lib/date-filter";
 import { MEMO_PAGE_SIZE } from "@/lib/constants";
 
-const COMPACT_WORKSPACE_MEDIA_QUERY = "(max-width: 768px)";
-const MOBILE_SIDEBAR_MEDIA_QUERY = "(max-width: 1023px)";
+const COMPACT_WORKSPACE_MEDIA_QUERY = "(max-width: 767px)";
 const COMPACT_WORKSPACE_BOTTOM_PADDING = "calc(env(safe-area-inset-bottom, 0px) + 1.5rem)";
 
 export function useWorkspacePage() {
@@ -55,8 +54,8 @@ export function useWorkspacePage() {
   const setComposerDialogOpen = useWorkspaceUiStore(
     (state) => state.setComposerDialogOpen,
   );
-  const isMobile = useMediaQuery(MOBILE_SIDEBAR_MEDIA_QUERY);
   const isCompactWorkspace = useMediaQuery(COMPACT_WORKSPACE_MEDIA_QUERY);
+  const isMobile = isCompactWorkspace;
   const [composerExpanded, setComposerExpanded] = useState(false);
   const [composerIsEmpty, setComposerIsEmpty] = useState(true);
   const [composerDraftMarkdown, setComposerDraftMarkdown] = useState("");
@@ -91,10 +90,10 @@ export function useWorkspacePage() {
   });
 
   useEffect(() => {
-    if (!isMobile && sidebarOpen) {
+    if (!isCompactWorkspace && sidebarOpen) {
       setSidebarOpen(false);
     }
-  }, [isMobile, setSidebarOpen, sidebarOpen]);
+  }, [isCompactWorkspace, setSidebarOpen, sidebarOpen]);
 
   useEffect(() => {
     if (!isCompactWorkspace && composerDialogOpen) {

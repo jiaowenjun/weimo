@@ -281,7 +281,7 @@ export function TagTree({ onSelectTag }: { onSelectTag?: () => void }) {
       </section>
 
       <Dialog open={Boolean(renameDialog)} onOpenChange={(open) => !open && handleCloseRenameDialog()}>
-        <DialogContent className="w-[min(calc(100vw-1rem),32rem)] rounded-[1.7rem] border-border/70 bg-panel/96 p-4 sm:p-5">
+        <DialogContent className="w-[min(calc(100vw-1rem),32rem)] rounded-[1.7rem] border-border/70 bg-panel/96 p-4 lg:p-5">
           <DialogHeader className="pr-8">
             <DialogTitle className="text-base tracking-[-0.02em] text-foreground">
               编辑名称

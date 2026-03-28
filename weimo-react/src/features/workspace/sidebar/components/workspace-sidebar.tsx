@@ -7,6 +7,10 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useResolvedTheme } from "@/features/preferences/hooks/use-resolved-theme";
 import { useSessionStore } from "@/features/auth/store/session.store";
+import {
+  WORKSPACE_HEADER_DESKTOP_MIN_HEIGHT_CLASS,
+  WORKSPACE_HEADER_MOBILE_PADDING_CLASS,
+} from "@/features/workspace/layout/workspace-header";
 import { StatsPanel } from "@/features/workspace/stats/components/stats-panel";
 import { TagTree } from "@/features/workspace/tags/components/tag-tree";
 import { useThemeStore } from "@/features/preferences/store/theme.store";
@@ -54,8 +58,18 @@ export function WorkspaceSidebar({
 
   return (
     <div className="flex h-full min-w-0 flex-col overflow-hidden bg-panel-soft/56">
-      <div className="border-b border-border/70 px-4 py-4 sm:px-5 lg:py-0">
-        <div className="flex min-h-10 items-center justify-between gap-3 lg:min-h-[72px]">
+      <div
+        className={cn(
+          "border-b border-border/70 lg:px-5 lg:py-0",
+          WORKSPACE_HEADER_MOBILE_PADDING_CLASS,
+        )}
+      >
+        <div
+          className={cn(
+            "flex min-h-10 items-center justify-between gap-3",
+            WORKSPACE_HEADER_DESKTOP_MIN_HEIGHT_CLASS,
+          )}
+        >
           <div className="flex min-w-0 items-center gap-3">
             <p className="truncate text-base leading-none font-semibold tracking-[-0.03em] text-foreground">
               {userLoading ? "正在加载…" : userName || "匿名用户"}
@@ -109,7 +123,7 @@ export function WorkspaceSidebar({
       </div>
 
       <ScrollArea className="min-h-0 flex-1">
-        <div className="min-w-0 space-y-3 px-4 py-5 pr-3 sm:px-5 sm:pr-4">
+        <div className="min-w-0 space-y-3 px-4 py-5 pr-3 lg:px-5 lg:pr-4">
           <StatsPanel activeDate={activeDate} onSelectDate={onSelectDate} />
 
           <section className="space-y-2 border-t border-border/60 pt-5">

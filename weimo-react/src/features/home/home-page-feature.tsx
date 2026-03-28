@@ -80,7 +80,7 @@ export function HomePageFeature() {
         <section className="home-hero">
           <m.div {...primaryMotion} className="home-hero-copy">
             <p className="text-xs uppercase tracking-[0.34em] text-muted-foreground">Weimo Notes</p>
-            <h1 className="mt-5 font-serif text-5xl leading-[0.94] tracking-[-0.048em] text-foreground sm:text-6xl">
+            <h1 className="mt-5 font-serif text-5xl leading-[0.94] tracking-[-0.048em] text-foreground lg:text-6xl">
               先记下来，
               <br />
               再慢慢长成答案。
@@ -150,7 +150,7 @@ export function HomePageFeature() {
           <div className="home-final-cta-inner">
             <div>
               <p className="text-xs uppercase tracking-[0.28em] text-muted-foreground">Start Today</p>
-              <h2 className="mt-4 font-serif text-4xl leading-[1.02] tracking-[-0.04em] text-foreground sm:text-5xl">
+              <h2 className="mt-4 font-serif text-4xl leading-[1.02] tracking-[-0.04em] text-foreground lg:text-5xl">
                 把每个念头留住，
                 <br />
                 再决定它去哪。

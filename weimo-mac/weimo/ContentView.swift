@@ -20,7 +20,7 @@ struct ContentView: View {
 
             NavigationSplitView {
                 SidebarView(onLogout: onLogout)
-                    .navigationSplitViewColumnWidth(min: 180, ideal: 220)
+                    .navigationSplitViewColumnWidth(min: 200, ideal: 240)
             } detail: {
                 ReadingCardsView()
             }

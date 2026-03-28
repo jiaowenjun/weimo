@@ -1,5 +1,9 @@
 # Rust build files
 target/
+
+# Debian12 deploy: local check output (machine-specific)
+scripts/deploy/debian12/weimo-deploy-check.env
+scripts/deploy/debian12/weimo-deploy-check.log
 .trae
 .DS_Store
 .pnpm-store

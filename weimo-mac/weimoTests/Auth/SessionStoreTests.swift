@@ -10,6 +10,57 @@ import Testing
 @testable import weimo
 
 struct SessionStoreTests {
+    @Test @MainActor func loadFirstPageReadingMemosMapsMemosIntoObservableState() async {
+        let suiteName = "SessionStoreTests.loadFirstPageReadingMemosMapsMemosIntoObservableState"
+        let defaults = makeUserDefaults(suiteName: suiteName)
+        let tokenStorage = SessionTokenStorage(userDefaults: defaults, key: "accessToken")
+        let firstMemoUpdatedAt = [2026, 87, 9, 30, 0, 0, 0, 0, 0]
+        let secondMemoCreatedAt = [2026, 86, 8, 15, 0, 0, 0, 0, 0]
+        let page = MemoSearchPageDTO(
+            items: [
+                MemoDTO(
+                    id: 2,
+                    ctUTC: [2026, 87, 8, 30, 0, 0, 0, 0, 0],
+                    mtUTC: firstMemoUpdatedAt,
+                    tags: ["写作"],
+                    content: "第一条笔记"
+                ),
+                MemoDTO(
+                    id: 1,
+                    ctUTC: secondMemoCreatedAt,
+                    mtUTC: [2026, 999, 8, 15, 0, 0, 0, 0, 0],
+                    tags: ["随想"],
+                    content: "第二条笔记"
+                ),
+            ],
+            nextCursor: "next-page",
+            hasMore: true,
+            totalCount: 10
+        )
+
+        let store = SessionStore(
+            configuration: AppConfiguration(apiBaseURL: AppConfiguration.defaultAPIBaseURL),
+            tokenStorage: tokenStorage,
+            fetchMemoSearchPage: { _, pageSize, tag in
+                #expect(pageSize == 8)
+                #expect(tag == nil)
+                return page
+            }
+        )
+        store.accessToken = "access-token"
+
+        await store.loadFirstPageReadingMemos()
+
+        #expect(store.readingMemos.map(\.id) == [2, 1])
+        #expect(store.readingMemos.map(\.content) == ["第一条笔记", "第二条笔记"])
+        #expect(store.readingMemos.first?.updatedAt == memoUTCArrayToDate(firstMemoUpdatedAt))
+        #expect(store.readingMemos.last?.updatedAt == memoUTCArrayToDate(secondMemoCreatedAt))
+        #expect(store.readingMemosError == nil)
+        #expect(store.isLoadingReadingMemos == false)
+
+        defaults.removePersistentDomain(forName: suiteName)
+    }
+
     @Test @MainActor func clearLoginErrorRemovesCurrentError() async {
         let suiteName = "SessionStoreTests.clearLoginErrorRemovesCurrentError"
         let defaults = makeUserDefaults(suiteName: suiteName)
@@ -89,6 +140,10 @@ struct SessionStoreTests {
             fetchTagMeta: { _ in
                 Issue.record("Mock auth should not fetch tag metadata.")
                 return TagTreeMetaDTO(label: "", tag: "", itemCount: 0, children: [])
+            },
+            fetchMemoSearchPage: { _, _, _ in
+                Issue.record("Mock auth should not fetch memos.")
+                return MemoSearchPageDTO(items: [], nextCursor: nil, hasMore: false, totalCount: 0)
             }
         )
 
@@ -98,6 +153,8 @@ struct SessionStoreTests {
         #expect(store.accessToken == AppConfiguration.mockAccessToken)
         #expect(store.currentUser == mockUser)
         #expect(store.tagTreeRoots == TagTreeNode.sampleTree)
+        #expect(store.readingMemos == ReadingMemo.samples)
+        #expect(store.readingMemosError == nil)
         #expect(tokenStorage.loadToken() == "persisted-token")
 
         defaults.removePersistentDomain(forName: suiteName)
@@ -108,6 +165,20 @@ struct SessionStoreTests {
         let defaults = makeUserDefaults(suiteName: suiteName)
         let tokenStorage = SessionTokenStorage(userDefaults: defaults, key: "accessToken")
         let currentUser = CurrentUser(username: "tester", nickname: "测试用户")
+        let memoPage = MemoSearchPageDTO(
+            items: [
+                MemoDTO(
+                    id: 3,
+                    ctUTC: [2026, 88, 10, 0, 0, 0, 0, 0, 0],
+                    mtUTC: [2026, 88, 11, 0, 0, 0, 0, 0, 0],
+                    tags: ["写作"],
+                    content: "已加载笔记"
+                )
+            ],
+            nextCursor: nil,
+            hasMore: false,
+            totalCount: 1
+        )
         let tagMeta = TagTreeMetaDTO(
             label: "",
             tag: "",
@@ -128,18 +199,193 @@ struct SessionStoreTests {
             },
             fetchTagMeta: { _ in
                 tagMeta
+            },
+            fetchMemoSearchPage: { _, _, _ in
+                memoPage
             }
         )
 
         await store.login(username: "tester", password: "secret")
+        store.selectedTag = "写作"
         store.logout()
 
         #expect(store.accessToken == nil)
         #expect(store.currentUser == nil)
+        #expect(store.selectedTag.isEmpty)
         #expect(store.tagTreeRoots.isEmpty)
+        #expect(store.readingMemos.isEmpty)
         #expect(store.tagTreeError == nil)
+        #expect(store.readingMemosError == nil)
         #expect(store.isLoadingTagTree == false)
+        #expect(store.isLoadingReadingMemos == false)
         #expect(tokenStorage.loadToken() == nil)
+
+        defaults.removePersistentDomain(forName: suiteName)
+    }
+
+    @Test @MainActor func staleReadingMemoResponseDoesNotOverwriteLoggedOutState() async {
+        let suiteName = "SessionStoreTests.staleReadingMemoResponseDoesNotOverwriteLoggedOutState"
+        let defaults = makeUserDefaults(suiteName: suiteName)
+        let tokenStorage = SessionTokenStorage(userDefaults: defaults, key: "accessToken")
+        let memoGate = MemoSearchGate()
+        let delayedPage = MemoSearchPageDTO(
+            items: [
+                MemoDTO(
+                    id: 9,
+                    ctUTC: [2026, 88, 10, 0, 0, 0, 0, 0, 0],
+                    mtUTC: [2026, 88, 10, 0, 0, 0, 0, 0, 0],
+                    tags: [],
+                    content: "过期返回"
+                )
+            ],
+            nextCursor: nil,
+            hasMore: false,
+            totalCount: 1
+        )
+
+        let store = SessionStore(
+            configuration: AppConfiguration(apiBaseURL: AppConfiguration.defaultAPIBaseURL),
+            tokenStorage: tokenStorage,
+            fetchMemoSearchPage: { _, _, _ in
+                await memoGate.wait()
+            }
+        )
+        store.accessToken = "stale-token"
+
+        let loadTask = Task {
+            await store.loadFirstPageReadingMemos()
+        }
+
+        for _ in 0..<20 {
+            if await memoGate.isSuspended {
+                break
+            }
+
+            await Task.yield()
+        }
+
+        store.logout()
+        await memoGate.resume(with: delayedPage)
+        await loadTask.value
+
+        #expect(store.accessToken == nil)
+        #expect(store.readingMemos.isEmpty)
+        #expect(store.readingMemosError == nil)
+        #expect(store.isLoadingReadingMemos == false)
+
+        defaults.removePersistentDomain(forName: suiteName)
+    }
+
+    @Test @MainActor func loadFirstPageReadingMemosUsesNormalizedSelectedTagFilter() async {
+        let suiteName = "SessionStoreTests.loadFirstPageReadingMemosUsesNormalizedSelectedTagFilter"
+        let defaults = makeUserDefaults(suiteName: suiteName)
+        let tokenStorage = SessionTokenStorage(userDefaults: defaults, key: "accessToken")
+        let page = MemoSearchPageDTO(items: [], nextCursor: nil, hasMore: false, totalCount: 0)
+
+        let store = SessionStore(
+            configuration: AppConfiguration(apiBaseURL: AppConfiguration.defaultAPIBaseURL),
+            tokenStorage: tokenStorage,
+            fetchMemoSearchPage: { _, pageSize, tag in
+                #expect(pageSize == 8)
+                #expect(tag == "写作/结构")
+                return page
+            }
+        )
+        store.accessToken = "access-token"
+        store.selectedTag = " \n写作/结构  "
+
+        await store.loadFirstPageReadingMemos()
+
+        #expect(store.readingMemos.isEmpty)
+        #expect(store.readingMemosError == nil)
+        #expect(store.isLoadingReadingMemos == false)
+
+        defaults.removePersistentDomain(forName: suiteName)
+    }
+
+    @Test @MainActor func newerTagSelectionResponseWinsOverOlderResponse() async {
+        let suiteName = "SessionStoreTests.newerTagSelectionResponseWinsOverOlderResponse"
+        let defaults = makeUserDefaults(suiteName: suiteName)
+        let tokenStorage = SessionTokenStorage(userDefaults: defaults, key: "accessToken")
+        let memoGate = TaggedMemoSearchGate()
+        let olderPage = MemoSearchPageDTO(
+            items: [
+                MemoDTO(
+                    id: 1,
+                    ctUTC: [2026, 88, 10, 0, 0, 0, 0, 0, 0],
+                    mtUTC: [2026, 88, 10, 0, 0, 0, 0, 0, 0],
+                    tags: ["写作"],
+                    content: "较早标签"
+                )
+            ],
+            nextCursor: nil,
+            hasMore: false,
+            totalCount: 1
+        )
+        let newerPage = MemoSearchPageDTO(
+            items: [
+                MemoDTO(
+                    id: 2,
+                    ctUTC: [2026, 89, 11, 0, 0, 0, 0, 0, 0],
+                    mtUTC: [2026, 89, 11, 0, 0, 0, 0, 0, 0],
+                    tags: ["方法"],
+                    content: "当前标签"
+                )
+            ],
+            nextCursor: nil,
+            hasMore: false,
+            totalCount: 1
+        )
+
+        let store = SessionStore(
+            configuration: AppConfiguration(apiBaseURL: AppConfiguration.defaultAPIBaseURL),
+            tokenStorage: tokenStorage,
+            fetchMemoSearchPage: { _, _, tag in
+                await memoGate.wait(for: tag)
+            }
+        )
+        store.accessToken = "access-token"
+        store.selectedTag = "写作"
+
+        let olderLoadTask = Task {
+            await store.loadFirstPageReadingMemos()
+        }
+
+        for _ in 0..<20 {
+            if await memoGate.isSuspended(for: "写作") {
+                break
+            }
+
+            await Task.yield()
+        }
+
+        store.selectedTag = "方法"
+        let newerLoadTask = Task {
+            await store.loadFirstPageReadingMemos()
+        }
+
+        for _ in 0..<20 {
+            if await memoGate.isSuspended(for: "方法") {
+                break
+            }
+
+            await Task.yield()
+        }
+
+        await memoGate.resume(for: "方法", with: newerPage)
+        await newerLoadTask.value
+
+        #expect(store.readingMemos.map(\.content) == ["当前标签"])
+        #expect(store.isLoadingReadingMemos == false)
+        #expect(store.readingMemosError == nil)
+
+        await memoGate.resume(for: "写作", with: olderPage)
+        await olderLoadTask.value
+
+        #expect(store.selectedTag == "方法")
+        #expect(store.readingMemos.map(\.content) == ["当前标签"])
+        #expect(store.isLoadingReadingMemos == false)
+        #expect(store.readingMemosError == nil)
 
         defaults.removePersistentDomain(forName: suiteName)
     }
@@ -152,4 +398,42 @@ private func makeUserDefaults(suiteName: String) -> UserDefaults {
 
     defaults.removePersistentDomain(forName: suiteName)
     return defaults
+}
+
+private actor MemoSearchGate {
+    private var continuation: CheckedContinuation<MemoSearchPageDTO, Never>?
+
+    var isSuspended: Bool {
+        continuation != nil
+    }
+
+    func wait() async -> MemoSearchPageDTO {
+        await withCheckedContinuation { continuation in
+            self.continuation = continuation
+        }
+    }
+
+    func resume(with page: MemoSearchPageDTO) {
+        continuation?.resume(returning: page)
+        continuation = nil
+    }
+}
+
+private actor TaggedMemoSearchGate {
+    private var continuations: [String?: CheckedContinuation<MemoSearchPageDTO, Never>] = [:]
+
+    func isSuspended(for tag: String?) -> Bool {
+        continuations[tag] != nil
+    }
+
+    func wait(for tag: String?) async -> MemoSearchPageDTO {
+        await withCheckedContinuation { continuation in
+            continuations[tag] = continuation
+        }
+    }
+
+    func resume(for tag: String?, with page: MemoSearchPageDTO) {
+        continuations[tag]?.resume(returning: page)
+        continuations[tag] = nil
+    }
 }

@@ -10,8 +10,6 @@ import SwiftUI
 struct SidebarTagTreeView: View {
     let sessionStore: SessionStore
 
-    @State private var tapInfoMessage: String?
-
     var body: some View {
         Section("标签") {
             if sessionStore.isLoadingTagTree {
@@ -28,31 +26,25 @@ struct SidebarTagTreeView: View {
                     .foregroundStyle(.secondary)
             } else {
                 OutlineGroup(sessionStore.tagTreeRoots, children: \.children) { node in
-                    Button(action: { showTapInfo(for: node) }) {
-                        Text(node.displayTitle)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .foregroundStyle(.primary)
+                    Button(action: { handleTagSelection(node.path) }) {
+                        SidebarFilterRow(title: node.displayTitle, isSelected: node.path == sessionStore.selectedTag)
                     }
                     .buttonStyle(.plain)
                     .contentShape(Rectangle())
+                    .accessibilityValue(node.path == sessionStore.selectedTag ? "已选中" : "")
                 }
             }
         }
-        .tapInfoAlert(message: $tapInfoMessage)
-    }
-
-    private func showTapInfo(for node: TagTreeNode) {
-        tapInfoMessage = """
-        控件类型：标签树节点
-        路径：\(node.path)
-        标题：\(node.displayTitle)
-        """
     }
 
     private func reloadTagTree() {
         Task {
             await sessionStore.loadTagTree()
         }
+    }
+
+    private func handleTagSelection(_ path: String) {
+        sessionStore.selectTag(path)
     }
 }
 

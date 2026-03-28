@@ -9,7 +9,7 @@ import SwiftUI
 
 struct ReadingCardView: View {
     let text: String
-    let timestamp: Date
+    let timestamp: Date?
 
     private static let chineseTimestampFormat = Date.FormatStyle()
         .year()
@@ -19,15 +19,17 @@ struct ReadingCardView: View {
         .minute()
         .locale(Locale(identifier: "zh_Hans_CN"))
 
-    private var formattedTimestamp: String {
-        timestamp.formatted(Self.chineseTimestampFormat)
+    private var formattedTimestamp: String? {
+        timestamp?.formatted(Self.chineseTimestampFormat)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(verbatim: formattedTimestamp)
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            if let formattedTimestamp {
+                Text(verbatim: formattedTimestamp)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
 
             Text(text)
                 .font(.body)

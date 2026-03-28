@@ -11,14 +11,20 @@ import Observation
 @MainActor
 @Observable
 final class SessionStore {
+    private static let readingMemoPageSize = 8
+
     var accessToken: String?
     var currentUser: CurrentUser?
+    var selectedTag = ""
     var tagTreeRoots: [TagTreeNode] = []
+    var readingMemos: [ReadingMemo] = []
     var isLoggingIn = false
     var isRestoringSession = false
     var isLoadingTagTree = false
+    var isLoadingReadingMemos = false
     var loginError: String?
     var tagTreeError: String?
+    var readingMemosError: String?
     var didAttemptRestore: Bool
 
     @ObservationIgnored private let configuration: AppConfiguration
@@ -26,6 +32,8 @@ final class SessionStore {
     @ObservationIgnored private let loginRequest: (LoginRequest) async throws -> TokenResponse
     @ObservationIgnored private let fetchCurrentUser: (String) async throws -> CurrentUser
     @ObservationIgnored private let fetchTagMeta: (String) async throws -> TagTreeMetaDTO
+    @ObservationIgnored private let fetchMemoSearchPage: (String, Int, String?) async throws -> MemoSearchPageDTO
+    @ObservationIgnored private var readingMemoRequestGeneration = 0
 
     convenience init() {
         self.init(
@@ -46,12 +54,14 @@ final class SessionStore {
         tokenStorage: SessionTokenStorage,
         loginRequest: ((LoginRequest) async throws -> TokenResponse)? = nil,
         fetchCurrentUser: ((String) async throws -> CurrentUser)? = nil,
-        fetchTagMeta: ((String) async throws -> TagTreeMetaDTO)? = nil
+        fetchTagMeta: ((String) async throws -> TagTreeMetaDTO)? = nil,
+        fetchMemoSearchPage: ((String, Int, String?) async throws -> MemoSearchPageDTO)? = nil
     ) {
         self.configuration = configuration
         self.tokenStorage = tokenStorage
 
         let apiClient = AuthAPIClient(baseURL: configuration.apiBaseURL)
+        let memoAPIClient = MemoAPIClient(baseURL: configuration.apiBaseURL)
         self.loginRequest = loginRequest ?? { request in
             try await apiClient.login(request)
         }
@@ -61,11 +71,15 @@ final class SessionStore {
         self.fetchTagMeta = fetchTagMeta ?? { token in
             try await apiClient.fetchTagMeta(token: token)
         }
+        self.fetchMemoSearchPage = fetchMemoSearchPage ?? { token, pageSize, tag in
+            try await memoAPIClient.searchMemos(token: token, pageSize: pageSize, tag: tag)
+        }
 
         if configuration.usesMockAuthentication {
             accessToken = AppConfiguration.mockAccessToken
             currentUser = configuration.mockUser
             tagTreeRoots = TagTreeNode.sampleTree
+            readingMemos = ReadingMemo.samples
             didAttemptRestore = true
         } else {
             didAttemptRestore = false
@@ -102,7 +116,10 @@ final class SessionStore {
             accessToken = tokenResponse.token
             currentUser = user
             persistTokenIfNeeded(tokenResponse.token)
-            await loadTagTree(for: tokenResponse.token)
+            async let tagTreeLoad: Void = loadTagTree(for: tokenResponse.token)
+            async let readingMemoLoad: Void = loadFirstPageReadingMemos(for: tokenResponse.token)
+            await tagTreeLoad
+            await readingMemoLoad
         } catch {
             clearAuthenticationState(shouldClearPersistedToken: shouldUsePersistentStorage)
             loginError = authUserMessage(from: error, fallback: "登录失败")
@@ -116,6 +133,14 @@ final class SessionStore {
 
     func clearLoginError() {
         loginError = nil
+    }
+
+    func selectTag(_ path: String) {
+        selectedTag = normalizedSelectedTag(from: path)
+
+        Task {
+            await loadFirstPageReadingMemos()
+        }
     }
 
     func restoreSessionIfNeeded() async {
@@ -137,7 +162,10 @@ final class SessionStore {
             let user = try await fetchCurrentUser(token)
             accessToken = token
             currentUser = user
-            await loadTagTree(for: token)
+            async let tagTreeLoad: Void = loadTagTree(for: token)
+            async let readingMemoLoad: Void = loadFirstPageReadingMemos(for: token)
+            await tagTreeLoad
+            await readingMemoLoad
         } catch {
             clearAuthenticationState(shouldClearPersistedToken: true)
         }
@@ -184,6 +212,62 @@ final class SessionStore {
         isLoadingTagTree = false
     }
 
+    func loadFirstPageReadingMemos(for token: String? = nil) async {
+        let requestGeneration = beginReadingMemoRequest()
+
+        if configuration.usesMockAuthentication {
+            guard isCurrentReadingMemoRequest(requestGeneration) else {
+                return
+            }
+
+            readingMemos = ReadingMemo.samples
+            readingMemosError = nil
+            isLoadingReadingMemos = false
+            return
+        }
+
+        guard let resolvedToken = token ?? accessToken else {
+            guard isCurrentReadingMemoRequest(requestGeneration) else {
+                return
+            }
+
+            readingMemos = []
+            readingMemosError = nil
+            isLoadingReadingMemos = false
+            return
+        }
+
+        let normalizedTag = normalizedSelectedTagValue
+        isLoadingReadingMemos = true
+        readingMemosError = nil
+
+        do {
+            let page = try await fetchMemoSearchPage(
+                resolvedToken,
+                Self.readingMemoPageSize,
+                normalizedTag
+            )
+            guard isCurrentReadingMemoRequest(requestGeneration, token: resolvedToken) else {
+                return
+            }
+
+            readingMemos = page.items.map(ReadingMemo.init(dto:))
+        } catch {
+            guard isCurrentReadingMemoRequest(requestGeneration, token: resolvedToken) else {
+                return
+            }
+
+            readingMemos = []
+            readingMemosError = authUserMessage(from: error, fallback: "笔记加载失败")
+        }
+
+        guard isCurrentReadingMemoRequest(requestGeneration, token: resolvedToken) else {
+            return
+        }
+
+        isLoadingReadingMemos = false
+    }
+
     private var shouldUsePersistentStorage: Bool {
         !configuration.usesMockAuthentication
     }
@@ -199,14 +283,46 @@ final class SessionStore {
     private func clearAuthenticationState(shouldClearPersistedToken: Bool) {
         accessToken = nil
         currentUser = nil
+        selectedTag = ""
         tagTreeRoots = []
+        readingMemos = []
         isLoadingTagTree = false
+        isLoadingReadingMemos = false
         tagTreeError = nil
+        readingMemosError = nil
+        readingMemoRequestGeneration += 1
 
         guard shouldClearPersistedToken else {
             return
         }
 
         tokenStorage.clear()
+    }
+
+    private var normalizedSelectedTagValue: String? {
+        let trimmedTag = selectedTag.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmedTag.isEmpty ? nil : trimmedTag
+    }
+
+    private func normalizedSelectedTag(from path: String) -> String {
+        let trimmedPath = path.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmedPath.isEmpty ? "" : trimmedPath
+    }
+
+    private func beginReadingMemoRequest() -> Int {
+        readingMemoRequestGeneration += 1
+        return readingMemoRequestGeneration
+    }
+
+    private func isCurrentReadingMemoRequest(_ generation: Int, token: String? = nil) -> Bool {
+        guard readingMemoRequestGeneration == generation else {
+            return false
+        }
+
+        guard let token else {
+            return true
+        }
+
+        return accessToken == token
     }
 }

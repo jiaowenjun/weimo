@@ -22,6 +22,15 @@ struct SidebarView: View {
                     .accessibilityLabel(currentUser.displayName)
             }
 
+            Section {
+                Button(action: handleSelectAllMemos) {
+                    SidebarFilterRow(title: "全部笔记", isSelected: sessionStore.selectedTag.isEmpty)
+                }
+                .buttonStyle(.plain)
+                .contentShape(Rectangle())
+                .accessibilityValue(sessionStore.selectedTag.isEmpty ? "已选中" : "")
+            }
+
             SidebarTagTreeView(sessionStore: sessionStore)
         }
         .listStyle(.sidebar)
@@ -61,6 +70,10 @@ struct SidebarView: View {
 
     private func handleLogout() {
         sessionStore.logout()
+    }
+
+    private func handleSelectAllMemos() {
+        sessionStore.selectTag("")
     }
 }
 

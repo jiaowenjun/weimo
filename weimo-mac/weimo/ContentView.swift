@@ -24,7 +24,7 @@ struct ContentView: View {
                         SidebarView(sessionStore: sessionStore)
                             .navigationSplitViewColumnWidth(min: 200, ideal: 240)
                     } detail: {
-                        ReadingCardsView()
+                        ReadingCardsView(sessionStore: sessionStore)
                     }
                 }
                 .toolbar {

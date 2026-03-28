@@ -17,38 +17,37 @@ export function HomePageFeature() {
   const primaryMotion = reduceMotion
     ? { initial: false as const }
     : {
-        initial: pagePrimaryRevealPreset.initial,
-        animate: pagePrimaryRevealPreset.animate,
-        transition: pagePrimaryRevealPreset.transition,
-      };
+      initial: pagePrimaryRevealPreset.initial,
+      animate: pagePrimaryRevealPreset.animate,
+      transition: pagePrimaryRevealPreset.transition,
+    };
 
   const secondaryMotion = reduceMotion
     ? { initial: false as const }
     : {
-        initial: pageSecondaryRevealPreset.initial,
-        animate: pageSecondaryRevealPreset.animate,
-        transition: pageSecondaryRevealPreset.transition,
-      };
+      initial: pageSecondaryRevealPreset.initial,
+      animate: pageSecondaryRevealPreset.animate,
+      transition: pageSecondaryRevealPreset.transition,
+    };
 
   return (
     <main className="home-root min-h-screen">
       <div className="home-shell">
         <header className="home-nav">
           <Link href="/" className="text-base font-semibold tracking-[-0.03em] text-foreground">
-            weimo
+            weimo · 维摩
           </Link>
         </header>
 
         <section className="home-hero">
           <m.div {...primaryMotion} className="home-hero-copy">
-            <p className="text-xs uppercase tracking-[0.34em] text-muted-foreground">Weimo Notes</p>
             <h1 className="home-hero-title">
-              先记下来，
+              微小的记录，
               <br />
-              再慢慢长成答案。
+              也能清净思绪。
             </h1>
             <p className="home-hero-body">
-              weimo 把记录、标记、回看放进同一条流。你只需要写下当下。
+              以极轻的方式承接每个微小念头，让记录回到清净本心，思绪自然流入答案。
             </p>
 
             <div className="home-hero-actions">

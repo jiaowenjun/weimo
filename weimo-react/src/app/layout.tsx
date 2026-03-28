@@ -4,8 +4,8 @@ import "@/app/globals.css";
 import { AppProviders } from "@/components/providers/app-providers";
 
 export const metadata: Metadata = {
-  title: "weimo",
-  description: "一个克制、安静、专注于记录流的笔记工作台。",
+  title: "weimo · 维摩",
+  description: "以极轻的方式承接每个微小念头，让记录回到清净本心，思绪自然流入答案。",
 };
 
 export default function RootLayout({

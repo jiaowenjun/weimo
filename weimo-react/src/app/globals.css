@@ -514,18 +514,31 @@
 
     .home-nav {
       gap: 0.85rem;
-      padding-block: 0.95rem 0.65rem;
+      padding-block: 1rem 0.98rem;
     }
 
     .home-hero {
       min-height: unset;
-      gap: 0.95rem;
-      padding-block: 0.3rem 0.65rem;
+      gap: 1.25rem;
+      padding-block: 0.95rem 1.1rem;
     }
 
     .home-hero-copy {
       opacity: 1 !important;
       transform: none !important;
+    }
+
+    .home-hero-title {
+      line-height: 1.05;
+    }
+
+    .home-hero-body {
+      margin-top: 1.5rem;
+      line-height: 1.88;
+    }
+
+    .home-hero-actions {
+      margin-top: 1.95rem;
     }
 
     .home-hero-visual {

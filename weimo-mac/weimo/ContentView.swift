@@ -15,13 +15,13 @@ struct ContentView: View {
 
     var body: some View {
         Group {
-            if let currentUser = sessionStore.currentUser {
+            if sessionStore.currentUser != nil {
                 ZStack {
                     WindowBackgroundView()
                         .ignoresSafeArea()
 
                     NavigationSplitView {
-                        SidebarView(currentUser: currentUser, onLogout: handleLogout)
+                        SidebarView(sessionStore: sessionStore)
                             .navigationSplitViewColumnWidth(min: 200, ideal: 240)
                     } detail: {
                         ReadingCardsView()
@@ -44,10 +44,6 @@ struct ContentView: View {
         控件类型：工具栏按钮
         标题：新建
         """
-    }
-
-    private func handleLogout() {
-        sessionStore.logout()
     }
 }
 

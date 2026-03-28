@@ -13,27 +13,30 @@ struct SessionRestoreView: View {
             WindowBackgroundView()
                 .ignoresSafeArea()
 
-            VStack(spacing: 16) {
+            VStack(spacing: 14) {
                 ProgressView()
                     .controlSize(.large)
 
-                Text("正在恢复会话…")
-                    .font(.title3.weight(.semibold))
+                Text("正在恢复会话")
+                    .font(.title3)
+                    .bold()
+                    .accessibilityIdentifier("restoreSessionTitle")
 
-                Text("请稍候，我们正在验证已保存的登录状态。")
-                    .font(.body)
+                Text("正在验证已保存的登录状态。")
+                    .font(.callout)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }
-            .padding(36)
-            .frame(width: 360)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .padding(28)
+            .frame(width: 332)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 24))
             .overlay {
-                RoundedRectangle(cornerRadius: 28, style: .continuous)
-                    .strokeBorder(.white.opacity(0.22))
+                RoundedRectangle(cornerRadius: 24)
+                    .strokeBorder(.quaternary, lineWidth: 1)
             }
-            .shadow(color: .black.opacity(0.12), radius: 24, y: 14)
+            .shadow(color: .black.opacity(0.08), radius: 18, y: 10)
             .padding(40)
+            .accessibilityIdentifier("restoreSessionPanel")
         }
         .frame(minWidth: 820, minHeight: 560)
     }

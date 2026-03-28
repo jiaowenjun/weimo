@@ -8,22 +8,34 @@
 import SwiftUI
 
 struct SidebarTagTreeView: View {
+    let sessionStore: SessionStore
+
     @State private var tapInfoMessage: String?
 
     var body: some View {
         Section("标签") {
-            OutlineGroup(TagTreeNode.sampleTree, children: \.children) { node in
-                Text(node.displayTitle)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .foregroundStyle(.primary)
-                    .overlay {
-                        Color.clear
-                            .contentShape(Rectangle())
-                            .onTapGesture {
-                                showTapInfo(for: node)
-                            }
-                            .accessibilityHidden(true)
+            if sessionStore.isLoadingTagTree {
+                ProgressView("加载标签中…")
+                    .foregroundStyle(.secondary)
+            } else if let tagTreeError = sessionStore.tagTreeError {
+                Text(tagTreeError)
+                    .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Button("重试", action: reloadTagTree)
+            } else if sessionStore.tagTreeRoots.isEmpty {
+                Text("暂无标签")
+                    .foregroundStyle(.secondary)
+            } else {
+                OutlineGroup(sessionStore.tagTreeRoots, children: \.children) { node in
+                    Button(action: { showTapInfo(for: node) }) {
+                        Text(node.displayTitle)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .foregroundStyle(.primary)
                     }
+                    .buttonStyle(.plain)
+                    .contentShape(Rectangle())
+                }
             }
         }
         .tapInfoAlert(message: $tapInfoMessage)
@@ -36,10 +48,22 @@ struct SidebarTagTreeView: View {
         标题：\(node.displayTitle)
         """
     }
+
+    private func reloadTagTree() {
+        Task {
+            await sessionStore.loadTagTree()
+        }
+    }
 }
 
 #Preview {
     List {
-        SidebarTagTreeView()
+        SidebarTagTreeView(sessionStore: SessionStore(
+            configuration: AppConfiguration(
+                apiBaseURL: AppConfiguration.defaultAPIBaseURL,
+                usesMockAuthentication: true,
+                mockUser: CurrentUser(username: "preview-user", nickname: "预览用户")
+            )
+        ))
     }
 }

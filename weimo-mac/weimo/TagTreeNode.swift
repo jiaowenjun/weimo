@@ -7,14 +7,26 @@
 
 import Foundation
 
-struct TagTreeNode: Identifiable, Equatable {
+struct TagTreeNode: Identifiable, Equatable, Sendable {
     let path: String
+    let label: String?
     let children: [TagTreeNode]?
 
     var id: String { path }
 
     var displayTitle: String {
-        path.split(separator: "/").last.map(String.init) ?? path
+        let trimmedLabel = label?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !trimmedLabel.isEmpty {
+            return trimmedLabel
+        }
+
+        return path.split(separator: "/").last.map(String.init) ?? path
+    }
+
+    init(path: String, label: String? = nil, children: [TagTreeNode]? = nil) {
+        self.path = path
+        self.label = label
+        self.children = children
     }
 }
 
@@ -27,6 +39,10 @@ extension TagTreeNode {
 
     static func buildTree(from paths: [String]) -> [TagTreeNode] {
         buildTree(from: uniquePaths(in: paths), depth: 0, prefix: [])
+    }
+
+    static func sidebarRoots(from root: TagTreeMetaDTO) -> [TagTreeNode] {
+        root.children.map(Self.init(meta:))
     }
 
     private static func uniquePaths(in paths: [String]) -> [String] {
@@ -86,5 +102,13 @@ extension TagTreeNode {
                 children: childNodes.isEmpty ? nil : childNodes
             )
         }
+    }
+
+    private init(meta: TagTreeMetaDTO) {
+        path = meta.tag
+        label = meta.label
+
+        let childNodes = meta.children.map(Self.init(meta:))
+        children = childNodes.isEmpty ? nil : childNodes
     }
 }

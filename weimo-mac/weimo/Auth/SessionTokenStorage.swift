@@ -8,11 +8,29 @@
 import Foundation
 
 struct SessionTokenStorage {
+    static let userDefaultsSuiteEnvironmentKey = "WEIMO_AUTH_USER_DEFAULTS_SUITE"
+
     private let userDefaults: UserDefaults
     private let key: String
 
-    init(userDefaults: UserDefaults = .standard, key: String = "weimo.auth.accessToken") {
-        self.userDefaults = userDefaults
+    init(
+        environment: [String: String] = ProcessInfo.processInfo.environment,
+        userDefaults: UserDefaults? = nil,
+        key: String = "weimo.auth.accessToken"
+    ) {
+        if let userDefaults {
+            self.userDefaults = userDefaults
+        } else if
+            let suiteName = environment[Self.userDefaultsSuiteEnvironmentKey]?
+                .trimmingCharacters(in: .whitespacesAndNewlines),
+            !suiteName.isEmpty,
+            let suiteDefaults = UserDefaults(suiteName: suiteName)
+        {
+            self.userDefaults = suiteDefaults
+        } else {
+            self.userDefaults = .standard
+        }
+
         self.key = key
     }
 

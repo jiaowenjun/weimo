@@ -1,94 +1,141 @@
-//
-//  LoginView.swift
-//  weimo
-//
-//  Created by Codex on 2026/3/28.
-//
-
+import AppKit
 import SwiftUI
 
 struct LoginView: View {
+    private enum Field: Hashable {
+        case account
+        case password
+    }
+
     let sessionStore: SessionStore
 
     @State private var account = ""
     @State private var password = ""
+    @State private var isShowingLoginErrorAlert = false
+    @FocusState private var focusedField: Field?
 
     var body: some View {
         ZStack {
             WindowBackgroundView()
                 .ignoresSafeArea()
 
-            VStack(alignment: .leading, spacing: 28) {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("欢迎来到 weimo")
-                        .font(.largeTitle.weight(.semibold))
+            VStack(alignment: .leading, spacing: 22) {
+                Text("登录到 weimo")
+                    .font(.title2)
+                    .bold()
+                    .accessibilityIdentifier("loginTitle")
 
-                    Text("使用已有账号连接 Weimo 服务并继续进入笔记工作台。")
-                        .font(.body)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 18) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("用户名")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+
+                        TextField("输入用户名", text: $account)
+                            .textFieldStyle(.plain)
+                            .focused($focusedField, equals: .account)
+                            .submitLabel(.next)
+                            .onSubmit {
+                                focusedField = .password
+                            }
+                            .disabled(sessionStore.isLoggingIn)
+                            .accessibilityLabel("用户名")
+                            .accessibilityIdentifier("loginUsernameField")
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 10)
+                            .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 12))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 12)
+                                    .strokeBorder(borderColor(for: .account), lineWidth: borderLineWidth(for: .account))
+                            }
+                    }
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("密码")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+
+                        SecureField("输入密码", text: $password)
+                            .textFieldStyle(.plain)
+                            .focused($focusedField, equals: .password)
+                            .submitLabel(.go)
+                            .onSubmit(handleLogin)
+                            .disabled(sessionStore.isLoggingIn)
+                            .accessibilityLabel("密码")
+                            .accessibilityIdentifier("loginPasswordField")
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 10)
+                            .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 12))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 12)
+                                    .strokeBorder(borderColor(for: .password), lineWidth: borderLineWidth(for: .password))
+                            }
+                    }
                 }
 
-                VStack(spacing: 16) {
-                    TextField("用户名", text: $account)
-                        .textFieldStyle(.roundedBorder)
-
-                    SecureField("密码", text: $password)
-                        .textFieldStyle(.roundedBorder)
-                }
-
-                if let loginError = sessionStore.loginError {
-                    Text(loginError)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 12)
-                        .background(.red.opacity(0.1), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                .strokeBorder(.red.opacity(0.2))
-                        }
-                        .foregroundStyle(.red)
-                        .font(.body)
-                }
-
-                HStack(spacing: 12) {
+                HStack(spacing: 10) {
                     Button("取消", role: .cancel, action: handleCancel)
                         .keyboardShortcut(.cancelAction)
+                        .disabled(sessionStore.isLoggingIn)
 
                     Spacer(minLength: 16)
 
-                    Button(action: handleLogin) {
-                        HStack(spacing: 8) {
-                            if sessionStore.isLoggingIn {
-                                ProgressView()
-                                    .controlSize(.small)
-                            }
-
-                            Text(sessionStore.isLoggingIn ? "登录中…" : "登录")
-                        }
-                        .frame(minWidth: 92)
-                    }
-                    .disabled(sessionStore.isLoggingIn)
+                    Button("登录", action: handleLogin)
                         .keyboardShortcut(.defaultAction)
+                        .disabled(sessionStore.isLoggingIn)
+                        .accessibilityIdentifier("loginSubmitButton")
+
+                    if sessionStore.isLoggingIn {
+                        ProgressView()
+                            .controlSize(.small)
+                            .accessibilityIdentifier("loginProgressIndicator")
+                    }
                 }
             }
-            .padding(36)
-            .frame(width: 420)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .padding(28)
+            .frame(width: 372)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 24))
             .overlay {
-                RoundedRectangle(cornerRadius: 28, style: .continuous)
-                    .strokeBorder(.white.opacity(0.22))
+                RoundedRectangle(cornerRadius: 24)
+                    .strokeBorder(.quaternary, lineWidth: 1)
             }
-            .shadow(color: .black.opacity(0.12), radius: 24, y: 14)
+            .shadow(color: .black.opacity(0.08), radius: 18, y: 10)
             .padding(40)
+            .accessibilityIdentifier("loginPanel")
+            .defaultFocus($focusedField, .account)
         }
         .frame(minWidth: 820, minHeight: 560)
+        .onChange(of: sessionStore.loginError) { _, newValue in
+            isShowingLoginErrorAlert = newValue != nil
+        }
+        .alert("无法登录", isPresented: $isShowingLoginErrorAlert, presenting: sessionStore.loginError) { _ in
+            Button("好", role: .cancel, action: dismissLoginError)
+        } message: { loginError in
+            Text(loginError)
+        }
     }
 
     private func handleLogin() {
         Task {
             await sessionStore.login(username: account, password: password)
         }
+    }
+
+    private func dismissLoginError() {
+        isShowingLoginErrorAlert = false
+        sessionStore.clearLoginError()
+    }
+
+    private func borderColor(for field: Field) -> Color {
+        if focusedField == field {
+            return .accentColor.opacity(0.55)
+        }
+
+        return Color(nsColor: .separatorColor).opacity(0.45)
+    }
+
+    private func borderLineWidth(for field: Field) -> CGFloat {
+        focusedField == field ? 1.5 : 1
     }
 
     private func handleCancel() {

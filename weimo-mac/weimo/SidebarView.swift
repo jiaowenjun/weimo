@@ -8,19 +8,21 @@
 import SwiftUI
 
 struct SidebarView: View {
-    let currentUser: CurrentUser
-    let onLogout: () -> Void
+    let sessionStore: SessionStore
 
     @State private var isShowingSettings = false
     @State private var tapInfoMessage: String?
 
     var body: some View {
         List {
-            Text(currentUser.displayName)
-                .accessibilityElement()
-                .accessibilityIdentifier("sidebarDisplayName")
-                .accessibilityLabel(currentUser.displayName)
-            SidebarTagTreeView()
+            if let currentUser = sessionStore.currentUser {
+                Text(currentUser.displayName)
+                    .accessibilityElement()
+                    .accessibilityIdentifier("sidebarDisplayName")
+                    .accessibilityLabel(currentUser.displayName)
+            }
+
+            SidebarTagTreeView(sessionStore: sessionStore)
         }
         .listStyle(.sidebar)
         .toolbar {
@@ -28,7 +30,7 @@ struct SidebarView: View {
                 Button("设置", systemImage: "gearshape", action: handleShowSettingsInfo)
                     .help("设置")
 
-                Button("登出", systemImage: "rectangle.portrait.and.arrow.right", action: onLogout)
+                Button("登出", systemImage: "rectangle.portrait.and.arrow.right", action: handleLogout)
                     .help("登出")
             }
         }
@@ -56,11 +58,20 @@ struct SidebarView: View {
         标题：设置
         """
     }
+
+    private func handleLogout() {
+        sessionStore.logout()
+    }
 }
 
 #Preview {
     SidebarView(
-        currentUser: CurrentUser(username: "preview-user", nickname: "预览用户"),
-        onLogout: {}
+        sessionStore: SessionStore(
+            configuration: AppConfiguration(
+                apiBaseURL: AppConfiguration.defaultAPIBaseURL,
+                usesMockAuthentication: true,
+                mockUser: CurrentUser(username: "preview-user", nickname: "预览用户")
+            )
+        )
     )
 }

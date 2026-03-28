@@ -46,6 +46,14 @@ actor AuthAPIClient {
         return try await send(request, as: CurrentUser.self)
     }
 
+    func fetchTagMeta(token: String) async throws -> TagTreeMetaDTO {
+        var request = URLRequest(url: baseURL.appending(path: "tag/meta"))
+        request.httpMethod = "GET"
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        return try await send(request, as: TagTreeMetaDTO.self)
+    }
+
     private func send<Response: Decodable>(_ request: URLRequest, as responseType: Response.Type) async throws -> Response {
         let (data, response) = try await session.data(for: request)
 

@@ -50,6 +50,7 @@ struct ReadingCardsView: View {
             .padding(.vertical, 36)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .id(sessionStore.selectedTag)
     }
 
     private func reloadReadingMemos() {

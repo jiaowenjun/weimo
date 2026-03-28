@@ -14,7 +14,7 @@ struct TagTreeNode: Identifiable, Equatable {
     var id: String { path }
 
     var displayTitle: String {
-        "#\(path)"
+        path.split(separator: "/").last.map(String.init) ?? path
     }
 }
 

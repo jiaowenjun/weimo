@@ -85,6 +85,7 @@
   }
 
   @supports (overflow: clip) {
+
     html,
     body {
       overflow-x: clip;
@@ -125,21 +126,17 @@
   .home-root::before {
     left: -14%;
     top: -26%;
-    background: radial-gradient(
-      circle at 40% 40%,
-      hsl(var(--primary) / 0.2),
-      transparent 72%
-    );
+    background: radial-gradient(circle at 40% 40%,
+        hsl(var(--primary) / 0.2),
+        transparent 72%);
   }
 
   .home-root::after {
     right: -24%;
     top: 8%;
-    background: radial-gradient(
-      circle at 54% 46%,
-      hsl(var(--accent-foreground) / 0.08),
-      transparent 76%
-    );
+    background: radial-gradient(circle at 54% 46%,
+        hsl(var(--accent-foreground) / 0.08),
+        transparent 76%);
   }
 
   .home-shell {
@@ -314,8 +311,8 @@
   .home-hero-search {
     margin-left: auto;
     display: flex;
-    flex: 1 1 10.5rem;
-    max-width: 12rem;
+    flex: 1 1 8rem;
+    max-width: 10rem;
     min-width: 0;
     align-items: center;
     gap: 0.55rem;
@@ -401,11 +398,9 @@
     margin-top: 1.55rem;
     border-radius: 1.5rem;
     border: 1px solid hsl(var(--border) / 0.78);
-    background: linear-gradient(
-      130deg,
-      hsl(var(--panel) / 0.94),
-      hsl(var(--panel-soft) / 0.8)
-    );
+    background: linear-gradient(130deg,
+        hsl(var(--panel) / 0.94),
+        hsl(var(--panel-soft) / 0.8));
     box-shadow: 0 24px 64px -44px rgba(30, 24, 19, 0.28);
   }
 
@@ -608,6 +603,18 @@
       font-size: 3rem;
       line-height: 1.02;
       letter-spacing: -0.04em;
+    }
+  }
+
+  @media (min-width: 768px) and (max-width: 1000px) {
+    .home-hero-mock {
+      grid-template-columns: minmax(0, 1fr);
+      min-height: 500px;
+    }
+
+    .home-hero-mock-sidebar {
+      display: none;
+      border-right: 0;
     }
   }
 
@@ -1049,7 +1056,7 @@
   background: var(--md-table-fill);
 }
 
-.markdown-scroll-block > table {
+.markdown-scroll-block>table {
   width: max-content;
   min-width: 100%;
 }
@@ -1210,11 +1217,9 @@
 }
 
 .dark .home-final-cta {
-  background: linear-gradient(
-    130deg,
-    hsl(var(--panel) / 0.92),
-    hsl(var(--panel-soft) / 0.74)
-  );
+  background: linear-gradient(130deg,
+      hsl(var(--panel) / 0.92),
+      hsl(var(--panel-soft) / 0.74));
 }
 
 @media (prefers-reduced-motion: reduce) {

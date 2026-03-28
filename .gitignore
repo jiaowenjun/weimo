@@ -9,3 +9,4 @@ xcuserdata/
 .swift-module-cache
 .swift-build
 .xcode-deriveddata/
+tsconfig.tsbuildinfo

@@ -26,6 +26,8 @@ Client Browser
 | 80 / 443    | ✔      | Nginx          |
 | 3000 / 8000 | ✘（仅本机） | Next.js / Axum |
 
+上表中 **3000 / 8000 为默认端口**；若本机已被其他进程占用，可按 [§4.3](#43-端口被占用时的调整) 成组修改，并保证 Nginx、`weimo-web`、（必要时）后端二进制与之一致。
+
 这样设计的原因：
 
 * API 与前端均不暴露公网，提高安全性
@@ -70,6 +72,8 @@ cargo -V
 node -v
 pnpm -v
 ```
+
+**生产建议：** 若后续用 systemd 跑 `weimo-web`，请尽量按上文使用 **corepack** 激活 pnpm，使可执行文件落在系统 PATH（如 `/usr/bin`）下；若改用用户目录安装（standalone 脚本、`npm install -g` 到用户前缀等），则必须在 unit 里显式配置 `PATH`（见 [§4.2](#42-weimo-webservicenextjs)）。
 
 ---
 
@@ -144,6 +148,18 @@ EOF
 
 ## 4.2 weimo-web.service（Next.js）
 
+`systemd` 的 `[Service]` 环境**不会**读取登录 shell 的 `~/.profile`，也不会展开你本机的 `$PATH`。若 pnpm 只装在用户目录下，`ExecStart` 里会出现 **找不到 pnpm**。做法：把 pnpm **所在目录**（`dirname "$(command -v pnpm)"`）放到 `PATH` 最前面。
+
+**不要**在 unit 里写 `Environment=PATH=$PATH` 指望继承当前终端——写入文件时不会按你的交互会话展开。
+
+在生成 unit 前，用**与 `User=` 相同的部署用户**执行：
+
+```bash
+PNPM_DIR="$(dirname "$(command -v pnpm)")"
+```
+
+然后写入服务（建议保留 `Environment=PATH=...`：用户目录安装时必需；corepack 下 `PNPM_DIR` 多为 `/usr/bin`，保留同样安全）：
+
 ```bash
 cat <<EOF | sudo tee /etc/systemd/system/weimo-web.service
 [Unit]
@@ -155,6 +171,7 @@ Wants=weimo-server.service
 Type=simple
 User=${WEIMO_USER}
 WorkingDirectory=${WEIMO_ROOT}/weimo-react
+Environment=PATH=${PNPM_DIR}:/usr/local/bin:/usr/bin:/bin
 Environment=NODE_ENV=production
 Environment=WEIMO_SERVER_URL=http://127.0.0.1:8000
 Environment=NEXT_PUBLIC_API_BASE_URL=/api
@@ -166,6 +183,39 @@ LimitNOFILE=65535
 [Install]
 WantedBy=multi-user.target
 EOF
+```
+
+## 4.3 端口被占用时的调整
+
+先查看占用进程（无权限时加 `sudo`）：
+
+```bash
+sudo ss -ltnp | grep -E ':3000|:8000'
+```
+
+**方案 A：释放端口**  
+结束占用该端口的其他服务或进程，仍使用默认 3000 / 8000。
+
+**方案 B：改用其他端口**  
+须多处保持一致，避免 Nginx、`WEIMO_SERVER_URL` 与真实监听不符。
+
+| 组件 | 需修改处 |
+| ---- | -------- |
+| Next.js | `weimo-web.service` 的 `ExecStart` 中 `--port <前端端口>` |
+| Nginx | `location /` 的 `proxy_pass http://127.0.0.1:<前端端口>` |
+| API（仅当改后端端口） | `location /api/` 的 `proxy_pass` 目标端口；`weimo-web` 中 `WEIMO_SERVER_URL=http://127.0.0.1:<后端端口>`；**并**修改 `weimo-server` 源码中的监听端口（当前为写死的 `8000`）后执行 `cargo build --release`，再重启 `weimo-server` |
+
+说明：
+
+* **仅 3000 被占用**：改前端 `--port` 与 Nginx 的 `location /` 即可，`WEIMO_SERVER_URL` 仍指向本机 API（默认 `8000`）即可。
+* **改 API 端口**：除 Nginx、`WEIMO_SERVER_URL`、重新构建前端（若构建期依赖该 URL）外，必须处理后端二进制——当前仓库中 `weimo-server` 在源码里绑定 `8000`，无单独命令行参数或环境变量覆盖。
+
+修改后：
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl restart weimo-server weimo-web
+sudo nginx -t && sudo systemctl reload nginx
 ```
 
 ---
@@ -318,6 +368,22 @@ X-Forwarded-Proto https
 ```
 WEIMO_COOKIE_SECURE=true
 ```
+
+## 10.3 `weimo-web` 启动失败 / 找不到 `pnpm`
+
+典型日志：`pnpm: command not found`，或 `exec` 相关失败。
+
+处理：按 [§4.2](#42-weimo-webservicenextjs) 设置 `PNPM_DIR` 与 `Environment=PATH=${PNPM_DIR}:...`，`sudo systemctl daemon-reload` 后 `sudo systemctl restart weimo-web`。查看日志：
+
+```bash
+sudo journalctl -u weimo-web -n 50 --no-pager
+```
+
+## 10.4 端口被占用导致服务起不来
+
+现象：`weimo-web` 或 `weimo-server` 反复重启，日志中出现 `Address already in use` 或监听失败。
+
+处理：先按 [§4.3](#43-端口被占用时的调整) 用 `ss` 确认占用进程；再选择释放端口，或按该节表格成组修改端口与 Nginx / 环境变量 /（必要时）后端源码。
 
 ---
 

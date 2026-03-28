@@ -27,10 +27,9 @@ final class weimoUITests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
 
-        XCTAssertTrue(app.staticTexts["No Features Yet"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["This app shell is intentionally blank for future work."].exists)
-        XCTAssertFalse(app.buttons["Add Item"].exists)
-        XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "Item at ")).firstMatch.exists)
+        XCTAssertTrue(app.staticTexts["张三"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["标签"].exists)
+        XCTAssertTrue(app.staticTexts["写作"].exists)
     }
 
     @MainActor

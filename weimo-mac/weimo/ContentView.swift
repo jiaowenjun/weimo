@@ -8,6 +8,8 @@
 import SwiftUI
 
 struct ContentView: View {
+    @State private var searchText = ""
+
     var body: some View {
         ZStack {
             WindowBackgroundView()
@@ -26,6 +28,7 @@ struct ContentView: View {
                     .help("新建")
             }
         }
+        .searchable(text: $searchText, placement: .toolbar, prompt: "搜索")
     }
 
     private func handleCreate() {

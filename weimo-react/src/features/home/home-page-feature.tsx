@@ -65,7 +65,7 @@ export function HomePageFeature() {
           <Link href="/" className="text-base font-semibold tracking-[-0.03em] text-foreground">
             weimo
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="home-nav-actions">
             {!loggedIn ? (
               <Button asChild variant="ghost" size="sm">
                 <Link href="/register">注册</Link>
@@ -80,31 +80,41 @@ export function HomePageFeature() {
         <section className="home-hero">
           <m.div {...primaryMotion} className="home-hero-copy">
             <p className="text-xs uppercase tracking-[0.34em] text-muted-foreground">Weimo Notes</p>
-            <h1 className="mt-5 font-serif text-5xl leading-[0.94] tracking-[-0.048em] text-foreground lg:text-6xl">
+            <h1 className="home-hero-title">
               先记下来，
               <br />
               再慢慢长成答案。
             </h1>
-            <p className="mt-6 max-w-[28rem] text-base leading-8 text-muted-foreground">
+            <p className="home-hero-body">
               weimo 把记录、标记、回看放进同一条流。你只需要写下当下。
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Button asChild size="lg">
+            <div className="home-hero-actions">
+              <Button asChild size="lg" className="w-full justify-center lg:w-auto">
                 <Link href={loggedIn ? "/me" : "/login"}>
                   {loggedIn ? "进入工作台" : "立即开始"}
                   <ArrowRight />
                 </Link>
               </Button>
               {!loggedIn ? (
-                <Button asChild size="lg" variant="outline">
+                <Button
+                  asChild
+                  size="lg"
+                  variant="outline"
+                  className="w-full justify-center lg:w-auto"
+                >
                   <Link href="/register">
                     <PenSquare />
                     创建账号
                   </Link>
                 </Button>
               ) : (
-                <Button asChild size="lg" variant="outline">
+                <Button
+                  asChild
+                  size="lg"
+                  variant="outline"
+                  className="w-full justify-center lg:w-auto"
+                >
                   <Link href="/me">
                     <DoorOpen />
                     查看记录流
@@ -150,22 +160,27 @@ export function HomePageFeature() {
           <div className="home-final-cta-inner">
             <div>
               <p className="text-xs uppercase tracking-[0.28em] text-muted-foreground">Start Today</p>
-              <h2 className="mt-4 font-serif text-4xl leading-[1.02] tracking-[-0.04em] text-foreground lg:text-5xl">
+              <h2 className="home-final-cta-title">
                 把每个念头留住，
                 <br />
                 再决定它去哪。
               </h2>
             </div>
 
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <Button asChild size="lg">
+            <div className="home-final-cta-actions">
+              <Button asChild size="lg" className="w-full justify-center lg:w-auto">
                 <Link href={loggedIn ? "/me" : "/login"}>
                   {loggedIn ? "继续记录" : "登录开始"}
                   <ArrowRight />
                 </Link>
               </Button>
               {!loggedIn ? (
-                <Button asChild size="lg" variant="outline">
+                <Button
+                  asChild
+                  size="lg"
+                  variant="outline"
+                  className="w-full justify-center lg:w-auto"
+                >
                   <Link href="/register">免费注册</Link>
                 </Button>
               ) : null}

@@ -10,3 +10,4 @@ xcuserdata/
 .swift-build
 .xcode-deriveddata/
 tsconfig.tsbuildinfo
+.playwright-cli/

@@ -8,6 +8,8 @@
 import SwiftUI
 
 struct SidebarView: View {
+    let onLogout: () -> Void
+
     @State private var isShowingSettings = false
     @State private var tapInfoMessage: String?
     private let displayName = "张三"
@@ -19,9 +21,12 @@ struct SidebarView: View {
         }
         .listStyle(.sidebar)
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
+            ToolbarItemGroup(placement: .primaryAction) {
                 Button("设置", systemImage: "gearshape", action: handleShowSettingsInfo)
                     .help("设置")
+
+                Button("登出", systemImage: "rectangle.portrait.and.arrow.right", action: onLogout)
+                    .help("登出")
             }
         }
         .sheet(isPresented: $isShowingSettings) {
@@ -51,5 +56,5 @@ struct SidebarView: View {
 }
 
 #Preview {
-    SidebarView()
+    SidebarView(onLogout: {})
 }

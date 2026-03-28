@@ -13,7 +13,7 @@ struct AppRootView: View {
     var body: some View {
         Group {
             if isLoggedIn {
-                ContentView()
+                ContentView(onLogout: handleLogout)
             } else {
                 LoginView(onLogin: handleLogin)
             }
@@ -22,6 +22,10 @@ struct AppRootView: View {
 
     private func handleLogin() {
         isLoggedIn = true
+    }
+
+    private func handleLogout() {
+        isLoggedIn = false
     }
 }
 

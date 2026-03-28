@@ -8,6 +8,8 @@
 import SwiftUI
 
 struct ContentView: View {
+    let onLogout: () -> Void
+
     @State private var searchText = ""
     @State private var tapInfoMessage: String?
 
@@ -17,7 +19,7 @@ struct ContentView: View {
                 .ignoresSafeArea()
 
             NavigationSplitView {
-                SidebarView()
+                SidebarView(onLogout: onLogout)
                     .navigationSplitViewColumnWidth(min: 180, ideal: 220)
             } detail: {
                 ReadingCardsView()
@@ -42,5 +44,5 @@ struct ContentView: View {
 }
 
 #Preview {
-    ContentView()
+    ContentView(onLogout: {})
 }

@@ -20,6 +20,15 @@ struct ContentView: View {
                 ReadingCardsView()
             }
         }
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button("新建", systemImage: "plus", action: handleCreate)
+                    .help("新建")
+            }
+        }
+    }
+
+    private func handleCreate() {
     }
 }
 

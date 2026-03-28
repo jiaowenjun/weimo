@@ -1,4 +1,0 @@
-interface:
-  display_name: "Weimo Mac UI Test Diagnostics"
-  short_description: "Diagnose weimo-mac command-line UI test runner failures"
-  default_prompt: "Use $weimo-mac-ui-test-diagnostics to diagnose a weimo-mac macOS UI test failure from xcodebuild logs or xcresult artifacts."

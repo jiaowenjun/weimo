@@ -141,8 +141,8 @@ struct WindowBackgroundView: View {
                 Rectangle()
                     .fill(
                         isDarkMode
-                            ? .regularMaterial.opacity(0.12)
-                            : .thinMaterial.opacity(0.18)
+                            ? AnyShapeStyle(.regularMaterial.opacity(0.12))
+                            : AnyShapeStyle(.thinMaterial.opacity(0.18))
                     )
 
                 if isDarkMode {

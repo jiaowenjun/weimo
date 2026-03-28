@@ -9,6 +9,7 @@ import SwiftUI
 
 struct ContentView: View {
     @State private var searchText = ""
+    @State private var tapInfoMessage: String?
 
     var body: some View {
         ZStack {
@@ -29,9 +30,14 @@ struct ContentView: View {
             }
         }
         .searchable(text: $searchText, placement: .toolbar, prompt: "搜索")
+        .tapInfoAlert(message: $tapInfoMessage)
     }
 
     private func handleCreate() {
+        tapInfoMessage = """
+        控件类型：工具栏按钮
+        标题：新建
+        """
     }
 }
 

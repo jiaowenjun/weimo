@@ -2,14 +2,19 @@
 
 import { ChevronRight, Hash, Search } from "lucide-react";
 
+interface MockTagNode {
+  label: string;
+  children?: MockTagNode[];
+}
+
 const mockHeat = [
   0, 1, 1, 2, 0, 1, 2, 0, 1, 2, 3, 0, 1, 2, 2, 0, 1, 2, 3, 1, 0, 1, 2, 1, 0,
   1, 2, 3,
 ];
 
-const mockTagTree = [
+const mockTagTree: MockTagNode[] = [
   { label: "写作" },
-  { label: "方法", children: ["方法/结构"] },
+  { label: "方法", children: [{ label: "结构" }] },
 ];
 
 const mockMemos = [
@@ -29,6 +34,33 @@ const mockMemos = [
     tag: "#方法/结构",
   },
 ];
+
+function MockTagTreeNode({ node }: { node: MockTagNode }) {
+  return (
+    <div>
+      <div className="home-hero-tag-node">
+        <span
+          className={`home-hero-tag-icon ${node.children ? "home-hero-tag-icon-expanded" : ""}`}
+        >
+          {node.children ? (
+            <ChevronRight className="h-3.5 w-3.5" />
+          ) : (
+            <Hash className="h-3.5 w-3.5" />
+          )}
+        </span>
+        <span>{node.label}</span>
+      </div>
+
+      {node.children ? (
+        <div className="home-hero-tag-children">
+          {node.children.map((child) => (
+            <MockTagTreeNode key={`${node.label}-${child.label}`} node={child} />
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 export function HomeHeroMock() {
   return (
@@ -65,33 +97,7 @@ export function HomeHeroMock() {
         <div className="home-hero-sidebar-tree">
           <div className="home-hero-tag-tree">
             {mockTagTree.map((node) => (
-              <div key={node.label}>
-                <div className="home-hero-tag-node">
-                  <span
-                    className={`home-hero-tag-icon ${node.children ? "home-hero-tag-icon-expanded" : ""}`}
-                  >
-                    {node.children ? (
-                      <ChevronRight className="h-3.5 w-3.5" />
-                    ) : (
-                      <Hash className="h-3.5 w-3.5" />
-                    )}
-                  </span>
-                  <span>{node.label}</span>
-                </div>
-
-                {node.children ? (
-                  <div className="home-hero-tag-children">
-                    {node.children.map((child) => (
-                      <div key={child} className="home-hero-tag-node">
-                        <span className="home-hero-tag-icon">
-                          <Hash className="h-3.5 w-3.5" />
-                        </span>
-                        <span>{child}</span>
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
+              <MockTagTreeNode key={node.label} node={node} />
             ))}
           </div>
         </div>

@@ -16,8 +16,8 @@ struct ContentView: View {
                 .ignoresSafeArea()
 
             NavigationSplitView {
-                Color.clear
-                    .navigationSplitViewColumnWidth(min: 180, ideal: 200)
+                SidebarTagTreeView()
+                    .navigationSplitViewColumnWidth(min: 180, ideal: 220)
             } detail: {
                 ReadingCardsView()
             }
@@ -25,7 +25,10 @@ struct ContentView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("新建", systemImage: "plus", action: handleCreate)
+                    .labelStyle(.iconOnly)
                     .help("新建")
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.circle)
             }
         }
         .searchable(text: $searchText, placement: .toolbar, prompt: "搜索")

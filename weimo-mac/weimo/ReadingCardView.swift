@@ -19,12 +19,13 @@ struct ReadingCardView: View {
         .minute()
         .locale(Locale(identifier: "zh_Hans_CN"))
 
+    private var formattedTimestamp: String {
+        timestamp.formatted(Self.chineseTimestampFormat)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(
-                timestamp,
-                format: Self.chineseTimestampFormat
-            )
+            Text(verbatim: formattedTimestamp)
             .font(.caption)
             .foregroundStyle(.secondary)
 

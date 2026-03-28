@@ -11,3 +11,4 @@ xcuserdata/
 .xcode-deriveddata/
 tsconfig.tsbuildinfo
 .playwright-cli/
+output/

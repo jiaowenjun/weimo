@@ -27,6 +27,9 @@ final class weimoUITests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
 
+        XCTAssertTrue(app.buttons["登录"].waitForExistence(timeout: 5))
+        app.buttons["登录"].tap()
+
         XCTAssertTrue(app.staticTexts["张三"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["标签"].exists)
         XCTAssertTrue(app.staticTexts["写作"].exists)

@@ -11,10 +11,14 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+  popupChipClassName,
+  popupClearActionClassName,
+  popupInsetSummaryClassName,
+  popupSegmentedGroupClassName,
+  popupTitleClassName,
+  popupTitleRowClassName,
+} from "@/components/ui/popup-styles";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import {
   formatLocalDateInputValue,
@@ -117,8 +121,8 @@ export function MemoFilterBar({
 
   function renderDateFilterDropdown(triggerClassName: string) {
     return (
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
+      <Popover>
+        <PopoverTrigger asChild>
           <button
             type="button"
             className={cn(
@@ -132,26 +136,23 @@ export function MemoFilterBar({
               <span className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-primary" />
             ) : null}
           </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align="end"
-          className="w-[min(92vw,22rem)] rounded-[1.6rem] border-border/70 bg-panel/96 p-4"
-        >
+        </PopoverTrigger>
+        <PopoverContent align="end" className="w-[min(92vw,22rem)]">
           <div className="space-y-4">
-            <div className="flex items-start justify-between gap-3">
-              <p className="text-sm font-medium text-foreground">日期筛选</p>
+            <div className={popupTitleRowClassName}>
+              <p className={popupTitleClassName}>日期筛选</p>
               {hasDateFilter ? (
                 <button
                   type="button"
                   onClick={onClearDateFilter}
-                  className="transition-interactive-colors text-xs text-muted-foreground hover:text-foreground"
+                  className={popupClearActionClassName}
                 >
                   清空
                 </button>
               ) : null}
             </div>
 
-            <div className="grid grid-cols-3 gap-1 rounded-full bg-panel-soft/76 p-1">
+            <div className={popupSegmentedGroupClassName}>
               {([
                 ["day", "按日"],
                 ["month", "按月"],
@@ -182,7 +183,7 @@ export function MemoFilterBar({
                     onDateModeChange("day");
                     onDateValueChange(formatLocalDateInputValue());
                   }}
-                  className="transition-interactive rounded-full bg-panel-soft px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"
+                  className={popupChipClassName}
                 >
                   今天
                 </button>
@@ -192,7 +193,7 @@ export function MemoFilterBar({
                     onDateModeChange("month");
                     onDateValueChange(formatLocalMonthInputValue());
                   }}
-                  className="transition-interactive rounded-full bg-panel-soft px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"
+                  className={popupChipClassName}
                 >
                   本月
                 </button>
@@ -202,7 +203,7 @@ export function MemoFilterBar({
                     onDateModeChange("year");
                     onDateValueChange(formatLocalYearInputValue());
                   }}
-                  className="transition-interactive rounded-full bg-panel-soft px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"
+                  className={popupChipClassName}
                 >
                   今年
                 </button>
@@ -210,7 +211,7 @@ export function MemoFilterBar({
             </div>
 
             {hasDateFilter ? (
-              <div className="rounded-[1.2rem] bg-background/74 px-4 py-3 text-sm text-muted-foreground">
+              <div className={popupInsetSummaryClassName}>
                 <span className="inline-flex items-center gap-2 text-foreground">
                   <CalendarRange className="h-4 w-4 text-muted-foreground" />
                   {dateLabel}
@@ -218,8 +219,8 @@ export function MemoFilterBar({
               </div>
             ) : null}
           </div>
-        </DropdownMenuContent>
-      </DropdownMenu>
+        </PopoverContent>
+      </Popover>
     );
   }
 

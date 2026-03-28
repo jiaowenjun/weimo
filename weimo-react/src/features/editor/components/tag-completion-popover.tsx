@@ -2,6 +2,12 @@
 
 import { AnimatePresence, m } from "framer-motion";
 
+import {
+  popupEyebrowClassName,
+  popupListItemVariants,
+  popupMetaClassName,
+  popupSurfaceVariants,
+} from "@/components/ui/popup-styles";
 import type {
   EditorTagCompletionState,
   TagCompletionPopupPosition,
@@ -44,8 +50,13 @@ export function TagCompletionPopover({
             maxWidth: completionPopup.maxWidth,
           }}
         >
-          <div className="pointer-events-auto w-max max-w-[20rem] overflow-hidden rounded-[1.1rem] border border-border/80 bg-panel/96 shadow-pane backdrop-blur-sm">
-            <div className="border-b border-border/70 px-3 py-2 text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
+          <div
+            className={cn(
+              "pointer-events-auto",
+              popupSurfaceVariants({ kind: "suggestion" }),
+            )}
+          >
+            <div className={popupEyebrowClassName}>
               标签补全 Enter / Tab
             </div>
             <div role="listbox" aria-label="标签补全候选" className="py-1">
@@ -60,17 +71,16 @@ export function TagCompletionPopover({
                     role="option"
                     aria-selected={selected}
                     className={cn(
-                      "transition-interactive-colors flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm",
-                      selected
-                        ? "bg-primary/10 text-foreground"
-                        : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+                      popupListItemVariants({
+                        state: selected ? "selected" : "default",
+                      }),
                     )}
                     onMouseDown={(event) => event.preventDefault()}
                     onMouseEnter={() => onHoverSelect(absoluteIndex)}
                     onClick={() => onSelect(absoluteIndex)}
                   >
                     <span className="truncate">{getItemLabel(item)}</span>
-                    <span className="shrink-0 text-xs text-muted-foreground">
+                    <span className={popupMetaClassName}>
                       {item.itemCount}
                     </span>
                   </button>

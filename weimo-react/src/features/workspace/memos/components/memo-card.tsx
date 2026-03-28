@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MoreVertical, PencilLine, Trash2 } from "lucide-react";
+import { MoreVertical, Pencil, Trash } from "lucide-react";
 import { toast } from "sonner";
 
 import { MarkdownEditor } from "@/features/editor/components/markdown-editor";
@@ -147,16 +147,13 @@ export function MemoCard({
                 <MoreVertical />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent align="end" className="w-44">
               <DropdownMenuItem onClick={handleOpenEdit}>
-                <PencilLine />
+                <Pencil />
                 编辑
               </DropdownMenuItem>
-              <DropdownMenuItem
-                className="text-destructive focus:text-destructive"
-                onClick={() => setDeleteOpen(true)}
-              >
-                <Trash2 />
+              <DropdownMenuItem tone="destructive" onClick={() => setDeleteOpen(true)}>
+                <Trash />
                 删除
               </DropdownMenuItem>
             </DropdownMenuContent>

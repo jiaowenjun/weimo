@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useId, useMemo, useState } from "react";
 import { AnimatePresence, m } from "framer-motion";
-import { ChevronRight, Hash, LoaderCircle, MoreHorizontal, PencilLine } from "lucide-react";
+import { ChevronRight, Hash, LoaderCircle, MoreHorizontal, Pencil } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -148,14 +148,14 @@ function TagNode({
                 <MoreHorizontal className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-40">
+            <DropdownMenuContent align="end" className="w-44">
               <DropdownMenuItem
                 onClick={(event) => {
                   event.stopPropagation();
                   onStartRename(node);
                 }}
               >
-                <PencilLine />
+                <Pencil />
                 编辑名称
               </DropdownMenuItem>
             </DropdownMenuContent>

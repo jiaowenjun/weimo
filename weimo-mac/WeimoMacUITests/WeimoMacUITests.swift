@@ -14,6 +14,9 @@ final class WeimoMacUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["workspace.hero.title"].waitForExistence(timeout: 2))
         XCTAssertTrue(app.textFields["workspace.search"].waitForExistence(timeout: 2))
         XCTAssertTrue(app.buttons["workspace.compose"].waitForExistence(timeout: 2))
+        XCTAssertFalse(app.staticTexts["macOS 26 Shell"].exists)
+        XCTAssertFalse(app.staticTexts["Native front-end shell"].exists)
+        XCTAssertFalse(app.staticTexts["A native macOS 26 workspace shell built with SwiftUI and Liquid Glass."].exists)
     }
 
     func testToolbarControlsAreHittable() throws {

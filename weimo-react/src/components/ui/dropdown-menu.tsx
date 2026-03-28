@@ -4,6 +4,11 @@ import * as React from "react";
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { Check, ChevronRight, Circle } from "lucide-react";
 
+import {
+  popupLabelClassName,
+  popupMenuItemVariants,
+  popupSurfaceVariants,
+} from "@/components/ui/popup-styles";
 import { cn } from "@/lib/utils";
 
 const DropdownMenu = DropdownMenuPrimitive.Root;
@@ -22,7 +27,8 @@ const DropdownMenuSubTrigger = React.forwardRef<
   <DropdownMenuPrimitive.SubTrigger
     ref={ref}
     className={cn(
-      "transition-interactive-colors flex cursor-default select-none items-center rounded-xl px-3 py-2 text-sm outline-none focus:bg-accent data-[state=open]:bg-accent",
+      popupMenuItemVariants(),
+      "data-[state=open]:bg-accent",
       inset && "pl-8",
       className,
     )}
@@ -41,7 +47,7 @@ const DropdownMenuSubContent = React.forwardRef<
   <DropdownMenuPrimitive.SubContent
     ref={ref}
     className={cn(
-      "z-50 min-w-[10rem] overflow-hidden rounded-2xl border border-border bg-panel p-1.5 text-panel-foreground shadow-pane",
+      popupSurfaceVariants({ kind: "menu" }),
       className,
     )}
     {...props}
@@ -58,7 +64,7 @@ const DropdownMenuContent = React.forwardRef<
       ref={ref}
       sideOffset={sideOffset}
       className={cn(
-        "z-50 min-w-[10rem] overflow-hidden rounded-2xl border border-border bg-panel p-1.5 text-panel-foreground shadow-pane",
+        popupSurfaceVariants({ kind: "menu" }),
         className,
       )}
       {...props}
@@ -71,12 +77,13 @@ const DropdownMenuItem = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Item>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Item> & {
     inset?: boolean;
+    tone?: "default" | "destructive";
   }
->(({ className, inset, ...props }, ref) => (
+>(({ className, inset, tone = "default", ...props }, ref) => (
   <DropdownMenuPrimitive.Item
     ref={ref}
     className={cn(
-      "transition-interactive-colors relative flex cursor-default select-none items-center gap-2 rounded-xl px-3 py-2 text-sm outline-none focus:bg-accent data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+      popupMenuItemVariants({ tone }),
       inset && "pl-8",
       className,
     )}
@@ -92,7 +99,8 @@ const DropdownMenuCheckboxItem = React.forwardRef<
   <DropdownMenuPrimitive.CheckboxItem
     ref={ref}
     className={cn(
-      "transition-interactive-colors relative flex cursor-default select-none items-center rounded-xl py-2 pl-8 pr-3 text-sm outline-none focus:bg-accent data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+      popupMenuItemVariants(),
+      "pl-8",
       className,
     )}
     checked={checked}
@@ -116,7 +124,8 @@ const DropdownMenuRadioItem = React.forwardRef<
   <DropdownMenuPrimitive.RadioItem
     ref={ref}
     className={cn(
-      "transition-interactive-colors relative flex cursor-default select-none items-center rounded-xl py-2 pl-8 pr-3 text-sm outline-none focus:bg-accent data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+      popupMenuItemVariants(),
+      "pl-8",
       className,
     )}
     {...props}
@@ -139,7 +148,7 @@ const DropdownMenuLabel = React.forwardRef<
 >(({ className, inset, ...props }, ref) => (
   <DropdownMenuPrimitive.Label
     ref={ref}
-    className={cn("px-3 py-1.5 text-xs font-medium text-muted-foreground", inset && "pl-8", className)}
+    className={cn(popupLabelClassName, inset && "pl-8", className)}
     {...props}
   />
 ));
@@ -151,7 +160,7 @@ const DropdownMenuSeparator = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DropdownMenuPrimitive.Separator
     ref={ref}
-    className={cn("-mx-1 my-1 h-px bg-border", className)}
+    className={cn("-mx-1.5 my-1.5 h-px bg-border/70", className)}
     {...props}
   />
 ));

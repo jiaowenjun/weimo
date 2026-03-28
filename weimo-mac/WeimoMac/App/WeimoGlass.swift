@@ -3,7 +3,6 @@ import SwiftUI
 enum WeimoGlassRole {
     case profile
     case panel
-    case toolbarField
     case hero
 
     var cornerRadius: CGFloat {
@@ -12,92 +11,58 @@ enum WeimoGlassRole {
             return 22
         case .panel:
             return 26
-        case .toolbarField:
-            return 18
         case .hero:
             return 34
         }
     }
 
-    var shadowRadius: CGFloat {
+    func surfaceFill(for colorScheme: ColorScheme) -> Color {
         switch self {
         case .hero:
-            return 26
+            return Color(nsColor: colorScheme == .dark ? .windowBackgroundColor : .textBackgroundColor)
         case .panel:
-            return 20
-        case .profile, .toolbarField:
-            return 16
-        }
-    }
-
-    func borderOpacity(for colorScheme: ColorScheme) -> Double {
-        switch self {
-        case .hero:
-            return colorScheme == .dark ? 0.22 : 0.34
-        case .panel:
-            return colorScheme == .dark ? 0.18 : 0.28
-        case .profile, .toolbarField:
-            return colorScheme == .dark ? 0.16 : 0.24
-        }
-    }
-
-    func fallbackFill(for colorScheme: ColorScheme) -> Color {
-        switch self {
-        case .hero:
-            return colorScheme == .dark ? .white.opacity(0.09) : .white.opacity(0.62)
-        case .panel:
-            return colorScheme == .dark ? .white.opacity(0.05) : .white.opacity(0.46)
+            return Color(nsColor: .controlBackgroundColor)
         case .profile:
-            return colorScheme == .dark ? .white.opacity(0.06) : .white.opacity(0.54)
-        case .toolbarField:
-            return colorScheme == .dark ? .white.opacity(0.07) : .white.opacity(0.52)
+            return Color(nsColor: .controlBackgroundColor)
+        }
+    }
+
+    func borderColor(for colorScheme: ColorScheme) -> Color {
+        switch self {
+        case .hero:
+            return colorScheme == .dark ? .white.opacity(0.10) : .black.opacity(0.08)
+        case .panel, .profile:
+            return colorScheme == .dark ? .white.opacity(0.08) : .black.opacity(0.06)
         }
     }
 }
 
-private struct WeimoGlassSurface: ViewModifier {
+private struct WeimoSurface: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
 
     let role: WeimoGlassRole
-    let tint: Color?
-    let interactive: Bool
 
     func body(content: Content) -> some View {
         content
             .background {
-                RoundedRectangle(cornerRadius: role.cornerRadius, style: .continuous)
-                    .fill(role.fallbackFill(for: colorScheme))
+                surfaceShape
+                    .fill(role.surfaceFill(for: colorScheme))
                     .overlay {
-                        RoundedRectangle(cornerRadius: role.cornerRadius, style: .continuous)
-                            .strokeBorder(.white.opacity(role.borderOpacity(for: colorScheme)), lineWidth: 1)
+                        surfaceShape
+                            .strokeBorder(role.borderColor(for: colorScheme), lineWidth: 1)
                     }
             }
-            .glassEffect(glassStyle, in: .rect(cornerRadius: role.cornerRadius))
-            .shadow(color: .black.opacity(colorScheme == .dark ? 0.22 : 0.10), radius: role.shadowRadius, y: 10)
+            .clipShape(surfaceShape)
     }
 
-    private var glassStyle: Glass {
-        var style = Glass.regular
-
-        if let tint {
-            style = style.tint(tint)
-        }
-
-        if interactive {
-            style = style.interactive()
-        }
-
-        return style
+    private var surfaceShape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: role.cornerRadius, style: .continuous)
     }
 }
 
 extension View {
-    func weimoGlassSurface(
-        _ role: WeimoGlassRole,
-        tint: Color? = nil,
-        interactive: Bool = false
-    ) -> some View {
-        modifier(WeimoGlassSurface(role: role, tint: tint, interactive: interactive))
+    func weimoSurface(_ role: WeimoGlassRole) -> some View {
+        modifier(WeimoSurface(role: role))
     }
 }
 

@@ -7,6 +7,10 @@
 
 import XCTest
 
+private let launchTestMockAuthArgument = "-WeimoUITestMockAuth"
+private let launchTestMockAuthEnvironmentKey = "WEIMO_UI_TEST_MOCK_AUTH"
+private let launchIgnoreStateRestorationArguments = ["-ApplePersistenceIgnoreState", "YES"]
+
 final class weimoUITestsLaunchTests: XCTestCase {
 
     override class var runsForEachTargetApplicationUIConfiguration: Bool {
@@ -20,6 +24,9 @@ final class weimoUITestsLaunchTests: XCTestCase {
     @MainActor
     func testLaunch() throws {
         let app = XCUIApplication()
+        app.launchArguments += launchIgnoreStateRestorationArguments
+        app.launchArguments.append(launchTestMockAuthArgument)
+        app.launchEnvironment[launchTestMockAuthEnvironmentKey] = "1"
         app.launch()
 
         // Insert steps here to perform after app launch but before taking a screenshot,

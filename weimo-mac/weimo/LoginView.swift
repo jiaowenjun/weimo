@@ -5,11 +5,10 @@
 //  Created by Codex on 2026/3/28.
 //
 
-import AppKit
 import SwiftUI
 
 struct LoginView: View {
-    let onLogin: () -> Void
+    let sessionStore: SessionStore
 
     @State private var account = ""
     @State private var password = ""
@@ -24,18 +23,32 @@ struct LoginView: View {
                     Text("欢迎来到 weimo")
                         .font(.largeTitle.weight(.semibold))
 
-                    Text("这是一个仅用于 UI 门闸的登录页，输入内容不会被校验或上传。")
+                    Text("使用已有账号连接 Weimo 服务并继续进入笔记工作台。")
                         .font(.body)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
                 VStack(spacing: 16) {
-                    TextField("账号", text: $account)
+                    TextField("用户名", text: $account)
                         .textFieldStyle(.roundedBorder)
 
                     SecureField("密码", text: $password)
                         .textFieldStyle(.roundedBorder)
+                }
+
+                if let loginError = sessionStore.loginError {
+                    Text(loginError)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 12)
+                        .background(.red.opacity(0.1), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                .strokeBorder(.red.opacity(0.2))
+                        }
+                        .foregroundStyle(.red)
+                        .font(.body)
                 }
 
                 HStack(spacing: 12) {
@@ -44,7 +57,18 @@ struct LoginView: View {
 
                     Spacer(minLength: 16)
 
-                    Button("登录", action: handleLogin)
+                    Button(action: handleLogin) {
+                        HStack(spacing: 8) {
+                            if sessionStore.isLoggingIn {
+                                ProgressView()
+                                    .controlSize(.small)
+                            }
+
+                            Text(sessionStore.isLoggingIn ? "登录中…" : "登录")
+                        }
+                        .frame(minWidth: 92)
+                    }
+                    .disabled(sessionStore.isLoggingIn)
                         .keyboardShortcut(.defaultAction)
                 }
             }
@@ -62,7 +86,9 @@ struct LoginView: View {
     }
 
     private func handleLogin() {
-        onLogin()
+        Task {
+            await sessionStore.login(username: account, password: password)
+        }
     }
 
     private func handleCancel() {
@@ -71,5 +97,5 @@ struct LoginView: View {
 }
 
 #Preview {
-    LoginView(onLogin: {})
+    LoginView(sessionStore: SessionStore())
 }

@@ -8,27 +8,30 @@
 import SwiftUI
 
 struct AppRootView: View {
-    @State private var isLoggedIn = false
+    @State private var sessionStore = SessionStore()
 
     var body: some View {
         Group {
-            if isLoggedIn {
-                ContentView(onLogout: handleLogout)
+            if shouldShowRestoreProgress {
+                SessionRestoreView()
+            } else if sessionStore.currentUser != nil {
+                ContentView(sessionStore: sessionStore)
             } else {
-                LoginView(onLogin: handleLogin)
+                LoginView(sessionStore: sessionStore)
             }
         }
-    }
-
-    private func handleLogin() {
-        isLoggedIn = true
-    }
-
-    private func handleLogout() {
-        isLoggedIn = false
+        .task {
+            await sessionStore.restoreSessionIfNeeded()
+        }
     }
 }
 
 #Preview {
     AppRootView()
+}
+
+private extension AppRootView {
+    var shouldShowRestoreProgress: Bool {
+        sessionStore.isRestoringSession || !sessionStore.didAttemptRestore
+    }
 }

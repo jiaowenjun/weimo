@@ -8,15 +8,18 @@
 import SwiftUI
 
 struct SidebarView: View {
+    let currentUser: CurrentUser
     let onLogout: () -> Void
 
     @State private var isShowingSettings = false
     @State private var tapInfoMessage: String?
-    private let displayName = "张三"
 
     var body: some View {
         List {
-            Text(displayName)
+            Text(currentUser.displayName)
+                .accessibilityElement()
+                .accessibilityIdentifier("sidebarDisplayName")
+                .accessibilityLabel(currentUser.displayName)
             SidebarTagTreeView()
         }
         .listStyle(.sidebar)
@@ -56,5 +59,8 @@ struct SidebarView: View {
 }
 
 #Preview {
-    SidebarView(onLogout: {})
+    SidebarView(
+        currentUser: CurrentUser(username: "preview-user", nickname: "预览用户"),
+        onLogout: {}
+    )
 }

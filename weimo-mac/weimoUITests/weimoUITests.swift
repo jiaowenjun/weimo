@@ -7,6 +7,10 @@
 
 import XCTest
 
+private let uiTestMockAuthArgument = "-WeimoUITestMockAuth"
+private let uiTestMockAuthEnvironmentKey = "WEIMO_UI_TEST_MOCK_AUTH"
+private let ignoreStateRestorationArguments = ["-ApplePersistenceIgnoreState", "YES"]
+
 final class weimoUITests: XCTestCase {
 
     override func setUpWithError() throws {
@@ -25,12 +29,13 @@ final class weimoUITests: XCTestCase {
     @MainActor
     func testExample() throws {
         let app = XCUIApplication()
+        app.launchArguments += ignoreStateRestorationArguments
+        app.launchArguments.append(uiTestMockAuthArgument)
+        app.launchEnvironment[uiTestMockAuthEnvironmentKey] = "1"
         app.launch()
 
-        XCTAssertTrue(app.buttons["登录"].waitForExistence(timeout: 5))
-        app.buttons["登录"].tap()
-
-        XCTAssertTrue(app.staticTexts["张三"].waitForExistence(timeout: 5))
+        let displayName = app.descendants(matching: .any)["sidebarDisplayName"]
+        XCTAssertTrue(displayName.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["标签"].exists)
         XCTAssertTrue(app.staticTexts["写作"].exists)
     }
@@ -39,7 +44,11 @@ final class weimoUITests: XCTestCase {
     func testLaunchPerformance() throws {
         // This measures how long it takes to launch your application.
         measure(metrics: [XCTApplicationLaunchMetric()]) {
-            XCUIApplication().launch()
+            let app = XCUIApplication()
+            app.launchArguments += ignoreStateRestorationArguments
+            app.launchArguments.append(uiTestMockAuthArgument)
+            app.launchEnvironment[uiTestMockAuthEnvironmentKey] = "1"
+            app.launch()
         }
     }
 }

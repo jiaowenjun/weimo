@@ -26,10 +26,7 @@ struct SidebarTagTreeView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("设置", systemImage: "gearshape", action: handleOpenSettings)
-                    .labelStyle(.iconOnly)
                     .help("设置")
-                    .buttonStyle(.glass)
-                    .buttonBorderShape(.circle)
             }
         }
         .sheet(isPresented: $isShowingSettings) {

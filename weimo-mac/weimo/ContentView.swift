@@ -25,10 +25,7 @@ struct ContentView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("新建", systemImage: "plus", action: handleCreate)
-                    .labelStyle(.iconOnly)
                     .help("新建")
-                    .buttonStyle(.glass)
-                    .buttonBorderShape(.circle)
             }
         }
         .searchable(text: $searchText, placement: .toolbar, prompt: "搜索")

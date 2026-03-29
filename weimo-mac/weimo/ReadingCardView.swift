@@ -5,6 +5,7 @@
 //  Created by 文均 on 2026/3/28.
 //
 
+import AppKit
 import SwiftUI
 
 struct ReadingCardView: View {
@@ -40,14 +41,14 @@ struct ReadingCardView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(28)
-        .glassEffect(
-            .regular.tint(.white.opacity(0.08)),
-            in: .rect(cornerRadius: 28)
+        .background(
+            Color(nsColor: .textBackgroundColor),
+            in: RoundedRectangle(cornerRadius: 28)
         )
     }
 }
 
-#Preview {
+#Preview("Light") {
     ReadingCardView(
         text: "武侠是失败者的艺术，江湖是失败者的栖居所。",
         timestamp: Calendar.current.date(
@@ -55,4 +56,16 @@ struct ReadingCardView: View {
         ) ?? .now
     )
     .padding()
+    .preferredColorScheme(.light)
+}
+
+#Preview("Dark") {
+    ReadingCardView(
+        text: "武侠是失败者的艺术，江湖是失败者的栖居所。",
+        timestamp: Calendar.current.date(
+            from: DateComponents(year: 2026, month: 3, day: 28, hour: 9, minute: 30)
+        ) ?? .now
+    )
+    .padding()
+    .preferredColorScheme(.dark)
 }

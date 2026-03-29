@@ -2,8 +2,8 @@ import Foundation
 
 struct MemoDTO: Decodable, Equatable, Sendable {
     let id: Int
-    let ctUTC: String
-    let mtUTC: String
+    let ctUTC: [Int]
+    let mtUTC: [Int]
     let tags: [String]
     let content: String
 

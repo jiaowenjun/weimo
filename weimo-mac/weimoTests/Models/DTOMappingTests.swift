@@ -6,8 +6,8 @@ struct DTOMappingTests {
     @Test func readingMemoFromDTO() throws {
         let dto = MemoDTO(
             id: 42,
-            ctUTC: "2026-03-28T08:00:00Z",
-            mtUTC: "2026-03-28T12:30:00Z",
+            ctUTC: [2026, 87, 8, 0, 0, 0, 0, 0, 0],
+            mtUTC: [2026, 87, 12, 30, 0, 0, 0, 0, 0],
             tags: ["写作", "方法"],
             content: "测试内容"
         )
@@ -16,7 +16,15 @@ struct DTOMappingTests {
 
         #expect(memo.id == 42)
         #expect(memo.content == "测试内容")
-        #expect(memo.updatedAt != nil)
+
+        let calendar = Calendar(identifier: .gregorian)
+        let utc = TimeZone(identifier: "UTC")!
+        let components = calendar.dateComponents(in: utc, from: memo.updatedAt)
+        #expect(components.year == 2026)
+        #expect(components.month == 3)
+        #expect(components.day == 28)
+        #expect(components.hour == 12)
+        #expect(components.minute == 30)
     }
 
     @Test func tagTreeNodeFromMeta() {

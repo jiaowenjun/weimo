@@ -5,8 +5,8 @@ import Testing
 struct MemoListStoreTests {
     private static let samplePage = MemoSearchPageDTO(
         items: [
-            MemoDTO(id: 2, ctUTC: "2026-03-27T08:30:00Z", mtUTC: "2026-03-27T20:15:00Z", tags: ["写作"], content: "第一条"),
-            MemoDTO(id: 1, ctUTC: "2026-03-28T09:30:00Z", mtUTC: "2026-03-28T09:30:00Z", tags: ["随想"], content: "第二条"),
+            MemoDTO(id: 2, ctUTC: [2026, 86, 8, 30, 0, 0, 0, 0, 0], mtUTC: [2026, 86, 20, 15, 0, 0, 0, 0, 0], tags: ["写作"], content: "第一条"),
+            MemoDTO(id: 1, ctUTC: [2026, 87, 9, 30, 0, 0, 0, 0, 0], mtUTC: [2026, 87, 9, 30, 0, 0, 0, 0, 0], tags: ["随想"], content: "第二条"),
         ],
         nextCursor: "cursor-2",
         hasMore: true,
@@ -15,7 +15,7 @@ struct MemoListStoreTests {
 
     private static let secondPage = MemoSearchPageDTO(
         items: [
-            MemoDTO(id: 3, ctUTC: "2026-03-26T10:00:00Z", mtUTC: "2026-03-26T10:00:00Z", tags: ["写作"], content: "第三条"),
+            MemoDTO(id: 3, ctUTC: [2026, 85, 10, 0, 0, 0, 0, 0, 0], mtUTC: [2026, 85, 10, 0, 0, 0, 0, 0, 0], tags: ["写作"], content: "第三条"),
         ],
         nextCursor: nil,
         hasMore: false,
@@ -82,7 +82,7 @@ struct MemoListStoreTests {
 
     @Test @MainActor func loadMoreDoesNothingWhenNoCursor() async {
         let page = MemoSearchPageDTO(
-            items: [MemoDTO(id: 1, ctUTC: "2026-03-28T09:00:00Z", mtUTC: "2026-03-28T09:00:00Z", tags: [], content: "only")],
+            items: [MemoDTO(id: 1, ctUTC: [2026, 87, 9, 0, 0, 0, 0, 0, 0], mtUTC: [2026, 87, 9, 0, 0, 0, 0, 0, 0], tags: [], content: "only")],
             nextCursor: nil,
             hasMore: false,
             totalCount: 1
@@ -131,7 +131,7 @@ struct MemoListStoreTests {
         store.invalidate()
 
         let freshPage = MemoSearchPageDTO(
-            items: [MemoDTO(id: 99, ctUTC: "2026-03-29T10:00:00Z", mtUTC: "2026-03-29T10:00:00Z", tags: [], content: "fresh")],
+            items: [MemoDTO(id: 99, ctUTC: [2026, 88, 10, 0, 0, 0, 0, 0, 0], mtUTC: [2026, 88, 10, 0, 0, 0, 0, 0, 0], tags: [], content: "fresh")],
             nextCursor: nil,
             hasMore: false,
             totalCount: 1

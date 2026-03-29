@@ -1,6 +1,6 @@
 # Weimo 手工部署指南 v2
 
-**（Debian 12 + HTTPS 自签名 + 192.168.0.4）**
+**（Debian 12 + HTTPS 自签名 + 212.64.24.13）**
 
 本指南适用于在 **无 Docker、无 CI/CD** 环境下，于 `Debian 12` 手动部署：
 
@@ -14,7 +14,7 @@
 
 ```
 Client Browser
- └─ https://192.168.0.4
+ └─ https://212.64.24.13
         ├─ /api/*  → 127.0.0.1:8000   (weimo-server)
         └─ /       → 127.0.0.1:3000   (weimo-react)
 ```
@@ -230,8 +230,8 @@ sudo mkdir -p /etc/nginx/ssl/weimo
 sudo openssl req -x509 -nodes -newkey rsa:2048 -sha256 -days 825 \
   -keyout /etc/nginx/ssl/weimo/weimo-selfsigned.key \
   -out /etc/nginx/ssl/weimo/weimo-selfsigned.crt \
-  -subj "/C=CN/ST=Shanghai/L=Shanghai/O=Weimo/OU=SelfSigned/CN=192.168.0.4" \
-  -addext "subjectAltName = IP:192.168.0.4"
+  -subj "/C=CN/ST=Shanghai/L=Shanghai/O=Weimo/OU=SelfSigned/CN=212.64.24.13" \
+  -addext "subjectAltName = IP:212.64.24.13"
 ```
 
 ---
@@ -242,13 +242,13 @@ sudo openssl req -x509 -nodes -newkey rsa:2048 -sha256 -days 825 \
 cat <<'EOF' | sudo tee /etc/nginx/sites-available/weimo.conf
 server {
     listen 80;
-    server_name 192.168.0.4;
+    server_name 212.64.24.13;
     return 301 https://$host$request_uri;
 }
 
 server {
     listen 443 ssl http2;
-    server_name 192.168.0.4;
+    server_name 212.64.24.13;
 
     ssl_certificate     /etc/nginx/ssl/weimo/weimo-selfsigned.crt;
     ssl_certificate_key /etc/nginx/ssl/weimo/weimo-selfsigned.key;
@@ -303,22 +303,83 @@ sudo systemctl reload nginx
 # 8. 部署验证
 
 ```bash
-curl -k https://192.168.0.4/api/health
-curl -kI https://192.168.0.4
+curl -k https://212.64.24.13/api/health
+curl -kI https://212.64.24.13
 sudo systemctl status weimo-server weimo-web nginx --no-pager
 ```
 
 检查浏览器访问：
 
 ```
-https://192.168.0.4
+https://212.64.24.13
 ```
 
 首次访问会出现自签名证书警告 → 属于预期行为。
 
 ---
 
-# 9. 更新代码后的手工升级流程
+# 9. 更换 SSL 证书
+
+**（自签名 → 机构签发）** 适用于已在 [§5](#5-生成自签名-https-证书含-ip-san)–[§6](#6-配置-nginx-反向代理--https) 使用自签名证书、后续购买了 **机构签发** 证书（例如域名 `weimo.ink`）的场景。通用步骤也可参考 [腾讯云：Nginx 服务器 SSL 证书安装部署（Linux）](https://cloud.tencent.com/document/product/400/35244)。
+
+**说明：** 机构证书通常只匹配 **域名**（证书 CN/SAN），不匹配裸 IP。换证后对外访问应使用 `https://你的域名`；若仍只用 `https://212.64.24.13` 访问，浏览器可能提示证书与主机名不符。
+
+## 9.1 准备文件
+
+自 CA / 云厂商下载的 **Nginx 证书包** 一般包含：
+
+| 文件 | 用途 |
+| ---- | ---- |
+| `weimo.ink_bundle.crt` | 完整证书链 → `ssl_certificate` |
+| `weimo.ink.key` | 私钥 → `ssl_certificate_key` |
+| `weimo.ink.csr` | 申请时用，**安装时可忽略** |
+| `weimo.ink_bundle.pem` | 常与 `.crt` 等价，**二选一即可** |
+
+将 **`weimo.ink_bundle.crt`** 与 **`weimo.ink.key`** 上传到服务器（建议目录仍为 `/etc/nginx/ssl/weimo/`），并设置权限：
+
+```bash
+sudo chown root:root /etc/nginx/ssl/weimo/weimo.ink_bundle.crt /etc/nginx/ssl/weimo/weimo.ink.key
+sudo chmod 644 /etc/nginx/ssl/weimo/weimo.ink_bundle.crt
+sudo chmod 600 /etc/nginx/ssl/weimo/weimo.ink.key
+```
+
+## 9.2 修改 Nginx
+
+编辑 `/etc/nginx/sites-available/weimo.conf`：
+
+1. **`server_name`**：改为证书实际覆盖的主机名（例如 `weimo.ink`；若证书 SAN 含 `www.weimo.ink` 可写 `weimo.ink www.weimo.ink`）。**监听 80 与 443 的两个 `server` 块**中的 `server_name` 应保持一致，以便 `return 301 https://$host$request_uri` 按域名跳转。
+2. **`ssl_certificate`**：改为机构包中 **bundle `.crt`** 的绝对路径（完整链，避免部分客户端缺中间证书）。
+3. **`ssl_certificate_key`**：改为 **`.key`** 的绝对路径。
+
+`location` 反代、`client_max_body_size` 等 **不必** 因换证而改。
+
+可选加固（与云厂商文档一致）：在 `listen 443 ssl` 的 `server` 内增加 `ssl_protocols TLSv1.2 TLSv1.3;`、`ssl_ciphers ...` 等，详见上文腾讯云链接。
+
+## 9.3 校验、重载与验证
+
+```bash
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+在 **DNS 已指向本机** 的前提下，用域名测试（**不要使用 `-k`**）：
+
+```bash
+curl -fsS https://weimo.ink/api/health
+```
+
+## 9.4 删除自签名文件（确认无误后）
+
+配置已不再引用自签名路径后，可删除磁盘上的旧文件：
+
+```bash
+sudo rm -f /etc/nginx/ssl/weimo/weimo-selfsigned.crt /etc/nginx/ssl/weimo/weimo-selfsigned.key
+```
+
+也可先 `mv` 备份、观察无误后再删。删除文件本身不会「卸载」证书；**关键是 Nginx 配置指向新文件并已 `reload`**。
+
+---
+
+# 10. 更新代码后的手工升级流程
 
 ```bash
 cd ~/workspace/weimo
@@ -334,9 +395,9 @@ sudo systemctl restart weimo-server weimo-web
 
 ---
 
-# 10. 故障排查（v2 版）
+# 11. 故障排查（v2 版）
 
-## 10.1 502 Bad Gateway
+## 11.1 502 Bad Gateway
 
 一般来自：
 
@@ -351,12 +412,12 @@ ss -ltnp | grep -E '3000|8000'
 sudo journalctl -u nginx -n 200 --no-pager
 ```
 
-## 10.2 刷新页面后登录状态丢失
+## 11.2 刷新页面后登录状态丢失
 
 检查：
 
 1. 必须使用 **HTTPS**
-2. 必须访问 **证书 SAN 中的 IP: 192.168.0.4**
+2. 浏览器地址栏的主机名须与证书一致：**自签名**（[§5](#5-生成自签名-https-证书含-ip-san)）场景下为证书 SAN 中的 IP（本文示例 `212.64.24.13`）；**机构证书**（[§9](#9-更换-ssl-证书)）场景下为证书中的域名（如 `weimo.ink`）
 3. Nginx 必须设置：
 
 ```
@@ -369,7 +430,7 @@ X-Forwarded-Proto https
 WEIMO_COOKIE_SECURE=true
 ```
 
-## 10.3 `weimo-web` 启动失败 / 找不到 `pnpm`
+## 11.3 `weimo-web` 启动失败 / 找不到 `pnpm`
 
 典型日志：`pnpm: command not found`，或 `exec` 相关失败。
 
@@ -379,7 +440,7 @@ WEIMO_COOKIE_SECURE=true
 sudo journalctl -u weimo-web -n 50 --no-pager
 ```
 
-## 10.4 端口被占用导致服务起不来
+## 11.4 端口被占用导致服务起不来
 
 现象：`weimo-web` 或 `weimo-server` 反复重启，日志中出现 `Address already in use` 或监听失败。
 
@@ -387,9 +448,9 @@ sudo journalctl -u weimo-web -n 50 --no-pager
 
 ---
 
-# 11. v2 新增的生产建议
+# 12. v2 新增的生产建议
 
-## 11.1 建议最小权限运行
+## 12.1 建议最小权限运行
 
 创建独立用户：
 
@@ -399,11 +460,11 @@ sudo useradd -m -s /bin/bash weimo
 
 并用该用户运行 systemd。
 
-## 11.2 打开 Nginx access/error 日志轮转
+## 12.2 打开 Nginx access/error 日志轮转
 
 Debian 默认开启，无需额外配置。
 
-## 11.3 启用 UFW（可选）
+## 12.3 启用 UFW（可选）
 
 ```bash
 sudo apt install ufw

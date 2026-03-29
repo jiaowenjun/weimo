@@ -16,3 +16,4 @@ xcuserdata/
 tsconfig.tsbuildinfo
 .playwright-cli/
 output/
+weimo-mac/build/

@@ -41,10 +41,12 @@ struct ReadingCardView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(28)
-        .background(
-            Color(nsColor: .textBackgroundColor),
-            in: RoundedRectangle(cornerRadius: 28)
-        )
+        .background {
+            RoundedRectangle(cornerRadius: 28)
+                .fill(Color(nsColor: .textBackgroundColor))
+                .strokeBorder(Color(nsColor: .separatorColor), lineWidth: 1)
+        }
+        
     }
 }
 

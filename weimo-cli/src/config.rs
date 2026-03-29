@@ -616,7 +616,7 @@ pub fn resolved_base_url(cfg: &AppConfig) -> Result<Url> {
     {
         return normalize_base_url(v).context("配置文件 api.base_url 不是合法 URL");
     }
-    normalize_base_url("http://localhost:8000").context("默认 base_url 不是合法 URL")
+    normalize_base_url("https://weimo.ink/api").context("默认 base_url 不是合法 URL")
 }
 
 fn normalize_base_url(raw: &str) -> Result<Url> {
@@ -1152,7 +1152,7 @@ open_preview = { default = ["Enter"] }
         restore_env("WEIMO_API_BASE_URL", prev);
         restore_env("XDG_CONFIG_HOME", prev_xdg);
         restore_env("HOME", prev_home);
-        assert_eq!(got, "http://localhost:8000/");
+        assert_eq!(got, "https://weimo.ink/api/");
         assert_eq!(
             std::fs::read_to_string(xdg.path().join(APP_DIR_NAME).join("config.toml")).unwrap(),
             DEFAULT_CONFIG_TOML

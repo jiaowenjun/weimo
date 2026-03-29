@@ -15,7 +15,7 @@ struct AppConfiguration {
     static let mockAccessToken = "weimo-ui-test-token"
 
     static var defaultAPIBaseURL: URL {
-        guard let url = URL(string: "http://127.0.0.1:8000") else {
+        guard let url = URL(string: "https://weimo.ink/api") else {
             fatalError("Invalid default API base URL")
         }
 

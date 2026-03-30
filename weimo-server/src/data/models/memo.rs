@@ -148,6 +148,9 @@ impl Memo {
         // 去掉开头和末尾的空行，标准化输入
         let md = md.trim();
 
+        // 规范化行结尾，将 Windows 风格的 CRLF 转换为 LF
+        let md = md.replace("\r\n", "\n");
+
         // 检查是否以 YAML FrontMatter 分隔符 "---\n" 开头
         // 如果不是，说明这不是标准的 FrontMatter 格式文档
         if !md.starts_with("---\n") {

@@ -79,7 +79,7 @@ impl MdMemos {
             return Err(WeimoError::MemoNotFound(*id));
         }
 
-        let content = fs::read_to_string(path)
+        let content = fs::read_to_string(&path)
             .await
             .map_err(WeimoError::ReadError)?;
         Memo::parse_markdown(&content).ok_or(WeimoError::MemoNotFound(*id))

@@ -29,65 +29,59 @@ struct MemoEditorView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            editorToolbar
-            Divider()
-            MarkdownTextEditor(text: $store.content, bridge: bridge)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(Color(nsColor: .textBackgroundColor))
-        .alert("保存失败", isPresented: saveErrorPresented) {
-            Button("好", role: .cancel) {}
-        } message: {
-            Text(store.saveError?.userMessage ?? "")
+        MarkdownTextEditor(text: $store.content, bridge: bridge)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color(nsColor: .textBackgroundColor))
+            .navigationTitle(formattedCreatedAt)
+            .toolbar {
+                ToolbarItem(placement: .navigation) {
+                    Button(action: onCancel) {
+                        Label("取消", systemImage: "chevron.left")
+                    }
+                }
+                ToolbarItem {
+                    ControlGroup {
+                        Button(action: toggleBold) {
+                            Text(verbatim: "B")
+                                .font(.body.weight(.bold))
+                        }
+                        .help("加粗")
+
+                        Button(action: toggleItalic) {
+                            Text(verbatim: "I")
+                                .italic()
+                        }
+                        .help("斜体")
+                    }
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    Button("保存", systemImage: "checkmark", action: saveMemo)
+                        .labelStyle(.iconOnly)
+                        .keyboardShortcut(.return, modifiers: [.command])
+                        .disabled(!store.canSave)
+                }
+            }
+            .alert("保存失败", isPresented: saveErrorPresented) {
+                Button("好", role: .cancel) {}
+            } message: {
+                Text(store.saveError?.userMessage ?? "")
+            }
+    }
+
+    private func saveMemo() {
+        Task {
+            let ok = await store.save()
+            guard ok else { return }
+            await onSaved()
         }
     }
 
-    private var editorToolbar: some View {
-        HStack(spacing: 12) {
-            Button(action: onCancel) {
-                Label("取消", systemImage: "chevron.left")
-            }
-            .buttonStyle(.borderless)
+    private func toggleBold() {
+        bridge.toggleBold()
+    }
 
-            Text(verbatim: formattedCreatedAt)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-
-            Spacer(minLength: 8)
-
-            HStack(spacing: 6) {
-                Button(action: { bridge.toggleBold() }) {
-                    Text(verbatim: "B")
-                        .font(.body.weight(.bold))
-                }
-                .buttonStyle(.bordered)
-                .help("加粗")
-
-                Button(action: { bridge.toggleItalic() }) {
-                    Text(verbatim: "I")
-                        .italic()
-                }
-                .buttonStyle(.bordered)
-                .help("斜体")
-            }
-
-            Spacer(minLength: 8)
-
-            Button("保存") {
-                Task {
-                    let ok = await store.save()
-                    guard ok else { return }
-                    await onSaved()
-                }
-            }
-            .keyboardShortcut(.return, modifiers: [.command])
-            .disabled(!store.canSave)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+    private func toggleItalic() {
+        bridge.toggleItalic()
     }
 }
 

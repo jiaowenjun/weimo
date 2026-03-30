@@ -24,29 +24,29 @@ struct WorkspaceRootView: View {
                 SidebarView(store: tagSidebarStore)
                     .navigationSplitViewColumnWidth(min: 200, ideal: 240)
             } detail: {
-                Group {
-                    if let editorStore = composingEditor {
-                        MemoEditorView(
-                            store: editorStore,
-                            onCancel: { composingEditor = nil },
-                            onSaved: {
-                                composingEditor = nil
-                                await memoListStore.loadFirstPage()
-                            }
-                        )
-                    } else {
-                        ReadingCardsView(store: memoListStore)
-                    }
+                if let editorStore = composingEditor {
+                    MemoEditorView(
+                        store: editorStore,
+                        onCancel: { composingEditor = nil },
+                        onSaved: {
+                            composingEditor = nil
+                            await memoListStore.loadFirstPage()
+                        }
+                    )
+                } else {
+                    ReadingCardsView(store: memoListStore)
+                        .searchable(text: $searchText, placement: .toolbar, prompt: "搜索")
                 }
             }
         }
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button("新建", systemImage: "plus", action: handleCreate)
-                    .help("新建")
+            if composingEditor == nil {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("新建", systemImage: "plus", action: handleCreate)
+                        .help("新建")
+                }
             }
         }
-        .searchable(text: $searchText, placement: .toolbar, prompt: "搜索")
         .onChange(of: searchText) { _, newValue in
             memoListStore.updateSearch(newValue)
         }

@@ -204,7 +204,7 @@ export function MemoCard({
           }
         }}
       >
-        <DialogContent className="max-h-[calc(100dvh-1rem)] w-[min(calc(100vw-1rem),44rem)] overflow-hidden rounded-[1.75rem] border-border/70 bg-panel/96 p-4 lg:p-5">
+        <DialogContent className="max-h-[calc(100dvh-1rem)] w-[min(calc(100vw-1rem),44rem)] overflow-hidden rounded-[1.75rem] border-border/70 bg-panel/96 p-4 lg:p-5 max-lg:top-[3%] max-lg:translate-y-0 max-lg:max-h-[52dvh] max-lg:min-h-0 max-lg:flex max-lg:flex-col">
           <DialogHeader className="pr-8">
             <DialogTitle className="text-base tracking-[-0.02em] text-foreground">
               编辑笔记
@@ -223,7 +223,7 @@ export function MemoCard({
             autoFocusPosition="start"
             mode="editor"
             saveLabel="保存修改"
-            className="border-0 rounded-none bg-transparent px-0 py-0"
+            className="border-0 rounded-none bg-transparent px-0 py-0 max-lg:min-h-0 max-lg:flex-1"
           />
         </DialogContent>
       </Dialog>

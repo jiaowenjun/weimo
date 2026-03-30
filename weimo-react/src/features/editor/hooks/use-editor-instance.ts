@@ -43,14 +43,14 @@ function editorViewportHeightClass(
   }
 
   if (scrollVariant === "composer-dialog") {
-    return "min-h-[160px] max-h-[min(55dvh,30rem)]";
+    return "min-h-[160px] max-h-[min(55dvh,30rem)] max-lg:min-h-[100px] max-lg:max-h-[min(28dvh,14rem)]";
   }
 
   if (scrollVariant === "editor-embedded") {
     return "max-h-[min(60dvh,34rem)]";
   }
 
-  return "min-h-[220px] max-h-[min(60dvh,34rem)]";
+  return "min-h-[220px] max-h-[min(60dvh,34rem)] max-lg:min-h-[100px] max-lg:max-h-[min(28dvh,14rem)]";
 }
 
 export function useWeimoEditor({

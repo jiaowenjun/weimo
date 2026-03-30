@@ -83,7 +83,7 @@ export function MemoComposerSection({
       className={
         presentation === "inline"
           ? "bg-background/74 px-5"
-          : "bg-background/74 px-4 lg:px-5"
+          : "bg-background/74 px-4 lg:px-5 max-lg:min-h-0 max-lg:flex-1"
       }
     />
   );

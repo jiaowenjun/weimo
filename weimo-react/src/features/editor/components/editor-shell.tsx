@@ -37,7 +37,7 @@ export function EditorShell({
     <div
       ref={editorRootRef}
       className={cn(
-        "transition-interactive-colors relative rounded-[1.5rem] border border-border/70 bg-panel-soft/68 px-4 py-4",
+        "transition-interactive-colors relative flex min-h-0 flex-col rounded-[1.5rem] border border-border/70 bg-panel-soft/68 px-4 py-4",
         (hasFocus || showControls) && "border-primary/30 bg-panel-soft/78",
         className,
       )}
@@ -47,7 +47,7 @@ export function EditorShell({
       <div
         ref={editorViewportRef}
         className={cn(
-          "min-w-0 overflow-x-hidden overflow-y-auto overscroll-contain pr-1",
+          "min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pr-1",
           viewportHeightClass,
           "[&_.tiptap]:min-h-full",
         )}
@@ -64,7 +64,7 @@ export function EditorShell({
             animate={collapsePreset.animate}
             exit={collapsePreset.exit}
             transition={collapsePreset.transition}
-            className="overflow-hidden"
+            className="shrink-0 overflow-hidden"
           >
             {controls}
           </m.div>

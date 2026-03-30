@@ -68,7 +68,13 @@ struct MockMemoService: MemoService {
 
                 **武侠**是失败者的艺术，*江湖*是失败者的栖居所。这是为什么香港和台湾会产生**武侠小说**和武侠电影的原因。~~旧式英雄叙事~~ 与当代都市孤独可以并存。
 
-                行内：`术语`、[延伸阅读](https://example.com)、$x + y$。
+                行内：`术语`、[延伸阅读](https://example.com)、行内公式 $x + y = z$。
+
+                块级公式：
+
+                $$
+                f(x) = \\sum_{n=0}^{\\infty} \\frac{f^{(n)}(a)}{n!}(x - a)^n
+                $$
 
                 ---
 

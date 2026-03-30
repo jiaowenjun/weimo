@@ -34,6 +34,7 @@ struct ReadingCardView: View {
             }
 
             MarkdownView(text)
+                .markdownMathRenderingEnabled()
                 .font(.body)
                 .textSelection(.enabled)
         }
@@ -95,9 +96,15 @@ private enum ReadingCardPreviewSamples {
     | 白描 | 少形容，多动作 |
     | 闲笔 | 透气，养气 |
 
-    ## 行内公式（可选能力）
+    ## 数学公式
 
-    质能关系：$E = mc^2$。
+    行内公式：质能关系 $E = mc^2$，求根公式 $x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$。
+
+    块级公式：
+
+    $$
+    \\int_{-\\infty}^{\\infty} e^{-x^2} \\, dx = \\sqrt{\\pi}
+    $$
     """
 }
 

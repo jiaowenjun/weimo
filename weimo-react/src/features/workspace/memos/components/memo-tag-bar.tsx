@@ -4,8 +4,12 @@ import { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 
 import { TagPickerTree } from "@/features/workspace/tags/components/tag-picker-tree";
+import { Dialog, DialogContent, DialogTitle } from "@/shared/ui/dialog";
 import { Popover, PopoverAnchor, PopoverContent } from "@/shared/ui/popover";
+import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { cn } from "@/infra/utils/cn";
+
+const NARROW_WINDOW_MEDIA_QUERY = "(max-width: 767px)";
 
 type TagPickerMode = { kind: "add" } | { kind: "replace"; oldTag: string };
 
@@ -22,6 +26,7 @@ export function MemoTagBar({
   onAddTag?: (tag: string) => void;
   onReplaceTag?: (oldTag: string, newTag: string) => void;
 }) {
+  const isNarrowWindow = useMediaQuery(NARROW_WINDOW_MEDIA_QUERY);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerMode, setPickerMode] = useState<TagPickerMode | null>(null);
   const [newTagInput, setNewTagInput] = useState("");
@@ -105,35 +110,60 @@ export function MemoTagBar({
     return bar;
   }
 
+  const tagPickerFields = (
+    <>
+      <div className="mb-2 flex h-9 items-center gap-0 rounded-xl border border-input bg-background/78 px-3 transition-interactive-colors focus-within:ring-2 focus-within:ring-ring">
+        <span className="select-none text-sm text-muted-foreground" aria-hidden>
+          #
+        </span>
+        <input
+          type="text"
+          className="h-8 min-w-0 flex-1 bg-transparent px-1 text-sm text-foreground outline-none placeholder:text-muted-foreground"
+          placeholder="输入新标签"
+          autoFocus
+          value={newTagInput}
+          onChange={(e) => setNewTagInput(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              const trimmed = newTagInput.trim();
+              if (trimmed) {
+                e.preventDefault();
+                handlePickTag(trimmed);
+              }
+            }
+          }}
+          aria-label="新标签名称"
+        />
+      </div>
+      <TagPickerTree onPickTag={handlePickTag} excludeTags={excludeTags} />
+    </>
+  );
+
+  if (isNarrowWindow) {
+    return (
+      <>
+        {bar}
+        <Dialog open={pickerOpen} onOpenChange={handlePickerOpenChange}>
+          <DialogContent
+            className="top-[35%] w-[min(92vw,20rem)] max-h-[min(70dvh,28rem)] translate-y-[-50%] gap-3 overflow-y-auto p-4"
+            hideCloseButton
+          >
+            <DialogTitle className="text-xs font-medium text-muted-foreground">
+              选择标签
+            </DialogTitle>
+            {tagPickerFields}
+          </DialogContent>
+        </Dialog>
+      </>
+    );
+  }
+
   return (
     <Popover open={pickerOpen} onOpenChange={handlePickerOpenChange}>
       <PopoverAnchor asChild>{bar}</PopoverAnchor>
       <PopoverContent className="w-[min(calc(100vw-2rem),20rem)] p-3" align="start" side="top">
         <p className="mb-2 text-xs font-medium text-muted-foreground">选择标签</p>
-        <div className="mb-2 flex h-9 items-center gap-0 rounded-xl border border-input bg-background/78 px-3 transition-interactive-colors focus-within:ring-2 focus-within:ring-ring">
-          <span className="select-none text-sm text-muted-foreground" aria-hidden>
-            #
-          </span>
-          <input
-            type="text"
-            className="h-8 min-w-0 flex-1 bg-transparent px-1 text-sm text-foreground outline-none placeholder:text-muted-foreground"
-            placeholder="输入新标签"
-            autoFocus
-            value={newTagInput}
-            onChange={(e) => setNewTagInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                const trimmed = newTagInput.trim();
-                if (trimmed) {
-                  e.preventDefault();
-                  handlePickTag(trimmed);
-                }
-              }
-            }}
-            aria-label="新标签名称"
-          />
-        </div>
-        <TagPickerTree onPickTag={handlePickTag} excludeTags={excludeTags} />
+        {tagPickerFields}
       </PopoverContent>
     </Popover>
   );

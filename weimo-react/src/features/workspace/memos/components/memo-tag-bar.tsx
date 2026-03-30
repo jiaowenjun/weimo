@@ -126,12 +126,12 @@ export function MemoTagBar({
 
   const tagInput = (
     <div className="flex h-9 shrink-0 items-center gap-0 rounded-xl border border-input bg-background/78 px-3 transition-interactive-colors focus-within:ring-2 focus-within:ring-ring">
-      <span className="select-none text-sm text-muted-foreground" aria-hidden>
+      <span className="select-none text-base text-muted-foreground" aria-hidden>
         #
       </span>
       <input
         type="text"
-        className="h-8 min-w-0 flex-1 bg-transparent px-1 text-sm text-foreground outline-none placeholder:text-muted-foreground"
+        className="h-8 min-w-0 flex-1 bg-transparent px-1 text-base text-foreground outline-none placeholder:text-muted-foreground"
         placeholder="输入新标签"
         autoFocus
         value={newTagInput}

@@ -9,7 +9,7 @@ import { MarkdownPreview } from "@/features/editor/components/markdown-preview";
 import { useDeleteMemoMutation, useUpdateMemoMutation } from "@/features/workspace/memos/query/use-memo-mutations";
 import type { Memo, TagTree } from "@/features/workspace/model/workspace.types";
 import { useWorkspaceFilterStore } from "@/features/workspace/store/filter.store";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/shared/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -17,19 +17,19 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@/shared/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { toUserMessage } from "@/lib/error";
+} from "@/shared/ui/dropdown-menu";
+import { toUserMessage } from "@/infra/utils/error";
 import {
   appendTagsToContent,
-  formatMemoTimestamp,
   parseMemoEditorContent,
-} from "@/lib/memo";
+} from "@/features/workspace/memos/lib/memo-mapper";
+import { formatMemoTimestamp } from "@/features/workspace/memos/lib/memo-format";
 
 interface MemoCardProps {
   memo: Memo;

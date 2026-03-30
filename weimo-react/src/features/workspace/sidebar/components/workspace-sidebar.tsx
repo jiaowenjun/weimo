@@ -3,8 +3,8 @@
 import { LogOut, Moon, PanelLeftClose, Sun, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 
-import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { Button } from "@/shared/ui/button";
+import { ScrollArea } from "@/shared/ui/scroll-area";
 import { useResolvedTheme } from "@/features/preferences/hooks/use-resolved-theme";
 import { useSessionStore } from "@/features/auth/store/session.store";
 import {
@@ -15,8 +15,8 @@ import { StatsPanel } from "@/features/workspace/stats/components/stats-panel";
 import { TagTree } from "@/features/workspace/tags/components/tag-tree";
 import { useThemeStore } from "@/features/preferences/store/theme.store";
 import { useWorkspaceFilterStore } from "@/features/workspace/store/filter.store";
-import { formatLocalDateInputValue } from "@/lib/date-filter";
-import { cn } from "@/lib/utils";
+import { formatLocalDateInputValue } from "@/features/workspace/filters/lib/date-filter";
+import { cn } from "@/infra/utils/cn";
 
 interface WorkspaceSidebarProps {
   userName?: string;

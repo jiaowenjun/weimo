@@ -1,9 +1,9 @@
 "use client";
 
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/shared/ui/skeleton";
 import { useWorkspaceStatsQuery } from "@/features/workspace/stats/query/use-workspace-stats-query";
-import { buildHeatmapDays, buildHeatmapMonthLabels, getHeatmapLevel } from "@/lib/heatmap";
-import { cn } from "@/lib/utils";
+import { buildHeatmapDays, buildHeatmapMonthLabels, getHeatmapLevel } from "@/features/workspace/stats/lib/heatmap";
+import { cn } from "@/infra/utils/cn";
 
 function StatsMetric({
   value,

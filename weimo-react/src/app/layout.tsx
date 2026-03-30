@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import "@/app/globals.css";
-import { AppProviders } from "@/components/providers/app-providers";
+import { AppProviders } from "@/shared/providers/app-providers";
 
 export const metadata: Metadata = {
   title: "weimo · 维摩",

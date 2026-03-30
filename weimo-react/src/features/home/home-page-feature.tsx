@@ -6,8 +6,8 @@ import { ArrowRight, DoorOpen, PenSquare } from "lucide-react";
 
 import { HomeHeroMock } from "@/features/home/components/home-hero-mock";
 import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
-import { Button } from "@/components/ui/button";
-import { pagePrimaryRevealPreset, pageSecondaryRevealPreset } from "@/lib/motion";
+import { Button } from "@/shared/ui/button";
+import { pagePrimaryRevealPreset, pageSecondaryRevealPreset } from "@/shared/motion/presets";
 
 export function HomePageFeature() {
   const { hydrated, isAuthenticated } = useAuthSession();

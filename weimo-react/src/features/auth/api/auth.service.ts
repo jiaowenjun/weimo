@@ -1,13 +1,13 @@
 "use client";
 
-import { authClient } from "@/lib/http/auth-client";
+import { authClient } from "@/infra/http/auth-client";
 import type {
   TokenDto,
   UserCreateInput,
   UserLoginInput,
   UserProfile,
 } from "@/features/auth/model/auth.types";
-import { apiClient } from "@/lib/http/client";
+import { apiClient } from "@/infra/http/api-client";
 
 export async function registerUser(input: UserCreateInput) {
   const { data } = await authClient.post<UserProfile>("/auth/register", input);

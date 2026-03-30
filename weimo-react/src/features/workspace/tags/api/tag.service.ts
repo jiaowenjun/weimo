@@ -1,6 +1,6 @@
 "use client";
 
-import { apiClient } from "@/lib/http/client";
+import { apiClient } from "@/infra/http/api-client";
 import type { TagTree } from "@/features/workspace/model/workspace.types";
 
 export async function getTagTree() {

@@ -5,29 +5,29 @@ import { AnimatePresence, m } from "framer-motion";
 import { ChevronRight, Hash, LoaderCircle, MoreHorizontal, Pencil } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@/shared/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@/shared/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
+} from "@/shared/ui/dropdown-menu";
+import { Input } from "@/shared/ui/input";
+import { Skeleton } from "@/shared/ui/skeleton";
 import type { TagTree as TagTreeNode } from "@/features/workspace/model/workspace.types";
 import { useRenameTagMutation } from "@/features/workspace/tags/query/use-rename-tag-mutation";
 import { useTagTreeQuery } from "@/features/workspace/tags/query/use-tag-tree-query";
 import { useWorkspaceFilterStore } from "@/features/workspace/store/filter.store";
-import { toUserMessage } from "@/lib/error";
-import { collapsePreset, motionTransition } from "@/lib/motion";
-import { cn } from "@/lib/utils";
+import { toUserMessage } from "@/infra/utils/error";
+import { collapsePreset, motionTransition } from "@/shared/motion/presets";
+import { cn } from "@/infra/utils/cn";
 
 interface RenameDialogState {
   oldTag: string;

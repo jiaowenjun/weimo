@@ -16,9 +16,9 @@ import {
   type RegisterFormValues,
 } from "@/features/auth/schemas/register.schema";
 import { useSessionStore } from "@/features/auth/store/session.store";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { toUserMessage } from "@/lib/error";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
+import { toUserMessage } from "@/infra/utils/error";
 
 export function RegisterForm() {
   const router = useRouter();

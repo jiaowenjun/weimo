@@ -3,8 +3,8 @@
 import { CalendarRange, Hash, Search, X } from "lucide-react";
 import { AnimatePresence, m } from "framer-motion";
 
-import { filterRevealPreset } from "@/lib/motion";
-import { cn } from "@/lib/utils";
+import { filterRevealPreset } from "@/shared/motion/presets";
+import { cn } from "@/infra/utils/cn";
 
 interface ActiveFilterChipsProps {
   selectedTag: string;

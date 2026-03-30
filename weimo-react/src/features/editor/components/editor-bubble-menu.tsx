@@ -4,7 +4,7 @@ import { type Editor } from "@tiptap/core";
 import { BubbleMenu } from "@tiptap/react/menus";
 import { Bold, Code, Italic } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@/shared/ui/button";
 
 interface EditorBubbleMenuProps {
   editor: Editor;

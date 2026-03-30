@@ -4,7 +4,7 @@ import type { TagTree } from "@/features/workspace/model/workspace.types";
 import type {
   TagCompletionSession,
   TagCompletionSuggestion,
-} from "@/lib/tag-completion";
+} from "@/features/editor/lib/tag-completion";
 
 export interface MarkdownEditorHandle {
   getMarkdown: () => string;

@@ -1,7 +1,7 @@
 "use client";
 
-import { apiClient } from "@/lib/http/client";
-import { mapMemo, mapMemoSearchPage } from "@/lib/memo";
+import { apiClient } from "@/infra/http/api-client";
+import { mapMemo, mapMemoSearchPage } from "@/features/workspace/memos/lib/memo-mapper";
 import type {
   Memo,
   MemoDto,

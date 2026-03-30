@@ -3,13 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { CalendarRange, Menu, Plus, Search, X } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@/shared/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@/shared/ui/dialog";
 import {
   popupChipClassName,
   popupClearActionClassName,
@@ -17,19 +17,19 @@ import {
   popupSegmentedGroupClassName,
   popupTitleClassName,
   popupTitleRowClassName,
-} from "@/components/ui/popup-styles";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Input } from "@/components/ui/input";
+} from "@/shared/ui/popup-styles";
+import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
+import { Input } from "@/shared/ui/input";
 import {
   formatLocalDateInputValue,
   formatLocalMonthInputValue,
   formatLocalYearInputValue,
-} from "@/lib/date-filter";
+} from "@/features/workspace/filters/lib/date-filter";
 import {
   WORKSPACE_HEADER_DESKTOP_MIN_HEIGHT_CLASS,
   WORKSPACE_HEADER_MOBILE_PADDING_CLASS,
 } from "@/features/workspace/layout/workspace-header";
-import { cn } from "@/lib/utils";
+import { cn } from "@/infra/utils/cn";
 import type { MemoDateFilterMode } from "@/features/workspace/store/filter.store";
 
 interface MemoFilterBarProps {

@@ -5,15 +5,15 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@/shared/ui/dialog";
 import {
   Sheet,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
-} from "@/components/ui/sheet";
-import { Skeleton } from "@/components/ui/skeleton";
+} from "@/shared/ui/sheet";
+import { Skeleton } from "@/shared/ui/skeleton";
 import { ActiveFilterChips } from "@/features/workspace/filters/components/active-filter-chips";
 import { MemoFilterBar } from "@/features/workspace/filters/components/memo-filter-bar";
 import { WORKSPACE_HEADER_SKELETON_HEIGHT_CLASS } from "@/features/workspace/layout/workspace-header";

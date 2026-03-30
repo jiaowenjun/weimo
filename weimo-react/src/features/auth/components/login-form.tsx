@@ -12,10 +12,10 @@ import { AuthPageShell } from "@/features/auth/components/auth-page-shell";
 import { loginSchema, type LoginFormValues } from "@/features/auth/schemas/login.schema";
 import { useLoginMutation } from "@/features/auth/query/use-login-mutation";
 import { useSessionStore } from "@/features/auth/store/session.store";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { toUserMessage } from "@/lib/error";
-import { safeRedirectPath } from "@/lib/safe-redirect";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
+import { toUserMessage } from "@/infra/utils/error";
+import { safeRedirectPath } from "@/infra/utils/safe-redirect";
 
 export function LoginForm() {
   const router = useRouter();

@@ -6,8 +6,8 @@ import { toast } from "sonner";
 import { MarkdownEditor, type MarkdownEditorHandle } from "@/features/editor/components/markdown-editor";
 import type { TagTree } from "@/features/workspace/model/workspace.types";
 import { useCreateMemoMutation } from "@/features/workspace/memos/query/use-memo-mutations";
-import { parseMemoEditorContent } from "@/lib/memo";
-import { toUserMessage } from "@/lib/error";
+import { parseMemoEditorContent } from "@/features/workspace/memos/lib/memo-mapper";
+import { toUserMessage } from "@/infra/utils/error";
 
 interface MemoComposerSectionProps {
   presentation?: "inline" | "dialog";

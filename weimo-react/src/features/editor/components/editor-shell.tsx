@@ -5,8 +5,8 @@ import { AnimatePresence, m } from "framer-motion";
 import type { Editor } from "@tiptap/core";
 import { EditorContent } from "@tiptap/react";
 
-import { collapsePreset } from "@/lib/motion";
-import { cn } from "@/lib/utils";
+import { collapsePreset } from "@/shared/motion/presets";
+import { cn } from "@/infra/utils/cn";
 
 interface EditorShellProps {
   editor: Editor;

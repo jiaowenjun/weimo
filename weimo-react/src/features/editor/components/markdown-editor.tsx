@@ -3,11 +3,11 @@
 import { forwardRef, useImperativeHandle } from "react";
 import { Bold, Check, Code, Italic, X } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@/shared/ui/button";
 import { EditorBubbleMenu } from "@/features/editor/components/editor-bubble-menu";
 import { EditorShell } from "@/features/editor/components/editor-shell";
 import { TagCompletionPopover } from "@/features/editor/components/tag-completion-popover";
-import { useWeimoEditor } from "@/features/editor/hooks/use-weimo-editor";
+import { useWeimoEditor } from "@/features/editor/hooks/use-editor-instance";
 import type {
   MarkdownEditorHandle,
   MarkdownEditorProps,

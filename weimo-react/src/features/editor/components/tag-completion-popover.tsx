@@ -7,14 +7,14 @@ import {
   popupListItemVariants,
   popupMetaClassName,
   popupSurfaceVariants,
-} from "@/components/ui/popup-styles";
+} from "@/shared/ui/popup-styles";
 import type {
   EditorTagCompletionState,
   TagCompletionPopupPosition,
 } from "@/features/editor/model/editor.types";
-import type { TagCompletionSuggestion } from "@/lib/tag-completion";
-import { completionPanelPreset } from "@/lib/motion";
-import { cn } from "@/lib/utils";
+import type { TagCompletionSuggestion } from "@/features/editor/lib/tag-completion";
+import { completionPanelPreset } from "@/shared/motion/presets";
+import { cn } from "@/infra/utils/cn";
 
 interface TagCompletionPopoverProps {
   completion: EditorTagCompletionState | null;

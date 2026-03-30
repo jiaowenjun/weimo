@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { m } from "framer-motion";
 
-import { PageShell } from "@/components/layout/page-shell";
+import { PageShell } from "@/shared/layout/page-shell";
 import {
   pagePrimaryRevealPreset,
   pageSecondaryRevealPreset,
-} from "@/lib/motion";
+} from "@/shared/motion/presets";
 
 interface AuthPageShellProps {
   title: string;

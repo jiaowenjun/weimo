@@ -3,10 +3,10 @@
 import { NotebookPen } from "lucide-react";
 import InfiniteScroll from "react-infinite-scroll-component";
 
-import { EmptyState } from "@/components/shared/empty-state";
-import { ErrorState } from "@/components/shared/error-state";
-import { LoadingBlock } from "@/components/shared/loading-block";
-import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/shared/feedback/empty-state";
+import { ErrorState } from "@/shared/feedback/error-state";
+import { LoadingBlock } from "@/shared/feedback/loading-block";
+import { Button } from "@/shared/ui/button";
 import { MemoCard } from "@/features/workspace/memos/components/memo-card";
 import type { Memo, TagTree } from "@/features/workspace/model/workspace.types";
 

@@ -23,6 +23,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
       saving = false,
       saveLabel = "保存",
       mode = "editor",
+      footerSlotBeforeControls,
       ...props
     },
     ref,
@@ -95,6 +96,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
             onSelect={acceptSelectedCompletion}
           />
         }
+        footerBeforeControls={footerSlotBeforeControls}
         controls={
           <div
             className={

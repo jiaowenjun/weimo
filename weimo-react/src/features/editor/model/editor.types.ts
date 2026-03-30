@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Extension, Editor as TiptapEditor } from "@tiptap/core";
 
 import type { TagTree } from "@/features/workspace/model/workspace.types";
@@ -52,6 +53,8 @@ export interface MarkdownEditorProps {
   onExpandedChange?: (expanded: boolean) => void;
   saveLabel?: string;
   extensions?: Extension[];
+  /** Rendered after the editor viewport (and completion) and before the bottom toolbar. */
+  footerSlotBeforeControls?: ReactNode;
 }
 
 export interface UseWeimoEditorResult {

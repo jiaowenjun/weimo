@@ -25,11 +25,31 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
 import { toUserMessage } from "@/infra/utils/error";
-import {
-  appendTagsToContent,
-  parseMemoEditorContent,
-} from "@/features/workspace/memos/lib/memo-mapper";
 import { formatMemoTimestamp } from "@/features/workspace/memos/lib/memo-format";
+
+function MemoTagBar({
+  tags,
+  onTagClick,
+}: {
+  tags: string[];
+  onTagClick: (tag: string) => void;
+}) {
+  if (tags.length === 0) return null;
+  return (
+    <div className="mt-4 flex min-w-0 flex-wrap items-center gap-2 border-t border-border/40 pt-3">
+      {tags.map((tag) => (
+        <button
+          key={tag}
+          type="button"
+          className="transition-interactive max-w-full truncate rounded-full bg-panel px-3 py-1 text-xs text-muted-foreground hover:bg-primary/10 hover:text-primary"
+          onClick={() => onTagClick(tag)}
+        >
+          #{tag}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 function MemoCardHeader({
   timestamp,
@@ -63,7 +83,7 @@ export function MemoCard({
   const [editOpen, setEditOpen] = useState(false);
   const [editDraft, setEditDraft] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const baseDraft = appendTagsToContent(memo.content, memo.tags);
+  const baseDraft = memo.content.trim();
 
   function handleOpenEdit() {
     setEditDraft(baseDraft);
@@ -77,7 +97,8 @@ export function MemoCard({
 
   async function handleSave(markdown: string) {
     try {
-      await updateMemoMutation.mutateAsync(parseMemoEditorContent(markdown));
+      const content = markdown.trim();
+      await updateMemoMutation.mutateAsync({ content, tags: memo.tags });
       handleCloseEdit();
       toast.success("已保存");
     } catch (error) {
@@ -135,6 +156,9 @@ export function MemoCard({
             scrollVariant="editor-embedded"
             saveLabel="保存修改"
             className="mt-3 border-0 rounded-none bg-transparent px-0 py-0"
+            footerSlotBeforeControls={
+              <MemoTagBar tags={memo.tags} onTagClick={setSelectedTag} />
+            }
           />
         </article>
         {deleteDialog}
@@ -180,20 +204,7 @@ export function MemoCard({
           <MarkdownPreview content={memo.content} />
         </div>
 
-        {memo.tags.length > 0 ? (
-          <div className="mt-4 flex min-w-0 flex-wrap items-center gap-2">
-            {memo.tags.map((tag) => (
-              <button
-                key={tag}
-                type="button"
-                className="transition-interactive max-w-full truncate rounded-full bg-panel px-3 py-1 text-xs text-muted-foreground hover:bg-primary/10 hover:text-primary"
-                onClick={() => setSelectedTag(tag)}
-              >
-                #{tag}
-              </button>
-            ))}
-          </div>
-        ) : null}
+        <MemoTagBar tags={memo.tags} onTagClick={setSelectedTag} />
       </article>
 
       <Dialog
@@ -224,6 +235,9 @@ export function MemoCard({
             mode="editor"
             saveLabel="保存修改"
             className="border-0 rounded-none bg-transparent px-0 py-0 max-lg:min-h-0 max-lg:flex-1"
+            footerSlotBeforeControls={
+              <MemoTagBar tags={memo.tags} onTagClick={setSelectedTag} />
+            }
           />
         </DialogContent>
       </Dialog>

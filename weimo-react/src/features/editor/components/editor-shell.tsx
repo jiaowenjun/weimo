@@ -18,6 +18,8 @@ interface EditorShellProps {
   className?: string;
   bubbleMenu?: ReactNode;
   completion?: ReactNode;
+  /** Inserted after completion, before the animated controls block. */
+  footerBeforeControls?: ReactNode;
   controls?: ReactNode;
 }
 
@@ -31,6 +33,7 @@ export function EditorShell({
   className,
   bubbleMenu,
   completion,
+  footerBeforeControls,
   controls,
 }: EditorShellProps) {
   return (
@@ -56,6 +59,8 @@ export function EditorShell({
       </div>
 
       {completion}
+
+      {footerBeforeControls}
 
       <AnimatePresence initial={false}>
         {showControls ? (

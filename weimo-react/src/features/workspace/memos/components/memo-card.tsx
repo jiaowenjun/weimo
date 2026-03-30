@@ -11,6 +11,7 @@ import {
 import { MarkdownPreview } from "@/features/editor/components/markdown-preview";
 import { useDeleteMemoMutation, useUpdateMemoMutation } from "@/features/workspace/memos/query/use-memo-mutations";
 import type { Memo, TagTree } from "@/features/workspace/model/workspace.types";
+import { MemoTagBar } from "@/features/workspace/memos/components/memo-tag-bar";
 import { useWorkspaceFilterStore } from "@/features/workspace/store/filter.store";
 import { Button } from "@/shared/ui/button";
 import {
@@ -30,30 +31,6 @@ import {
 import { toUserMessage } from "@/infra/utils/error";
 import { MemoEditorHeaderActions } from "@/features/workspace/memos/components/memo-editor-header-actions";
 import { formatMemoTimestamp } from "@/features/workspace/memos/lib/memo-format";
-
-function MemoTagBar({
-  tags,
-  onTagClick,
-}: {
-  tags: string[];
-  onTagClick: (tag: string) => void;
-}) {
-  if (tags.length === 0) return null;
-  return (
-    <div className="mt-4 flex min-w-0 flex-wrap items-center gap-2 border-t border-border/40 pt-3">
-      {tags.map((tag) => (
-        <button
-          key={tag}
-          type="button"
-          className="transition-interactive max-w-full truncate rounded-full bg-panel px-3 py-1 text-xs text-muted-foreground hover:bg-primary/10 hover:text-primary"
-          onClick={() => onTagClick(tag)}
-        >
-          #{tag}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 function MemoCardHeader({
   timestamp,
@@ -87,23 +64,51 @@ export function MemoCard({
   const editorRef = useRef<MarkdownEditorHandle>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [editDraft, setEditDraft] = useState<string | null>(null);
+  const [editTags, setEditTags] = useState<string[] | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const baseDraft = memo.content.trim();
 
   function handleOpenEdit() {
     setEditDraft(baseDraft);
+    setEditTags([...memo.tags]);
     setEditOpen(true);
   }
 
   function handleCloseEdit() {
     setEditOpen(false);
     setEditDraft(null);
+    setEditTags(null);
+  }
+
+  function handleAddTag(tag: string) {
+    setEditTags((prev) => {
+      if (!prev) return prev;
+      if (prev.includes(tag)) return prev;
+      return [...prev, tag];
+    });
+  }
+
+  function handleReplaceTag(oldTag: string, newTag: string) {
+    setEditTags((prev) => {
+      if (!prev) return prev;
+      const idx = prev.indexOf(oldTag);
+      if (idx === -1) return prev;
+      const next = [...prev];
+      next[idx] = newTag;
+      const seen = new Set<string>();
+      return next.filter((t) => {
+        if (seen.has(t)) return false;
+        seen.add(t);
+        return true;
+      });
+    });
   }
 
   async function handleSave(markdown: string) {
     try {
       const content = markdown.trim();
-      await updateMemoMutation.mutateAsync({ content, tags: memo.tags });
+      const tags = editTags ?? memo.tags;
+      await updateMemoMutation.mutateAsync({ content, tags });
       handleCloseEdit();
       toast.success("已保存");
     } catch (error) {
@@ -183,7 +188,13 @@ export function MemoCard({
             hideBottomActions
             className="mt-3 border-0 rounded-none bg-transparent px-0 py-0"
             footerSlotBeforeControls={
-              <MemoTagBar tags={memo.tags} onTagClick={setSelectedTag} />
+              <MemoTagBar
+                tags={editTags ?? memo.tags}
+                onTagClick={setSelectedTag}
+                editable
+                onAddTag={handleAddTag}
+                onReplaceTag={handleReplaceTag}
+              />
             }
           />
         </article>
@@ -266,7 +277,13 @@ export function MemoCard({
             hideBottomActions
             className="border-0 rounded-none bg-transparent px-0 py-0 max-lg:min-h-0 max-lg:flex-1"
             footerSlotBeforeControls={
-              <MemoTagBar tags={memo.tags} onTagClick={setSelectedTag} />
+              <MemoTagBar
+                tags={editTags ?? memo.tags}
+                onTagClick={setSelectedTag}
+                editable
+                onAddTag={handleAddTag}
+                onReplaceTag={handleReplaceTag}
+              />
             }
           />
         </DialogContent>

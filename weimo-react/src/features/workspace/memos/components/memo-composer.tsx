@@ -6,8 +6,10 @@ import { toast } from "sonner";
 import { MarkdownEditor, type MarkdownEditorHandle } from "@/features/editor/components/markdown-editor";
 import type { TagTree } from "@/features/workspace/model/workspace.types";
 import { MemoEditorHeaderActions } from "@/features/workspace/memos/components/memo-editor-header-actions";
+import { MemoTagBar } from "@/features/workspace/memos/components/memo-tag-bar";
 import { useCreateMemoMutation } from "@/features/workspace/memos/query/use-memo-mutations";
 import { parseMemoEditorContent } from "@/features/workspace/memos/lib/memo-mapper";
+import { useWorkspaceFilterStore } from "@/features/workspace/store/filter.store";
 import { toUserMessage } from "@/infra/utils/error";
 
 interface MemoComposerSectionProps {
@@ -36,8 +38,10 @@ export function MemoComposerSection({
   onDraftChange,
 }: MemoComposerSectionProps) {
   const createMemoMutation = useCreateMemoMutation();
+  const setSelectedTag = useWorkspaceFilterStore((state) => state.setSelectedTag);
   const editorRef = useRef<MarkdownEditorHandle>(null);
   const [internalExpanded, setInternalExpanded] = useState(autoFocus);
+  const [composerTags, setComposerTags] = useState<string[]>([]);
   const isExpanded = expanded ?? internalExpanded;
 
   function handleExpandedChange(nextExpanded: boolean) {
@@ -47,6 +51,25 @@ export function MemoComposerSection({
     }
   }
 
+  function handleAddTag(tag: string) {
+    setComposerTags((prev) => (prev.includes(tag) ? prev : [...prev, tag]));
+  }
+
+  function handleReplaceTag(oldTag: string, newTag: string) {
+    setComposerTags((prev) => {
+      const idx = prev.indexOf(oldTag);
+      if (idx === -1) return prev;
+      const next = [...prev];
+      next[idx] = newTag;
+      const seen = new Set<string>();
+      return next.filter((t) => {
+        if (seen.has(t)) return false;
+        seen.add(t);
+        return true;
+      });
+    });
+  }
+
   async function handleSave(markdown: string) {
     if (!markdown.trim()) {
       toast.error("请先输入笔记内容");
@@ -54,8 +77,17 @@ export function MemoComposerSection({
     }
 
     try {
-      await createMemoMutation.mutateAsync(parseMemoEditorContent(markdown));
+      const parsed = parseMemoEditorContent(markdown);
+      if (composerTags.length > 0) {
+        const merged = [...new Set([
+          ...parsed.tags.filter((t) => t !== "无"),
+          ...composerTags,
+        ])];
+        parsed.tags = merged.length > 0 ? merged : ["无"];
+      }
+      await createMemoMutation.mutateAsync(parsed);
       editorRef.current?.clear();
+      setComposerTags([]);
       handleExpandedChange(false);
       onSaveSuccess?.();
       toast.success("笔记已保存");
@@ -90,6 +122,16 @@ export function MemoComposerSection({
       ? `${showComposerHeader ? "mt-3 " : ""}border-0 rounded-none bg-transparent px-0 py-0`
       : "border-0 rounded-none bg-transparent px-0 py-0 max-lg:min-h-0 max-lg:flex-1";
 
+  const composerTagBar = isExpanded ? (
+    <MemoTagBar
+      tags={composerTags}
+      onTagClick={setSelectedTag}
+      editable
+      onAddTag={handleAddTag}
+      onReplaceTag={handleReplaceTag}
+    />
+  ) : undefined;
+
   const editor = (
     <MarkdownEditor
       ref={editorRef}
@@ -108,6 +150,7 @@ export function MemoComposerSection({
       saveLabel="发送"
       placeholder="写点什么"
       hideBottomActions
+      footerSlotBeforeControls={composerTagBar}
       className={editorClassName}
     />
   );

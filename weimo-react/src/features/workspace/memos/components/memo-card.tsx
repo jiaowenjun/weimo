@@ -105,7 +105,7 @@ export function MemoCard({
   if (editOpen && !isCompactWorkspace) {
     return (
       <>
-        <article className="content-auto-card w-full max-w-full min-w-0 overflow-hidden rounded-[1.5rem] border border-primary/25 bg-background/76 px-4 py-4">
+        <article className="content-auto-card w-full max-w-full min-w-0 overflow-hidden rounded-[1.5rem] border border-primary/25 bg-background/76 px-4 py-4 lg:px-5">
           <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
             <span>{formatMemoTimestamp(memo.createdAt)}</span>
           </div>
@@ -121,7 +121,7 @@ export function MemoCard({
             mode="editor"
             scrollVariant="editor-embedded"
             saveLabel="保存修改"
-            className="border-0 rounded-none bg-transparent px-0 py-0"
+            className="mt-3 border-0 rounded-none bg-transparent px-0 py-0"
           />
         </article>
         {deleteDialog}

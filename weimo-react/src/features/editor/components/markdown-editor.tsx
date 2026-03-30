@@ -100,7 +100,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
             className={
               isComposer
                 ? "mt-3 space-y-3 border-t border-border/70 pt-3"
-                : "mt-4 space-y-4 border-t border-border/70 pt-4"
+                : "mt-3 space-y-3 border-t border-border/50 pt-3"
             }
           >
             <div className="flex flex-wrap items-center justify-between gap-3">

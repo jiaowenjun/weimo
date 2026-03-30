@@ -47,26 +47,63 @@ struct ReadingCardView: View {
     }
 }
 
+private enum ReadingCardPreviewSamples {
+    /// 覆盖 MarkdownView 常用的行内语法与块级语法，便于在 Preview 中核对渲染。
+    static let markdownSyntaxShowcase = """
+    # 标题层级
+
+    ## 二级标题
+
+    ### 三级标题
+
+    **粗体**、*斜体*、~~删除线~~、`行内代码`、[链接](https://example.com)。
+
+    ---
+
+    ## 列表
+
+    有序：
+
+    1. 起笔立意
+    2. 铺陈展开
+       - 子项：细节
+       - 子项：节奏
+
+    无序：
+
+    - 留白
+    - 收束
+    - 回看
+
+    ## 引用与代码
+
+    > 引用块：把一句话从正文里抬出来，让读者慢半拍。
+
+    围栏代码块（语法高亮由库提供）：
+
+    ```swift
+    struct Note: Identifiable {
+        let id: Int
+        var content: String
+    }
+    ```
+
+    ## 表格（GFM）
+
+    | 手法 | 作用 |
+    | --- | --- |
+    | 白描 | 少形容，多动作 |
+    | 闲笔 | 透气，养气 |
+
+    ## 行内公式（可选能力）
+
+    质能关系：$E = mc^2$。
+    """
+}
+
 #Preview("Light") {
     ReadingCardView(
-        text: """
-        ## 读书笔记
-
-        **武侠**是失败者的艺术，*江湖*是失败者的栖居所。行内 `代码` 与 [链接示例](https://example.com)。
-
-        ~~删除线~~ 与纯文本混排。
-
-        - 第一点：结构清晰
-        - 第二点：语言精炼
-        - 第三点：意境深远
-
-        > 学古汉语须一个字一个字地学，每个字都是一个小宇宙。
-
-        ```swift
-        let greeting = "你好，世界"
-        print(greeting)
-        ```
-        """,
+        text: ReadingCardPreviewSamples.markdownSyntaxShowcase,
         timestamp: Calendar.current.date(
             from: DateComponents(year: 2026, month: 3, day: 28, hour: 9, minute: 30)
         ) ?? .now
@@ -78,24 +115,7 @@ struct ReadingCardView: View {
 
 #Preview("Dark") {
     ReadingCardView(
-        text: """
-        ## 读书笔记
-
-        **武侠**是失败者的艺术，*江湖*是失败者的栖居所。行内 `代码` 与 [链接示例](https://example.com)。
-
-        ~~删除线~~ 与纯文本混排。
-
-        - 第一点：结构清晰
-        - 第二点：语言精炼
-        - 第三点：意境深远
-
-        > 学古汉语须一个字一个字地学，每个字都是一个小宇宙。
-
-        ```swift
-        let greeting = "你好，世界"
-        print(greeting)
-        ```
-        """,
+        text: ReadingCardPreviewSamples.markdownSyntaxShowcase,
         timestamp: Calendar.current.date(
             from: DateComponents(year: 2026, month: 3, day: 28, hour: 9, minute: 30)
         ) ?? .now

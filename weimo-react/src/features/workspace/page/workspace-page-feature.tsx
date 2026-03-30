@@ -3,6 +3,7 @@
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogTitle,
 } from "@/shared/ui/dialog";
 import {
@@ -148,6 +149,9 @@ export function WorkspacePageFeature() {
           className="max-h-[calc(100dvh-1rem)] w-[min(calc(100vw-1rem),44rem)] overflow-hidden rounded-[1.75rem] border-border/70 bg-panel/96 p-4 lg:p-5 max-lg:top-[3%] max-lg:translate-y-0 max-lg:max-h-[52dvh] max-lg:min-h-0 max-lg:flex max-lg:flex-col"
         >
           <DialogTitle className="sr-only">新建笔记</DialogTitle>
+          <DialogDescription className="sr-only">
+            在弹窗中编写笔记并选择标签。
+          </DialogDescription>
 
           <MemoComposerSection
             presentation="dialog"

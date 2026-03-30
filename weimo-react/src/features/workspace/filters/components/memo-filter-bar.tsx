@@ -7,6 +7,7 @@ import { Button } from "@/shared/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/shared/ui/dialog";
@@ -323,6 +324,9 @@ export function MemoFilterBar({
             <DialogTitle className="text-base tracking-[-0.02em] text-foreground">
               搜索笔记
             </DialogTitle>
+            <DialogDescription className="sr-only">
+              按关键词筛选当前列表中的笔记。
+            </DialogDescription>
           </DialogHeader>
 
           <div className="flex h-11 items-center rounded-full border border-border/70 bg-panel-soft/82 px-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]">

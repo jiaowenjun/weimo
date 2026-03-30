@@ -55,6 +55,8 @@ export interface MarkdownEditorProps {
   extensions?: Extension[];
   /** Rendered after the editor viewport (and completion) and before the bottom toolbar. */
   footerSlotBeforeControls?: ReactNode;
+  /** When true, bottom toolbar (cancel/save) is not rendered; parent can use ref + header actions. */
+  hideBottomActions?: boolean;
 }
 
 export interface UseWeimoEditorResult {

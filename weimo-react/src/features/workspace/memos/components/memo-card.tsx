@@ -1,10 +1,13 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { MoreVertical, Pencil, Trash } from "lucide-react";
+import { useRef, useState, type ReactNode } from "react";
+import { Check, MoreVertical, Pencil, Trash, X } from "lucide-react";
 import { toast } from "sonner";
 
-import { MarkdownEditor } from "@/features/editor/components/markdown-editor";
+import {
+  MarkdownEditor,
+  type MarkdownEditorHandle,
+} from "@/features/editor/components/markdown-editor";
 import { MarkdownPreview } from "@/features/editor/components/markdown-preview";
 import { useDeleteMemoMutation, useUpdateMemoMutation } from "@/features/workspace/memos/query/use-memo-mutations";
 import type { Memo, TagTree } from "@/features/workspace/model/workspace.types";
@@ -66,6 +69,43 @@ function MemoCardHeader({
   );
 }
 
+function MemoEditActions({
+  onCancel,
+  onSave,
+  saving,
+}: {
+  onCancel: () => void;
+  onSave: () => void;
+  saving: boolean;
+}) {
+  return (
+    <div className="flex shrink-0 items-center gap-1">
+      <Button
+        type="button"
+        size="icon"
+        variant="ghost"
+        aria-label="取消"
+        className="h-8 w-8"
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={onCancel}
+      >
+        <X className="h-4 w-4" />
+      </Button>
+      <Button
+        type="button"
+        size="icon"
+        aria-label="保存修改"
+        className="h-8 w-8 shadow-[0_16px_40px_-24px_rgba(153,81,31,0.62)]"
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={onSave}
+        disabled={saving}
+      >
+        <Check className="h-4 w-4" />
+      </Button>
+    </div>
+  );
+}
+
 interface MemoCardProps {
   memo: Memo;
   tagTree?: TagTree;
@@ -80,6 +120,7 @@ export function MemoCard({
   const updateMemoMutation = useUpdateMemoMutation(memo.id);
   const deleteMemoMutation = useDeleteMemoMutation();
   const setSelectedTag = useWorkspaceFilterStore((state) => state.setSelectedTag);
+  const editorRef = useRef<MarkdownEditorHandle>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [editDraft, setEditDraft] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -103,6 +144,13 @@ export function MemoCard({
       toast.success("已保存");
     } catch (error) {
       toast.error(toUserMessage(error, "保存失败"));
+    }
+  }
+
+  function handleSaveFromEditor() {
+    const md = editorRef.current?.getMarkdown();
+    if (md !== undefined) {
+      void handleSave(md);
     }
   }
 
@@ -138,12 +186,24 @@ export function MemoCard({
     </Dialog>
   );
 
+  const editHeaderActions = (
+    <MemoEditActions
+      onCancel={handleCloseEdit}
+      onSave={handleSaveFromEditor}
+      saving={updateMemoMutation.isPending}
+    />
+  );
+
   if (editOpen && !isCompactWorkspace) {
     return (
       <>
         <article className="content-auto-card w-full max-w-full min-w-0 overflow-hidden rounded-[1.5rem] border border-primary/25 bg-background/76 px-4 py-4 lg:px-5">
-          <MemoCardHeader timestamp={formatMemoTimestamp(memo.createdAt)} />
+          <MemoCardHeader
+            timestamp={formatMemoTimestamp(memo.createdAt)}
+            actions={editHeaderActions}
+          />
           <MarkdownEditor
+            ref={editorRef}
             tagTree={tagTree}
             initialContent={currentDraft}
             onSave={handleSave}
@@ -155,6 +215,7 @@ export function MemoCard({
             mode="editor"
             scrollVariant="editor-embedded"
             saveLabel="保存修改"
+            hideBottomActions
             className="mt-3 border-0 rounded-none bg-transparent px-0 py-0"
             footerSlotBeforeControls={
               <MemoTagBar tags={memo.tags} onTagClick={setSelectedTag} />
@@ -215,15 +276,18 @@ export function MemoCard({
           }
         }}
       >
-        <DialogContent className="max-h-[calc(100dvh-1rem)] w-[min(calc(100vw-1rem),44rem)] overflow-hidden rounded-[1.75rem] border-border/70 bg-panel/96 p-4 lg:p-5 max-lg:top-[3%] max-lg:translate-y-0 max-lg:max-h-[52dvh] max-lg:min-h-0 max-lg:flex max-lg:flex-col">
-          <DialogHeader className="pr-8">
-            <DialogTitle className="text-base tracking-[-0.02em] text-foreground">
-              编辑笔记
-            </DialogTitle>
-            <DialogDescription>{formatMemoTimestamp(memo.createdAt)}</DialogDescription>
-          </DialogHeader>
+        <DialogContent
+          hideCloseButton
+          className="max-h-[calc(100dvh-1rem)] w-[min(calc(100vw-1rem),44rem)] overflow-hidden rounded-[1.75rem] border-border/70 bg-panel/96 p-4 lg:p-5 max-lg:top-[3%] max-lg:translate-y-0 max-lg:max-h-[52dvh] max-lg:min-h-0 max-lg:flex max-lg:flex-col"
+        >
+          <DialogTitle className="sr-only">编辑笔记</DialogTitle>
+          <MemoCardHeader
+            timestamp={formatMemoTimestamp(memo.createdAt)}
+            actions={editHeaderActions}
+          />
 
           <MarkdownEditor
+            ref={editorRef}
             tagTree={tagTree}
             initialContent={currentDraft}
             onSave={handleSave}
@@ -234,6 +298,7 @@ export function MemoCard({
             autoFocusPosition="start"
             mode="editor"
             saveLabel="保存修改"
+            hideBottomActions
             className="border-0 rounded-none bg-transparent px-0 py-0 max-lg:min-h-0 max-lg:flex-1"
             footerSlotBeforeControls={
               <MemoTagBar tags={memo.tags} onTagClick={setSelectedTag} />

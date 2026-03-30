@@ -1,7 +1,7 @@
 "use client";
 
 import { forwardRef, useImperativeHandle } from "react";
-import { Bold, Check, Code, Italic, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 
 import { Button } from "@/shared/ui/button";
 import { EditorBubbleMenu } from "@/features/editor/components/editor-bubble-menu";
@@ -24,6 +24,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
       saveLabel = "保存",
       mode = "editor",
       footerSlotBeforeControls,
+      hideBottomActions = false,
       ...props
     },
     ref,
@@ -75,13 +76,50 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
       );
     }
 
+    const effectiveShowControls = hideBottomActions ? false : showControls;
+
+    const controls = hideBottomActions ? undefined : (
+      <div
+        className={
+          isComposer
+            ? "mt-3 space-y-3 border-t border-border/70 pt-3"
+            : "mt-3 space-y-3 border-t border-border/50 pt-3"
+        }
+      >
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {onCancel ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={onCancel}
+            >
+              <X />
+              取消
+            </Button>
+          ) : null}
+          <Button
+            type="button"
+            size="sm"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={handleSaveClick}
+            disabled={saving}
+          >
+            <Check />
+            {saving ? "保存中…" : saveLabel}
+          </Button>
+        </div>
+      </div>
+    );
+
     return (
       <EditorShell
         editor={editor}
         editorRootRef={editorRootRef}
         editorViewportRef={editorViewportRef}
         hasFocus={hasFocus}
-        showControls={showControls}
+        showControls={effectiveShowControls}
         viewportHeightClass={viewportHeightClass}
         className={className}
         bubbleMenu={<EditorBubbleMenu editor={editor} toolbarState={toolbarState} />}
@@ -97,75 +135,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
           />
         }
         footerBeforeControls={footerSlotBeforeControls}
-        controls={
-          <div
-            className={
-              isComposer
-                ? "mt-3 space-y-3 border-t border-border/70 pt-3"
-                : "mt-3 space-y-3 border-t border-border/50 pt-3"
-            }
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3 max-lg:justify-end">
-              <div className="hidden flex-wrap items-center gap-1 lg:flex">
-                <Button
-                  size="icon"
-                  variant={toolbarState?.bold ? "secondary" : "ghost"}
-                  type="button"
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => editor.chain().focus().toggleBold().run()}
-                  title="粗体 (⌘B / Ctrl+B)"
-                >
-                  <Bold />
-                </Button>
-                <Button
-                  size="icon"
-                  variant={toolbarState?.italic ? "secondary" : "ghost"}
-                  type="button"
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => editor.chain().focus().toggleItalic().run()}
-                  title="斜体 (⌘I / Ctrl+I)"
-                >
-                  <Italic />
-                </Button>
-                <Button
-                  size="icon"
-                  variant={toolbarState?.code ? "secondary" : "ghost"}
-                  type="button"
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => editor.chain().focus().toggleCode().run()}
-                  title="行内代码 (⌘E / Ctrl+E)"
-                >
-                  <Code />
-                </Button>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                {onCancel ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={onCancel}
-                  >
-                    <X />
-                    取消
-                  </Button>
-                ) : null}
-                <Button
-                  type="button"
-                  size="sm"
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={handleSaveClick}
-                  disabled={saving}
-                >
-                  <Check />
-                  {saving ? "保存中…" : saveLabel}
-                </Button>
-              </div>
-            </div>
-          </div>
-        }
+        controls={controls}
       />
     );
   },

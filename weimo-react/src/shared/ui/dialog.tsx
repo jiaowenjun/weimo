@@ -48,10 +48,14 @@ const DialogTrigger = DialogPrimitive.Trigger;
 const DialogPortal = DialogPrimitive.Portal;
 const DialogClose = DialogPrimitive.Close;
 
+type DialogContentProps = React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
+  hideCloseButton?: boolean;
+};
+
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, ...props }, ref) => {
+  DialogContentProps
+>(({ className, children, hideCloseButton, ...props }, ref) => {
   const open = useDialogOpen();
 
   return (
@@ -81,10 +85,12 @@ const DialogContent = React.forwardRef<
                 )}
               >
                 {children}
-                <DialogPrimitive.Close className="transition-interactive absolute right-4 top-4 rounded-full p-2 text-muted-foreground hover:bg-accent hover:text-foreground">
-                  <X className="h-4 w-4" />
-                  <span className="sr-only">关闭</span>
-                </DialogPrimitive.Close>
+                {hideCloseButton ? null : (
+                  <DialogPrimitive.Close className="transition-interactive absolute right-4 top-4 rounded-full p-2 text-muted-foreground hover:bg-accent hover:text-foreground">
+                    <X className="h-4 w-4" />
+                    <span className="sr-only">关闭</span>
+                  </DialogPrimitive.Close>
+                )}
               </m.div>
             </DialogPrimitive.Content>
           </React.Fragment>

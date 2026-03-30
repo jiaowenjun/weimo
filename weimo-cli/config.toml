@@ -6,7 +6,7 @@
 [api]
 # API 服务地址（可选）。不填则使用程序内置默认值。
 # 示例：
-# base_url = "https://weimo.ink/api/"
+# base_url = "http://localhost:8000/"
 
 [ui.main]
 # 主界面布局

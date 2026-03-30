@@ -6,7 +6,7 @@ fn health_ok() -> Result<()> {
         return Ok(());
     }
     let base =
-        std::env::var("WEIMO_API_BASE_URL").unwrap_or_else(|_| "https://weimo.ink/api".to_string());
+        std::env::var("WEIMO_API_BASE_URL").unwrap_or_else(|_| "http://localhost:8000".to_string());
     let url = format!("{}/health", base.trim_end_matches('/'));
     let body = reqwest::blocking::get(url)?.text()?;
     assert!(body.contains("OK"));

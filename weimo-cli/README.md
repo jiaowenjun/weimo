@@ -47,12 +47,12 @@ cargo run
 
 1. 环境变量 `WEIMO_API_BASE_URL`
 2. 配置文件 `api.base_url`
-3. 程序默认值 `https://weimo.ink/api/`
+3. 程序默认值 `http://localhost:8000/`
 
 示例：
 
 ```bash
-WEIMO_API_BASE_URL="https://weimo.ink/api" cargo run -p weimo-cli
+WEIMO_API_BASE_URL="http://localhost:8000" cargo run -p weimo-cli
 ```
 
 ## 配置文件
@@ -68,7 +68,7 @@ WEIMO_API_BASE_URL="https://weimo.ink/api" cargo run -p weimo-cli
 
 ```toml
 [api]
-base_url = "https://weimo.ink/api/"
+base_url = "http://localhost:8000/"
 
 [keymap.global]
 focus_command_dock = { default = "Ctrl+P" }

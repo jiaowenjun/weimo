@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { MoreVertical, Pencil, Trash } from "lucide-react";
 import { toast } from "sonner";
 
@@ -30,6 +30,21 @@ import {
   parseMemoEditorContent,
 } from "@/features/workspace/memos/lib/memo-mapper";
 import { formatMemoTimestamp } from "@/features/workspace/memos/lib/memo-format";
+
+function MemoCardHeader({
+  timestamp,
+  actions,
+}: {
+  timestamp: string;
+  actions?: ReactNode;
+}) {
+  return (
+    <div className="flex min-h-8 items-center justify-between gap-3 text-xs text-muted-foreground">
+      <span>{timestamp}</span>
+      {actions}
+    </div>
+  );
+}
 
 interface MemoCardProps {
   memo: Memo;
@@ -106,9 +121,7 @@ export function MemoCard({
     return (
       <>
         <article className="content-auto-card w-full max-w-full min-w-0 overflow-hidden rounded-[1.5rem] border border-primary/25 bg-background/76 px-4 py-4 lg:px-5">
-          <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
-            <span>{formatMemoTimestamp(memo.createdAt)}</span>
-          </div>
+          <MemoCardHeader timestamp={formatMemoTimestamp(memo.createdAt)} />
           <MarkdownEditor
             tagTree={tagTree}
             initialContent={currentDraft}
@@ -135,32 +148,33 @@ export function MemoCard({
         className="content-auto-card transition-interactive-colors w-full max-w-full min-w-0 overflow-hidden rounded-[1.5rem] border border-border/60 bg-background/72 px-4 py-4 hover:bg-background/94 focus-within:bg-background/94 lg:px-5"
         onDoubleClick={!isCompactWorkspace ? handleOpenEdit : undefined}
       >
-        <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
-          <span>{formatMemoTimestamp(memo.createdAt)}</span>
-
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                size="icon"
-                variant="ghost"
-                aria-label="更多操作"
-                className="transition-interactive-opacity h-8 w-8 opacity-100"
-              >
-                <MoreVertical />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44">
-              <DropdownMenuItem onClick={handleOpenEdit}>
-                <Pencil />
-                编辑
-              </DropdownMenuItem>
-              <DropdownMenuItem tone="destructive" onClick={() => setDeleteOpen(true)}>
-                <Trash />
-                删除
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+        <MemoCardHeader
+          timestamp={formatMemoTimestamp(memo.createdAt)}
+          actions={
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  aria-label="更多操作"
+                  className="transition-interactive-opacity h-8 w-8 opacity-100"
+                >
+                  <MoreVertical />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-44">
+                <DropdownMenuItem onClick={handleOpenEdit}>
+                  <Pencil />
+                  编辑
+                </DropdownMenuItem>
+                <DropdownMenuItem tone="destructive" onClick={() => setDeleteOpen(true)}>
+                  <Trash />
+                  删除
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          }
+        />
 
         <div className="mt-3">
           <MarkdownPreview content={memo.content} />

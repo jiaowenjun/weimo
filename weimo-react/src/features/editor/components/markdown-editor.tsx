@@ -103,8 +103,8 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
                 : "mt-3 space-y-3 border-t border-border/50 pt-3"
             }
           >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-1">
+            <div className="flex flex-wrap items-center justify-between gap-3 max-lg:justify-end">
+              <div className="hidden flex-wrap items-center gap-1 lg:flex">
                 <Button
                   size="icon"
                   variant={toolbarState?.bold ? "secondary" : "ghost"}

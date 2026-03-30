@@ -117,6 +117,7 @@ export function MemoCard({
             onMarkdownChange={setEditDraft}
             saving={updateMemoMutation.isPending}
             autoFocus
+            autoFocusPosition="start"
             mode="editor"
             scrollVariant="editor-embedded"
             saveLabel="保存修改"

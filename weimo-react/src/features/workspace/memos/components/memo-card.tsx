@@ -212,7 +212,7 @@ export function MemoCard({
         <MemoCardHeader
           timestamp={formatMemoTimestamp(memo.createdAt)}
           actions={
-            <DropdownMenu>
+            <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <Button
                   size="icon"

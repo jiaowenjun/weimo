@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useId, useMemo, useState } from "react";
+import { FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import { AnimatePresence, m } from "framer-motion";
 import { ChevronRight, Hash, LoaderCircle, MoreHorizontal, Pencil } from "lucide-react";
 import { toast } from "sonner";
@@ -61,6 +61,7 @@ function TagNode({
   const selectedTag = useWorkspaceFilterStore((state) => state.selectedTag);
   const setSelectedTag = useWorkspaceFilterStore((state) => state.setSelectedTag);
   const hasChildren = node.children.length > 0;
+  const menuTriggerRef = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [expanded, setExpanded] = useState(() =>
     hasChildren ? containsSelectedTag(node, selectedTag) : false,
@@ -128,9 +129,10 @@ function TagNode({
             {node.item_count}
           </span>
 
-          <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+          <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen} modal={false}>
             <DropdownMenuTrigger asChild>
               <Button
+                ref={menuTriggerRef}
                 type="button"
                 size="icon"
                 variant="ghost"
@@ -141,7 +143,14 @@ function TagNode({
                 <MoreHorizontal className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44">
+            <DropdownMenuContent
+              align="end"
+              className="w-44"
+              onCloseAutoFocus={(event) => {
+                event.preventDefault();
+                menuTriggerRef.current?.focus({ preventScroll: true });
+              }}
+            >
               <DropdownMenuItem
                 onClick={(event) => {
                   event.stopPropagation();

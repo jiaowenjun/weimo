@@ -31,7 +31,6 @@ struct MemoEditorView: View {
     var body: some View {
         MarkdownTextEditor(text: $store.content, bridge: bridge)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color(nsColor: .textBackgroundColor))
             .navigationTitle(formattedCreatedAt)
             .toolbar {
                 ToolbarItem(placement: .navigation) {
@@ -39,17 +38,15 @@ struct MemoEditorView: View {
                         Label("取消", systemImage: "chevron.left")
                     }
                 }
-                ToolbarItem {
+                ToolbarItem(placement: .principal) {
                     ControlGroup {
                         Button(action: toggleBold) {
                             Text(verbatim: "B")
-                                .font(.body.weight(.bold))
                         }
                         .help("加粗")
 
                         Button(action: toggleItalic) {
                             Text(verbatim: "I")
-                                .italic()
                         }
                         .help("斜体")
                     }

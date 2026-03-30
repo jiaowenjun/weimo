@@ -3,7 +3,6 @@
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
   DialogTitle,
 } from "@/shared/ui/dialog";
 import {
@@ -95,6 +94,7 @@ export function WorkspacePageFeature() {
               initialContent={vm.composerDraftMarkdown}
               expanded={vm.composerExpanded}
               onExpandedChange={vm.setComposerExpanded}
+              onCancel={() => vm.setComposerExpanded(false)}
               onEmptyChange={vm.setComposerIsEmpty}
               onDraftChange={vm.setComposerDraftMarkdown}
             />
@@ -140,12 +140,11 @@ export function WorkspacePageFeature() {
       />
 
       <Dialog open={vm.composerDialogOpen} onOpenChange={vm.setComposerDialogOpen}>
-        <DialogContent className="max-h-[calc(100dvh-1rem)] w-[min(calc(100vw-1rem),44rem)] overflow-hidden rounded-[1.75rem] border-border/70 bg-panel/96 p-4 lg:p-5 max-lg:top-[3%] max-lg:translate-y-0 max-lg:max-h-[52dvh] max-lg:min-h-0 max-lg:flex max-lg:flex-col">
-          <DialogHeader className="pr-8">
-            <DialogTitle className="text-base tracking-[-0.02em] text-foreground">
-              新建笔记
-            </DialogTitle>
-          </DialogHeader>
+        <DialogContent
+          hideCloseButton
+          className="max-h-[calc(100dvh-1rem)] w-[min(calc(100vw-1rem),44rem)] overflow-hidden rounded-[1.75rem] border-border/70 bg-panel/96 p-4 lg:p-5 max-lg:top-[3%] max-lg:translate-y-0 max-lg:max-h-[52dvh] max-lg:min-h-0 max-lg:flex max-lg:flex-col"
+        >
+          <DialogTitle className="sr-only">新建笔记</DialogTitle>
 
           <MemoComposerSection
             presentation="dialog"

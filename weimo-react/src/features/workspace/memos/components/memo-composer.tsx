@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { MarkdownEditor, type MarkdownEditorHandle } from "@/features/editor/components/markdown-editor";
 import type { TagTree } from "@/features/workspace/model/workspace.types";
+import { MemoEditorHeaderActions } from "@/features/workspace/memos/components/memo-editor-header-actions";
 import { useCreateMemoMutation } from "@/features/workspace/memos/query/use-memo-mutations";
 import { parseMemoEditorContent } from "@/features/workspace/memos/lib/memo-mapper";
 import { toUserMessage } from "@/infra/utils/error";
@@ -63,6 +64,32 @@ export function MemoComposerSection({
     }
   }
 
+  function handleSaveFromEditor() {
+    const md = editorRef.current?.getMarkdown();
+    if (md !== undefined) {
+      void handleSave(md);
+    }
+  }
+
+  const showComposerHeader = presentation === "dialog" || isExpanded;
+
+  const composerHeader = (
+    <div className="flex min-h-8 items-center justify-between gap-3 text-xs text-muted-foreground">
+      <span>新建笔记</span>
+      <MemoEditorHeaderActions
+        onCancel={onCancel}
+        onSave={handleSaveFromEditor}
+        saving={createMemoMutation.isPending}
+        saveAriaLabel="发送"
+      />
+    </div>
+  );
+
+  const editorClassName =
+    presentation === "inline"
+      ? `${showComposerHeader ? "mt-3 " : ""}border-0 rounded-none bg-transparent px-0 py-0`
+      : "border-0 rounded-none bg-transparent px-0 py-0 max-lg:min-h-0 max-lg:flex-1";
+
   const editor = (
     <MarkdownEditor
       ref={editorRef}
@@ -80,21 +107,26 @@ export function MemoComposerSection({
       onEmptyChange={onEmptyChange}
       saveLabel="发送"
       placeholder="写点什么"
-      className={
-        presentation === "inline"
-          ? "bg-background/74 px-5"
-          : "bg-background/74 px-4 lg:px-5 max-lg:min-h-0 max-lg:flex-1"
-      }
+      hideBottomActions
+      className={editorClassName}
     />
   );
 
   if (presentation === "dialog") {
-    return editor;
+    return (
+      <div className="flex min-h-0 flex-1 flex-col gap-3 max-lg:min-h-0">
+        {showComposerHeader ? composerHeader : null}
+        {editor}
+      </div>
+    );
   }
 
   return (
     <section className="border-b border-border/70 px-4 py-5 lg:px-6">
-      {editor}
+      <article className="content-auto-card w-full max-w-full min-w-0 overflow-hidden rounded-[1.5rem] border border-primary/25 bg-background/76 px-4 py-4 lg:px-5">
+        {showComposerHeader ? composerHeader : null}
+        {editor}
+      </article>
     </section>
   );
 }

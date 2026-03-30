@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
-import { Check, MoreVertical, Pencil, Trash, X } from "lucide-react";
+import { MoreVertical, Pencil, Trash } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -28,6 +28,7 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
 import { toUserMessage } from "@/infra/utils/error";
+import { MemoEditorHeaderActions } from "@/features/workspace/memos/components/memo-editor-header-actions";
 import { formatMemoTimestamp } from "@/features/workspace/memos/lib/memo-format";
 
 function MemoTagBar({
@@ -65,43 +66,6 @@ function MemoCardHeader({
     <div className="flex min-h-8 items-center justify-between gap-3 text-xs text-muted-foreground">
       <span>{timestamp}</span>
       {actions}
-    </div>
-  );
-}
-
-function MemoEditActions({
-  onCancel,
-  onSave,
-  saving,
-}: {
-  onCancel: () => void;
-  onSave: () => void;
-  saving: boolean;
-}) {
-  return (
-    <div className="flex shrink-0 items-center gap-1">
-      <Button
-        type="button"
-        size="icon"
-        variant="ghost"
-        aria-label="取消"
-        className="h-8 w-8"
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={onCancel}
-      >
-        <X className="h-4 w-4" />
-      </Button>
-      <Button
-        type="button"
-        size="icon"
-        aria-label="保存修改"
-        className="h-8 w-8 shadow-[0_16px_40px_-24px_rgba(153,81,31,0.62)]"
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={onSave}
-        disabled={saving}
-      >
-        <Check className="h-4 w-4" />
-      </Button>
     </div>
   );
 }
@@ -187,10 +151,11 @@ export function MemoCard({
   );
 
   const editHeaderActions = (
-    <MemoEditActions
+    <MemoEditorHeaderActions
       onCancel={handleCloseEdit}
       onSave={handleSaveFromEditor}
       saving={updateMemoMutation.isPending}
+      saveAriaLabel="保存修改"
     />
   );
 

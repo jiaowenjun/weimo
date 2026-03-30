@@ -1,8 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { AnimatePresence, m } from "framer-motion";
 import { toast } from "sonner";
 
+import { collapsePreset } from "@/shared/motion/presets";
 import { MarkdownEditor, type MarkdownEditorHandle } from "@/features/editor/components/markdown-editor";
 import type { TagTree } from "@/features/workspace/model/workspace.types";
 import { MemoEditorHeaderActions } from "@/features/workspace/memos/components/memo-editor-header-actions";
@@ -119,18 +121,31 @@ export function MemoComposerSection({
 
   const editorClassName =
     presentation === "inline"
-      ? `${showComposerHeader ? "mt-3 " : ""}border-0 rounded-none bg-transparent px-0 py-0`
+      ? "border-0 rounded-none bg-transparent px-0 py-0"
       : "border-0 rounded-none bg-transparent px-0 py-0 max-lg:min-h-0 max-lg:flex-1";
 
-  const composerTagBar = isExpanded ? (
-    <MemoTagBar
-      tags={composerTags}
-      onTagClick={setSelectedTag}
-      editable
-      onAddTag={handleAddTag}
-      onReplaceTag={handleReplaceTag}
-    />
-  ) : undefined;
+  const composerTagBar = (
+    <AnimatePresence initial={false}>
+      {isExpanded ? (
+        <m.div
+          key="composer-tags"
+          initial={collapsePreset.initial}
+          animate={collapsePreset.animate}
+          exit={collapsePreset.exit}
+          transition={collapsePreset.transition}
+          className="overflow-hidden"
+        >
+          <MemoTagBar
+            tags={composerTags}
+            onTagClick={setSelectedTag}
+            editable
+            onAddTag={handleAddTag}
+            onReplaceTag={handleReplaceTag}
+          />
+        </m.div>
+      ) : null}
+    </AnimatePresence>
+  );
 
   const editor = (
     <MarkdownEditor
@@ -167,7 +182,20 @@ export function MemoComposerSection({
   return (
     <section className="border-b border-border/70 px-4 py-5 lg:px-6">
       <article className="content-auto-card w-full max-w-full min-w-0 overflow-hidden rounded-[1.5rem] border border-primary/25 bg-background/76 px-4 py-4 lg:px-5">
-        {showComposerHeader ? composerHeader : null}
+        <AnimatePresence initial={false}>
+          {showComposerHeader ? (
+            <m.div
+              key="composer-header"
+              initial={collapsePreset.initial}
+              animate={collapsePreset.animate}
+              exit={collapsePreset.exit}
+              transition={collapsePreset.transition}
+              className="shrink-0 overflow-hidden"
+            >
+              <div className="pb-3">{composerHeader}</div>
+            </m.div>
+          ) : null}
+        </AnimatePresence>
         {editor}
       </article>
     </section>

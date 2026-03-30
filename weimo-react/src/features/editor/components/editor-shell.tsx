@@ -50,7 +50,7 @@ export function EditorShell({
       <div
         ref={editorViewportRef}
         className={cn(
-          "min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pr-1",
+          "min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pr-1 transition-[min-height] duration-200 ease-out",
           viewportHeightClass,
           "[&_.tiptap]:min-h-full",
         )}

@@ -143,7 +143,7 @@ export function useWeimoEditor({
     editorProps: {
       attributes: {
         class:
-          "tiptap min-w-0 text-[15px] leading-7 text-foreground outline-none focus:outline-none",
+          "tiptap min-w-0 text-base leading-7 text-foreground outline-none focus:outline-none",
       },
       handleKeyDown: (_view, event) => {
         return completionActionsRef.current?.handleCompletionKeyDown(event) ?? false;

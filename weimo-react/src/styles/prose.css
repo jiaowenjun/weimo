@@ -26,7 +26,7 @@
   --md-quote-wash: hsl(var(--accent) / 0.58);
   --md-table-head: hsl(var(--panel-soft) / 0.92);
   --md-table-fill: hsl(var(--panel) / 0.34);
-  @apply min-w-0 text-[15px] text-foreground;
+  @apply min-w-0 text-base text-foreground;
   color: var(--md-text);
   font-family: var(--font-sans);
   line-height: 1.82;

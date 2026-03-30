@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 
 import { TagPickerTree } from "@/features/workspace/tags/components/tag-picker-tree";
@@ -30,6 +30,20 @@ export function MemoTagBar({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerMode, setPickerMode] = useState<TagPickerMode | null>(null);
   const [newTagInput, setNewTagInput] = useState("");
+  const [visualViewportHeight, setVisualViewportHeight] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!isNarrowWindow || !pickerOpen) {
+      setVisualViewportHeight(null);
+      return;
+    }
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const update = () => setVisualViewportHeight(vv.height);
+    update();
+    vv.addEventListener("resize", update);
+    return () => vv.removeEventListener("resize", update);
+  }, [isNarrowWindow, pickerOpen]);
 
   const excludeTags = useMemo(() => {
     if (!pickerMode) return [];
@@ -110,48 +124,58 @@ export function MemoTagBar({
     return bar;
   }
 
-  const tagPickerFields = (
-    <>
-      <div className="mb-2 flex h-9 items-center gap-0 rounded-xl border border-input bg-background/78 px-3 transition-interactive-colors focus-within:ring-2 focus-within:ring-ring">
-        <span className="select-none text-sm text-muted-foreground" aria-hidden>
-          #
-        </span>
-        <input
-          type="text"
-          className="h-8 min-w-0 flex-1 bg-transparent px-1 text-sm text-foreground outline-none placeholder:text-muted-foreground"
-          placeholder="输入新标签"
-          autoFocus
-          value={newTagInput}
-          onChange={(e) => setNewTagInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              const trimmed = newTagInput.trim();
-              if (trimmed) {
-                e.preventDefault();
-                handlePickTag(trimmed);
-              }
+  const tagInput = (
+    <div className="flex h-9 shrink-0 items-center gap-0 rounded-xl border border-input bg-background/78 px-3 transition-interactive-colors focus-within:ring-2 focus-within:ring-ring">
+      <span className="select-none text-sm text-muted-foreground" aria-hidden>
+        #
+      </span>
+      <input
+        type="text"
+        className="h-8 min-w-0 flex-1 bg-transparent px-1 text-sm text-foreground outline-none placeholder:text-muted-foreground"
+        placeholder="输入新标签"
+        autoFocus
+        value={newTagInput}
+        onChange={(e) => setNewTagInput(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            const trimmed = newTagInput.trim();
+            if (trimmed) {
+              e.preventDefault();
+              handlePickTag(trimmed);
             }
-          }}
-          aria-label="新标签名称"
-        />
-      </div>
-      <TagPickerTree onPickTag={handlePickTag} excludeTags={excludeTags} />
-    </>
+          }
+        }}
+        aria-label="新标签名称"
+      />
+    </div>
   );
 
   if (isNarrowWindow) {
+    const topPx = 24;
+    const bottomPx = 24;
+    const capPx = 320;
+    const floorPx = 160;
+    const dialogMaxHeight =
+      visualViewportHeight != null
+        ? Math.max(Math.min(visualViewportHeight - topPx - bottomPx, capPx), floorPx)
+        : capPx;
+
     return (
       <>
         {bar}
         <Dialog open={pickerOpen} onOpenChange={handlePickerOpenChange}>
           <DialogContent
-            className="top-[35%] w-[min(92vw,20rem)] max-h-[min(70dvh,28rem)] translate-y-[-50%] gap-3 overflow-y-auto p-4"
+            className="top-[1.5rem] flex w-[min(92vw,20rem)] translate-y-0 flex-col gap-2 overflow-hidden p-4"
+            style={{ maxHeight: `${dialogMaxHeight}px` }}
             hideCloseButton
           >
-            <DialogTitle className="text-xs font-medium text-muted-foreground">
+            <DialogTitle className="shrink-0 text-xs font-medium text-muted-foreground">
               选择标签
             </DialogTitle>
-            {tagPickerFields}
+            {tagInput}
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <TagPickerTree onPickTag={handlePickTag} excludeTags={excludeTags} />
+            </div>
           </DialogContent>
         </Dialog>
       </>
@@ -163,7 +187,8 @@ export function MemoTagBar({
       <PopoverAnchor asChild>{bar}</PopoverAnchor>
       <PopoverContent className="w-[min(calc(100vw-2rem),20rem)] p-3" align="start" side="top">
         <p className="mb-2 text-xs font-medium text-muted-foreground">选择标签</p>
-        {tagPickerFields}
+        <div className="mb-2">{tagInput}</div>
+        <TagPickerTree onPickTag={handlePickTag} excludeTags={excludeTags} />
       </PopoverContent>
     </Popover>
   );

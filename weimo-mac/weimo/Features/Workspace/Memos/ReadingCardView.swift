@@ -13,16 +13,8 @@ struct ReadingCardView: View {
     let text: String
     let timestamp: Date?
 
-    private static let chineseTimestampFormat = Date.FormatStyle()
-        .year()
-        .month(.wide)
-        .day()
-        .hour()
-        .minute()
-        .locale(Locale(identifier: "zh_Hans_CN"))
-
     private var formattedTimestamp: String? {
-        timestamp?.formatted(Self.chineseTimestampFormat)
+        timestamp?.formatted(MemoChineseDateFormat.timestamp)
     }
 
     var body: some View {

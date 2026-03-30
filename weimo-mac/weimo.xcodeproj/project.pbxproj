@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		EF46E1D32F7A493400E57D88 /* MarkdownView in Frameworks */ = {isa = PBXBuildFile; productRef = 7DF200892F7B8A0000E5DB55 /* MarkdownView */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		7DF2006C2F776E7B00E5DB55 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -52,6 +56,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				EF46E1D32F7A493400E57D88 /* MarkdownView in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -196,13 +201,13 @@
 			);
 			mainGroup = 7DF200532F776E7900E5DB55;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				7DF200882F7B8A0000E5DB55 /* XCRemoteSwiftPackageReference "MarkdownView" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 7DF2005D2F776E7900E5DB55 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
-			packageReferences = (
-				7DF200882F7B8A0000E5DB55 /* XCRemoteSwiftPackageReference "MarkdownView" */,
-			);
 			targets = (
 				7DF2005B2F776E7900E5DB55 /* weimo */,
 				7DF2006A2F776E7B00E5DB55 /* weimoTests */,

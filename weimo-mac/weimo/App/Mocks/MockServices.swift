@@ -37,9 +37,23 @@ struct MockTagService: TagService {
     }
 }
 
-struct MockMemoService: MemoService {
+final class MockMemoService: MemoService {
+    private var nextCreateId = 10_000
+    private var userCreated: [MemoDTO] = []
+
+    func create(_ request: MemoCreateRequestDTO) async throws -> Int {
+        let id = nextCreateId
+        nextCreateId += 1
+        let utc = [2026, 90, 15, 12, 0, 0, 0, 0, 0]
+        userCreated.insert(
+            MemoDTO(id: id, ctUTC: utc, mtUTC: utc, tags: request.tags, content: request.content),
+            at: 0
+        )
+        return id
+    }
+
     func search(_ request: MemoSearchRequestDTO) async throws -> MemoSearchPageDTO {
-        var items = [
+        var items = userCreated + [
             MemoDTO(
                 id: 2,
                 ctUTC: [2026, 86, 8, 30, 0, 0, 0, 0, 0],

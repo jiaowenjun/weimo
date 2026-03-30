@@ -164,6 +164,7 @@ struct MemoListStoreTests {
 private struct StubMemoService: MemoService {
     let page: MemoSearchPageDTO
     func search(_ request: MemoSearchRequestDTO) async throws -> MemoSearchPageDTO { page }
+    func create(_ request: MemoCreateRequestDTO) async throws -> Int { 0 }
 }
 
 private actor MemoRequestRecorder: MemoService {
@@ -176,6 +177,11 @@ private actor MemoRequestRecorder: MemoService {
         records.append(request)
         return page
     }
+
+    func create(_ request: MemoCreateRequestDTO) async throws -> Int {
+        _ = request
+        return 0
+    }
 }
 
 private struct PaginatedMemoService: MemoService {
@@ -184,6 +190,11 @@ private struct PaginatedMemoService: MemoService {
 
     func search(_ request: MemoSearchRequestDTO) async throws -> MemoSearchPageDTO {
         request.cursor == nil ? firstPage : secondPage
+    }
+
+    func create(_ request: MemoCreateRequestDTO) async throws -> Int {
+        _ = request
+        return 0
     }
 }
 
@@ -202,6 +213,11 @@ private final class FailThenSucceedMemoService: MemoService {
         loadMoreAttempts += 1
         if loadMoreAttempts == 1 { throw URLError(.cannotConnectToHost) }
         return secondPage
+    }
+
+    func create(_ request: MemoCreateRequestDTO) async throws -> Int {
+        _ = request
+        return 0
     }
 }
 
@@ -226,5 +242,10 @@ private struct GatedMemoService: MemoService {
     let gate: MemoSearchGate
     func search(_ request: MemoSearchRequestDTO) async throws -> MemoSearchPageDTO {
         await gate.wait()
+    }
+
+    func create(_ request: MemoCreateRequestDTO) async throws -> Int {
+        _ = request
+        return 0
     }
 }

@@ -2,12 +2,15 @@ import SwiftUI
 
 struct WorkspaceRootView: View {
     @Environment(AppSessionStore.self) private var sessionStore
+    private let memoService: any MemoService
     @State private var tagSidebarStore: TagSidebarStore
     @State private var memoListStore: MemoListStore
     @State private var searchText = ""
     @State private var tapInfoMessage: String?
+    @State private var composingEditor: MemoEditorStore?
 
     init(tagService: any TagService, memoService: any MemoService) {
+        self.memoService = memoService
         _tagSidebarStore = State(initialValue: TagSidebarStore(tagService: tagService))
         _memoListStore = State(initialValue: MemoListStore(memoService: memoService))
     }
@@ -21,7 +24,20 @@ struct WorkspaceRootView: View {
                 SidebarView(store: tagSidebarStore)
                     .navigationSplitViewColumnWidth(min: 200, ideal: 240)
             } detail: {
-                ReadingCardsView(store: memoListStore)
+                Group {
+                    if let editorStore = composingEditor {
+                        MemoEditorView(
+                            store: editorStore,
+                            onCancel: { composingEditor = nil },
+                            onSaved: {
+                                composingEditor = nil
+                                await memoListStore.loadFirstPage()
+                            }
+                        )
+                    } else {
+                        ReadingCardsView(store: memoListStore)
+                    }
+                }
             }
         }
         .toolbar {
@@ -57,10 +73,7 @@ struct WorkspaceRootView: View {
     }
 
     private func handleCreate() {
-        tapInfoMessage = """
-        控件类型：工具栏按钮
-        标题：新建
-        """
+        composingEditor = MemoEditorStore(memoService: memoService)
     }
 }
 

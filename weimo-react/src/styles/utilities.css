@@ -46,6 +46,12 @@
     transition-timing-function: var(--motion-ease-emphasized);
   }
 
+  .transition-sidebar {
+    transition-property: width, border-radius;
+    transition-duration: var(--motion-duration-panel);
+    transition-timing-function: var(--motion-ease-emphasized);
+  }
+
   .content-auto-list {
     content-visibility: auto;
     contain-intrinsic-size: 720px;
@@ -62,7 +68,8 @@
   .transition-interactive,
   .transition-interactive-colors,
   .transition-interactive-opacity,
-  .transition-surface {
+  .transition-surface,
+  .transition-sidebar {
     transition-duration: 0.01ms !important;
   }
 }

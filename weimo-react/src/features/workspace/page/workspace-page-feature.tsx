@@ -21,6 +21,9 @@ import { MemoComposerSection } from "@/features/workspace/memos/components/memo-
 import { MemoListSection } from "@/features/workspace/memos/components/memo-list";
 import { WorkspaceSidebar } from "@/features/workspace/sidebar/components/workspace-sidebar";
 import { useWorkspacePage } from "@/features/workspace/page/use-workspace-page";
+import { createSidebarSheetPreset } from "@/shared/motion/presets";
+
+const workspaceSidebarSheetMotion = createSidebarSheetPreset("left");
 
 function WorkspaceLoadingSkeleton() {
   return (
@@ -163,6 +166,7 @@ export function WorkspacePageFeature() {
         <SheetContent
           side="left"
           hideCloseButton
+          motionPreset={workspaceSidebarSheetMotion}
           className="box-border flex flex-col overflow-hidden p-0 lg:hidden"
         >
           <SheetHeader className="sr-only">

@@ -6,7 +6,11 @@ import { AnimatePresence, m } from "framer-motion";
 import { X } from "lucide-react";
 import { cva, type VariantProps } from "class-variance-authority";
 
-import { createSheetSlidePreset, overlayFadePreset } from "@/shared/motion/presets";
+import {
+  createSheetSlidePreset,
+  overlayFadePreset,
+  type MotionPreset,
+} from "@/shared/motion/presets";
 import { cn } from "@/infra/utils/cn";
 
 const SheetOpenContext = React.createContext(false);
@@ -67,15 +71,16 @@ interface SheetContentProps
   extends React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>,
     VariantProps<typeof sheetVariants> {
   hideCloseButton?: boolean;
+  motionPreset?: MotionPreset;
 }
 
 const SheetContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   SheetContentProps
->(({ side = "right", className, children, hideCloseButton = false, ...props }, ref) => {
+>(({ side = "right", className, children, hideCloseButton = false, motionPreset, ...props }, ref) => {
   const open = useSheetOpen();
   const resolvedSide = side ?? "right";
-  const sheetPreset = createSheetSlidePreset(resolvedSide);
+  const sheetPreset = motionPreset ?? createSheetSlidePreset(resolvedSide);
 
   return (
     <SheetPortal forceMount>

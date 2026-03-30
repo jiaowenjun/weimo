@@ -189,3 +189,20 @@ export function createSheetSlidePreset(side: SheetSide): MotionPreset {
     },
   };
 }
+
+/** Full-width slide for drawer-style sheets (e.g. workspace sidebar); matches desktop panel duration. */
+export function createSidebarSheetPreset(side: SheetSide): MotionPreset {
+  const isHorizontal = side === "left" || side === "right";
+  const axis = isHorizontal ? "x" : "y";
+  const offset = side === "left" || side === "top" ? "-100%" : "100%";
+
+  return {
+    initial: { [axis]: offset },
+    animate: { [axis]: 0 },
+    exit: { [axis]: offset },
+    transition: {
+      duration: motionDuration.panel,
+      ease: motionEase.emphasized,
+    },
+  };
+}

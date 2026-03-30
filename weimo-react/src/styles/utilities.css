@@ -1,0 +1,68 @@
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .bg-dot-grid {
+    background-image: radial-gradient(circle, rgba(117, 96, 76, 0.15) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+
+  .transition-interactive {
+    transition-property:
+      background-color,
+      border-color,
+      color,
+      fill,
+      stroke,
+      opacity,
+      box-shadow,
+      transform;
+    transition-duration: var(--motion-duration-micro);
+    transition-timing-function: var(--motion-ease-standard);
+  }
+
+  .transition-interactive-colors {
+    transition-property:
+      background-color,
+      border-color,
+      color,
+      fill,
+      stroke,
+      text-decoration-color;
+    transition-duration: var(--motion-duration-micro);
+    transition-timing-function: var(--motion-ease-standard);
+  }
+
+  .transition-interactive-opacity {
+    transition-property: opacity;
+    transition-duration: var(--motion-duration-micro);
+    transition-timing-function: var(--motion-ease-standard);
+  }
+
+  .transition-surface {
+    transition-property: opacity, transform, box-shadow;
+    transition-duration: var(--motion-duration-panel);
+    transition-timing-function: var(--motion-ease-emphasized);
+  }
+
+  .content-auto-list {
+    content-visibility: auto;
+    contain-intrinsic-size: 720px;
+  }
+
+  .content-auto-card {
+    contain: layout paint style;
+    content-visibility: auto;
+    contain-intrinsic-size: 240px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .transition-interactive,
+  .transition-interactive-colors,
+  .transition-interactive-opacity,
+  .transition-surface {
+    transition-duration: 0.01ms !important;
+  }
+}

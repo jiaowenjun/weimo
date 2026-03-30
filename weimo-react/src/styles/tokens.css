@@ -1,0 +1,49 @@
+@layer base {
+  :root {
+    --background: 36 33% 96%;
+    --foreground: 214 23% 14%;
+    --muted: 36 20% 92%;
+    --muted-foreground: 214 11% 44%;
+    --panel: 0 0% 100%;
+    --panel-soft: 36 28% 94%;
+    --panel-foreground: 214 23% 14%;
+    --border: 30 14% 84%;
+    --input: 30 17% 88%;
+    --ring: 18 76% 46%;
+    --primary: 16 72% 46%;
+    --primary-foreground: 36 60% 98%;
+    --secondary: 38 30% 92%;
+    --secondary-foreground: 214 23% 14%;
+    --accent: 36 26% 91%;
+    --accent-foreground: 214 23% 14%;
+    --destructive: 0 74% 48%;
+    --destructive-foreground: 0 0% 98%;
+    --radius: 1.15rem;
+    --motion-duration-micro: 160ms;
+    --motion-duration-panel: 220ms;
+    --motion-duration-screen: 380ms;
+    --motion-ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+    --motion-ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .dark {
+    --background: 214 20% 11%;
+    --foreground: 38 22% 94%;
+    --muted: 214 15% 17%;
+    --muted-foreground: 32 12% 71%;
+    --panel: 214 18% 12%;
+    --panel-soft: 214 17% 16%;
+    --panel-foreground: 38 22% 94%;
+    --border: 214 12% 23%;
+    --input: 214 14% 20%;
+    --ring: 18 86% 60%;
+    --primary: 21 88% 61%;
+    --primary-foreground: 214 22% 11%;
+    --secondary: 214 14% 18%;
+    --secondary-foreground: 38 22% 94%;
+    --accent: 214 15% 18%;
+    --accent-foreground: 38 22% 94%;
+    --destructive: 0 70% 52%;
+    --destructive-foreground: 0 0% 98%;
+  }
+}

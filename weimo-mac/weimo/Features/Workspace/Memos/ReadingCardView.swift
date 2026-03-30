@@ -6,6 +6,7 @@
 //
 
 import AppKit
+import MarkdownView
 import SwiftUI
 
 struct ReadingCardView: View {
@@ -32,11 +33,8 @@ struct ReadingCardView: View {
                     .foregroundStyle(.secondary)
             }
 
-            Text(text)
+            MarkdownView(text)
                 .font(.body)
-                .foregroundStyle(.primary)
-                .multilineTextAlignment(.leading)
-                .lineSpacing(8)
                 .textSelection(.enabled)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -46,28 +44,63 @@ struct ReadingCardView: View {
                 .fill(Color(nsColor: .textBackgroundColor))
                 .strokeBorder(Color(nsColor: .separatorColor), lineWidth: 1)
         }
-        
     }
 }
 
 #Preview("Light") {
     ReadingCardView(
-        text: "武侠是失败者的艺术，江湖是失败者的栖居所。",
+        text: """
+        ## 读书笔记
+
+        **武侠**是失败者的艺术，*江湖*是失败者的栖居所。行内 `代码` 与 [链接示例](https://example.com)。
+
+        ~~删除线~~ 与纯文本混排。
+
+        - 第一点：结构清晰
+        - 第二点：语言精炼
+        - 第三点：意境深远
+
+        > 学古汉语须一个字一个字地学，每个字都是一个小宇宙。
+
+        ```swift
+        let greeting = "你好，世界"
+        print(greeting)
+        ```
+        """,
         timestamp: Calendar.current.date(
             from: DateComponents(year: 2026, month: 3, day: 28, hour: 9, minute: 30)
         ) ?? .now
     )
     .padding()
+    .frame(maxWidth: 760)
     .preferredColorScheme(.light)
 }
 
 #Preview("Dark") {
     ReadingCardView(
-        text: "武侠是失败者的艺术，江湖是失败者的栖居所。",
+        text: """
+        ## 读书笔记
+
+        **武侠**是失败者的艺术，*江湖*是失败者的栖居所。行内 `代码` 与 [链接示例](https://example.com)。
+
+        ~~删除线~~ 与纯文本混排。
+
+        - 第一点：结构清晰
+        - 第二点：语言精炼
+        - 第三点：意境深远
+
+        > 学古汉语须一个字一个字地学，每个字都是一个小宇宙。
+
+        ```swift
+        let greeting = "你好，世界"
+        print(greeting)
+        ```
+        """,
         timestamp: Calendar.current.date(
             from: DateComponents(year: 2026, month: 3, day: 28, hour: 9, minute: 30)
         ) ?? .now
     )
     .padding()
+    .frame(maxWidth: 760)
     .preferredColorScheme(.dark)
 }

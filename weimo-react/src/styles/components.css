@@ -1,0 +1,61 @@
+.heat-cell {
+  @apply h-3.5 w-3.5 cursor-pointer rounded-[5px] border border-black/5 p-0 hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+  transition-property: transform, box-shadow, background-color, border-color;
+  transition-duration: var(--motion-duration-micro);
+  transition-timing-function: var(--motion-ease-standard);
+}
+
+.heat-cell-active {
+  @apply scale-110 ring-2 ring-primary/75 ring-offset-2 ring-offset-panel;
+}
+
+.heat-level-0 {
+  background: rgba(148, 141, 132, 0.16);
+}
+
+.heat-level-1 {
+  background: rgba(223, 141, 71, 0.42);
+}
+
+.heat-level-2 {
+  background: rgba(223, 141, 71, 0.58);
+}
+
+.heat-level-3 {
+  background: rgba(223, 141, 71, 0.76);
+}
+
+.heat-level-4 {
+  background: rgba(179, 79, 29, 0.92);
+}
+
+.dark .heat-level-0 {
+  background: rgba(140, 136, 131, 0.18);
+}
+
+.dark .heat-level-1 {
+  background: rgba(255, 165, 103, 0.42);
+}
+
+.dark .heat-level-2 {
+  background: rgba(255, 165, 103, 0.6);
+}
+
+.dark .heat-level-3 {
+  background: rgba(255, 165, 103, 0.76);
+}
+
+.dark .heat-level-4 {
+  background: rgba(255, 115, 53, 0.92);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heat-cell {
+    transition-duration: 0.01ms !important;
+  }
+
+  .heat-cell:hover,
+  .heat-cell-active {
+    transform: none;
+  }
+}

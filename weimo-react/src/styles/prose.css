@@ -1,0 +1,499 @@
+:where(.markdown-body, .tiptap) {
+  --md-text: hsl(var(--foreground));
+  --md-heading: color-mix(in oklab, hsl(var(--foreground)) 94%, hsl(var(--primary)) 6%);
+  --md-strong: color-mix(in oklab, hsl(var(--foreground)) 90%, hsl(var(--primary)) 10%);
+  --md-soft: hsl(var(--muted-foreground));
+  --md-flow-gap: 0.5rem;
+  --md-heavy-gap: 1.3rem;
+  --md-heading-gap-top-1: 1.95rem;
+  --md-heading-gap-top-2: 1.7rem;
+  --md-heading-gap-top-3: 1.4rem;
+  --md-heading-gap-bottom-1: 0.78rem;
+  --md-heading-gap-bottom-2: 0.7rem;
+  --md-heading-gap-bottom-3: 0.6rem;
+  --md-rule: hsl(var(--border) / 0.92);
+  --md-marker: color-mix(in oklab, hsl(var(--muted-foreground)) 86%, hsl(var(--foreground)) 14%);
+  --md-link: color-mix(in oklab, hsl(var(--primary)) 82%, hsl(var(--foreground)) 18%);
+  --md-link-hover: color-mix(in oklab, hsl(var(--primary)) 92%, hsl(var(--foreground)) 8%);
+  --md-inline-code-bg: hsl(var(--accent) / 0.88);
+  --md-inline-code-border: hsl(var(--border) / 0.82);
+  --md-inline-code-text: color-mix(in oklab, hsl(var(--foreground)) 84%, hsl(var(--primary)) 16%);
+  --md-code-bg: hsl(var(--panel-soft) / 0.88);
+  --md-code-border: hsl(var(--border) / 0.92);
+  --md-code-shadow: rgba(117, 92, 72, 0.16);
+  --md-quote-text: color-mix(in oklab, hsl(var(--muted-foreground)) 84%, hsl(var(--foreground)) 16%);
+  --md-quote-border: hsl(var(--primary) / 0.42);
+  --md-quote-wash: hsl(var(--accent) / 0.58);
+  --md-table-head: hsl(var(--panel-soft) / 0.92);
+  --md-table-fill: hsl(var(--panel) / 0.34);
+  @apply min-w-0 text-[15px] text-foreground;
+  color: var(--md-text);
+  font-family: var(--font-sans);
+  line-height: 1.82;
+  letter-spacing: -0.012em;
+  text-rendering: optimizeLegibility;
+  caret-color: hsl(var(--primary));
+}
+
+.dark :where(.markdown-body, .tiptap) {
+  --md-heading: color-mix(in oklab, hsl(var(--foreground)) 90%, hsl(var(--primary)) 10%);
+  --md-link: color-mix(in oklab, hsl(var(--primary)) 78%, white 22%);
+  --md-link-hover: color-mix(in oklab, hsl(var(--primary)) 86%, white 14%);
+  --md-inline-code-bg: hsl(var(--accent) / 0.94);
+  --md-inline-code-border: hsl(var(--border) / 0.96);
+  --md-inline-code-text: color-mix(in oklab, hsl(var(--foreground)) 86%, hsl(var(--primary)) 14%);
+  --md-code-bg: color-mix(in oklab, hsl(var(--panel-soft)) 90%, hsl(var(--background)) 10%);
+  --md-code-shadow: rgba(0, 0, 0, 0.32);
+  --md-quote-text: color-mix(in oklab, hsl(var(--muted-foreground)) 72%, hsl(var(--foreground)) 28%);
+  --md-quote-wash: hsl(var(--accent) / 0.5);
+  --md-marker: color-mix(in oklab, hsl(var(--muted-foreground)) 74%, hsl(var(--foreground)) 26%);
+  --md-table-fill: hsl(var(--panel) / 0.46);
+}
+
+.markdown-body {
+  @apply overflow-hidden;
+}
+
+:where(.markdown-body, .tiptap)
+  :where(
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
+    p,
+    ul,
+    ol,
+    blockquote,
+    table,
+    pre,
+    hr,
+    figure,
+    .markdown-scroll-block,
+    .katex-display,
+    .tiptap-mathematics-render[data-type="block-math"]
+  ) {
+  margin: 0;
+}
+
+:where(.markdown-body, .tiptap) > * + * {
+  margin-top: var(--md-flow-gap);
+}
+
+:where(.markdown-body, .tiptap) > :where(p, blockquote, ul, ol) + :where(p, blockquote, ul, ol) {
+  margin-top: var(--md-flow-gap);
+}
+
+:where(.markdown-body, .tiptap)
+  > :where(
+    pre,
+    table,
+    hr,
+    img,
+    .markdown-scroll-block,
+    .katex-display,
+    .tiptap-mathematics-render[data-type="block-math"]
+  ):not(:first-child) {
+  margin-top: var(--md-heavy-gap);
+}
+
+:where(.markdown-body, .tiptap)
+  > :where(
+    pre,
+    table,
+    hr,
+    img,
+    .markdown-scroll-block,
+    .katex-display,
+    .tiptap-mathematics-render[data-type="block-math"]
+  )
+  + * {
+  margin-top: var(--md-heavy-gap);
+}
+
+:where(.markdown-body, .tiptap) :where(h1, h2, h3, h4, h5, h6, p, li, blockquote, td, th, code, a) {
+  overflow-wrap: anywhere;
+}
+
+:where(.markdown-body, .tiptap) h1,
+:where(.markdown-body, .tiptap) h2,
+:where(.markdown-body, .tiptap) h3 {
+  color: var(--md-heading);
+  font-family: var(--font-serif);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+:where(.markdown-body, .tiptap) h1 {
+  font-size: 1.5rem;
+  line-height: 1.28;
+}
+
+:where(.markdown-body, .tiptap) h2 {
+  font-size: 1.26rem;
+  line-height: 1.34;
+}
+
+:where(.markdown-body, .tiptap) h3 {
+  font-size: 1.06rem;
+  line-height: 1.48;
+}
+
+:where(.markdown-body, .tiptap) h4,
+:where(.markdown-body, .tiptap) h5,
+:where(.markdown-body, .tiptap) h6 {
+  color: var(--md-strong);
+  font-weight: 600;
+  letter-spacing: -0.018em;
+}
+
+:where(.markdown-body, .tiptap) > h1:not(:first-child) {
+  margin-top: var(--md-heading-gap-top-1);
+}
+
+:where(.markdown-body, .tiptap) > h2:not(:first-child) {
+  margin-top: var(--md-heading-gap-top-2);
+}
+
+:where(.markdown-body, .tiptap) > h3:not(:first-child) {
+  margin-top: var(--md-heading-gap-top-3);
+}
+
+:where(.markdown-body, .tiptap)
+  > h1
+  + :where(
+    p,
+    ul,
+    ol,
+    blockquote,
+    pre,
+    table,
+    hr,
+    img,
+    .markdown-scroll-block,
+    .katex-display,
+    .tiptap-mathematics-render[data-type="block-math"]
+  ) {
+  margin-top: var(--md-heading-gap-bottom-1);
+}
+
+:where(.markdown-body, .tiptap)
+  > h2
+  + :where(
+    p,
+    ul,
+    ol,
+    blockquote,
+    pre,
+    table,
+    hr,
+    img,
+    .markdown-scroll-block,
+    .katex-display,
+    .tiptap-mathematics-render[data-type="block-math"]
+  ) {
+  margin-top: var(--md-heading-gap-bottom-2);
+}
+
+:where(.markdown-body, .tiptap)
+  > h3
+  + :where(
+    p,
+    ul,
+    ol,
+    blockquote,
+    pre,
+    table,
+    hr,
+    img,
+    .markdown-scroll-block,
+    .katex-display,
+    .tiptap-mathematics-render[data-type="block-math"]
+  ) {
+  margin-top: var(--md-heading-gap-bottom-3);
+}
+
+:where(.markdown-body, .tiptap) > :first-child {
+  margin-top: 0;
+}
+
+:where(.markdown-body, .tiptap) > :last-child {
+  margin-bottom: 0;
+}
+
+:where(.markdown-body, .tiptap) p {
+  color: var(--md-text);
+}
+
+:where(.markdown-body, .tiptap) strong {
+  color: var(--md-strong);
+  font-weight: 650;
+}
+
+:where(.markdown-body, .tiptap) em {
+  font-style: italic;
+}
+
+:where(.markdown-body, .tiptap) del {
+  color: var(--md-soft);
+}
+
+:where(.markdown-body, .tiptap) a {
+  color: var(--md-link);
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in oklab, var(--md-link) 34%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  transition:
+    color var(--motion-duration-micro) var(--motion-ease-standard),
+    text-decoration-color var(--motion-duration-micro) var(--motion-ease-standard);
+}
+
+:where(.markdown-body, .tiptap) a:hover {
+  color: var(--md-link-hover);
+  text-decoration-color: color-mix(in oklab, var(--md-link-hover) 62%, transparent);
+}
+
+:where(.markdown-body, .tiptap) hr {
+  border: 0;
+  border-top: 1px solid var(--md-rule);
+}
+
+:where(.markdown-body, .tiptap) blockquote {
+  border-left: 2.5px solid var(--md-quote-border);
+  border-radius: 0 1rem 1rem 0;
+  padding: 0.25rem 0 0.25rem 1rem;
+  color: var(--md-quote-text);
+  background: linear-gradient(90deg, var(--md-quote-wash), transparent 72%);
+}
+
+:where(.markdown-body, .tiptap) blockquote > * + * {
+  margin-top: 0.68rem;
+}
+
+:where(.markdown-body, .tiptap) code {
+  font-size: 0.92em;
+}
+
+:where(.markdown-body, .tiptap) :not(pre) > code {
+  border: 1px solid var(--md-inline-code-border);
+  border-radius: 0.72rem;
+  background: var(--md-inline-code-bg);
+  padding: 0.14rem 0.42rem;
+  color: var(--md-inline-code-text);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+:where(.markdown-body, .tiptap) pre {
+  overflow-x: auto;
+  border: 1px solid var(--md-code-border);
+  border-radius: 1.25rem;
+  background: var(--md-code-bg);
+  padding: 0.95rem 1rem;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 18px 34px -30px var(--md-code-shadow);
+}
+
+:where(.markdown-body, .tiptap) pre code {
+  display: block;
+  min-width: max-content;
+  padding: 0;
+  color: inherit;
+  line-height: 1.7;
+  background: transparent;
+}
+
+:where(.markdown-body, .tiptap) ul:not([data-type="taskList"]):not(.contains-task-list),
+:where(.markdown-body, .tiptap) ol:not([data-type="taskList"]):not(.contains-task-list) {
+  padding-inline-start: 1.4rem;
+  list-style-position: outside;
+}
+
+:where(.markdown-body, .tiptap) ul:not([data-type="taskList"]):not(.contains-task-list) {
+  list-style-type: disc;
+}
+
+:where(.markdown-body, .tiptap)
+  ul:not([data-type="taskList"]):not(.contains-task-list)
+  ul:not([data-type="taskList"]):not(.contains-task-list) {
+  margin-top: 0.45rem;
+  list-style-type: circle;
+}
+
+:where(.markdown-body, .tiptap)
+  ul:not([data-type="taskList"]):not(.contains-task-list)
+  ul:not([data-type="taskList"]):not(.contains-task-list)
+  ul:not([data-type="taskList"]):not(.contains-task-list) {
+  list-style-type: square;
+}
+
+:where(.markdown-body, .tiptap) ol:not([data-type="taskList"]):not(.contains-task-list) {
+  list-style-type: decimal;
+}
+
+:where(.markdown-body, .tiptap)
+  ol:not([data-type="taskList"]):not(.contains-task-list)
+  ol:not([data-type="taskList"]):not(.contains-task-list) {
+  margin-top: 0.45rem;
+  list-style-type: lower-alpha;
+}
+
+:where(.markdown-body, .tiptap)
+  ol:not([data-type="taskList"]):not(.contains-task-list)
+  ol:not([data-type="taskList"]):not(.contains-task-list)
+  ol:not([data-type="taskList"]):not(.contains-task-list) {
+  list-style-type: lower-roman;
+}
+
+:where(.markdown-body, .tiptap) li {
+  margin-block: 0.28rem;
+  padding-left: 0.18rem;
+}
+
+:where(.markdown-body, .tiptap) li::marker {
+  color: var(--md-marker);
+}
+
+:where(.markdown-body, .tiptap)
+  ol:not([data-type="taskList"]):not(.contains-task-list)
+  > li::marker {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+:where(.markdown-body, .tiptap) li > :where(p, blockquote, pre, table, ul, ol, .markdown-scroll-block) {
+  margin-block: 0.56rem;
+}
+
+:where(.markdown-body, .tiptap) li > :where(p, blockquote, ul, ol) + :where(p, blockquote, ul, ol) {
+  margin-top: 0.56rem;
+}
+
+:where(.markdown-body, .tiptap)
+  li
+  > :where(p, blockquote, pre, table, ul, ol, .markdown-scroll-block):first-child {
+  margin-top: 0;
+}
+
+:where(.markdown-body, .tiptap)
+  li
+  > :where(p, blockquote, pre, table, ul, ol, .markdown-scroll-block):last-child {
+  margin-bottom: 0;
+}
+
+.markdown-scroll-block {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.markdown-body ul.contains-task-list,
+.markdown-body ol.contains-task-list,
+.tiptap ul[data-type="taskList"] {
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+.markdown-body .task-list-item,
+.tiptap ul[data-type="taskList"] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding-left: 0;
+}
+
+.markdown-body .task-list-item > input,
+.tiptap ul[data-type="taskList"] li > label input {
+  margin-top: 0.42rem;
+  accent-color: hsl(var(--primary));
+}
+
+.markdown-body .task-list-item > input {
+  flex: none;
+}
+
+:where(.markdown-body, .tiptap) table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  border: 1px solid var(--md-rule);
+  border-radius: 1.1rem;
+  background: var(--md-table-fill);
+}
+
+.markdown-scroll-block > table {
+  width: max-content;
+  min-width: 100%;
+}
+
+:where(.markdown-body, .tiptap) thead {
+  background: var(--md-table-head);
+}
+
+:where(.markdown-body, .tiptap) th,
+:where(.markdown-body, .tiptap) td {
+  border-bottom: 1px solid var(--md-rule);
+  padding: 0.72rem 0.9rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+:where(.markdown-body, .tiptap) th + th,
+:where(.markdown-body, .tiptap) td + td {
+  border-left: 1px solid var(--md-rule);
+}
+
+:where(.markdown-body, .tiptap) th {
+  color: var(--md-soft);
+  font-size: 0.76rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+:where(.markdown-body, .tiptap) tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+:where(.markdown-body, .tiptap) img {
+  display: block;
+  height: auto;
+  max-width: 100%;
+  border: 1px solid hsl(var(--border) / 0.56);
+  border-radius: 1.25rem;
+}
+
+.markdown-body .katex-display,
+.tiptap .tiptap-mathematics-render[data-type="block-math"] {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 0.15rem;
+}
+
+@media (max-width: 767px) {
+  .markdown-scroll-block {
+    padding-bottom: 0.15rem;
+  }
+}
+
+.markdown-body .katex,
+.tiptap .tiptap-mathematics-render .katex {
+  font-size: 1.02em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.markdown-body, .tiptap) a {
+    transition-duration: 0.01ms !important;
+  }
+}

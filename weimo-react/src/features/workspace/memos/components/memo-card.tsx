@@ -106,8 +106,7 @@ export function MemoCard({
     return (
       <>
         <article className="content-auto-card w-full max-w-full min-w-0 overflow-hidden rounded-[1.5rem] border border-primary/25 bg-background/76 px-4 py-4">
-          <div className="mb-4 flex items-center justify-between gap-3 text-xs text-muted-foreground">
-            <span>编辑笔记</span>
+          <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
             <span>{formatMemoTimestamp(memo.createdAt)}</span>
           </div>
           <MarkdownEditor
@@ -119,7 +118,9 @@ export function MemoCard({
             saving={updateMemoMutation.isPending}
             autoFocus
             mode="editor"
+            scrollVariant="editor-embedded"
             saveLabel="保存修改"
+            className="border-0 rounded-none bg-transparent px-0 py-0"
           />
         </article>
         {deleteDialog}
@@ -207,6 +208,7 @@ export function MemoCard({
             autoFocusPosition="start"
             mode="editor"
             saveLabel="保存修改"
+            className="border-0 rounded-none bg-transparent px-0 py-0"
           />
         </DialogContent>
       </Dialog>

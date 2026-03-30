@@ -1,0 +1,32 @@
+.tiptap:focus {
+  @apply outline-none;
+}
+
+.tiptap ul[data-type="taskList"] li > label {
+  @apply shrink-0;
+  margin-top: 0.12rem;
+}
+
+.tiptap ul[data-type="taskList"] li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.tiptap p.is-editor-empty:first-child::before {
+  @apply pointer-events-none float-left h-0;
+  color: color-mix(in oklab, hsl(var(--muted-foreground)) 88%, transparent);
+  content: attr(data-placeholder);
+  line-height: 1.82;
+}
+
+.tiptap .ProseMirror-selectednode {
+  @apply rounded-lg ring-2 ring-primary/40;
+}
+
+.tiptap .tiptap-mathematics-render {
+  @apply inline-block align-middle;
+}
+
+.tiptap ::selection {
+  background: hsl(var(--primary) / 0.2);
+}

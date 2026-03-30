@@ -1,0 +1,57 @@
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    @apply scroll-smooth;
+    max-width: 100%;
+    overflow-x: hidden;
+    --font-sans:
+      "Avenir Next",
+      "Segoe UI",
+      "Helvetica Neue",
+      Helvetica,
+      Arial,
+      sans-serif;
+    --font-serif:
+      "Iowan Old Style",
+      "Palatino Linotype",
+      "Book Antiqua",
+      Georgia,
+      serif;
+  }
+
+  body {
+    @apply min-h-screen bg-background text-foreground antialiased;
+    max-width: 100%;
+    overflow-x: hidden;
+    background-image:
+      radial-gradient(circle at top left, rgba(203, 120, 69, 0.1), transparent 28%),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.74), rgba(246, 242, 235, 0.96));
+    letter-spacing: -0.01em;
+  }
+
+  @supports (overflow: clip) {
+    html,
+    body {
+      overflow-x: clip;
+    }
+  }
+
+  .dark body {
+    background-image:
+      radial-gradient(circle at top left, rgba(255, 143, 91, 0.14), transparent 28%),
+      linear-gradient(180deg, rgba(22, 24, 28, 0.88), rgba(12, 14, 17, 0.98));
+  }
+
+  ::selection {
+    background: rgba(211, 122, 63, 0.22);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+}

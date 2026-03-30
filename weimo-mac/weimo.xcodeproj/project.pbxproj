@@ -112,6 +112,7 @@
 			);
 			name = weimo;
 			packageProductDependencies = (
+				7DF200892F7B8A0000E5DB55 /* MarkdownView */,
 			);
 			productName = weimo;
 			productReference = 7DF2005C2F776E7900E5DB55 /* weimo.app */;
@@ -199,6 +200,9 @@
 			productRefGroup = 7DF2005D2F776E7900E5DB55 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
+			packageReferences = (
+				7DF200882F7B8A0000E5DB55 /* XCRemoteSwiftPackageReference "MarkdownView" */,
+			);
 			targets = (
 				7DF2005B2F776E7900E5DB55 /* weimo */,
 				7DF2006A2F776E7B00E5DB55 /* weimoTests */,
@@ -577,6 +581,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		7DF200882F7B8A0000E5DB55 /* XCRemoteSwiftPackageReference "MarkdownView" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/LiYanan2004/MarkdownView.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.6.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		7DF200892F7B8A0000E5DB55 /* MarkdownView */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7DF200882F7B8A0000E5DB55 /* XCRemoteSwiftPackageReference "MarkdownView" */;
+			productName = MarkdownView;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 7DF200542F776E7900E5DB55 /* Project object */;
 }

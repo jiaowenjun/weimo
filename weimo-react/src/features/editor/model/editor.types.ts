@@ -47,7 +47,7 @@ export interface MarkdownEditorProps {
   saving?: boolean;
   className?: string;
   mode?: "composer" | "editor";
-  scrollVariant?: "composer-inline" | "composer-dialog" | "editor";
+  scrollVariant?: "composer-inline" | "composer-dialog" | "editor" | "editor-embedded";
   expanded?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
   saveLabel?: string;

@@ -46,6 +46,10 @@ function editorViewportHeightClass(
     return "min-h-[160px] max-h-[min(55dvh,30rem)]";
   }
 
+  if (scrollVariant === "editor-embedded") {
+    return "max-h-[min(60dvh,34rem)]";
+  }
+
   return "min-h-[220px] max-h-[min(60dvh,34rem)]";
 }
 

@@ -12,7 +12,11 @@ export function useWorkspacePage() {
   const layout = useWorkspaceLayout();
 
   function handleHeatmapDateSelect(date: string) {
-    layout.handleHeatmapDateSelect(date, filters.handleDateModeChange as (mode: "day") => void, filters.setDateValue);
+    layout.handleHeatmapDateSelect(
+      date,
+      filters.handleDateModeChange as (mode: "day") => void,
+      filters.setDateValue,
+    );
   }
 
   return {
@@ -35,8 +39,6 @@ export function useWorkspacePage() {
     showDesktopSidebar: layout.showDesktopSidebar,
     sidebarOpen: layout.sidebarOpen,
     composerDialogOpen: layout.composerDialogOpen,
-    composerExpanded: layout.composerExpanded,
-    composerIsEmpty: layout.composerIsEmpty,
     composerDraftMarkdown: layout.composerDraftMarkdown,
     hasComposerDraft: layout.hasComposerDraft,
     contentBottomStyle: layout.contentBottomStyle,
@@ -48,8 +50,6 @@ export function useWorkspacePage() {
     setDesktopSidebarCollapsed: layout.setDesktopSidebarCollapsed,
     setSidebarOpen: layout.setSidebarOpen,
     setComposerDialogOpen: layout.setComposerDialogOpen,
-    setComposerExpanded: layout.setComposerExpanded,
-    setComposerIsEmpty: layout.setComposerIsEmpty,
     setComposerDraftMarkdown: layout.setComposerDraftMarkdown,
     handleDateModeChange: filters.handleDateModeChange,
     handleHeatmapDateSelect,

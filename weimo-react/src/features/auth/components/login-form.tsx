@@ -1,25 +1,25 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useId, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 
-import { AuthPageShell } from "@/features/auth/components/auth-page-shell";
 import { loginSchema, type LoginFormValues } from "@/features/auth/schemas/login.schema";
 import { useLoginMutation } from "@/features/auth/query/use-login-mutation";
 import { useSessionStore } from "@/features/auth/store/session.store";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { toUserMessage } from "@/infra/utils/error";
-import { safeRedirectPath } from "@/infra/utils/safe-redirect";
 
-export function LoginForm() {
+interface LoginFormProps {
+  onRequestRegister: () => void;
+}
+
+export function LoginForm({ onRequestRegister }: LoginFormProps) {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const hydrated = useSessionStore((state) => state.hydrated);
   const accessToken = useSessionStore((state) => state.accessToken);
   const loginMutation = useLoginMutation();
@@ -48,75 +48,76 @@ export function LoginForm() {
 
     try {
       await loginMutation.mutateAsync(values);
-      const next = safeRedirectPath(searchParams.get("redirect"));
       toast.success("登录成功");
-      router.replace(next ?? "/me");
+      router.replace("/me");
     } catch (error) {
       setFieldError(toUserMessage(error, "登录失败"));
     }
   });
 
   return (
-    <AuthPageShell title="登录">
-      <form className="space-y-4" onSubmit={onSubmit}>
-        <div className="space-y-2">
-          <label className="text-sm font-medium" htmlFor={usernameFieldId}>
-            用户名
-          </label>
-          <Input
-            id={usernameFieldId}
-            autoFocus
-            autoComplete="username"
-            aria-invalid={Boolean(form.formState.errors.username)}
-            aria-describedby={form.formState.errors.username ? usernameErrorId : undefined}
-            {...form.register("username")}
-          />
-          <p id={usernameErrorId} className="text-sm text-destructive">
-            {form.formState.errors.username?.message}
-          </p>
-        </div>
-
-        <div className="space-y-2">
-          <label className="text-sm font-medium" htmlFor={passwordFieldId}>
-            密码
-          </label>
-          <Input
-            id={passwordFieldId}
-            type="password"
-            autoComplete="current-password"
-            aria-invalid={Boolean(form.formState.errors.password)}
-            aria-describedby={form.formState.errors.password ? passwordErrorId : undefined}
-            {...form.register("password")}
-          />
-          <p id={passwordErrorId} className="text-sm text-destructive">
-            {form.formState.errors.password?.message}
-          </p>
-        </div>
-
-        {fieldError ? (
-          <div className="rounded-[1.1rem] border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-            {fieldError}
-          </div>
-        ) : null}
-
-        <Button type="submit" className="mt-1 w-full" size="lg" disabled={loginMutation.isPending}>
-          {loginMutation.isPending ? (
-            <>
-              <LoaderCircle className="animate-spin" />
-              登录中…
-            </>
-          ) : (
-            "登录"
-          )}
-        </Button>
-
-        <p className="pt-1 text-center text-sm text-muted-foreground">
-          还没有账号？{" "}
-          <Link className="text-primary underline-offset-4 hover:underline" href="/register">
-            去注册
-          </Link>
+    <form className="space-y-4" onSubmit={onSubmit}>
+      <div className="space-y-2">
+        <label className="text-sm font-medium" htmlFor={usernameFieldId}>
+          用户名
+        </label>
+        <Input
+          id={usernameFieldId}
+          autoFocus
+          autoComplete="username"
+          aria-invalid={Boolean(form.formState.errors.username)}
+          aria-describedby={form.formState.errors.username ? usernameErrorId : undefined}
+          {...form.register("username")}
+        />
+        <p id={usernameErrorId} className="text-sm text-destructive">
+          {form.formState.errors.username?.message}
         </p>
-      </form>
-    </AuthPageShell>
+      </div>
+
+      <div className="space-y-2">
+        <label className="text-sm font-medium" htmlFor={passwordFieldId}>
+          密码
+        </label>
+        <Input
+          id={passwordFieldId}
+          type="password"
+          autoComplete="current-password"
+          aria-invalid={Boolean(form.formState.errors.password)}
+          aria-describedby={form.formState.errors.password ? passwordErrorId : undefined}
+          {...form.register("password")}
+        />
+        <p id={passwordErrorId} className="text-sm text-destructive">
+          {form.formState.errors.password?.message}
+        </p>
+      </div>
+
+      {fieldError ? (
+        <div className="rounded-[1.1rem] border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+          {fieldError}
+        </div>
+      ) : null}
+
+      <Button type="submit" className="mt-1 w-full" size="lg" disabled={loginMutation.isPending}>
+        {loginMutation.isPending ? (
+          <>
+            <LoaderCircle className="animate-spin" />
+            登录中…
+          </>
+        ) : (
+          "登录"
+        )}
+      </Button>
+
+      <p className="pt-1 text-center text-sm text-muted-foreground">
+        还没有账号？{" "}
+        <button
+          type="button"
+          className="text-primary underline-offset-4 hover:underline"
+          onClick={onRequestRegister}
+        >
+          去注册
+        </button>
+      </p>
+    </form>
   );
 }

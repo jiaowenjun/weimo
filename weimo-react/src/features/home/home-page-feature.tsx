@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { m, useReducedMotion } from "framer-motion";
 import { ArrowRight, PenSquare } from "lucide-react";
 
+import { AuthDialog, type AuthMode } from "@/features/auth/components/auth-dialog";
 import { HomeHeroMock } from "@/features/home/components/home-hero-mock";
 import { Button } from "@/shared/ui/button";
 import { pagePrimaryRevealPreset, pageSecondaryRevealPreset } from "@/shared/motion/presets";
 
 export function HomePageFeature() {
+  const [authMode, setAuthMode] = useState<AuthMode | null>(null);
   const reduceMotion = useReducedMotion();
 
   const primaryMotion = reduceMotion
@@ -49,25 +52,23 @@ export function HomePageFeature() {
 
             <div className="home-hero-actions">
               <Button
-                asChild
+                type="button"
                 size="lg"
                 className="home-hero-action-button w-auto justify-center px-4 text-sm lg:px-6 lg:text-base"
+                onClick={() => setAuthMode("login")}
               >
-                <Link href="/login">
-                  登录
-                  <ArrowRight />
-                </Link>
+                登录
+                <ArrowRight />
               </Button>
               <Button
-                asChild
+                type="button"
                 size="lg"
                 variant="outline"
                 className="home-hero-action-button w-auto justify-center px-4 text-sm lg:px-6 lg:text-base"
+                onClick={() => setAuthMode("register")}
               >
-                <Link href="/register">
-                  <PenSquare />
-                  注册
-                </Link>
+                <PenSquare />
+                注册
               </Button>
             </div>
           </m.div>
@@ -77,6 +78,11 @@ export function HomePageFeature() {
           </m.div>
         </section>
       </div>
+      <AuthDialog
+        mode={authMode}
+        onClose={() => setAuthMode(null)}
+        onModeChange={setAuthMode}
+      />
     </main>
   );
 }

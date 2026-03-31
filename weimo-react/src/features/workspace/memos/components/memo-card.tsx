@@ -18,14 +18,13 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
-  DialogHeader,
   DialogTitle,
 } from "@/shared/ui/dialog";
 import {
   ResponsiveActionMenu,
   type ActionMenuItem,
 } from "@/shared/ui/responsive-action-menu";
+import { ResponsiveDialog } from "@/shared/ui/responsive-dialog";
 import { ResponsiveBottomSheet } from "@/shared/ui/responsive-sheet-content";
 import { toUserMessage } from "@/infra/utils/error";
 import { MemoEditorHeaderActions } from "@/features/workspace/memos/components/memo-editor-header-actions";
@@ -136,24 +135,26 @@ export function MemoCard({
 
   const currentDraft = editDraft ?? baseDraft;
   const deleteDialog = (
-    <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>删除笔记</DialogTitle>
-          <DialogDescription>
-            确定删除这条笔记？这个操作无法撤销。
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
+    <ResponsiveDialog
+      open={deleteOpen}
+      onOpenChange={setDeleteOpen}
+      title="删除笔记"
+      description="确定删除这条笔记？这个操作无法撤销。"
+      desktopContentClassName="w-[min(92vw,28rem)]"
+    >
+      <div className="flex flex-col-reverse gap-2 lg:flex-row lg:justify-end">
           <Button variant="outline" onClick={() => setDeleteOpen(false)}>
             取消
           </Button>
-          <Button variant="destructive" onClick={handleDelete} disabled={deleteMemoMutation.isPending}>
+          <Button
+            variant="destructive"
+            onClick={handleDelete}
+            disabled={deleteMemoMutation.isPending}
+          >
             删除
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </ResponsiveDialog>
   );
 
   const editHeaderActions = (
@@ -303,7 +304,6 @@ export function MemoCard({
           actions={
             <ResponsiveActionMenu
               items={menuItems}
-              useSheet={prefersTouchSurface}
               trigger={
                 <Button
                   size="icon"

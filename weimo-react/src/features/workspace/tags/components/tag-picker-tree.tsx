@@ -6,6 +6,11 @@ import { ChevronRight, Hash } from "lucide-react";
 
 import { Skeleton } from "@/shared/ui/skeleton";
 import type { TagTree as TagTreeNode } from "@/features/workspace/model/workspace.types";
+import {
+  tagExpanderButtonClassName,
+  tagListItemVariants,
+  tagStaticIconClassName,
+} from "@/features/workspace/tags/components/tag-item-styles";
 import { useTagTreeQuery } from "@/features/workspace/tags/query/use-tag-tree-query";
 import { collapsePreset, motionTransition } from "@/shared/motion/presets";
 import { cn } from "@/infra/utils/cn";
@@ -51,17 +56,14 @@ function TagPickerNode({
     <div className="min-w-0 space-y-0.5">
       <div
         className={cn(
-          "transition-interactive-colors group flex min-w-0 items-center gap-1 rounded-[1rem] px-2 py-1 text-sm",
-          excluded
-            ? "cursor-not-allowed text-muted-foreground/50"
-            : "text-muted-foreground hover:bg-background/70 hover:text-foreground",
+          tagListItemVariants({ state: excluded ? "disabled" : "default" }),
         )}
         style={{ paddingLeft: `${depth * 14 + 8}px` }}
       >
         {hasChildren ? (
           <button
             type="button"
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/5"
+            className={tagExpanderButtonClassName}
             onClick={() => setExpanded((current: boolean) => !current)}
             aria-label={expanded ? `收起标签 ${label}` : `展开标签 ${label}`}
             aria-expanded={expanded}
@@ -75,7 +77,7 @@ function TagPickerNode({
             </m.span>
           </button>
         ) : (
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center text-muted-foreground">
+          <span className={tagStaticIconClassName}>
             <Hash className="h-3.5 w-3.5" />
           </span>
         )}
@@ -165,14 +167,11 @@ export function TagPickerTree({
               <div
                 key={node.tag}
                 className={cn(
-                  "transition-interactive-colors flex min-w-0 items-center gap-1 rounded-[1rem] px-2 py-1 text-sm",
-                  excluded
-                    ? "cursor-not-allowed text-muted-foreground/50"
-                    : "text-muted-foreground hover:bg-background/70 hover:text-foreground",
+                  tagListItemVariants({ state: excluded ? "disabled" : "default" }),
                 )}
                 style={{ paddingLeft: "8px" }}
               >
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center text-muted-foreground">
+                <span className={tagStaticIconClassName}>
                   <Hash className="h-3.5 w-3.5" />
                 </span>
                 <button

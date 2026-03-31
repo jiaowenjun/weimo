@@ -7,21 +7,20 @@ import { toast } from "sonner";
 
 import { Button } from "@/shared/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/shared/ui/dialog";
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
 import { Input } from "@/shared/ui/input";
+import { ResponsiveDialog } from "@/shared/ui/responsive-dialog";
 import { Skeleton } from "@/shared/ui/skeleton";
 import type { TagTree as TagTreeNode } from "@/features/workspace/model/workspace.types";
+import {
+  tagExpanderButtonClassName,
+  tagListItemVariants,
+  tagStaticIconClassName,
+} from "@/features/workspace/tags/components/tag-item-styles";
 import { useRenameTagMutation } from "@/features/workspace/tags/query/use-rename-tag-mutation";
 import { useTagTreeQuery } from "@/features/workspace/tags/query/use-tag-tree-query";
 import { useWorkspaceFilterStore } from "@/features/workspace/store/filter.store";
@@ -80,17 +79,14 @@ function TagNode({
     <div className="min-w-0 space-y-0.5">
       <div
         className={cn(
-          "transition-interactive-colors group flex min-w-0 items-center gap-1 rounded-[1rem] px-2 py-1 text-sm",
-          isSelected
-            ? "bg-background text-foreground"
-            : "text-muted-foreground hover:bg-background/70 hover:text-foreground",
+          tagListItemVariants({ state: isSelected ? "selected" : "default" }),
         )}
         style={{ paddingLeft: `${depth * 14 + 8}px` }}
       >
         {hasChildren ? (
           <button
             type="button"
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/5"
+            className={tagExpanderButtonClassName}
             onClick={() => setExpanded((current: boolean) => !current)}
             aria-label={expanded ? `收起标签 ${label}` : `展开标签 ${label}`}
             aria-expanded={expanded}
@@ -104,7 +100,7 @@ function TagNode({
             </m.span>
           </button>
         ) : (
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center text-muted-foreground">
+          <span className={tagStaticIconClassName}>
             <Hash className="h-3.5 w-3.5" />
           </span>
         )}
@@ -282,15 +278,15 @@ export function TagTree({ onSelectTag }: { onSelectTag?: () => void }) {
         ) : null}
       </section>
 
-      <Dialog open={Boolean(renameDialog)} onOpenChange={(open) => !open && handleCloseRenameDialog()}>
-        <DialogContent className="w-[min(calc(100vw-1rem),32rem)] rounded-[1.7rem] border-border/70 bg-panel/96 p-4 lg:p-5">
-          <DialogHeader className="pr-8">
-            <DialogTitle className="text-base tracking-[-0.02em] text-foreground">
-              编辑名称
-            </DialogTitle>
-            <DialogDescription>使用标签层级格式创建多级标签。</DialogDescription>
-          </DialogHeader>
-
+      <ResponsiveDialog
+        open={Boolean(renameDialog)}
+        onOpenChange={(open) => !open && handleCloseRenameDialog()}
+        title="编辑名称"
+        description="使用标签层级格式创建多级标签。"
+        desktopContentClassName="w-[min(calc(100vw-1rem),32rem)] rounded-[1.7rem] border-border/70 bg-panel/96 p-4 lg:p-5"
+        mobileContentClassName="gap-2"
+        titleClassName="text-base tracking-[-0.02em]"
+      >
           <form className="space-y-3" onSubmit={handleRenameSubmit}>
             <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-stretch gap-3">
               <div className="flex h-14 w-14 items-center justify-center rounded-[1.15rem] border border-border/70 bg-panel-soft/88 text-muted-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
@@ -340,8 +336,7 @@ export function TagTree({ onSelectTag }: { onSelectTag?: () => void }) {
               </p>
             )}
           </form>
-        </DialogContent>
-      </Dialog>
+      </ResponsiveDialog>
     </>
   );
 }

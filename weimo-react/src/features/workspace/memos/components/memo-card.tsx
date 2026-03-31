@@ -26,6 +26,7 @@ import {
 } from "@/shared/ui/responsive-action-menu";
 import { ResponsiveDialog } from "@/shared/ui/responsive-dialog";
 import { ResponsiveBottomSheet } from "@/shared/ui/responsive-sheet-content";
+import { popupIconTriggerVariants } from "@/shared/ui/popup-styles";
 import { toUserMessage } from "@/infra/utils/error";
 import { MemoEditorHeaderActions } from "@/features/workspace/memos/components/memo-editor-header-actions";
 import { formatMemoTimestamp } from "@/features/workspace/memos/lib/memo-format";
@@ -309,7 +310,7 @@ export function MemoCard({
                   size="icon"
                   variant="ghost"
                   aria-label="更多操作"
-                  className="hover-reveal-target h-8 w-8"
+                  className={popupIconTriggerVariants({ visibility: "reveal" })}
                 >
                   <MoreVertical />
                 </Button>

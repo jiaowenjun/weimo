@@ -49,6 +49,21 @@ export const popupListItemVariants = cva(
   },
 );
 
+export const popupIconTriggerVariants = cva(
+  "transition-interactive-colors h-8 w-8 rounded-[0.85rem] text-muted-foreground hover:bg-accent/80 hover:text-foreground",
+  {
+    variants: {
+      visibility: {
+        always: "",
+        reveal: "hover-reveal-target",
+      },
+    },
+    defaultVariants: {
+      visibility: "always",
+    },
+  },
+);
+
 export const popupLabelClassName =
   "px-3 py-1.5 text-xs font-medium text-muted-foreground";
 

@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
 import { Input } from "@/shared/ui/input";
+import { popupIconTriggerVariants } from "@/shared/ui/popup-styles";
 import { ResponsiveDialog } from "@/shared/ui/responsive-dialog";
 import { Skeleton } from "@/shared/ui/skeleton";
 import type { TagTree as TagTreeNode } from "@/features/workspace/model/workspace.types";
@@ -115,16 +116,7 @@ function TagNode({
           {label}
         </button>
 
-        <div className="ml-auto flex h-8 min-w-[4.75rem] shrink-0 items-center justify-end gap-1">
-          <span
-            className={cn(
-              "min-w-[1.75rem] text-right text-xs tabular-nums",
-              isSelected ? "text-foreground/70" : "text-muted-foreground",
-            )}
-          >
-            {node.item_count}
-          </span>
-
+        <div className="ml-auto flex h-8 shrink-0 items-center justify-end gap-1">
           <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen} modal={false}>
             <DropdownMenuTrigger asChild>
               <Button
@@ -132,7 +124,7 @@ function TagNode({
                 type="button"
                 size="icon"
                 variant="ghost"
-                className="h-8 w-8 rounded-[0.85rem] text-muted-foreground hover:bg-background hover:text-foreground"
+                className={popupIconTriggerVariants()}
                 aria-label={`打开标签 ${label} 的菜单`}
                 onClick={(event) => event.stopPropagation()}
               >

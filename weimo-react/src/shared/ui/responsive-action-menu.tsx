@@ -8,7 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
-import { Sheet, SheetContent, SheetTitle } from "@/shared/ui/sheet";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/shared/ui/sheet";
 import { createSheetSlidePreset } from "@/shared/motion/presets";
 import { cn } from "@/infra/utils/cn";
 import { popupMenuItemVariants } from "@/shared/ui/popup-styles";
@@ -42,7 +42,7 @@ export function ResponsiveActionMenu({
   if (useSheet) {
     return (
       <Sheet open={open} onOpenChange={onOpenChange}>
-        {trigger}
+        <SheetTrigger asChild>{trigger}</SheetTrigger>
         <SheetContent
           side="bottom"
           hideCloseButton

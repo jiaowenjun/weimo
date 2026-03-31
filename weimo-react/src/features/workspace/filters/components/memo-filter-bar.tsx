@@ -5,13 +5,6 @@ import { CalendarRange, Menu, Plus, Search, X } from "lucide-react";
 
 import { Button } from "@/shared/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/shared/ui/dialog";
-import {
   popupChipClassName,
   popupClearActionClassName,
   popupInsetSummaryClassName,
@@ -125,7 +118,7 @@ export function MemoFilterBar({
     );
 
   const dateFilterBody = (
-    <div className="space-y-4">
+    <div className="min-w-0 max-w-full space-y-4 overflow-x-hidden">
       <div className={popupTitleRowClassName}>
         <p className={popupTitleClassName}>日期筛选</p>
         {hasDateFilter ? (
@@ -139,7 +132,7 @@ export function MemoFilterBar({
         ) : null}
       </div>
 
-      <div className={popupSegmentedGroupClassName}>
+      <div className={cn(popupSegmentedGroupClassName, "min-w-0")}>
         {([
           ["day", "按日"],
           ["month", "按月"],
@@ -161,7 +154,7 @@ export function MemoFilterBar({
         ))}
       </div>
 
-      <div className="space-y-3">
+      <div className="min-w-0 space-y-3">
         {dateInput}
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -292,7 +285,7 @@ export function MemoFilterBar({
                   onChange={(event) => onSearchChange(event.target.value)}
                   placeholder="搜索"
                   aria-label="搜索笔记"
-                  className="h-full min-w-0 flex-1 border-none bg-transparent px-3 text-sm shadow-none focus-visible:ring-0"
+                  className="h-full min-w-0 flex-1 border-none bg-transparent px-3 shadow-none focus-visible:ring-0"
                 />
                 {hasSearch ? (
                   <button
@@ -349,42 +342,39 @@ export function MemoFilterBar({
             </div>
           )}
         </div>
-
-        <Dialog open={mobileSearchOpen} onOpenChange={setMobileSearchOpen}>
-          <DialogContent className="w-[min(calc(100vw-1rem),28rem)] rounded-[1.6rem] border-border/70 bg-panel/96 p-4 lg:p-5">
-            <DialogHeader className="pr-8">
-              <DialogTitle className="text-base tracking-[-0.02em] text-foreground">
-                搜索笔记
-              </DialogTitle>
-              <DialogDescription className="sr-only">
-                按关键词筛选当前列表中的笔记。
-              </DialogDescription>
-            </DialogHeader>
-
-            <div className="flex h-11 items-center rounded-full border border-border/70 bg-panel-soft/82 px-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]">
-              <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <Input
-                ref={mobileSearchInputRef}
-                value={searchValue}
-                onChange={(event) => onSearchChange(event.target.value)}
-                placeholder="搜索"
-                aria-label="搜索笔记"
-                className="h-full border-none bg-transparent px-3 text-sm shadow-none focus-visible:ring-0"
-              />
-              {hasSearch ? (
-                <button
-                  type="button"
-                  onClick={onClearSearch}
-                  className="transition-interactive flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground"
-                  aria-label="清空搜索"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              ) : null}
-            </div>
-          </DialogContent>
-        </Dialog>
       </header>
+
+      <ResponsiveBottomSheet
+        open={mobileSearchOpen}
+        onOpenChange={setMobileSearchOpen}
+        title="搜索笔记"
+      >
+        <div className="min-w-0 max-w-full space-y-4">
+          <p className={popupTitleClassName}>搜索笔记</p>
+          <p className="sr-only">按关键词筛选当前列表中的笔记。</p>
+          <div className="flex min-w-0 max-w-full items-center rounded-full border border-border/70 bg-panel-soft/82 px-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]">
+            <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <Input
+              ref={mobileSearchInputRef}
+              value={searchValue}
+              onChange={(event) => onSearchChange(event.target.value)}
+              placeholder="搜索"
+              aria-label="搜索笔记"
+              className="h-11 min-w-0 flex-1 border-none bg-transparent px-3 shadow-none focus-visible:ring-0"
+            />
+            {hasSearch ? (
+              <button
+                type="button"
+                onClick={onClearSearch}
+                className="transition-interactive flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground"
+                aria-label="清空搜索"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            ) : null}
+          </div>
+        </div>
+      </ResponsiveBottomSheet>
 
       <ResponsiveBottomSheet
         open={dateSheetOpen}

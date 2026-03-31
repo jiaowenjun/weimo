@@ -1,30 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CalendarRange, Menu, Plus, Search, X } from "lucide-react";
+import { Menu, Plus, Search } from "lucide-react";
 
 import { Button } from "@/shared/ui/button";
-import {
-  popupChipClassName,
-  popupClearActionClassName,
-  popupInsetSummaryClassName,
-  popupSegmentedGroupClassName,
-  popupTitleClassName,
-  popupTitleRowClassName,
-} from "@/shared/ui/popup-styles";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/shared/ui/dialog";
-import { ResponsiveBottomSheet } from "@/shared/ui/responsive-sheet-content";
-import { Input } from "@/shared/ui/input";
-import {
-  formatLocalDateInputValue,
-  formatLocalMonthInputValue,
-  formatLocalYearInputValue,
-} from "@/features/workspace/filters/lib/date-filter";
+import { smallIconButtonVariants } from "@/shared/ui/interactive-styles";
+import { ResponsiveDialog } from "@/shared/ui/responsive-dialog";
+import { MemoDateFilterPanel } from "@/features/workspace/filters/components/memo-date-filter-panel";
+import { MemoSearchField } from "@/features/workspace/filters/components/memo-search-field";
 import {
   WORKSPACE_HEADER_DESKTOP_MIN_HEIGHT_CLASS,
   WORKSPACE_HEADER_MOBILE_PADDING_CLASS,
@@ -38,8 +21,6 @@ interface MemoFilterBarProps {
   dateValue: string;
   dateLabel: string;
   showSidebarToggle: boolean;
-  isCompactWorkspace: boolean;
-  prefersTouchSurface: boolean;
   hasComposerDraft: boolean;
   onSearchChange: (value: string) => void;
   onClearSearch: () => void;
@@ -56,8 +37,6 @@ export function MemoFilterBar({
   dateValue,
   dateLabel,
   showSidebarToggle,
-  isCompactWorkspace,
-  prefersTouchSurface,
   hasComposerDraft,
   onSearchChange,
   onClearSearch,
@@ -87,115 +66,23 @@ export function MemoFilterBar({
     };
   }, [mobileSearchOpen]);
 
-  const dateInput =
-    dateMode === "day" ? (
-      <Input
-        type="date"
-        value={dateValue}
-        onChange={(event) => onDateValueChange(event.target.value)}
-        className="box-border h-11 max-w-full min-w-0 border-border/80 bg-background/80"
+  const filterDialogContent = (
+    <div className="space-y-4">
+      <MemoSearchField
+        inputRef={mobileSearchInputRef}
+        value={searchValue}
+        onChange={onSearchChange}
+        onClear={onClearSearch}
+        placeholder="搜索笔记"
       />
-    ) : dateMode === "month" ? (
-      <Input
-        type="month"
-        value={dateValue}
-        onChange={(event) => onDateValueChange(event.target.value)}
-        className="box-border h-11 max-w-full min-w-0 border-border/80 bg-background/80"
+      <MemoDateFilterPanel
+        dateMode={dateMode}
+        dateValue={dateValue}
+        dateLabel={dateLabel}
+        onDateModeChange={onDateModeChange}
+        onDateValueChange={onDateValueChange}
+        onClearDateFilter={onClearDateFilter}
       />
-    ) : (
-      <Input
-        type="text"
-        inputMode="numeric"
-        placeholder="2026"
-        value={dateValue}
-        onChange={(event) =>
-          onDateValueChange(event.target.value.replace(/\D/g, "").slice(0, 4))
-        }
-        className="box-border h-11 max-w-full min-w-0 border-border/80 bg-background/80"
-      />
-    );
-
-  const dateFilterBody = (
-    <div className="min-w-0 max-w-full space-y-4 overflow-x-hidden">
-      <div className={popupTitleRowClassName}>
-        <p className={popupTitleClassName}>日期筛选</p>
-        {hasDateFilter ? (
-          <button
-            type="button"
-            onClick={onClearDateFilter}
-            className={popupClearActionClassName}
-          >
-            清空
-          </button>
-        ) : null}
-      </div>
-
-      <div className={cn(popupSegmentedGroupClassName, "min-w-0")}>
-        {([
-          ["day", "按日"],
-          ["month", "按月"],
-          ["year", "按年"],
-        ] as const).map(([mode, label]) => (
-          <button
-            key={mode}
-            type="button"
-            onClick={() => onDateModeChange(mode)}
-            className={cn(
-              "min-w-0 truncate transition-interactive rounded-full px-2 py-2 text-xs font-medium sm:px-3",
-              dateMode === mode
-                ? "bg-foreground text-background"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      <div className="min-w-0 space-y-3">
-        {dateInput}
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              onDateModeChange("day");
-              onDateValueChange(formatLocalDateInputValue());
-            }}
-            className={popupChipClassName}
-          >
-            今天
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              onDateModeChange("month");
-              onDateValueChange(formatLocalMonthInputValue());
-            }}
-            className={popupChipClassName}
-          >
-            本月
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              onDateModeChange("year");
-              onDateValueChange(formatLocalYearInputValue());
-            }}
-            className={popupChipClassName}
-          >
-            今年
-          </button>
-        </div>
-      </div>
-
-      {hasDateFilter ? (
-        <div className={popupInsetSummaryClassName}>
-          <span className="inline-flex items-center gap-2 text-foreground">
-            <CalendarRange className="h-4 w-4 text-muted-foreground" />
-            {dateLabel}
-          </span>
-        </div>
-      ) : null}
     </div>
   );
 
@@ -217,7 +104,10 @@ export function MemoFilterBar({
             <Button
               variant="ghost"
               size="icon"
-              className={cn("shrink-0", !showSidebarToggle && "lg:hidden")}
+              className={cn(
+                smallIconButtonVariants(),
+                !showSidebarToggle && "lg:hidden",
+              )}
               onClick={onOpenSidebar}
               aria-label="打开侧栏"
             >
@@ -233,8 +123,10 @@ export function MemoFilterBar({
               variant="ghost"
               size="icon"
               className={cn(
-                "relative shrink-0",
-                hasComposerDraft && "bg-background text-foreground hover:bg-background",
+                "relative",
+                smallIconButtonVariants({
+                  tone: hasComposerDraft ? "active" : "default",
+                }),
               )}
               onClick={onOpenComposer}
               aria-label="新建笔记"
@@ -248,8 +140,10 @@ export function MemoFilterBar({
               variant="ghost"
               size="icon"
               className={cn(
-                "relative shrink-0",
-                (hasSearch || hasDateFilter) && "bg-background text-foreground hover:bg-background",
+                "relative",
+                smallIconButtonVariants({
+                  tone: hasSearch || hasDateFilter ? "active" : "default",
+                }),
               )}
               onClick={() => setMobileSearchOpen(true)}
               aria-label="搜索与筛选"
@@ -263,74 +157,17 @@ export function MemoFilterBar({
         </div>
       </header>
 
-      {prefersTouchSurface ? (
-        <ResponsiveBottomSheet
-          open={mobileSearchOpen}
-          onOpenChange={setMobileSearchOpen}
-          title="搜索与筛选"
-        >
-          <div className="min-w-0 max-w-full space-y-4">
-            <p className={popupTitleClassName}>搜索笔记</p>
-            <p className="sr-only">按关键词或日期筛选当前列表中的笔记。</p>
-            <div className="flex min-w-0 max-w-full items-center rounded-full border border-border/70 bg-panel-soft/82 px-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]">
-              <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <Input
-                ref={mobileSearchInputRef}
-                value={searchValue}
-                onChange={(event) => onSearchChange(event.target.value)}
-                placeholder="搜索"
-                aria-label="搜索笔记"
-                className="h-11 min-w-0 flex-1 border-none bg-transparent px-3 shadow-none focus-visible:ring-0"
-              />
-              {hasSearch ? (
-                <button
-                  type="button"
-                  onClick={onClearSearch}
-                  className="transition-interactive flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground"
-                  aria-label="清空搜索"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              ) : null}
-            </div>
-            {dateFilterBody}
-          </div>
-        </ResponsiveBottomSheet>
-      ) : (
-        <Dialog open={mobileSearchOpen} onOpenChange={setMobileSearchOpen}>
-          <DialogContent hideCloseButton className="w-[min(92vw,28rem)] gap-0 p-5">
-            <DialogTitle className="sr-only">搜索与筛选</DialogTitle>
-            <DialogDescription className="sr-only">
-              按关键词或日期筛选当前列表中的笔记。
-            </DialogDescription>
-            <div className="space-y-4">
-              <div className="flex min-w-0 items-center rounded-full border border-border/70 bg-panel-soft/82 px-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]">
-                <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
-                <Input
-                  ref={mobileSearchInputRef}
-                  value={searchValue}
-                  onChange={(event) => onSearchChange(event.target.value)}
-                  placeholder="搜索笔记"
-                  aria-label="搜索笔记"
-                  className="h-11 min-w-0 flex-1 border-none bg-transparent px-3 shadow-none focus-visible:ring-0"
-                />
-                {hasSearch ? (
-                  <button
-                    type="button"
-                    onClick={onClearSearch}
-                    className="transition-interactive flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground"
-                    aria-label="清空搜索"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                ) : null}
-              </div>
-              {dateFilterBody}
-            </div>
-          </DialogContent>
-        </Dialog>
-      )}
-
+      <ResponsiveDialog
+        open={mobileSearchOpen}
+        onOpenChange={setMobileSearchOpen}
+        title="搜索与筛选"
+        description="按关键词或日期筛选当前列表中的笔记。"
+        mobileContentClassName="gap-2"
+        desktopContentClassName="w-[min(92vw,28rem)] gap-4 p-5"
+        hideDesktopCloseButton
+      >
+        {filterDialogContent}
+      </ResponsiveDialog>
     </>
   );
 }

@@ -80,8 +80,6 @@ export function WorkspacePageFeature() {
             dateValue={vm.dateValue}
             dateLabel={vm.dateLabel}
             showSidebarToggle={!vm.showDesktopSidebar}
-            isCompactWorkspace={vm.isCompactWorkspace}
-            prefersTouchSurface={vm.prefersTouchSurface}
             hasComposerDraft={vm.hasComposerDraft}
             onSearchChange={vm.setSearchDraft}
             onClearSearch={vm.clearSearch}

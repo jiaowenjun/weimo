@@ -6,7 +6,7 @@ export const tagListItemVariants = cva(
     variants: {
       state: {
         default:
-          "text-muted-foreground hover:bg-background/70 hover:text-foreground",
+          "text-muted-foreground hover:bg-accent/70 hover:text-foreground",
         selected: "bg-background text-foreground",
         disabled: "cursor-not-allowed text-muted-foreground/50",
       },

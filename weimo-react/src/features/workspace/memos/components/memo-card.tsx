@@ -1,19 +1,18 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState } from "react";
 import { MoreVertical, Pencil, Trash } from "lucide-react";
 import { toast } from "sonner";
 
-import {
-  MarkdownEditor,
-  type MarkdownEditorHandle,
-} from "@/features/editor/components/markdown-editor";
 import { MarkdownPreview } from "@/features/editor/components/markdown-preview";
 import { useDeleteMemoMutation, useUpdateMemoMutation } from "@/features/workspace/memos/query/use-memo-mutations";
 import type { Memo } from "@/features/workspace/model/workspace.types";
 import { MemoTagBar } from "@/features/workspace/memos/components/memo-tag-bar";
 import { useWorkspaceFilterStore } from "@/features/workspace/store/filter.store";
 import { Button } from "@/shared/ui/button";
+import { smallIconButtonVariants } from "@/shared/ui/interactive-styles";
+import { MemoDeleteDialog } from "@/features/workspace/memos/components/memo-delete-dialog";
+import { MemoEditorSurface } from "@/features/workspace/memos/components/memo-editor-surface";
 import {
   Dialog,
   DialogContent,
@@ -24,27 +23,10 @@ import {
   ResponsiveActionMenu,
   type ActionMenuItem,
 } from "@/shared/ui/responsive-action-menu";
-import { ResponsiveDialog } from "@/shared/ui/responsive-dialog";
 import { ResponsiveBottomSheet } from "@/shared/ui/responsive-sheet-content";
-import { popupIconTriggerVariants } from "@/shared/ui/popup-styles";
 import { toUserMessage } from "@/infra/utils/error";
-import { MemoEditorHeaderActions } from "@/features/workspace/memos/components/memo-editor-header-actions";
 import { formatMemoTimestamp } from "@/features/workspace/memos/lib/memo-format";
-
-function MemoCardHeader({
-  timestamp,
-  actions,
-}: {
-  timestamp: string;
-  actions?: ReactNode;
-}) {
-  return (
-    <div className="flex min-h-8 items-center justify-between gap-3 text-xs text-muted-foreground">
-      <span>{timestamp}</span>
-      {actions}
-    </div>
-  );
-}
+import type { MarkdownEditorHandle } from "@/features/editor/components/markdown-editor";
 
 interface MemoCardProps {
   memo: Memo;
@@ -66,6 +48,7 @@ export function MemoCard({
   const [editTags, setEditTags] = useState<string[] | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const baseDraft = memo.content.trim();
+  const timestamp = formatMemoTimestamp(memo.createdAt);
 
   const useOverlayEditor = isCompactWorkspace || prefersTouchSurface;
 
@@ -134,75 +117,41 @@ export function MemoCard({
     }
   }
 
+  function handleOverlayEditorOpenChange(nextOpen: boolean) {
+    if (!nextOpen) {
+      handleCloseEdit();
+    }
+  }
+
   const currentDraft = editDraft ?? baseDraft;
-  const deleteDialog = (
-    <ResponsiveDialog
-      open={deleteOpen}
-      onOpenChange={setDeleteOpen}
-      title="删除笔记"
-      description="确定删除这条笔记？这个操作无法撤销。"
-      desktopContentClassName="w-[min(92vw,28rem)]"
-    >
-      <div className="flex flex-col-reverse gap-2 lg:flex-row lg:justify-end">
-          <Button variant="outline" onClick={() => setDeleteOpen(false)}>
-            取消
-          </Button>
-          <Button
-            variant="destructive"
-            onClick={handleDelete}
-            disabled={deleteMemoMutation.isPending}
-          >
-            删除
-          </Button>
-      </div>
-    </ResponsiveDialog>
-  );
-
-  const editHeaderActions = (
-    <MemoEditorHeaderActions
-      onCancel={handleCloseEdit}
-      onSave={handleSaveFromEditor}
-      saving={updateMemoMutation.isPending}
-      saveAriaLabel="保存修改"
-    />
-  );
-
-  const editorFooter = (
-    <MemoTagBar
-      tags={editTags ?? memo.tags}
-      onTagClick={setSelectedTag}
-      editable
-      onAddTag={handleAddTag}
-      onReplaceTag={handleReplaceTag}
-    />
-  );
 
   if (editOpen && !useOverlayEditor) {
     return (
       <>
         <article className="content-auto-card w-full max-w-full min-w-0 overflow-hidden rounded-[1.5rem] border border-primary/25 bg-background/76 px-4 py-4 lg:px-5">
-          <MemoCardHeader
-            timestamp={formatMemoTimestamp(memo.createdAt)}
-            actions={editHeaderActions}
-          />
-          <MarkdownEditor
-            ref={editorRef}
+          <MemoEditorSurface
+            editorRef={editorRef}
+            timestamp={timestamp}
             initialContent={currentDraft}
+            tags={editTags ?? memo.tags}
+            saving={updateMemoMutation.isPending}
             onSave={handleSave}
             onCancel={handleCloseEdit}
+            onSaveFromEditor={handleSaveFromEditor}
             onMarkdownChange={setEditDraft}
-            saving={updateMemoMutation.isPending}
-            autoFocus
-            autoFocusPosition="start"
-            mode="editor"
+            onTagClick={setSelectedTag}
+            onAddTag={handleAddTag}
+            onReplaceTag={handleReplaceTag}
             scrollVariant="editor-embedded"
-            saveLabel="保存修改"
-            hideBottomActions
             className="mt-3 border-0 rounded-none bg-transparent px-0 py-0"
-            footerSlotBeforeControls={editorFooter}
           />
         </article>
-        {deleteDialog}
+        <MemoDeleteDialog
+          open={deleteOpen}
+          deleting={deleteMemoMutation.isPending}
+          onOpenChange={setDeleteOpen}
+          onConfirm={handleDelete}
+        />
       </>
     );
   }
@@ -228,38 +177,30 @@ export function MemoCard({
       {prefersTouchSurface ? (
         <ResponsiveBottomSheet
           open={useOverlayEditor && editOpen}
-          onOpenChange={(nextOpen) => {
-            if (!nextOpen) handleCloseEdit();
-          }}
+          onOpenChange={handleOverlayEditorOpenChange}
           title="编辑笔记"
           className="p-4"
         >
-          <MemoCardHeader
-            timestamp={formatMemoTimestamp(memo.createdAt)}
-            actions={editHeaderActions}
-          />
-          <MarkdownEditor
-            ref={editorRef}
+          <MemoEditorSurface
+            editorRef={editorRef}
+            timestamp={timestamp}
             initialContent={currentDraft}
+            tags={editTags ?? memo.tags}
+            saving={updateMemoMutation.isPending}
             onSave={handleSave}
             onCancel={handleCloseEdit}
+            onSaveFromEditor={handleSaveFromEditor}
             onMarkdownChange={setEditDraft}
-            saving={updateMemoMutation.isPending}
-            autoFocus
-            autoFocusPosition="start"
-            mode="editor"
-            saveLabel="保存修改"
-            hideBottomActions
+            onTagClick={setSelectedTag}
+            onAddTag={handleAddTag}
+            onReplaceTag={handleReplaceTag}
             className="border-0 rounded-none bg-transparent px-0 py-0 min-h-0 flex-1"
-            footerSlotBeforeControls={editorFooter}
           />
         </ResponsiveBottomSheet>
       ) : (
         <Dialog
           open={useOverlayEditor && editOpen}
-          onOpenChange={(nextOpen) => {
-            if (!nextOpen) handleCloseEdit();
-          }}
+          onOpenChange={handleOverlayEditorOpenChange}
         >
           <DialogContent
             hideCloseButton
@@ -269,24 +210,20 @@ export function MemoCard({
             <DialogDescription className="sr-only">
               修改笔记正文与标签，完成后可保存。
             </DialogDescription>
-            <MemoCardHeader
-              timestamp={formatMemoTimestamp(memo.createdAt)}
-              actions={editHeaderActions}
-            />
-            <MarkdownEditor
-              ref={editorRef}
+            <MemoEditorSurface
+              editorRef={editorRef}
+              timestamp={timestamp}
               initialContent={currentDraft}
+              tags={editTags ?? memo.tags}
+              saving={updateMemoMutation.isPending}
               onSave={handleSave}
               onCancel={handleCloseEdit}
+              onSaveFromEditor={handleSaveFromEditor}
               onMarkdownChange={setEditDraft}
-              saving={updateMemoMutation.isPending}
-              autoFocus
-              autoFocusPosition="start"
-              mode="editor"
-              saveLabel="保存修改"
-              hideBottomActions
+              onTagClick={setSelectedTag}
+              onAddTag={handleAddTag}
+              onReplaceTag={handleReplaceTag}
               className="border-0 rounded-none bg-transparent px-0 py-0 max-lg:min-h-0 max-lg:flex-1"
-              footerSlotBeforeControls={editorFooter}
             />
           </DialogContent>
         </Dialog>
@@ -300,24 +237,22 @@ export function MemoCard({
         className="group content-auto-card transition-interactive-colors w-full max-w-full min-w-0 overflow-hidden rounded-[1.5rem] border border-border/60 bg-background/72 px-4 py-4 hover:bg-background/94 focus-within:bg-background/94 lg:px-5"
         onDoubleClick={!useOverlayEditor ? handleOpenEdit : undefined}
       >
-        <MemoCardHeader
-          timestamp={formatMemoTimestamp(memo.createdAt)}
-          actions={
-            <ResponsiveActionMenu
-              items={menuItems}
-              trigger={
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  aria-label="更多操作"
-                  className={popupIconTriggerVariants({ visibility: "reveal" })}
-                >
-                  <MoreVertical />
-                </Button>
-              }
-            />
-          }
-        />
+        <div className="flex min-h-8 items-center justify-between gap-3 text-xs text-muted-foreground">
+          <span>{timestamp}</span>
+          <ResponsiveActionMenu
+            items={menuItems}
+            trigger={
+              <Button
+                size="icon"
+                variant="ghost"
+                aria-label="更多操作"
+                className={smallIconButtonVariants({ visibility: "reveal" })}
+              >
+                <MoreVertical />
+              </Button>
+            }
+          />
+        </div>
 
         <div className="mt-3">
           <MarkdownPreview content={memo.content} />
@@ -327,7 +262,12 @@ export function MemoCard({
       </article>
 
       {overlayEditor}
-      {deleteDialog}
+      <MemoDeleteDialog
+        open={deleteOpen}
+        deleting={deleteMemoMutation.isPending}
+        onOpenChange={setDeleteOpen}
+        onConfirm={handleDelete}
+      />
     </>
   );
 }

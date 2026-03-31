@@ -6,6 +6,7 @@ import { ChevronRight, Hash, LoaderCircle, MoreHorizontal, Pencil } from "lucide
 import { toast } from "sonner";
 
 import { Button } from "@/shared/ui/button";
+import { smallIconButtonVariants } from "@/shared/ui/interactive-styles";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,7 +14,6 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
 import { Input } from "@/shared/ui/input";
-import { popupIconTriggerVariants } from "@/shared/ui/popup-styles";
 import { ResponsiveDialog } from "@/shared/ui/responsive-dialog";
 import { Skeleton } from "@/shared/ui/skeleton";
 import type { TagTree as TagTreeNode } from "@/features/workspace/model/workspace.types";
@@ -124,7 +124,7 @@ function TagNode({
                 type="button"
                 size="icon"
                 variant="ghost"
-                className={popupIconTriggerVariants()}
+                className={smallIconButtonVariants()}
                 aria-label={`打开标签 ${label} 的菜单`}
                 onClick={(event) => event.stopPropagation()}
               >

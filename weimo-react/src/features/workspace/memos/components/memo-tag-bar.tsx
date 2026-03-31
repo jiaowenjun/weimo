@@ -7,6 +7,10 @@ import {
   TagPickerTree,
   type TagPickerViewMode,
 } from "@/features/workspace/tags/components/tag-picker-tree";
+import {
+  inlineIconButtonVariants,
+  pillButtonVariants,
+} from "@/shared/ui/interactive-styles";
 import { Popover, PopoverAnchor, PopoverContent } from "@/shared/ui/popover";
 import { ResponsiveBottomSheet } from "@/shared/ui/responsive-sheet-content";
 import { ScrollArea } from "@/shared/ui/scroll-area";
@@ -67,16 +71,16 @@ export function MemoTagBar({
 
   if (!editable && tags.length === 0) return null;
 
-  const chipClass =
-    "transition-interactive max-w-full truncate rounded-full bg-panel px-3 py-1 text-xs text-muted-foreground hover:bg-primary/10 hover:text-primary";
-
   const bar = (
     <div className="mt-4 flex min-w-0 flex-wrap items-center gap-2 border-t border-border/40 pt-3">
       {tags.map((tag) => (
         <button
           key={tag}
           type="button"
-          className={chipClass}
+          className={cn(
+            pillButtonVariants({ size: "sm", surface: "muted" }),
+            "truncate",
+          )}
           onClick={() => {
             if (editable) {
               openPicker({ kind: "replace", oldTag: tag });
@@ -92,7 +96,7 @@ export function MemoTagBar({
         <button
           type="button"
           className={cn(
-            chipClass,
+            pillButtonVariants({ size: "sm", surface: "muted" }),
             "inline-flex shrink-0 items-center justify-center",
             tags.length === 0 ? "px-3" : "px-2.5",
           )}
@@ -139,19 +143,14 @@ export function MemoTagBar({
     </div>
   );
 
-  const viewToggleClass =
-    "flex h-6 w-6 items-center justify-center rounded-md transition-interactive-colors";
-
   const viewToggle = (
     <div className="flex items-center gap-0.5">
       <button
         type="button"
-        className={cn(
-          viewToggleClass,
-          viewMode === "list"
-            ? "bg-background/70 text-foreground"
-            : "text-muted-foreground/60 hover:text-muted-foreground",
-        )}
+        className={inlineIconButtonVariants({
+          size: "sm",
+          state: viewMode === "list" ? "selected" : "muted",
+        })}
         onClick={() => setViewMode("list")}
         aria-label="列表视图"
         aria-pressed={viewMode === "list"}
@@ -160,12 +159,10 @@ export function MemoTagBar({
       </button>
       <button
         type="button"
-        className={cn(
-          viewToggleClass,
-          viewMode === "tree"
-            ? "bg-background/70 text-foreground"
-            : "text-muted-foreground/60 hover:text-muted-foreground",
-        )}
+        className={inlineIconButtonVariants({
+          size: "sm",
+          state: viewMode === "tree" ? "selected" : "muted",
+        })}
         onClick={() => setViewMode("tree")}
         aria-label="树形视图"
         aria-pressed={viewMode === "tree"}

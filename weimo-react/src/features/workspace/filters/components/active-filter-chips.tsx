@@ -3,8 +3,8 @@
 import { CalendarRange, Hash, Search, X } from "lucide-react";
 import { AnimatePresence, m } from "framer-motion";
 
+import { pillButtonVariants } from "@/shared/ui/interactive-styles";
 import { filterRevealPreset } from "@/shared/motion/presets";
-import { cn } from "@/infra/utils/cn";
 
 interface ActiveFilterChipsProps {
   selectedTag: string;
@@ -40,9 +40,7 @@ export function ActiveFilterChips({
             <button
               type="button"
               onClick={onClearTag}
-              className={cn(
-                "transition-interactive inline-flex min-w-0 max-w-full items-center gap-2 rounded-full bg-panel-soft px-3 py-1.5 text-sm text-foreground hover:bg-accent",
-              )}
+              className={pillButtonVariants()}
             >
               <Hash className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
               <span className="truncate">{selectedTag}</span>
@@ -54,7 +52,7 @@ export function ActiveFilterChips({
             <button
               type="button"
               onClick={onClearSearch}
-              className="transition-interactive inline-flex min-w-0 max-w-full items-center gap-2 rounded-full bg-panel-soft px-3 py-1.5 text-sm text-foreground hover:bg-accent"
+              className={pillButtonVariants()}
             >
               <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
               <span className="truncate">{searchTerm}</span>
@@ -66,7 +64,7 @@ export function ActiveFilterChips({
             <button
               type="button"
               onClick={onClearDate}
-              className="transition-interactive inline-flex min-w-0 max-w-full items-center gap-2 rounded-full bg-panel-soft px-3 py-1.5 text-sm text-foreground hover:bg-accent"
+              className={pillButtonVariants()}
             >
               <CalendarRange className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
               <span className="truncate">{dateLabel}</span>

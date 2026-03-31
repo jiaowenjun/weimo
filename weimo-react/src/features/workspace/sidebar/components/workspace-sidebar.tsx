@@ -4,6 +4,7 @@ import { LogOut, Moon, PanelLeftClose, Sun, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/shared/ui/button";
+import { smallIconButtonVariants } from "@/shared/ui/interactive-styles";
 import { ScrollArea } from "@/shared/ui/scroll-area";
 import { useResolvedTheme } from "@/features/preferences/hooks/use-resolved-theme";
 import { useSessionStore } from "@/features/auth/store/session.store";
@@ -15,6 +16,7 @@ import { StatsPanel } from "@/features/workspace/stats/components/stats-panel";
 import { TagTree } from "@/features/workspace/tags/components/tag-tree";
 import { useThemeStore } from "@/features/preferences/store/theme.store";
 import { useWorkspaceFilterStore } from "@/features/workspace/store/filter.store";
+import { workspaceSidebarNavItemVariants } from "@/features/workspace/workspace-ui-styles";
 import { formatLocalDateInputValue } from "@/features/workspace/filters/lib/date-filter";
 import { cn } from "@/infra/utils/cn";
 
@@ -78,7 +80,7 @@ export function WorkspaceSidebar({
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 shrink-0"
+                className={smallIconButtonVariants()}
                 onClick={toggleTheme}
                 aria-label="切换主题"
               >
@@ -87,7 +89,7 @@ export function WorkspaceSidebar({
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 shrink-0"
+                className={smallIconButtonVariants()}
                 onClick={handleLogout}
                 aria-label="登出"
               >
@@ -100,7 +102,7 @@ export function WorkspaceSidebar({
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 shrink-0"
+              className={smallIconButtonVariants()}
               onClick={onCollapse}
               aria-label="收起侧边栏"
             >
@@ -112,7 +114,7 @@ export function WorkspaceSidebar({
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 shrink-0"
+              className={smallIconButtonVariants()}
               onClick={onClose}
               aria-label="关闭侧边栏"
             >
@@ -134,24 +136,20 @@ export function WorkspaceSidebar({
                   setSelectedTag("");
                   onNavigate?.();
                 }}
-                className={cn(
-                  "transition-interactive-colors flex min-w-0 w-full items-center rounded-[1rem] px-3 py-2.5 text-sm",
-                  selectedTag === ""
-                    ? "bg-primary text-primary-foreground"
-                    : "text-foreground hover:bg-background/70",
-                )}
+                className={workspaceSidebarNavItemVariants({
+                  intent: "primary",
+                  selected: selectedTag === "",
+                })}
               >
                 全部笔记
               </button>
               <button
                 type="button"
                 onClick={() => onSelectDate(todayValue)}
-                className={cn(
-                  "transition-interactive-colors flex min-w-0 w-full items-center rounded-[1rem] px-3 py-2.5 text-sm",
-                  todaySelected
-                    ? "bg-background text-foreground"
-                    : "text-muted-foreground hover:bg-background/70 hover:text-foreground",
-                )}
+                className={workspaceSidebarNavItemVariants({
+                  intent: "secondary",
+                  selected: todaySelected,
+                })}
               >
                 今日回看
               </button>

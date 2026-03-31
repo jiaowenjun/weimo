@@ -95,14 +95,14 @@ export function MemoFilterBar({
         type="date"
         value={dateValue}
         onChange={(event) => onDateValueChange(event.target.value)}
-        className="h-11 border-border/80 bg-background/80"
+        className="box-border h-11 max-w-full min-w-0 border-border/80 bg-background/80"
       />
     ) : dateMode === "month" ? (
       <Input
         type="month"
         value={dateValue}
         onChange={(event) => onDateValueChange(event.target.value)}
-        className="h-11 border-border/80 bg-background/80"
+        className="box-border h-11 max-w-full min-w-0 border-border/80 bg-background/80"
       />
     ) : (
       <Input
@@ -113,7 +113,7 @@ export function MemoFilterBar({
         onChange={(event) =>
           onDateValueChange(event.target.value.replace(/\D/g, "").slice(0, 4))
         }
-        className="h-11 border-border/80 bg-background/80"
+        className="box-border h-11 max-w-full min-w-0 border-border/80 bg-background/80"
       />
     );
 
@@ -143,7 +143,7 @@ export function MemoFilterBar({
             type="button"
             onClick={() => onDateModeChange(mode)}
             className={cn(
-              "transition-interactive rounded-full px-3 py-2 text-xs font-medium",
+              "min-w-0 truncate transition-interactive rounded-full px-2 py-2 text-xs font-medium sm:px-3",
               dateMode === mode
                 ? "bg-foreground text-background"
                 : "text-muted-foreground hover:text-foreground",

@@ -5,6 +5,13 @@ import { useEffect, useState } from "react";
 interface KeyboardAvoidance {
   availableHeight: number | null;
   isKeyboardOpen: boolean;
+  /** Distance from bottom of layout viewport to bottom of visual viewport (keyboard / browser chrome). */
+  keyboardInsetBottom: number;
+}
+
+interface VisualViewportMetrics {
+  height: number;
+  offsetTop: number;
 }
 
 /**
@@ -15,11 +22,11 @@ interface KeyboardAvoidance {
  * @param active  Pass `false` to skip all listeners (e.g. on desktop).
  */
 export function useKeyboardAvoidance(active: boolean): KeyboardAvoidance {
-  const [availableHeight, setAvailableHeight] = useState<number | null>(null);
+  const [metrics, setMetrics] = useState<VisualViewportMetrics | null>(null);
 
   useEffect(() => {
     if (!active) {
-      setAvailableHeight(null);
+      setMetrics(null);
       return;
     }
 
@@ -28,16 +35,29 @@ export function useKeyboardAvoidance(active: boolean): KeyboardAvoidance {
       return;
     }
 
-    const update = () => setAvailableHeight(vv.height);
+    const update = () => {
+      setMetrics({ height: vv.height, offsetTop: vv.offsetTop });
+    };
     update();
     vv.addEventListener("resize", update);
-    return () => vv.removeEventListener("resize", update);
+    vv.addEventListener("scroll", update);
+    return () => {
+      vv.removeEventListener("resize", update);
+      vv.removeEventListener("scroll", update);
+    };
   }, [active]);
+
+  const availableHeight = metrics?.height ?? null;
+
+  const keyboardInsetBottom =
+    metrics != null && typeof window !== "undefined"
+      ? Math.max(0, window.innerHeight - metrics.offsetTop - metrics.height)
+      : 0;
 
   const isKeyboardOpen =
     availableHeight != null &&
     typeof window !== "undefined" &&
     availableHeight < window.innerHeight * 0.75;
 
-  return { availableHeight, isKeyboardOpen };
+  return { availableHeight, isKeyboardOpen, keyboardInsetBottom };
 }

@@ -65,9 +65,8 @@ export function ResponsiveBottomSheet({
         hideCloseButton
         motionPreset={bottomSheetMotion}
         className={cn(
-          "box-border flex max-h-[70dvh] min-w-0 w-full max-w-[100vw] flex-col overflow-hidden rounded-t-[1.75rem] px-4 pt-4 transition-[max-height,padding-bottom] duration-200 ease-out",
-          !keyboardOpen &&
-            "pb-[calc(env(safe-area-inset-bottom,0px)+1rem)]",
+          "box-border flex min-w-0 w-full max-w-[100vw] flex-col overflow-hidden rounded-t-[1.75rem] px-4 pt-4 transition-[max-height,padding-bottom] duration-200 ease-out",
+          keyboardOpen ? "max-h-dvh" : "max-h-[70dvh] pb-[calc(env(safe-area-inset-bottom,0px)+1rem)]",
           className,
         )}
         style={{
@@ -79,7 +78,7 @@ export function ResponsiveBottomSheet({
       >
         <SheetTitle className="sr-only">{title}</SheetTitle>
         <div className="mx-auto mb-3 h-1 w-8 shrink-0 rounded-full bg-border/60" />
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden py-2 px-2">
           {children}
         </div>
       </SheetContent>

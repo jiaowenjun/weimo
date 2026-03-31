@@ -7,7 +7,6 @@ import { TagPickerTree } from "@/features/workspace/tags/components/tag-picker-t
 import { Popover, PopoverAnchor, PopoverContent } from "@/shared/ui/popover";
 import { ResponsiveBottomSheet } from "@/shared/ui/responsive-sheet-content";
 import { useDeviceCapabilities } from "@/shared/hooks/use-device-capabilities";
-import { useKeyboardAvoidance } from "@/shared/hooks/use-keyboard-avoidance";
 import { cn } from "@/infra/utils/cn";
 
 type TagPickerMode = { kind: "add" } | { kind: "replace"; oldTag: string };
@@ -29,10 +28,6 @@ export function MemoTagBar({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerMode, setPickerMode] = useState<TagPickerMode | null>(null);
   const [newTagInput, setNewTagInput] = useState("");
-
-  const { availableHeight } = useKeyboardAvoidance(
-    prefersTouchSurface && pickerOpen,
-  );
 
   const excludeTags = useMemo(() => {
     if (!pickerMode) return [];
@@ -139,13 +134,6 @@ export function MemoTagBar({
     </div>
   );
 
-  const capPx = 320;
-  const floorPx = 160;
-  const sheetMaxHeight =
-    availableHeight != null
-      ? Math.max(Math.min(availableHeight - 48, capPx), floorPx)
-      : undefined;
-
   if (prefersTouchSurface) {
     return (
       <>
@@ -154,7 +142,7 @@ export function MemoTagBar({
           open={pickerOpen}
           onOpenChange={handlePickerOpenChange}
           title="选择标签"
-          maxHeight={sheetMaxHeight}
+          maxHeight={320}
           className="gap-2"
         >
           {tagInput}

@@ -13,6 +13,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/shared/ui/sheet";
+import { ResponsiveBottomSheet } from "@/shared/ui/responsive-sheet-content";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { ActiveFilterChips } from "@/features/workspace/filters/components/active-filter-chips";
 import { MemoFilterBar } from "@/features/workspace/filters/components/memo-filter-bar";
@@ -81,6 +82,7 @@ export function WorkspacePageFeature() {
             dateLabel={vm.dateLabel}
             showSidebarToggle={!vm.showDesktopSidebar}
             isCompactWorkspace={vm.isCompactWorkspace}
+            prefersTouchSurface={vm.prefersTouchSurface}
             hasComposerDraft={vm.hasComposerDraft}
             onSearchChange={vm.setSearchDraft}
             onClearSearch={vm.clearSearch}
@@ -132,6 +134,7 @@ export function WorkspacePageFeature() {
                 selectedTag={vm.selectedTag}
                 dateLabel={vm.dateLabel}
                 isCompactWorkspace={vm.isCompactWorkspace}
+                prefersTouchSurface={vm.prefersTouchSurface}
                 composerEntryMode={vm.isCompactWorkspace ? "header" : "inline"}
                 onClearSearch={vm.clearSearch}
                 onClearDateFilter={vm.clearDateFilter}
@@ -143,16 +146,13 @@ export function WorkspacePageFeature() {
         }
       />
 
-      <Dialog open={vm.composerDialogOpen} onOpenChange={vm.setComposerDialogOpen}>
-        <DialogContent
-          hideCloseButton
-          className="max-h-[calc(100dvh-1rem)] w-[min(calc(100vw-1rem),44rem)] overflow-hidden rounded-[1.75rem] border-border/70 bg-panel/96 p-4 lg:p-5 max-lg:top-[3%] max-lg:translate-y-0 max-lg:max-h-[52dvh] max-lg:min-h-0 max-lg:flex max-lg:flex-col"
+      {vm.prefersTouchSurface ? (
+        <ResponsiveBottomSheet
+          open={vm.composerDialogOpen}
+          onOpenChange={vm.setComposerDialogOpen}
+          title="新建笔记"
+          className="p-4"
         >
-          <DialogTitle className="sr-only">新建笔记</DialogTitle>
-          <DialogDescription className="sr-only">
-            在弹窗中编写笔记并选择标签。
-          </DialogDescription>
-
           <MemoComposerSection
             presentation="dialog"
             tagTree={vm.tagTree}
@@ -163,8 +163,31 @@ export function WorkspacePageFeature() {
             onSaveSuccess={() => vm.setComposerDialogOpen(false)}
             onDraftChange={vm.setComposerDraftMarkdown}
           />
-        </DialogContent>
-      </Dialog>
+        </ResponsiveBottomSheet>
+      ) : (
+        <Dialog open={vm.composerDialogOpen} onOpenChange={vm.setComposerDialogOpen}>
+          <DialogContent
+            hideCloseButton
+            className="max-h-[calc(100dvh-1rem)] w-[min(calc(100vw-1rem),44rem)] overflow-hidden rounded-[1.75rem] border-border/70 bg-panel/96 p-4 lg:p-5 max-lg:top-[3%] max-lg:translate-y-0 max-lg:max-h-[52dvh] max-lg:min-h-0 max-lg:flex max-lg:flex-col"
+          >
+            <DialogTitle className="sr-only">新建笔记</DialogTitle>
+            <DialogDescription className="sr-only">
+              在弹窗中编写笔记并选择标签。
+            </DialogDescription>
+
+            <MemoComposerSection
+              presentation="dialog"
+              tagTree={vm.tagTree}
+              initialContent={vm.composerDraftMarkdown}
+              autoFocus
+              onCancel={() => vm.setComposerDialogOpen(false)}
+              onEmptyChange={vm.setComposerIsEmpty}
+              onSaveSuccess={() => vm.setComposerDialogOpen(false)}
+              onDraftChange={vm.setComposerDraftMarkdown}
+            />
+          </DialogContent>
+        </Dialog>
+      )}
 
       <Sheet open={vm.sidebarOpen} onOpenChange={vm.setSidebarOpen}>
         <SheetContent

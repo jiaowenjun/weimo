@@ -3,10 +3,9 @@
 import { useEffect, useState } from "react";
 
 import { useWorkspaceUiStore } from "@/features/workspace/store/ui.store";
-import { useMediaQuery } from "@/shared/hooks/use-media-query";
+import { useDeviceCapabilities } from "@/shared/hooks/use-device-capabilities";
 import { useScrollCollapse } from "@/shared/hooks/use-scroll-collapse";
 
-const COMPACT_WORKSPACE_MEDIA_QUERY = "(max-width: 767px)";
 const COMPACT_WORKSPACE_BOTTOM_PADDING = "calc(env(safe-area-inset-bottom, 0px) + 1.5rem)";
 
 export function useWorkspaceLayout() {
@@ -23,9 +22,10 @@ export function useWorkspaceLayout() {
     (state) => state.setComposerDialogOpen,
   );
 
-  const isCompactWorkspace = useMediaQuery(COMPACT_WORKSPACE_MEDIA_QUERY);
-  const isMobile = isCompactWorkspace;
-  const showDesktopSidebar = !desktopSidebarCollapsed;
+  const { isWide, supportsHover, prefersTouchSurface } = useDeviceCapabilities();
+
+  const isCompactWorkspace = !isWide;
+  const showDesktopSidebar = isWide && !desktopSidebarCollapsed;
 
   const [composerExpanded, setComposerExpanded] = useState(false);
   const [composerIsEmpty, setComposerIsEmpty] = useState(true);
@@ -37,23 +37,23 @@ export function useWorkspaceLayout() {
     : undefined;
 
   useScrollCollapse({
-    disabled: isCompactWorkspace,
+    disabled: isCompactWorkspace || !supportsHover,
     expanded: composerExpanded,
     canCollapse: composerIsEmpty,
     onCollapse: () => setComposerExpanded(false),
   });
 
   useEffect(() => {
-    if (!isCompactWorkspace && sidebarOpen) {
+    if (isWide && sidebarOpen) {
       setSidebarOpen(false);
     }
-  }, [isCompactWorkspace, setSidebarOpen, sidebarOpen]);
+  }, [isWide, setSidebarOpen, sidebarOpen]);
 
   useEffect(() => {
-    if (!isCompactWorkspace && composerDialogOpen) {
+    if (isWide && composerDialogOpen) {
       setComposerDialogOpen(false);
     }
-  }, [composerDialogOpen, isCompactWorkspace, setComposerDialogOpen]);
+  }, [composerDialogOpen, isWide, setComposerDialogOpen]);
 
   function handleHeatmapDateSelect(
     date: string,
@@ -62,13 +62,13 @@ export function useWorkspaceLayout() {
   ) {
     setDateMode("day");
     setDateValue(date);
-    if (isMobile) {
+    if (isCompactWorkspace) {
       setSidebarOpen(false);
     }
   }
 
   function handleOpenSidebar() {
-    if (isMobile) {
+    if (isCompactWorkspace) {
       setSidebarOpen(true);
       return;
     }
@@ -84,8 +84,10 @@ export function useWorkspaceLayout() {
   }
 
   return {
-    isMobile,
+    isWide,
     isCompactWorkspace,
+    supportsHover,
+    prefersTouchSurface,
     showDesktopSidebar,
     sidebarOpen,
     composerDialogOpen,

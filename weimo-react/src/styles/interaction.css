@@ -1,0 +1,33 @@
+@media (hover: hover) {
+  .hover-reveal-target {
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: var(--motion-duration-micro);
+    transition-timing-function: var(--motion-ease-standard);
+  }
+
+  .group:hover .hover-reveal-target,
+  .group:focus-within .hover-reveal-target,
+  .hover-reveal-target:focus-visible {
+    opacity: 1;
+  }
+}
+
+@media (hover: none) {
+  .hover-reveal-target {
+    opacity: 1;
+  }
+}
+
+@media (pointer: coarse) {
+  .touch-target-44 {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hover-reveal-target {
+    transition-duration: 0.01ms !important;
+  }
+}

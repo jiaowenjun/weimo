@@ -1,15 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 
 import { TagPickerTree } from "@/features/workspace/tags/components/tag-picker-tree";
-import { Dialog, DialogContent, DialogTitle } from "@/shared/ui/dialog";
 import { Popover, PopoverAnchor, PopoverContent } from "@/shared/ui/popover";
-import { useMediaQuery } from "@/shared/hooks/use-media-query";
+import { ResponsiveBottomSheet } from "@/shared/ui/responsive-sheet-content";
+import { useDeviceCapabilities } from "@/shared/hooks/use-device-capabilities";
+import { useKeyboardAvoidance } from "@/shared/hooks/use-keyboard-avoidance";
 import { cn } from "@/infra/utils/cn";
-
-const NARROW_WINDOW_MEDIA_QUERY = "(max-width: 767px)";
 
 type TagPickerMode = { kind: "add" } | { kind: "replace"; oldTag: string };
 
@@ -26,24 +25,14 @@ export function MemoTagBar({
   onAddTag?: (tag: string) => void;
   onReplaceTag?: (oldTag: string, newTag: string) => void;
 }) {
-  const isNarrowWindow = useMediaQuery(NARROW_WINDOW_MEDIA_QUERY);
+  const { prefersTouchSurface } = useDeviceCapabilities();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerMode, setPickerMode] = useState<TagPickerMode | null>(null);
   const [newTagInput, setNewTagInput] = useState("");
-  const [visualViewportHeight, setVisualViewportHeight] = useState<number | null>(null);
 
-  useEffect(() => {
-    if (!isNarrowWindow || !pickerOpen) {
-      setVisualViewportHeight(null);
-      return;
-    }
-    const vv = window.visualViewport;
-    if (!vv) return;
-    const update = () => setVisualViewportHeight(vv.height);
-    update();
-    vv.addEventListener("resize", update);
-    return () => vv.removeEventListener("resize", update);
-  }, [isNarrowWindow, pickerOpen]);
+  const { availableHeight } = useKeyboardAvoidance(
+    prefersTouchSurface && pickerOpen,
+  );
 
   const excludeTags = useMemo(() => {
     if (!pickerMode) return [];
@@ -150,34 +139,29 @@ export function MemoTagBar({
     </div>
   );
 
-  if (isNarrowWindow) {
-    const topPx = 24;
-    const bottomPx = 24;
-    const capPx = 320;
-    const floorPx = 160;
-    const dialogMaxHeight =
-      visualViewportHeight != null
-        ? Math.max(Math.min(visualViewportHeight - topPx - bottomPx, capPx), floorPx)
-        : capPx;
+  const capPx = 320;
+  const floorPx = 160;
+  const sheetMaxHeight =
+    availableHeight != null
+      ? Math.max(Math.min(availableHeight - 48, capPx), floorPx)
+      : undefined;
 
+  if (prefersTouchSurface) {
     return (
       <>
         {bar}
-        <Dialog open={pickerOpen} onOpenChange={handlePickerOpenChange}>
-          <DialogContent
-            className="top-[1.5rem] flex w-[min(92vw,20rem)] translate-y-0 flex-col gap-2 overflow-hidden p-4"
-            style={{ maxHeight: `${dialogMaxHeight}px` }}
-            hideCloseButton
-          >
-            <DialogTitle className="shrink-0 text-xs font-medium text-muted-foreground">
-              选择标签
-            </DialogTitle>
-            {tagInput}
-            <div className="min-h-0 flex-1 overflow-y-auto">
-              <TagPickerTree onPickTag={handlePickTag} excludeTags={excludeTags} />
-            </div>
-          </DialogContent>
-        </Dialog>
+        <ResponsiveBottomSheet
+          open={pickerOpen}
+          onOpenChange={handlePickerOpenChange}
+          title="选择标签"
+          maxHeight={sheetMaxHeight}
+          className="gap-2"
+        >
+          {tagInput}
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <TagPickerTree onPickTag={handlePickTag} excludeTags={excludeTags} />
+          </div>
+        </ResponsiveBottomSheet>
       </>
     );
   }

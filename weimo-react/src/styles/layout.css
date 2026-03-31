@@ -14,16 +14,6 @@
     padding-inline: 0.75rem;
   }
 
-  .narrow-window-inline-flex,
-  .narrow-window-flex,
-  .narrow-window-block {
-    display: none !important;
-  }
-
-  .narrow-window-ml-auto {
-    margin-left: 0;
-  }
-
   @media (min-width: 768px) {
     .page-shell-frame {
       padding-inline: 1.5rem;
@@ -38,26 +28,6 @@
     .page-shell-frame,
     .page-shell-frame-tight {
       padding-inline: 0;
-    }
-
-    .narrow-window-hidden {
-      display: none !important;
-    }
-
-    .narrow-window-inline-flex {
-      display: inline-flex !important;
-    }
-
-    .narrow-window-flex {
-      display: flex !important;
-    }
-
-    .narrow-window-block {
-      display: block !important;
-    }
-
-    .narrow-window-ml-auto {
-      margin-left: auto;
     }
   }
 }

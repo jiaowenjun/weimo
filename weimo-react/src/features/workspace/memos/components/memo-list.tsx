@@ -23,6 +23,7 @@ interface MemoListSectionProps {
   selectedTag: string;
   dateLabel: string;
   isCompactWorkspace: boolean;
+  prefersTouchSurface: boolean;
   composerEntryMode?: "inline" | "header";
   onClearSearch: () => void;
   onClearDateFilter: () => void;
@@ -43,6 +44,7 @@ export function MemoListSection({
   selectedTag,
   dateLabel,
   isCompactWorkspace,
+  prefersTouchSurface,
   composerEntryMode = "inline",
   onClearSearch,
   onClearDateFilter,
@@ -115,6 +117,7 @@ export function MemoListSection({
                 memo={memo}
                 tagTree={tagTree}
                 isCompactWorkspace={isCompactWorkspace}
+                prefersTouchSurface={prefersTouchSurface}
               />
             ))}
           </div>

@@ -71,7 +71,7 @@ export function RegisterForm() {
   });
 
   return (
-    <AuthPageShell title="注册" subtitle="创建账号后会自动登录并进入应用。">
+    <AuthPageShell title="注册">
       <form className="space-y-4" onSubmit={onSubmit}>
         <div className="space-y-2">
           <label className="text-sm font-medium" htmlFor={usernameFieldId}>

@@ -2,16 +2,13 @@
 
 import Link from "next/link";
 import { m, useReducedMotion } from "framer-motion";
-import { ArrowRight, DoorOpen, PenSquare } from "lucide-react";
+import { ArrowRight, PenSquare } from "lucide-react";
 
 import { HomeHeroMock } from "@/features/home/components/home-hero-mock";
-import { useAuthSession } from "@/features/auth/hooks/use-auth-session";
 import { Button } from "@/shared/ui/button";
 import { pagePrimaryRevealPreset, pageSecondaryRevealPreset } from "@/shared/motion/presets";
 
 export function HomePageFeature() {
-  const { hydrated, isAuthenticated } = useAuthSession();
-  const loggedIn = hydrated && isAuthenticated;
   const reduceMotion = useReducedMotion();
 
   const primaryMotion = reduceMotion
@@ -56,36 +53,22 @@ export function HomePageFeature() {
                 size="lg"
                 className="home-hero-action-button w-auto justify-center px-4 text-sm lg:px-6 lg:text-base"
               >
-                <Link href={loggedIn ? "/me" : "/login"}>
-                  {loggedIn ? "进入工作台" : "立即开始"}
+                <Link href="/login">
+                  登录
                   <ArrowRight />
                 </Link>
               </Button>
-              {!loggedIn ? (
-                <Button
-                  asChild
-                  size="lg"
-                  variant="outline"
-                  className="home-hero-action-button w-auto justify-center px-4 text-sm lg:px-6 lg:text-base"
-                >
-                  <Link href="/register">
-                    <PenSquare />
-                    创建账号
-                  </Link>
-                </Button>
-              ) : (
-                <Button
-                  asChild
-                  size="lg"
-                  variant="outline"
-                  className="home-hero-action-button w-auto justify-center px-4 text-sm lg:px-6 lg:text-base"
-                >
-                  <Link href="/me">
-                    <DoorOpen />
-                    查看记录流
-                  </Link>
-                </Button>
-              )}
+              <Button
+                asChild
+                size="lg"
+                variant="outline"
+                className="home-hero-action-button w-auto justify-center px-4 text-sm lg:px-6 lg:text-base"
+              >
+                <Link href="/register">
+                  <PenSquare />
+                  注册
+                </Link>
+              </Button>
             </div>
           </m.div>
 

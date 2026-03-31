@@ -104,7 +104,6 @@
   .home-hero-mock {
     --home-hero-mock-panel-padding: 1rem;
     --home-hero-mock-header-row-height: 2.9rem;
-    --home-hero-mock-search-height: 2.55rem;
     --home-hero-mock-header-gap: 0.65rem;
     display: grid;
     overflow: hidden;
@@ -193,27 +192,30 @@
     border-bottom: 1px solid hsl(var(--border) / 0.7);
   }
 
-  .home-hero-search {
+  .home-hero-toolbar-actions {
     margin-left: auto;
     display: flex;
-    flex: 1 1 8rem;
-    height: var(--home-hero-mock-search-height);
-    max-width: 10rem;
-    min-width: 0;
     align-items: center;
-    gap: 0.55rem;
-    border-radius: 9999px;
-    border: 1px solid hsl(var(--border) / 0.72);
-    background: hsl(var(--panel-soft) / 0.82);
-    padding: 0 0.8rem;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    gap: 0.4rem;
   }
 
-  .home-hero-search-label {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 0.82rem;
+  .home-hero-icon-button {
+    display: flex;
+    height: 2.1rem;
+    width: 2.1rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .home-hero-menu-button {
+    display: flex;
+    height: 2.1rem;
+    width: 2.1rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
     color: hsl(var(--muted-foreground));
   }
 
@@ -291,6 +293,10 @@
       border-bottom: 0;
       border-right: 1px solid hsl(var(--border) / 0.72);
     }
+
+    .home-hero-menu-button {
+      display: none;
+    }
   }
 
   @media (min-width: 768px) and (max-width: 1000px) {
@@ -302,6 +308,10 @@
     .home-hero-mock-sidebar {
       display: none;
       border-right: 0;
+    }
+
+    .home-hero-menu-button {
+      display: flex;
     }
   }
 

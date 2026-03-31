@@ -18,7 +18,6 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/shared/ui/dialog";
-import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { ResponsiveBottomSheet } from "@/shared/ui/responsive-sheet-content";
 import { Input } from "@/shared/ui/input";
 import {
@@ -70,15 +69,8 @@ export function MemoFilterBar({
 }: MemoFilterBarProps) {
   const mobileSearchInputRef = useRef<HTMLInputElement>(null);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
-  const [dateSheetOpen, setDateSheetOpen] = useState(false);
   const hasSearch = searchValue.trim().length > 0;
   const hasDateFilter = dateLabel.length > 0;
-
-  useEffect(() => {
-    if (!isCompactWorkspace) {
-      setMobileSearchOpen(false);
-    }
-  }, [isCompactWorkspace]);
 
   useEffect(() => {
     if (!mobileSearchOpen) {
@@ -207,50 +199,6 @@ export function MemoFilterBar({
     </div>
   );
 
-  function renderDateFilterTrigger(triggerClassName: string) {
-    if (prefersTouchSurface) {
-      return (
-        <button
-          type="button"
-          className={cn(
-            triggerClassName,
-            hasDateFilter && "bg-background text-foreground",
-          )}
-          aria-label="设置日期筛选"
-          onClick={() => setDateSheetOpen(true)}
-        >
-          <CalendarRange className="h-4 w-4" />
-          {hasDateFilter ? (
-            <span className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-primary" />
-          ) : null}
-        </button>
-      );
-    }
-
-    return (
-      <Popover>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            className={cn(
-              triggerClassName,
-              hasDateFilter && "bg-background text-foreground",
-            )}
-            aria-label="设置日期筛选"
-          >
-            <CalendarRange className="h-4 w-4" />
-            {hasDateFilter ? (
-              <span className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-primary" />
-            ) : null}
-          </button>
-        </PopoverTrigger>
-        <PopoverContent align="end" className="w-[min(92vw,22rem)]">
-          {dateFilterBody}
-        </PopoverContent>
-      </Popover>
-    );
-  }
-
   return (
     <>
       <header
@@ -301,21 +249,16 @@ export function MemoFilterBar({
               size="icon"
               className={cn(
                 "relative shrink-0",
-                hasSearch && "bg-background text-foreground hover:bg-background",
+                (hasSearch || hasDateFilter) && "bg-background text-foreground hover:bg-background",
               )}
               onClick={() => setMobileSearchOpen(true)}
-              aria-label="打开搜索"
+              aria-label="搜索与筛选"
             >
               <Search />
-              {hasSearch ? (
+              {hasSearch || hasDateFilter ? (
                 <span className="absolute top-2.5 right-2.5 h-1.5 w-1.5 rounded-full bg-primary" />
               ) : null}
             </Button>
-            <div>
-              {renderDateFilterTrigger(
-                "transition-interactive relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground",
-              )}
-            </div>
           </div>
         </div>
       </header>
@@ -324,11 +267,11 @@ export function MemoFilterBar({
         <ResponsiveBottomSheet
           open={mobileSearchOpen}
           onOpenChange={setMobileSearchOpen}
-          title="搜索笔记"
+          title="搜索与筛选"
         >
           <div className="min-w-0 max-w-full space-y-4">
             <p className={popupTitleClassName}>搜索笔记</p>
-            <p className="sr-only">按关键词筛选当前列表中的笔记。</p>
+            <p className="sr-only">按关键词或日期筛选当前列表中的笔记。</p>
             <div className="flex min-w-0 max-w-full items-center rounded-full border border-border/70 bg-panel-soft/82 px-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]">
               <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
               <Input
@@ -350,47 +293,44 @@ export function MemoFilterBar({
                 </button>
               ) : null}
             </div>
+            {dateFilterBody}
           </div>
         </ResponsiveBottomSheet>
       ) : (
         <Dialog open={mobileSearchOpen} onOpenChange={setMobileSearchOpen}>
           <DialogContent hideCloseButton className="w-[min(92vw,28rem)] gap-0 p-5">
-            <DialogTitle className="sr-only">搜索笔记</DialogTitle>
+            <DialogTitle className="sr-only">搜索与筛选</DialogTitle>
             <DialogDescription className="sr-only">
-              按关键词筛选当前列表中的笔记。
+              按关键词或日期筛选当前列表中的笔记。
             </DialogDescription>
-            <div className="flex min-w-0 items-center rounded-full border border-border/70 bg-panel-soft/82 px-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]">
-              <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <Input
-                ref={mobileSearchInputRef}
-                value={searchValue}
-                onChange={(event) => onSearchChange(event.target.value)}
-                placeholder="搜索笔记"
-                aria-label="搜索笔记"
-                className="h-11 min-w-0 flex-1 border-none bg-transparent px-3 shadow-none focus-visible:ring-0"
-              />
-              {hasSearch ? (
-                <button
-                  type="button"
-                  onClick={onClearSearch}
-                  className="transition-interactive flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground"
-                  aria-label="清空搜索"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              ) : null}
+            <div className="space-y-4">
+              <div className="flex min-w-0 items-center rounded-full border border-border/70 bg-panel-soft/82 px-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]">
+                <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <Input
+                  ref={mobileSearchInputRef}
+                  value={searchValue}
+                  onChange={(event) => onSearchChange(event.target.value)}
+                  placeholder="搜索笔记"
+                  aria-label="搜索笔记"
+                  className="h-11 min-w-0 flex-1 border-none bg-transparent px-3 shadow-none focus-visible:ring-0"
+                />
+                {hasSearch ? (
+                  <button
+                    type="button"
+                    onClick={onClearSearch}
+                    className="transition-interactive flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground"
+                    aria-label="清空搜索"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                ) : null}
+              </div>
+              {dateFilterBody}
             </div>
           </DialogContent>
         </Dialog>
       )}
 
-      <ResponsiveBottomSheet
-        open={dateSheetOpen}
-        onOpenChange={setDateSheetOpen}
-        title="日期筛选"
-      >
-        {dateFilterBody}
-      </ResponsiveBottomSheet>
     </>
   );
 }

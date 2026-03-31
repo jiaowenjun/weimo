@@ -13,7 +13,6 @@ import {
 
 interface AuthPageShellProps {
   title: string;
-  subtitle: string;
   children: React.ReactNode;
 }
 
@@ -26,16 +25,12 @@ function BrandHeader({ className }: { className?: string }) {
       >
         weimo
       </Link>
-      <p className="text-sm leading-6 text-muted-foreground">
-        记录、标记、回看。
-      </p>
     </div>
   );
 }
 
 export function AuthPageShell({
   title,
-  subtitle,
   children,
 }: AuthPageShellProps) {
   const { prefersTouchSurface } = useDeviceCapabilities();
@@ -73,14 +68,9 @@ export function AuthPageShell({
                 : "calc(env(safe-area-inset-bottom, 0px) + 1.5rem)",
             }}
           >
-            <div className="space-y-2">
-              <h1 className="text-2xl font-semibold tracking-[-0.03em] text-foreground">
-                {title}
-              </h1>
-              <p className="text-sm leading-7 text-muted-foreground">
-                {subtitle}
-              </p>
-            </div>
+            <h1 className="text-2xl font-semibold tracking-[-0.03em] text-foreground">
+              {title}
+            </h1>
             <div className="mt-6">{children}</div>
           </div>
         </m.div>
@@ -105,14 +95,9 @@ export function AuthPageShell({
             transition={pageSecondaryRevealPreset.transition}
             className="mt-8 border-t border-border/70 pt-8"
           >
-            <div className="space-y-3">
-              <h1 className="text-3xl font-semibold tracking-[-0.03em] text-foreground lg:text-[2rem]">
-                {title}
-              </h1>
-              <p className="text-sm leading-7 text-muted-foreground">
-                {subtitle}
-              </p>
-            </div>
+            <h1 className="text-3xl font-semibold tracking-[-0.03em] text-foreground lg:text-[2rem]">
+              {title}
+            </h1>
 
             <div className="mt-8">{children}</div>
           </m.div>

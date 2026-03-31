@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Hash, Search } from "lucide-react";
+import { ChevronRight, Hash, Menu, Plus, Search } from "lucide-react";
 
 interface MockTagNode {
   label: string;
@@ -105,19 +105,18 @@ export function HomeHeroMock() {
 
       <div className="home-hero-mock-main">
         <div className="home-hero-mock-toolbar">
+          <span className="home-hero-menu-button" aria-hidden="true">
+            <Menu className="h-4 w-4" />
+          </span>
           <p className="text-lg font-semibold tracking-[-0.03em] text-foreground">weimo</p>
 
-          <div className="home-hero-search" aria-hidden="true">
-            <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
-            <span className="home-hero-search-label">搜索</span>
-          </div>
-        </div>
-
-        <div className="mt-4 rounded-2xl border border-border/70 bg-panel-soft/76 px-4 py-4">
-          <p className="text-sm text-muted-foreground">现在的想法是...</p>
-          <div className="mt-5 flex items-center justify-between text-xs text-muted-foreground">
-            <span># / @ / Aa</span>
-            <span className="rounded-full bg-background px-3 py-1 text-foreground">发送</span>
+          <div className="home-hero-toolbar-actions" aria-hidden="true">
+            <span className="home-hero-icon-button">
+              <Plus className="h-4 w-4" />
+            </span>
+            <span className="home-hero-icon-button">
+              <Search className="h-4 w-4" />
+            </span>
           </div>
         </div>
 

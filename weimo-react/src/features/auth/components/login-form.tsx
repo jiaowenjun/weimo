@@ -57,7 +57,7 @@ export function LoginForm() {
   });
 
   return (
-    <AuthPageShell title="登录" subtitle="使用已有账号继续进入笔记工作台。">
+    <AuthPageShell title="登录">
       <form className="space-y-4" onSubmit={onSubmit}>
         <div className="space-y-2">
           <label className="text-sm font-medium" htmlFor={usernameFieldId}>

@@ -40,7 +40,6 @@ function WorkspaceLoadingSkeleton() {
           <Skeleton
             className={`${WORKSPACE_HEADER_SKELETON_HEIGHT_CLASS} rounded-none border-b border-border/70`}
           />
-          <Skeleton className="h-52 rounded-none border-b border-border/70" />
           <div className="min-w-0 flex-1 px-4 pb-4 lg:px-6 lg:pb-6">
             <Skeleton className="h-full min-h-[320px] rounded-[1.5rem]" />
           </div>
@@ -93,19 +92,6 @@ export function WorkspacePageFeature() {
             onOpenComposer={vm.handleOpenComposer}
           />
         }
-        composer={
-          !vm.isCompactWorkspace ? (
-            <MemoComposerSection
-              tagTree={vm.tagTree}
-              initialContent={vm.composerDraftMarkdown}
-              expanded={vm.composerExpanded}
-              onExpandedChange={vm.setComposerExpanded}
-              onCancel={() => vm.setComposerExpanded(false)}
-              onEmptyChange={vm.setComposerIsEmpty}
-              onDraftChange={vm.setComposerDraftMarkdown}
-            />
-          ) : undefined
-        }
         content={
           <div
             className="min-w-0 flex-1 px-4 pb-4 lg:px-6 lg:pb-6"
@@ -135,7 +121,7 @@ export function WorkspacePageFeature() {
                 dateLabel={vm.dateLabel}
                 isCompactWorkspace={vm.isCompactWorkspace}
                 prefersTouchSurface={vm.prefersTouchSurface}
-                composerEntryMode={vm.isCompactWorkspace ? "header" : "inline"}
+                composerEntryMode="header"
                 onClearSearch={vm.clearSearch}
                 onClearDateFilter={vm.clearDateFilter}
                 onRetryLoadMore={vm.retryLoadMore}
@@ -159,7 +145,6 @@ export function WorkspacePageFeature() {
             initialContent={vm.composerDraftMarkdown}
             autoFocus
             onCancel={() => vm.setComposerDialogOpen(false)}
-            onEmptyChange={vm.setComposerIsEmpty}
             onSaveSuccess={() => vm.setComposerDialogOpen(false)}
             onDraftChange={vm.setComposerDraftMarkdown}
           />
@@ -168,7 +153,7 @@ export function WorkspacePageFeature() {
         <Dialog open={vm.composerDialogOpen} onOpenChange={vm.setComposerDialogOpen}>
           <DialogContent
             hideCloseButton
-            className="max-h-[calc(100dvh-1rem)] w-[min(calc(100vw-1rem),44rem)] overflow-hidden rounded-[1.75rem] border-border/70 bg-panel/96 p-4 lg:p-5 max-lg:top-[3%] max-lg:translate-y-0 max-lg:max-h-[52dvh] max-lg:min-h-0 max-lg:flex max-lg:flex-col"
+            className="max-h-[calc(100dvh-1rem)] w-[min(calc(100vw-1rem),44rem)] overflow-hidden rounded-[1.75rem] border-border/70 bg-panel/96 p-4 lg:p-5"
           >
             <DialogTitle className="sr-only">新建笔记</DialogTitle>
             <DialogDescription className="sr-only">
@@ -181,7 +166,6 @@ export function WorkspacePageFeature() {
               initialContent={vm.composerDraftMarkdown}
               autoFocus
               onCancel={() => vm.setComposerDialogOpen(false)}
-              onEmptyChange={vm.setComposerIsEmpty}
               onSaveSuccess={() => vm.setComposerDialogOpen(false)}
               onDraftChange={vm.setComposerDraftMarkdown}
             />

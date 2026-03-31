@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
 import { m } from "framer-motion";
 
 import { PageShell } from "@/shared/layout/page-shell";
@@ -12,25 +11,26 @@ import {
   pageSecondaryRevealPreset,
 } from "@/shared/motion/presets";
 
-const KEYBOARD_BOTTOM_GAP_PX = 32;
-
-function scrollFocusableIntoView() {
-  const el = document.activeElement;
-  if (
-    el instanceof HTMLElement &&
-    (el.tagName === "INPUT" ||
-      el.tagName === "TEXTAREA" ||
-      el.tagName === "SELECT" ||
-      el.isContentEditable)
-  ) {
-    el.scrollIntoView({ block: "center", behavior: "smooth" });
-  }
-}
-
 interface AuthPageShellProps {
   title: string;
   subtitle: string;
   children: React.ReactNode;
+}
+
+function BrandHeader({ className }: { className?: string }) {
+  return (
+    <div className={className}>
+      <Link
+        href="/"
+        className="inline-flex text-lg font-semibold tracking-[-0.04em] text-foreground"
+      >
+        weimo
+      </Link>
+      <p className="text-sm leading-6 text-muted-foreground">
+        记录、标记、回看。
+      </p>
+    </div>
+  );
 }
 
 export function AuthPageShell({
@@ -38,72 +38,66 @@ export function AuthPageShell({
   subtitle,
   children,
 }: AuthPageShellProps) {
-  const sectionRef = useRef<HTMLElement>(null);
   const { prefersTouchSurface } = useDeviceCapabilities();
-  const { keyboardInsetBottom } = useKeyboardAvoidance(prefersTouchSurface);
+  const { keyboardInsetBottom, isKeyboardOpen } = useKeyboardAvoidance(prefersTouchSurface);
 
-  const keyboardOpen = keyboardInsetBottom > 0;
-  const paddingBottomPx = keyboardOpen
-    ? keyboardInsetBottom + KEYBOARD_BOTTOM_GAP_PX
-    : undefined;
+  if (prefersTouchSurface) {
+    return (
+      <div
+        className="fixed inset-x-0 top-0 flex flex-col bg-background transition-[bottom] duration-200 ease-out"
+        style={{ bottom: `${keyboardInsetBottom}px` }}
+      >
+        <m.div
+          initial={pagePrimaryRevealPreset.initial}
+          animate={pagePrimaryRevealPreset.animate}
+          transition={pagePrimaryRevealPreset.transition}
+          className="shrink-0 px-6 pb-4 pt-[max(env(safe-area-inset-top,0px),1rem)]"
+        >
+          <BrandHeader />
+        </m.div>
 
-  useEffect(() => {
-    if (!keyboardOpen) return;
-    const id = requestAnimationFrame(() => {
-      scrollFocusableIntoView();
-    });
-    return () => cancelAnimationFrame(id);
-  }, [keyboardOpen, keyboardInsetBottom]);
+        <div className="mx-6 border-t border-border/70" />
+        <div className="min-h-2 flex-1" />
 
-  useEffect(() => {
-    const node = sectionRef.current;
-    if (!node) return;
-
-    const onFocusIn = (e: FocusEvent) => {
-      const target = e.target;
-      if (
-        target instanceof HTMLElement &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.tagName === "SELECT" ||
-          target.isContentEditable)
-      ) {
-        requestAnimationFrame(() => {
-          target.scrollIntoView({ block: "center", behavior: "smooth" });
-        });
-      }
-    };
-
-    node.addEventListener("focusin", onFocusIn);
-    return () => node.removeEventListener("focusin", onFocusIn);
-  }, []);
+        <m.div
+          initial={pageSecondaryRevealPreset.initial}
+          animate={pageSecondaryRevealPreset.animate}
+          transition={pageSecondaryRevealPreset.transition}
+          className="flex min-h-0 shrink flex-col overflow-hidden rounded-t-[1.75rem] border-x border-t border-border/70 bg-panel/88 shadow-soft backdrop-blur"
+        >
+          <div
+            className="overflow-y-auto px-6 pt-6 transition-[padding-bottom] duration-200 ease-out"
+            style={{
+              paddingBottom: isKeyboardOpen
+                ? "1.5rem"
+                : "calc(env(safe-area-inset-bottom, 0px) + 1.5rem)",
+            }}
+          >
+            <div className="space-y-2">
+              <h1 className="text-2xl font-semibold tracking-[-0.03em] text-foreground">
+                {title}
+              </h1>
+              <p className="text-sm leading-7 text-muted-foreground">
+                {subtitle}
+              </p>
+            </div>
+            <div className="mt-6">{children}</div>
+          </div>
+        </m.div>
+      </div>
+    );
+  }
 
   return (
-    <PageShell innerClassName="overflow-y-auto overflow-x-hidden">
-      <section
-        ref={sectionRef}
-        className="flex min-h-screen w-full items-center justify-center px-6 py-8 lg:px-10 lg:py-10"
-        style={
-          paddingBottomPx != null ? { paddingBottom: paddingBottomPx } : undefined
-        }
-      >
+    <PageShell>
+      <section className="flex min-h-screen w-full items-center justify-center px-6 py-8 lg:px-10 lg:py-10">
         <m.div
           initial={pagePrimaryRevealPreset.initial}
           animate={pagePrimaryRevealPreset.animate}
           transition={pagePrimaryRevealPreset.transition}
           className="w-full max-w-[28rem]"
         >
-          <div className="space-y-2">
-            <Link
-              href="/"
-              className="inline-flex text-lg font-semibold tracking-[-0.04em] text-foreground"
-            >
-              weimo
-            </Link>
-            <p className="text-sm leading-6 text-muted-foreground">
-              记录、标记、回看。
-            </p>
-          </div>
+          <BrandHeader className="space-y-2" />
 
           <m.div
             initial={pageSecondaryRevealPreset.initial}
@@ -115,7 +109,9 @@ export function AuthPageShell({
               <h1 className="text-3xl font-semibold tracking-[-0.03em] text-foreground lg:text-[2rem]">
                 {title}
               </h1>
-              <p className="text-sm leading-7 text-muted-foreground">{subtitle}</p>
+              <p className="text-sm leading-7 text-muted-foreground">
+                {subtitle}
+              </p>
             </div>
 
             <div className="mt-8">{children}</div>

@@ -9,6 +9,7 @@ import {
 } from "@/features/workspace/tags/components/tag-picker-tree";
 import { Popover, PopoverAnchor, PopoverContent } from "@/shared/ui/popover";
 import { ResponsiveBottomSheet } from "@/shared/ui/responsive-sheet-content";
+import { ScrollArea } from "@/shared/ui/scroll-area";
 import { useDeviceCapabilities } from "@/shared/hooks/use-device-capabilities";
 import { cn } from "@/infra/utils/cn";
 
@@ -206,15 +207,15 @@ export function MemoTagBar({
     <Popover open={pickerOpen} onOpenChange={handlePickerOpenChange}>
       <PopoverAnchor asChild>{bar}</PopoverAnchor>
       <PopoverContent
-        className="w-[min(calc(100vw-2rem),20rem)] overflow-clip p-3"
+        className="w-[min(calc(100vw-2rem),20rem)] p-3"
         align="start"
         side="top"
       >
         {pickerHeader}
         <div className="mb-2 shrink-0">{tagInput}</div>
-        <div className="max-h-[min(calc(50dvh-4.5rem),18rem)] overflow-y-auto">
+        <ScrollArea className="max-h-[min(calc(50dvh-4.5rem),18rem)]">
           <TagPickerTree onPickTag={handlePickTag} excludeTags={excludeTags} viewMode={viewMode} />
-        </div>
+        </ScrollArea>
       </PopoverContent>
     </Popover>
   );

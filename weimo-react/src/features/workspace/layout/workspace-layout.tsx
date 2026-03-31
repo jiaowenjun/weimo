@@ -6,7 +6,6 @@ interface WorkspaceLayoutProps {
   showDesktopSidebar: boolean;
   sidebar: ReactNode;
   header: ReactNode;
-  composer?: ReactNode;
   content: ReactNode;
 }
 
@@ -14,7 +13,6 @@ export function WorkspaceLayout({
   showDesktopSidebar,
   sidebar,
   header,
-  composer,
   content,
 }: WorkspaceLayoutProps) {
   return (
@@ -38,7 +36,6 @@ export function WorkspaceLayout({
           )}
         >
           {header}
-          {composer}
           {content}
         </section>
       </div>

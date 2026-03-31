@@ -5,11 +5,6 @@ import { type JSONContent, Extension } from "@tiptap/core";
 import { useEditor, useEditorState } from "@tiptap/react";
 
 import { createEditorExtensions } from "@/features/editor/extensions/create-extensions";
-import {
-  useTagCompletion,
-  completionItemLabel,
-  type UseTagCompletionResult,
-} from "@/features/editor/hooks/use-tag-completion";
 import type {
   InteractionContext,
   MarkdownEditorProps,
@@ -55,7 +50,6 @@ function editorViewportHeightClass(
 
 export function useWeimoEditor({
   initialContent = "",
-  tagTree,
   onSave,
   onCancel,
   onMarkdownChange,
@@ -89,10 +83,6 @@ export function useWeimoEditor({
   const reportedMarkdownRef = useRef<string | null>(null);
   const editorRootRef = useRef<HTMLDivElement>(null);
   const editorViewportRef = useRef<HTMLDivElement>(null);
-  const completionActionsRef = useRef<Pick<
-    UseTagCompletionResult,
-    "handleCompletionKeyDown" | "recomputeCompletion" | "clearCompletion" | "dismissCompletion"
-  > | null>(null);
 
   const isComposer = mode === "composer";
   const isExpanded = mode === "editor" ? true : (expanded ?? internalExpanded);
@@ -145,46 +135,29 @@ export function useWeimoEditor({
         class:
           "tiptap min-w-0 text-base leading-7 text-foreground outline-none focus:outline-none",
       },
-      handleKeyDown: (_view, event) => {
-        return completionActionsRef.current?.handleCompletionKeyDown(event) ?? false;
-      },
     },
     onFocus: () => {
       setHasFocus(true);
       setExpanded(true);
-      completionActionsRef.current?.recomputeCompletion();
     },
     onBlur: () => {
       setHasFocus(false);
-      completionActionsRef.current?.clearCompletion();
     },
     onCreate: ({ editor: created }) => {
       syncEmptyState(created.isEmpty);
       syncMarkdownState(created.isEmpty ? "" : created.getMarkdown());
-      completionActionsRef.current?.recomputeCompletion();
     },
     onUpdate: ({ editor: current }) => {
       syncEmptyState(current.isEmpty);
       syncMarkdownState(current.isEmpty ? "" : current.getMarkdown());
-      completionActionsRef.current?.recomputeCompletion();
     },
-  });
-
-  const tagCompletion = useTagCompletion({
-    editor,
-    tagTree: tagTree ?? null,
-    editorRootRef,
-    editorViewportRef,
   });
 
   interactionRef.current = {
     saving,
     onSave,
     onCancel,
-    onEscape: tagCompletion.dismissCompletion,
   };
-
-  completionActionsRef.current = tagCompletion;
 
   useEffect(() => {
     if (autoFocus && editor) {
@@ -219,15 +192,8 @@ export function useWeimoEditor({
     isExpanded,
     showControls,
     viewportHeightClass,
-    completion: tagCompletion.completion,
-    completionPopup: tagCompletion.completionPopup,
-    completionWindowStart: tagCompletion.completionWindowStart,
-    visibleSuggestions: tagCompletion.visibleSuggestions,
     toolbarState,
     handleSaveClick,
-    updateCompletionSelection: tagCompletion.updateCompletionSelection,
-    acceptSelectedCompletion: tagCompletion.acceptSelectedCompletion,
-    completionItemLabel,
     setExpanded,
     clear: () => {
       if (!editor) return;

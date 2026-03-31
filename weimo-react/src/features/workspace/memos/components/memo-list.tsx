@@ -8,11 +8,10 @@ import { ErrorState } from "@/shared/feedback/error-state";
 import { LoadingBlock } from "@/shared/feedback/loading-block";
 import { Button } from "@/shared/ui/button";
 import { MemoCard } from "@/features/workspace/memos/components/memo-card";
-import type { Memo, TagTree } from "@/features/workspace/model/workspace.types";
+import type { Memo } from "@/features/workspace/model/workspace.types";
 
 interface MemoListSectionProps {
   memos: Memo[];
-  tagTree?: TagTree;
   hasMore: boolean;
   isEmpty: boolean;
   isInitialError: boolean;
@@ -33,7 +32,6 @@ interface MemoListSectionProps {
 
 export function MemoListSection({
   memos,
-  tagTree,
   hasMore,
   isEmpty,
   isInitialError,
@@ -115,7 +113,6 @@ export function MemoListSection({
               <MemoCard
                 key={memo.id}
                 memo={memo}
-                tagTree={tagTree}
                 isCompactWorkspace={isCompactWorkspace}
                 prefersTouchSurface={prefersTouchSurface}
               />

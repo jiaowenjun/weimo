@@ -6,7 +6,6 @@ import { toast } from "sonner";
 
 import { collapsePreset } from "@/shared/motion/presets";
 import { MarkdownEditor, type MarkdownEditorHandle } from "@/features/editor/components/markdown-editor";
-import type { TagTree } from "@/features/workspace/model/workspace.types";
 import { MemoEditorHeaderActions } from "@/features/workspace/memos/components/memo-editor-header-actions";
 import { MemoTagBar } from "@/features/workspace/memos/components/memo-tag-bar";
 import { useCreateMemoMutation } from "@/features/workspace/memos/query/use-memo-mutations";
@@ -16,7 +15,6 @@ import { toUserMessage } from "@/infra/utils/error";
 
 interface MemoComposerSectionProps {
   presentation?: "inline" | "dialog";
-  tagTree?: TagTree;
   initialContent?: string;
   autoFocus?: boolean;
   expanded?: boolean;
@@ -29,7 +27,6 @@ interface MemoComposerSectionProps {
 
 export function MemoComposerSection({
   presentation = "inline",
-  tagTree,
   initialContent = "",
   autoFocus = false,
   expanded,
@@ -150,7 +147,6 @@ export function MemoComposerSection({
   const editor = (
     <MarkdownEditor
       ref={editorRef}
-      tagTree={tagTree}
       initialContent={initialContent}
       onSave={handleSave}
       onCancel={onCancel}

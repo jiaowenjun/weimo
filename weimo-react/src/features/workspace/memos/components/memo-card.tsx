@@ -10,7 +10,7 @@ import {
 } from "@/features/editor/components/markdown-editor";
 import { MarkdownPreview } from "@/features/editor/components/markdown-preview";
 import { useDeleteMemoMutation, useUpdateMemoMutation } from "@/features/workspace/memos/query/use-memo-mutations";
-import type { Memo, TagTree } from "@/features/workspace/model/workspace.types";
+import type { Memo } from "@/features/workspace/model/workspace.types";
 import { MemoTagBar } from "@/features/workspace/memos/components/memo-tag-bar";
 import { useWorkspaceFilterStore } from "@/features/workspace/store/filter.store";
 import { Button } from "@/shared/ui/button";
@@ -48,14 +48,12 @@ function MemoCardHeader({
 
 interface MemoCardProps {
   memo: Memo;
-  tagTree?: TagTree;
   isCompactWorkspace: boolean;
   prefersTouchSurface: boolean;
 }
 
 export function MemoCard({
   memo,
-  tagTree,
   isCompactWorkspace,
   prefersTouchSurface,
 }: MemoCardProps) {
@@ -187,7 +185,6 @@ export function MemoCard({
           />
           <MarkdownEditor
             ref={editorRef}
-            tagTree={tagTree}
             initialContent={currentDraft}
             onSave={handleSave}
             onCancel={handleCloseEdit}
@@ -241,7 +238,6 @@ export function MemoCard({
           />
           <MarkdownEditor
             ref={editorRef}
-            tagTree={tagTree}
             initialContent={currentDraft}
             onSave={handleSave}
             onCancel={handleCloseEdit}
@@ -277,7 +273,6 @@ export function MemoCard({
             />
             <MarkdownEditor
               ref={editorRef}
-              tagTree={tagTree}
               initialContent={currentDraft}
               onSave={handleSave}
               onCancel={handleCloseEdit}

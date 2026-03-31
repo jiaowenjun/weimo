@@ -1,12 +1,6 @@
 import type { ReactNode } from "react";
 import type { Extension, Editor as TiptapEditor } from "@tiptap/core";
 
-import type { TagTree } from "@/features/workspace/model/workspace.types";
-import type {
-  TagCompletionSession,
-  TagCompletionSuggestion,
-} from "@/features/editor/lib/tag-completion";
-
 export interface MarkdownEditorHandle {
   getMarkdown: () => string;
   clear: () => void;
@@ -20,24 +14,8 @@ export type InteractionContext = {
   onEscape?: () => boolean;
 };
 
-export type TagCompletionPopupPosition = {
-  top: number;
-  left: number;
-  maxWidth: number;
-};
-
-export type EditorTagCompletionState = {
-  key: string;
-  session: TagCompletionSession;
-  currentLine: string;
-  lineFrom: number;
-  lineTo: number;
-  selected: number;
-};
-
 export interface MarkdownEditorProps {
   initialContent?: string;
-  tagTree?: TagTree;
   onSave: (markdown: string) => void;
   onCancel?: () => void;
   onMarkdownChange?: (markdown: string) => void;
@@ -68,19 +46,12 @@ export interface UseWeimoEditorResult {
   isExpanded: boolean;
   showControls: boolean;
   viewportHeightClass: string;
-  completion: EditorTagCompletionState | null;
-  completionPopup: TagCompletionPopupPosition | null;
-  completionWindowStart: number;
-  visibleSuggestions: TagCompletionSuggestion[];
   toolbarState: {
     bold: boolean;
     italic: boolean;
     code: boolean;
   } | null;
   handleSaveClick: () => void;
-  updateCompletionSelection: (index: number) => void;
-  acceptSelectedCompletion: (index?: number) => boolean;
-  completionItemLabel: (item: TagCompletionSuggestion) => string;
   setExpanded: (expanded: boolean) => void;
   clear: () => void;
   focus: () => void;

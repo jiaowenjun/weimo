@@ -17,8 +17,7 @@ interface EditorShellProps {
   viewportHeightClass: string;
   className?: string;
   bubbleMenu?: ReactNode;
-  completion?: ReactNode;
-  /** Inserted after completion, before the animated controls block. */
+  /** Inserted after the editor viewport and before the animated controls block. */
   footerBeforeControls?: ReactNode;
   controls?: ReactNode;
 }
@@ -32,7 +31,6 @@ export function EditorShell({
   viewportHeightClass,
   className,
   bubbleMenu,
-  completion,
   footerBeforeControls,
   controls,
 }: EditorShellProps) {
@@ -57,8 +55,6 @@ export function EditorShell({
       >
         <EditorContent editor={editor} className="h-full" />
       </div>
-
-      {completion}
 
       {footerBeforeControls}
 

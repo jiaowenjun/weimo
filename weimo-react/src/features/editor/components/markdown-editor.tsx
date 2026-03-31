@@ -6,7 +6,6 @@ import { Check, X } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { EditorBubbleMenu } from "@/features/editor/components/editor-bubble-menu";
 import { EditorShell } from "@/features/editor/components/editor-shell";
-import { TagCompletionPopover } from "@/features/editor/components/tag-completion-popover";
 import { useWeimoEditor } from "@/features/editor/hooks/use-editor-instance";
 import type {
   MarkdownEditorHandle,
@@ -37,15 +36,8 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
       isComposer,
       showControls,
       viewportHeightClass,
-      completion,
-      completionPopup,
-      completionWindowStart,
-      visibleSuggestions,
       toolbarState,
       handleSaveClick,
-      updateCompletionSelection,
-      acceptSelectedCompletion,
-      completionItemLabel,
       clear,
       focus,
       getMarkdown,
@@ -123,17 +115,6 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
         viewportHeightClass={viewportHeightClass}
         className={className}
         bubbleMenu={<EditorBubbleMenu editor={editor} toolbarState={toolbarState} />}
-        completion={
-          <TagCompletionPopover
-            completion={completion}
-            completionPopup={completionPopup}
-            completionWindowStart={completionWindowStart}
-            visibleSuggestions={visibleSuggestions}
-            getItemLabel={completionItemLabel}
-            onHoverSelect={updateCompletionSelection}
-            onSelect={acceptSelectedCompletion}
-          />
-        }
         footerBeforeControls={footerSlotBeforeControls}
         controls={controls}
       />

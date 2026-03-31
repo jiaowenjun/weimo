@@ -109,7 +109,6 @@ export function WorkspacePageFeature() {
 
               <MemoListSection
                 memos={vm.visibleMemos}
-                tagTree={vm.tagTree}
                 hasMore={Boolean(vm.memoListQuery.hasNextPage)}
                 isEmpty={vm.visibleMemos.length === 0}
                 isInitialError={vm.memoListQuery.isError}
@@ -141,7 +140,6 @@ export function WorkspacePageFeature() {
         >
           <MemoComposerSection
             presentation="dialog"
-            tagTree={vm.tagTree}
             initialContent={vm.composerDraftMarkdown}
             autoFocus
             onCancel={() => vm.setComposerDialogOpen(false)}
@@ -162,7 +160,6 @@ export function WorkspacePageFeature() {
 
             <MemoComposerSection
               presentation="dialog"
-              tagTree={vm.tagTree}
               initialContent={vm.composerDraftMarkdown}
               autoFocus
               onCancel={() => vm.setComposerDialogOpen(false)}

@@ -1,9 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Plus } from "lucide-react";
+import { List, ListTree, Plus } from "lucide-react";
 
-import { TagPickerTree } from "@/features/workspace/tags/components/tag-picker-tree";
+import {
+  TagPickerTree,
+  type TagPickerViewMode,
+} from "@/features/workspace/tags/components/tag-picker-tree";
 import { Popover, PopoverAnchor, PopoverContent } from "@/shared/ui/popover";
 import { ResponsiveBottomSheet } from "@/shared/ui/responsive-sheet-content";
 import { useDeviceCapabilities } from "@/shared/hooks/use-device-capabilities";
@@ -28,6 +31,7 @@ export function MemoTagBar({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerMode, setPickerMode] = useState<TagPickerMode | null>(null);
   const [newTagInput, setNewTagInput] = useState("");
+  const [viewMode, setViewMode] = useState<TagPickerViewMode>("list");
 
   const excludeTags = useMemo(() => {
     if (!pickerMode) return [];
@@ -134,6 +138,49 @@ export function MemoTagBar({
     </div>
   );
 
+  const viewToggleClass =
+    "flex h-6 w-6 items-center justify-center rounded-md transition-interactive-colors";
+
+  const viewToggle = (
+    <div className="flex items-center gap-0.5">
+      <button
+        type="button"
+        className={cn(
+          viewToggleClass,
+          viewMode === "list"
+            ? "bg-background/70 text-foreground"
+            : "text-muted-foreground/60 hover:text-muted-foreground",
+        )}
+        onClick={() => setViewMode("list")}
+        aria-label="列表视图"
+        aria-pressed={viewMode === "list"}
+      >
+        <List className="h-3.5 w-3.5" />
+      </button>
+      <button
+        type="button"
+        className={cn(
+          viewToggleClass,
+          viewMode === "tree"
+            ? "bg-background/70 text-foreground"
+            : "text-muted-foreground/60 hover:text-muted-foreground",
+        )}
+        onClick={() => setViewMode("tree")}
+        aria-label="树形视图"
+        aria-pressed={viewMode === "tree"}
+      >
+        <ListTree className="h-3.5 w-3.5" />
+      </button>
+    </div>
+  );
+
+  const pickerHeader = (
+    <div className="mb-2 flex items-center justify-between">
+      <p className="text-xs font-medium text-muted-foreground">选择标签</p>
+      {viewToggle}
+    </div>
+  );
+
   if (prefersTouchSurface) {
     return (
       <>
@@ -145,9 +192,10 @@ export function MemoTagBar({
           maxHeight={320}
           className="gap-2"
         >
+          {pickerHeader}
           {tagInput}
           <div className="min-h-0 flex-1 overflow-y-auto">
-            <TagPickerTree onPickTag={handlePickTag} excludeTags={excludeTags} />
+            <TagPickerTree onPickTag={handlePickTag} excludeTags={excludeTags} viewMode={viewMode} />
           </div>
         </ResponsiveBottomSheet>
       </>
@@ -157,10 +205,16 @@ export function MemoTagBar({
   return (
     <Popover open={pickerOpen} onOpenChange={handlePickerOpenChange}>
       <PopoverAnchor asChild>{bar}</PopoverAnchor>
-      <PopoverContent className="w-[min(calc(100vw-2rem),20rem)] p-3" align="start" side="top">
-        <p className="mb-2 text-xs font-medium text-muted-foreground">选择标签</p>
-        <div className="mb-2">{tagInput}</div>
-        <TagPickerTree onPickTag={handlePickTag} excludeTags={excludeTags} />
+      <PopoverContent
+        className="w-[min(calc(100vw-2rem),20rem)] overflow-clip p-3"
+        align="start"
+        side="top"
+      >
+        {pickerHeader}
+        <div className="mb-2 shrink-0">{tagInput}</div>
+        <div className="max-h-[min(calc(50dvh-4.5rem),18rem)] overflow-y-auto">
+          <TagPickerTree onPickTag={handlePickTag} excludeTags={excludeTags} viewMode={viewMode} />
+        </div>
       </PopoverContent>
     </Popover>
   );

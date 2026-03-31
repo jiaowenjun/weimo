@@ -1,13 +1,31 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import { m } from "framer-motion";
 
 import { PageShell } from "@/shared/layout/page-shell";
+import { useDeviceCapabilities } from "@/shared/hooks/use-device-capabilities";
+import { useKeyboardAvoidance } from "@/shared/hooks/use-keyboard-avoidance";
 import {
   pagePrimaryRevealPreset,
   pageSecondaryRevealPreset,
 } from "@/shared/motion/presets";
+
+const KEYBOARD_BOTTOM_GAP_PX = 32;
+
+function scrollFocusableIntoView() {
+  const el = document.activeElement;
+  if (
+    el instanceof HTMLElement &&
+    (el.tagName === "INPUT" ||
+      el.tagName === "TEXTAREA" ||
+      el.tagName === "SELECT" ||
+      el.isContentEditable)
+  ) {
+    el.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+}
 
 interface AuthPageShellProps {
   title: string;
@@ -20,9 +38,55 @@ export function AuthPageShell({
   subtitle,
   children,
 }: AuthPageShellProps) {
+  const sectionRef = useRef<HTMLElement>(null);
+  const { prefersTouchSurface } = useDeviceCapabilities();
+  const { keyboardInsetBottom } = useKeyboardAvoidance(prefersTouchSurface);
+
+  const keyboardOpen = keyboardInsetBottom > 0;
+  const paddingBottomPx = keyboardOpen
+    ? keyboardInsetBottom + KEYBOARD_BOTTOM_GAP_PX
+    : undefined;
+
+  useEffect(() => {
+    if (!keyboardOpen) return;
+    const id = requestAnimationFrame(() => {
+      scrollFocusableIntoView();
+    });
+    return () => cancelAnimationFrame(id);
+  }, [keyboardOpen, keyboardInsetBottom]);
+
+  useEffect(() => {
+    const node = sectionRef.current;
+    if (!node) return;
+
+    const onFocusIn = (e: FocusEvent) => {
+      const target = e.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        requestAnimationFrame(() => {
+          target.scrollIntoView({ block: "center", behavior: "smooth" });
+        });
+      }
+    };
+
+    node.addEventListener("focusin", onFocusIn);
+    return () => node.removeEventListener("focusin", onFocusIn);
+  }, []);
+
   return (
-    <PageShell>
-      <section className="flex min-h-screen w-full items-center justify-center px-6 py-8 lg:px-10 lg:py-10">
+    <PageShell innerClassName="overflow-y-auto overflow-x-hidden">
+      <section
+        ref={sectionRef}
+        className="flex min-h-screen w-full items-center justify-center px-6 py-8 lg:px-10 lg:py-10"
+        style={
+          paddingBottomPx != null ? { paddingBottom: paddingBottomPx } : undefined
+        }
+      >
         <m.div
           initial={pagePrimaryRevealPreset.initial}
           animate={pagePrimaryRevealPreset.animate}

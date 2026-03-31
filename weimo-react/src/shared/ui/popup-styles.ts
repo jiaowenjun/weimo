@@ -1,7 +1,7 @@
 import { cva } from "class-variance-authority";
 
 export const popupSurfaceVariants = cva(
-  "z-50 overflow-hidden border border-border/70 bg-panel/96 text-panel-foreground shadow-pane backdrop-blur-sm",
+  "popup-animate z-50 overflow-hidden border border-border/70 bg-panel/96 text-panel-foreground shadow-pane backdrop-blur-sm",
   {
     variants: {
       kind: {

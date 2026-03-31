@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { AnimatePresence, m } from "framer-motion";
 import { ChevronRight, Hash } from "lucide-react";
 
@@ -10,10 +10,24 @@ import { useTagTreeQuery } from "@/features/workspace/tags/query/use-tag-tree-qu
 import { collapsePreset, motionTransition } from "@/shared/motion/presets";
 import { cn } from "@/infra/utils/cn";
 
+export type TagPickerViewMode = "list" | "tree";
+
 export interface TagPickerTreeProps {
   onPickTag: (tag: string) => void;
   /** Tags that cannot be selected (e.g. already on memo when adding). */
   excludeTags?: string[];
+  viewMode?: TagPickerViewMode;
+}
+
+function flattenTree(nodes: TagTreeNode[]): TagTreeNode[] {
+  const result: TagTreeNode[] = [];
+  for (const node of nodes) {
+    result.push(node);
+    if (node.children.length > 0) {
+      result.push(...flattenTree(node.children));
+    }
+  }
+  return result;
 }
 
 function TagPickerNode({
@@ -107,12 +121,21 @@ function TagPickerNode({
   );
 }
 
-export function TagPickerTree({ onPickTag, excludeTags = [] }: TagPickerTreeProps) {
+export function TagPickerTree({
+  onPickTag,
+  excludeTags = [],
+  viewMode = "list",
+}: TagPickerTreeProps) {
   const { data, isLoading } = useTagTreeQuery();
   const excludeSet = new Set(excludeTags);
 
+  const flatNodes = useMemo(
+    () => (data ? flattenTree(data.children) : []),
+    [data],
+  );
+
   return (
-    <section className="min-w-0 max-h-[min(50dvh,20rem)] overflow-y-auto pr-1">
+    <section className="min-w-0 pr-1">
       {isLoading ? (
         <div className="space-y-2">
           <Skeleton className="h-8 rounded-xl" />
@@ -121,7 +144,7 @@ export function TagPickerTree({ onPickTag, excludeTags = [] }: TagPickerTreeProp
         </div>
       ) : null}
 
-      {!isLoading && data ? (
+      {!isLoading && data && viewMode === "tree" ? (
         <div className="min-w-0 space-y-0.5">
           {data.children.map((node) => (
             <TagPickerNode
@@ -131,6 +154,40 @@ export function TagPickerTree({ onPickTag, excludeTags = [] }: TagPickerTreeProp
               excludeSet={excludeSet}
             />
           ))}
+        </div>
+      ) : null}
+
+      {!isLoading && data && viewMode === "list" ? (
+        <div className="min-w-0 space-y-0.5">
+          {flatNodes.map((node) => {
+            const excluded = excludeSet.has(node.tag);
+            return (
+              <div
+                key={node.tag}
+                className={cn(
+                  "transition-interactive-colors flex min-w-0 items-center gap-1 rounded-[1rem] px-2 py-1 text-sm",
+                  excluded
+                    ? "cursor-not-allowed text-muted-foreground/50"
+                    : "text-muted-foreground hover:bg-background/70 hover:text-foreground",
+                )}
+                style={{ paddingLeft: "8px" }}
+              >
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center text-muted-foreground">
+                  <Hash className="h-3.5 w-3.5" />
+                </span>
+                <button
+                  type="button"
+                  disabled={excluded}
+                  className="min-w-0 flex-1 truncate text-left disabled:pointer-events-none"
+                  onClick={() => {
+                    if (!excluded) onPickTag(node.tag);
+                  }}
+                >
+                  {node.tag}
+                </button>
+              </div>
+            );
+          })}
         </div>
       ) : null}
 

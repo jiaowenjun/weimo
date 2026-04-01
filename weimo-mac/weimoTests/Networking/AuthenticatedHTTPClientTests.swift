@@ -32,7 +32,8 @@ struct AuthenticatedHTTPClientTests {
             _ = try await coordinator.refresh()
             Issue.record("Expected refresh to fail")
         } catch {
-            #expect(await tokenStore.load() == nil)
+            let savedToken = await tokenStore.load()
+            #expect(savedToken == nil)
         }
     }
 

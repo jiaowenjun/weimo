@@ -56,7 +56,8 @@ struct TagSidebarStoreTests {
         await store.loadTagTree()
 
         #expect(store.tagTreeError == .unauthorized)
-        #expect(await authFailureCounter.count == 1)
+        let unauthorizedCount = await authFailureCounter.count
+        #expect(unauthorizedCount == 1)
     }
 }
 

@@ -93,7 +93,8 @@ struct MemoListStoreTests {
         await store.loadFirstPage()
         await store.loadMore()
 
-        #expect(await recorder.records.count == 1)
+        let records = await recorder.records
+        #expect(records.count == 1)
     }
 
     @Test @MainActor func retryLoadMoreAfterFailure() async {
@@ -172,7 +173,8 @@ struct MemoListStoreTests {
         await store.loadFirstPage()
 
         #expect(store.firstPageError == .unauthorized)
-        #expect(await authFailureCounter.count == 1)
+        let unauthorizedCount = await authFailureCounter.count
+        #expect(unauthorizedCount == 1)
     }
 }
 

@@ -40,9 +40,13 @@ struct AppSessionStoreTests {
 
         await store.restoreSessionIfNeeded()
 
+        let currentUser = store.currentUser
         #expect(store.didAttemptRestore)
-        #expect(store.currentUser == nil)
-        #expect(await tokenStore.load() == nil)
+        if currentUser != nil {
+            Issue.record("Expected currentUser to be nil after restore failure")
+        }
+        let savedToken = await tokenStore.load()
+        #expect(savedToken == nil)
     }
 
     @Test @MainActor func multipleRestoresAreIdempotent() async {
@@ -59,7 +63,8 @@ struct AppSessionStoreTests {
         await store.restoreSessionIfNeeded()
         await store.restoreSessionIfNeeded()
 
-        #expect(await counter.count == 1)
+        let restoreCount = await counter.count
+        #expect(restoreCount == 1)
     }
 
     @Test @MainActor func completeLoginSavesTokenAndSetsUser() async throws {
@@ -72,8 +77,12 @@ struct AppSessionStoreTests {
 
         try await store.completeLogin(token: "new-token")
 
-        #expect(store.currentUser == user)
-        #expect(await tokenStore.load() == "new-token")
+        let currentUser = store.currentUser
+        if currentUser != user {
+            Issue.record("Expected currentUser to match the fetched user")
+        }
+        let savedToken = await tokenStore.load()
+        #expect(savedToken == "new-token")
     }
 
     @Test @MainActor func completeLoginClearsTokenOnFailure() async {
@@ -87,8 +96,12 @@ struct AppSessionStoreTests {
             try await store.completeLogin(token: "bad-token")
             Issue.record("Expected error")
         } catch {
-            #expect(await tokenStore.load() == nil)
-            #expect(store.currentUser == nil)
+            let savedToken = await tokenStore.load()
+            let currentUser = store.currentUser
+            #expect(savedToken == nil)
+            if currentUser != nil {
+                Issue.record("Expected currentUser to be nil after failed login")
+            }
         }
     }
 
@@ -101,12 +114,19 @@ struct AppSessionStoreTests {
         )
 
         try await store.completeLogin(token: "token")
-        #expect(store.currentUser != nil)
+        let loggedInUser = store.currentUser
+        if loggedInUser == nil {
+            Issue.record("Expected currentUser to be set after login")
+        }
 
         await store.logout()
 
-        #expect(store.currentUser == nil)
-        #expect(await tokenStore.load() == nil)
+        let currentUser = store.currentUser
+        if currentUser != nil {
+            Issue.record("Expected currentUser to be nil after logout")
+        }
+        let savedToken = await tokenStore.load()
+        #expect(savedToken == nil)
     }
 
     @Test @MainActor func handleAuthFailureClearsState() async throws {
@@ -120,8 +140,12 @@ struct AppSessionStoreTests {
         try await store.completeLogin(token: "token")
         await store.handleAuthFailure()
 
-        #expect(store.currentUser == nil)
-        #expect(await tokenStore.load() == nil)
+        let currentUser = store.currentUser
+        if currentUser != nil {
+            Issue.record("Expected currentUser to be nil after auth failure")
+        }
+        let savedToken = await tokenStore.load()
+        #expect(savedToken == nil)
     }
 }
 

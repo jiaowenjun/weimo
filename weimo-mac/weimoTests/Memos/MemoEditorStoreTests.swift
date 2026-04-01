@@ -14,8 +14,9 @@ struct MemoEditorStoreTests {
         let didSave = await store.save()
 
         #expect(didSave)
-        #expect(await recorder.lastRequest?.content == "新建一条笔记")
-        #expect(await recorder.lastRequest?.tags == ["写作", "方法/结构"])
+        let lastRequest = await recorder.lastRequest
+        #expect(lastRequest?.content == "新建一条笔记")
+        #expect(lastRequest?.tags == ["写作", "方法/结构"])
     }
 
     @Test func saveWithoutSelectedTagUsesEmptyTagList() async {
@@ -26,7 +27,8 @@ struct MemoEditorStoreTests {
         let didSave = await store.save()
 
         #expect(didSave)
-        #expect(await recorder.lastRequest?.tags == [])
+        let lastRequest = await recorder.lastRequest
+        #expect(lastRequest?.tags == [])
     }
 }
 

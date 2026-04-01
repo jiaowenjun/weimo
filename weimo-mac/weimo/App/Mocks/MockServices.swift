@@ -1,6 +1,14 @@
 import Foundation
 
 struct MockAuthService: AuthService {
+    func register(_ request: RegisterRequest) async throws -> CurrentUser {
+        let nickname = request.nickname?.trimmingCharacters(in: .whitespacesAndNewlines)
+        return CurrentUser(
+            username: request.username.trimmingCharacters(in: .whitespacesAndNewlines),
+            nickname: nickname?.isEmpty == false ? nickname ?? request.username : request.username
+        )
+    }
+
     func login(_ request: LoginRequest) async throws -> TokenResponse {
         TokenResponse(token: "mock-access-token", tokenType: "bearer")
     }

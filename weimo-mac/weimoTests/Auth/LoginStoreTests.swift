@@ -88,12 +88,20 @@ struct LoginStoreTests {
 }
 
 private struct StubAuthService: AuthService {
+    func register(_ request: RegisterRequest) async throws -> CurrentUser {
+        CurrentUser(username: request.username, nickname: request.nickname ?? request.username)
+    }
+
     func login(_ request: LoginRequest) async throws -> TokenResponse {
         TokenResponse(token: "test-token", tokenType: "bearer")
     }
 }
 
 private struct FailingAuthService: AuthService {
+    func register(_ request: RegisterRequest) async throws -> CurrentUser {
+        throw URLError(.cannotConnectToHost)
+    }
+
     func login(_ request: LoginRequest) async throws -> TokenResponse {
         throw URLError(.cannotConnectToHost)
     }

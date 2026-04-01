@@ -1,21 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { List, ListTree, Plus } from "lucide-react";
 
-import {
-  TagPickerTree,
-  type TagPickerViewMode,
-} from "@/features/workspace/tags/components/tag-picker-tree";
-import {
-  inlineIconButtonVariants,
-  pillButtonVariants,
-} from "@/shared/ui/interactive-styles";
+import type { TagPickerViewMode } from "@/features/workspace/tags/components/tag-picker-tree";
+import { MemoTagChipBar } from "@/features/workspace/memos/components/memo-tag-chip-bar";
+import { MemoTagPickerContent } from "@/features/workspace/memos/components/memo-tag-picker-content";
 import { Popover, PopoverAnchor, PopoverContent } from "@/shared/ui/popover";
 import { ResponsiveBottomSheet } from "@/shared/ui/responsive-sheet-content";
-import { ScrollArea } from "@/shared/ui/scroll-area";
 import { useDeviceCapabilities } from "@/shared/hooks/use-device-capabilities";
-import { cn } from "@/infra/utils/cn";
 
 type TagPickerMode = { kind: "add" } | { kind: "replace"; oldTag: string };
 
@@ -72,112 +64,23 @@ export function MemoTagBar({
   if (!editable && tags.length === 0) return null;
 
   const bar = (
-    <div className="mt-4 flex min-w-0 flex-wrap items-center gap-2 border-t border-border/40 pt-3">
-      {tags.map((tag) => (
-        <button
-          key={tag}
-          type="button"
-          className={cn(
-            pillButtonVariants({ size: "sm", surface: "muted" }),
-            "truncate",
-          )}
-          onClick={() => {
-            if (editable) {
-              openPicker({ kind: "replace", oldTag: tag });
-            } else {
-              onTagClick(tag);
-            }
-          }}
-        >
-          #{tag}
-        </button>
-      ))}
-      {editable ? (
-        <button
-          type="button"
-          className={cn(
-            pillButtonVariants({ size: "sm", surface: "muted" }),
-            "inline-flex shrink-0 items-center justify-center",
-            tags.length === 0 ? "px-3" : "px-2.5",
-          )}
-          aria-label="添加标签"
-          onClick={() => openPicker({ kind: "add" })}
-        >
-          {tags.length === 0 ? (
-            "添加标签"
-          ) : (
-            <Plus className="h-3.5 w-3.5" aria-hidden />
-          )}
-        </button>
-      ) : null}
-    </div>
+    <MemoTagChipBar
+      tags={tags}
+      editable={editable}
+      onAddTagClick={() => openPicker({ kind: "add" })}
+      onTagActivate={(tag) => {
+        if (editable) {
+          openPicker({ kind: "replace", oldTag: tag });
+        } else {
+          onTagClick(tag);
+        }
+      }}
+    />
   );
 
   if (!editable) {
     return bar;
   }
-
-  const tagInput = (
-    <div className="flex h-9 shrink-0 items-center gap-0 rounded-xl border border-input bg-background/78 px-3 transition-interactive-colors focus-within:ring-2 focus-within:ring-ring">
-      <span className="select-none text-base text-muted-foreground" aria-hidden>
-        #
-      </span>
-      <input
-        type="text"
-        className="h-8 min-w-0 flex-1 bg-transparent px-1 text-base text-foreground outline-none placeholder:text-muted-foreground"
-        placeholder="输入新标签"
-        autoFocus
-        value={newTagInput}
-        onChange={(e) => setNewTagInput(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            const trimmed = newTagInput.trim();
-            if (trimmed) {
-              e.preventDefault();
-              handlePickTag(trimmed);
-            }
-          }
-        }}
-        aria-label="新标签名称"
-      />
-    </div>
-  );
-
-  const viewToggle = (
-    <div className="flex items-center gap-0.5">
-      <button
-        type="button"
-        className={inlineIconButtonVariants({
-          size: "sm",
-          state: viewMode === "list" ? "selected" : "muted",
-        })}
-        onClick={() => setViewMode("list")}
-        aria-label="列表视图"
-        aria-pressed={viewMode === "list"}
-      >
-        <List className="h-3.5 w-3.5" />
-      </button>
-      <button
-        type="button"
-        className={inlineIconButtonVariants({
-          size: "sm",
-          state: viewMode === "tree" ? "selected" : "muted",
-        })}
-        onClick={() => setViewMode("tree")}
-        aria-label="树形视图"
-        aria-pressed={viewMode === "tree"}
-      >
-        <ListTree className="h-3.5 w-3.5" />
-      </button>
-    </div>
-  );
-
-  const pickerHeader = (
-    <div className="mb-2 flex items-center justify-between">
-      <p className="text-xs font-medium text-muted-foreground">选择标签</p>
-      {viewToggle}
-    </div>
-  );
 
   if (prefersTouchSurface) {
     return (
@@ -190,11 +93,15 @@ export function MemoTagBar({
           maxHeight={320}
           className="gap-2"
         >
-          {pickerHeader}
-          {tagInput}
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            <TagPickerTree onPickTag={handlePickTag} excludeTags={excludeTags} viewMode={viewMode} />
-          </div>
+          <MemoTagPickerContent
+            newTagInput={newTagInput}
+            excludeTags={excludeTags}
+            viewMode={viewMode}
+            scrollVariant="sheet"
+            onNewTagInputChange={setNewTagInput}
+            onPickTag={handlePickTag}
+            onViewModeChange={setViewMode}
+          />
         </ResponsiveBottomSheet>
       </>
     );
@@ -208,11 +115,15 @@ export function MemoTagBar({
         align="start"
         side="top"
       >
-        {pickerHeader}
-        <div className="mb-2 shrink-0">{tagInput}</div>
-        <ScrollArea className="max-h-[min(calc(50dvh-4.5rem),18rem)]">
-          <TagPickerTree onPickTag={handlePickTag} excludeTags={excludeTags} viewMode={viewMode} />
-        </ScrollArea>
+        <MemoTagPickerContent
+          newTagInput={newTagInput}
+          excludeTags={excludeTags}
+          viewMode={viewMode}
+          scrollVariant="popover"
+          onNewTagInputChange={setNewTagInput}
+          onPickTag={handlePickTag}
+          onViewModeChange={setViewMode}
+        />
       </PopoverContent>
     </Popover>
   );

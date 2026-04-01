@@ -13,20 +13,15 @@ import { Button } from "@/shared/ui/button";
 import { smallIconButtonVariants } from "@/shared/ui/interactive-styles";
 import { MemoDeleteDialog } from "@/features/workspace/memos/components/memo-delete-dialog";
 import { MemoEditorSurface } from "@/features/workspace/memos/components/memo-editor-surface";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/shared/ui/dialog";
+import { ResponsiveEditorOverlay } from "@/features/workspace/memos/components/responsive-editor-overlay";
 import {
   ResponsiveActionMenu,
   type ActionMenuItem,
 } from "@/shared/ui/responsive-action-menu";
-import { ResponsiveBottomSheet } from "@/shared/ui/responsive-sheet-content";
 import { toUserMessage } from "@/infra/utils/error";
 import { formatMemoTimestamp } from "@/features/workspace/memos/lib/memo-format";
 import type { MarkdownEditorHandle } from "@/features/editor/components/markdown-editor";
+import { appendMemoTag, replaceMemoTag } from "@/features/workspace/memos/lib/memo-tag-draft";
 
 interface MemoCardProps {
   memo: Memo;
@@ -65,27 +60,11 @@ export function MemoCard({
   }
 
   function handleAddTag(tag: string) {
-    setEditTags((prev) => {
-      if (!prev) return prev;
-      if (prev.includes(tag)) return prev;
-      return [...prev, tag];
-    });
+    setEditTags((prev) => (prev ? appendMemoTag(prev, tag) : prev));
   }
 
   function handleReplaceTag(oldTag: string, newTag: string) {
-    setEditTags((prev) => {
-      if (!prev) return prev;
-      const idx = prev.indexOf(oldTag);
-      if (idx === -1) return prev;
-      const next = [...prev];
-      next[idx] = newTag;
-      const seen = new Set<string>();
-      return next.filter((t) => {
-        if (seen.has(t)) return false;
-        seen.add(t);
-        return true;
-      });
-    });
+    setEditTags((prev) => (prev ? replaceMemoTag(prev, oldTag, newTag) : prev));
   }
 
   async function handleSave(markdown: string) {
@@ -173,62 +152,31 @@ export function MemoCard({
   ];
 
   const overlayEditor = (
-    <>
-      {prefersTouchSurface ? (
-        <ResponsiveBottomSheet
-          open={useOverlayEditor && editOpen}
-          onOpenChange={handleOverlayEditorOpenChange}
-          title="编辑笔记"
-          className="p-4"
-        >
-          <MemoEditorSurface
-            editorRef={editorRef}
-            timestamp={timestamp}
-            initialContent={currentDraft}
-            tags={editTags ?? memo.tags}
-            saving={updateMemoMutation.isPending}
-            onSave={handleSave}
-            onCancel={handleCloseEdit}
-            onSaveFromEditor={handleSaveFromEditor}
-            onMarkdownChange={setEditDraft}
-            onTagClick={setSelectedTag}
-            onAddTag={handleAddTag}
-            onReplaceTag={handleReplaceTag}
-            className="border-0 rounded-none bg-transparent px-0 py-0 min-h-0 flex-1"
-          />
-        </ResponsiveBottomSheet>
-      ) : (
-        <Dialog
-          open={useOverlayEditor && editOpen}
-          onOpenChange={handleOverlayEditorOpenChange}
-        >
-          <DialogContent
-            hideCloseButton
-            className="max-h-[calc(100dvh-1rem)] w-[min(calc(100vw-1rem),44rem)] overflow-hidden rounded-[1.75rem] border-border/70 bg-panel/96 p-4 lg:p-5 max-lg:top-[3%] max-lg:translate-y-0 max-lg:max-h-[52dvh] max-lg:min-h-0 max-lg:flex max-lg:flex-col"
-          >
-            <DialogTitle className="sr-only">编辑笔记</DialogTitle>
-            <DialogDescription className="sr-only">
-              修改笔记正文与标签，完成后可保存。
-            </DialogDescription>
-            <MemoEditorSurface
-              editorRef={editorRef}
-              timestamp={timestamp}
-              initialContent={currentDraft}
-              tags={editTags ?? memo.tags}
-              saving={updateMemoMutation.isPending}
-              onSave={handleSave}
-              onCancel={handleCloseEdit}
-              onSaveFromEditor={handleSaveFromEditor}
-              onMarkdownChange={setEditDraft}
-              onTagClick={setSelectedTag}
-              onAddTag={handleAddTag}
-              onReplaceTag={handleReplaceTag}
-              className="border-0 rounded-none bg-transparent px-0 py-0 max-lg:min-h-0 max-lg:flex-1"
-            />
-          </DialogContent>
-        </Dialog>
-      )}
-    </>
+    <ResponsiveEditorOverlay
+      open={useOverlayEditor && editOpen}
+      onOpenChange={handleOverlayEditorOpenChange}
+      title="编辑笔记"
+      description="修改笔记正文与标签，完成后可保存。"
+      desktopContentClassName="max-lg:top-[3%] max-lg:translate-y-0 max-lg:max-h-[52dvh] max-lg:min-h-0 max-lg:flex max-lg:flex-col"
+    >
+      <MemoEditorSurface
+        editorRef={editorRef}
+        timestamp={timestamp}
+        initialContent={currentDraft}
+        tags={editTags ?? memo.tags}
+        saving={updateMemoMutation.isPending}
+        onSave={handleSave}
+        onCancel={handleCloseEdit}
+        onSaveFromEditor={handleSaveFromEditor}
+        onMarkdownChange={setEditDraft}
+        onTagClick={setSelectedTag}
+        onAddTag={handleAddTag}
+        onReplaceTag={handleReplaceTag}
+        className={prefersTouchSurface
+          ? "border-0 rounded-none bg-transparent px-0 py-0 min-h-0 flex-1"
+          : "border-0 rounded-none bg-transparent px-0 py-0 max-lg:min-h-0 max-lg:flex-1"}
+      />
+    </ResponsiveEditorOverlay>
   );
 
   return (

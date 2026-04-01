@@ -47,14 +47,14 @@ impl App {
             };
             if matches!(ev, ratatui_tree::TreeEvent::Activated { .. }) {
                 self.select_tag()?;
-                self.state.main.focus = Focus::MemoList;
+                self.focus_memo_list();
             }
             return Ok(());
         }
 
         let km = &self.config.keymap.screen.main;
         if km.focus_memos.matches_any_chord(key) {
-            self.state.main.focus = Focus::MemoList;
+            self.focus_memo_list();
             return Ok(());
         }
 
@@ -63,7 +63,7 @@ impl App {
         };
         if matches!(ev, ratatui_tree::TreeEvent::Activated { .. }) {
             self.select_tag()?;
-            self.state.main.focus = Focus::MemoList;
+            self.focus_memo_list();
         }
         Ok(())
     }
@@ -154,7 +154,7 @@ impl App {
 
         if km.focus_tags.matches_any_chord(key) {
             self.clear_pending_g();
-            self.state.main.focus = Focus::Sidebar;
+            self.focus_sidebar();
             return Ok(());
         }
 

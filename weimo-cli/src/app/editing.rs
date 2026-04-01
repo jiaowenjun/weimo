@@ -1,11 +1,11 @@
 use anyhow::Result as AnyResult;
-use ratatui_vi::ViEditor;
+use ratatui_vi::{ViEditor, ViEffect};
 
 use crate::application::{Effect, SaveOnSuccess};
 use crate::domain::memo;
 use crate::model::{MemoCreate, MemoId};
 
-use super::{App, EditKind, EditorPresentation, Focus, PreviewPresentation};
+use super::{App, Confirm, EditKind, EditorPresentation, Focus, PreviewPresentation};
 
 impl App {
     pub(crate) fn handle_create_memo_result(
@@ -54,11 +54,35 @@ impl App {
         }
     }
 
+    pub(crate) fn request_editor_exit(&mut self) {
+        if self.state.editor.vim.dirty() {
+            self.prompt_discard_editor();
+        } else {
+            self.exit_editor();
+        }
+    }
+
+    pub(crate) fn prompt_discard_editor(&mut self) {
+        self.state.global.overlays.push_confirm(Confirm::DiscardEditor);
+    }
+
     pub(crate) fn discard_editor(&mut self) {
         self.exit_editor();
         self.state.editor.vim = ViEditor::default();
         self.state.editor.tag_completion.reset();
         self.reset_editor_render_cache();
+    }
+
+    pub(crate) fn open_editor_fullscreen(&mut self) {
+        if self.editor_visible() {
+            self.state.editor.presentation = EditorPresentation::Fullscreen;
+        }
+    }
+
+    pub(crate) fn restore_editor_overlay(&mut self) {
+        if self.editor_visible() && self.layout.main.editor_overlay_allowed_by_width {
+            self.state.editor.presentation = EditorPresentation::Overlay;
+        }
     }
 
     pub(crate) fn start_create_memo(&mut self) {
@@ -113,6 +137,32 @@ impl App {
         {
             entry.preview = memo::memo_preview(&info.content);
         }
+    }
+
+    pub(crate) fn apply_editor_vi_effect(&mut self, effect: ViEffect) -> AnyResult<()> {
+        match effect {
+            ViEffect::RequestSave { exit_after } => {
+                self.state.editor.save_on_success = if exit_after {
+                    SaveOnSuccess::Exit
+                } else {
+                    SaveOnSuccess::Stay
+                };
+                self.save_editor()
+            }
+            ViEffect::RequestExit => {
+                self.exit_editor();
+                Ok(())
+            }
+            ViEffect::OpenConfirmDiscard => {
+                self.prompt_discard_editor();
+                Ok(())
+            }
+            ViEffect::Status(_) => Ok(()),
+        }
+    }
+
+    pub(crate) fn reset_editor_render_cache(&mut self) {
+        self.ui.editor.textarea_cache = ratatui_vi::TextareaCache::default();
     }
 
     fn begin_editor_session(&mut self, edit_kind: EditKind, text: &str) {

@@ -1,24 +1,17 @@
 use anyhow::Result;
 use crossterm::event::{KeyCode, KeyEvent};
 
-use ratatui_vi::{ViEffect, ViMode};
+use ratatui_vi::ViMode;
 
 use crate::domain::tag_completion;
 
-use super::super::{App, Confirm, SaveOnSuccess};
+use super::super::App;
 
 pub(crate) fn on_key(app: &mut App, key: KeyEvent) -> Result<()> {
     let km = &app.config.keymap.screen.editor;
     if km.exit_editor_normal.matches_any_chord(key) && app.state.editor.vim.mode() == ViMode::Normal
     {
-        if app.state.editor.vim.dirty() {
-            app.state
-                .global
-                .overlays
-                .push_confirm(Confirm::DiscardEditor);
-        } else {
-            app.exit_editor();
-        }
+        app.request_editor_exit();
         return Ok(());
     }
 
@@ -36,24 +29,7 @@ pub(crate) fn on_key(app: &mut App, key: KeyEvent) -> Result<()> {
     app.state.editor.tag_completion.reset();
     let effects = app.state.editor.vim.handle_key(key.into());
     for effect in effects {
-        match effect {
-            ViEffect::RequestSave { exit_after } => {
-                app.state.editor.save_on_success = if exit_after {
-                    SaveOnSuccess::Exit
-                } else {
-                    SaveOnSuccess::Stay
-                };
-                return app.save_editor();
-            }
-            ViEffect::RequestExit => app.exit_editor(),
-            ViEffect::OpenConfirmDiscard => {
-                app.state
-                    .global
-                    .overlays
-                    .push_confirm(Confirm::DiscardEditor);
-            }
-            ViEffect::Status(_) => {}
-        }
+        app.apply_editor_vi_effect(effect)?;
     }
     Ok(())
 }

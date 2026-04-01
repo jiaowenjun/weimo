@@ -46,7 +46,7 @@ pub(crate) fn on_key(app: &mut App, key: KeyEvent) -> Result<()> {
         if app.state.main.focus == Focus::Sidebar {
             app.restore_tag_highlight_to_selected();
         }
-        app.state.main.focus = Focus::MemoList;
+        app.focus_memo_list();
     } else if km.refresh.matches_any_chord(key) {
         app.refresh_all()?;
     } else if km.new_memo.matches_any_chord(key) {

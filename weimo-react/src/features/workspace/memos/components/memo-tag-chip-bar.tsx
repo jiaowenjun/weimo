@@ -31,7 +31,7 @@ export const MemoTagChipBar = React.forwardRef<HTMLDivElement, MemoTagChipBarPro
       <div
         ref={ref}
         className={cn(
-          "mt-4 flex min-w-0 flex-wrap items-center gap-2 border-t border-border/40 pt-3",
+          "mt-4 flex min-w-0 flex-wrap items-center gap-2 pt-3",
           className,
         )}
         {...props}
@@ -43,7 +43,7 @@ export const MemoTagChipBar = React.forwardRef<HTMLDivElement, MemoTagChipBarPro
               type="button"
               className={cn(
                 pillButtonVariants({ size: "sm", surface: "muted" }),
-                "truncate",
+                "truncate text-sm",
               )}
               onClick={() => onTagActivate(tag)}
             >
@@ -56,7 +56,7 @@ export const MemoTagChipBar = React.forwardRef<HTMLDivElement, MemoTagChipBarPro
               className={cn(
                 pillButtonVariants({ size: "sm", surface: "muted" }),
                 "inline-flex shrink-0 items-center justify-center",
-                tags.length === 0 ? "px-3" : "px-2.5",
+                tags.length === 0 ? "px-3 text-sm" : "px-2.5",
               )}
               aria-label="添加标签"
               onClick={onAddTagClick}

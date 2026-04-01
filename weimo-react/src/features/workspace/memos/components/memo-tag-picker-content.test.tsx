@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { MemoTagPickerContent } from "@/features/workspace/memos/components/memo-tag-picker-content";
@@ -12,33 +12,12 @@ afterEach(() => {
 });
 
 describe("MemoTagPickerContent", () => {
-  it("uses a native scroll container for the desktop popover", () => {
+  it("uses a shared flex scroll region", () => {
     render(
       <MemoTagPickerContent
         newTagInput=""
         excludeTags={[]}
         viewMode="list"
-        scrollVariant="popover"
-        onNewTagInputChange={() => undefined}
-        onPickTag={() => undefined}
-        onViewModeChange={() => undefined}
-      />,
-    );
-
-    const region = screen.getByTestId("memo-tag-picker-scroll-region");
-
-    expect(region).toHaveClass("max-h-[min(calc(50dvh-4.5rem),18rem)]");
-    expect(region).toHaveClass("overflow-y-auto");
-    expect(region).toHaveClass("scrollbar-subtle");
-  });
-
-  it("keeps the sheet variant as a flex scroll region", () => {
-    render(
-      <MemoTagPickerContent
-        newTagInput=""
-        excludeTags={[]}
-        viewMode="list"
-        scrollVariant="sheet"
         onNewTagInputChange={() => undefined}
         onPickTag={() => undefined}
         onViewModeChange={() => undefined}
@@ -50,5 +29,27 @@ describe("MemoTagPickerContent", () => {
     expect(region).toHaveClass("min-h-0");
     expect(region).toHaveClass("flex-1");
     expect(region).toHaveClass("overflow-y-auto");
+    expect(region).toHaveClass("scrollbar-subtle");
+  });
+
+  it("submits a trimmed tag when pressing Enter", () => {
+    const onPickTag = vi.fn();
+
+    render(
+      <MemoTagPickerContent
+        newTagInput="  新标签  "
+        excludeTags={[]}
+        viewMode="list"
+        onNewTagInputChange={() => undefined}
+        onPickTag={onPickTag}
+        onViewModeChange={() => undefined}
+      />,
+    );
+
+    fireEvent.keyDown(screen.getByLabelText("新标签名称"), {
+      key: "Enter",
+    });
+
+    expect(onPickTag).toHaveBeenCalledWith("新标签");
   });
 });

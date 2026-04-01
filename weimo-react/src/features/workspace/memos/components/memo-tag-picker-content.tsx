@@ -12,7 +12,6 @@ interface MemoTagPickerContentProps {
   newTagInput: string;
   excludeTags: string[];
   viewMode: TagPickerViewMode;
-  scrollVariant: "sheet" | "popover";
   onNewTagInputChange: (value: string) => void;
   onPickTag: (tag: string) => void;
   onViewModeChange: (mode: TagPickerViewMode) => void;
@@ -22,7 +21,6 @@ export function MemoTagPickerContent({
   newTagInput,
   excludeTags,
   viewMode,
-  scrollVariant,
   onNewTagInputChange,
   onPickTag,
   onViewModeChange,
@@ -36,7 +34,7 @@ export function MemoTagPickerContent({
   );
 
   return (
-    <>
+    <div className="flex min-h-0 flex-1 flex-col">
       <div className="mb-2 flex shrink-0 items-center justify-between">
         <p className="text-xs font-medium text-muted-foreground">选择标签</p>
         <div className="flex items-center gap-0.5">
@@ -91,21 +89,12 @@ export function MemoTagPickerContent({
         />
       </div>
 
-      {scrollVariant === "popover" ? (
-        <div
-          data-testid="memo-tag-picker-scroll-region"
-          className="max-h-[min(calc(50dvh-4.5rem),18rem)] overflow-y-auto pr-1 scrollbar-subtle"
-        >
-          {pickerTree}
-        </div>
-      ) : (
-        <div
-          data-testid="memo-tag-picker-scroll-region"
-          className="min-h-0 flex-1 overflow-y-auto"
-        >
-          {pickerTree}
-        </div>
-      )}
-    </>
+      <div
+        data-testid="memo-tag-picker-scroll-region"
+        className="min-h-0 flex-1 overflow-y-auto pr-1 scrollbar-subtle"
+      >
+        {pickerTree}
+      </div>
+    </div>
   );
 }

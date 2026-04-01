@@ -1,0 +1,50 @@
+import type { ReactNode } from "react";
+import { cleanup, render } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { ResponsiveEditorOverlay } from "@/features/workspace/memos/components/responsive-editor-overlay";
+
+const surfaceCalls: Record<string, unknown>[] = [];
+
+vi.mock("@/shared/ui/responsive-modal-surface", () => ({
+  ResponsiveModalSurface: (props: Record<string, unknown> & { children: ReactNode }) => {
+    surfaceCalls.push(props);
+    return props.open ? <section>{props.children}</section> : null;
+  },
+}));
+
+afterEach(() => {
+  cleanup();
+  surfaceCalls.length = 0;
+});
+
+describe("ResponsiveEditorOverlay", () => {
+  it("uses the shared modal surface with hidden headers", () => {
+    render(
+      <ResponsiveEditorOverlay
+        open
+        onOpenChange={() => undefined}
+        title="编辑笔记"
+        description="描述"
+        mobileContentClassName="mobile-panel"
+        desktopContentClassName="desktop-panel"
+      >
+        <div>body</div>
+      </ResponsiveEditorOverlay>,
+    );
+
+    expect(surfaceCalls).toHaveLength(1);
+    expect(surfaceCalls[0]).toMatchObject({
+      open: true,
+      title: "编辑笔记",
+      description: "描述",
+      hideMobileHeader: true,
+      hideDesktopHeader: true,
+      hideDesktopCloseButton: true,
+    });
+    expect(surfaceCalls[0].mobileContentClassName).toContain("p-4");
+    expect(surfaceCalls[0].mobileContentClassName).toContain("mobile-panel");
+    expect(surfaceCalls[0].desktopContentClassName).toContain("desktop-panel");
+    expect(surfaceCalls[0].desktopContentClassName).toContain("max-h-[calc(100dvh-1rem)]");
+  });
+});

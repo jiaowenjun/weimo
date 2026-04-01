@@ -20,8 +20,8 @@
     --destructive-foreground: 0 0% 98%;
     --radius: 1.15rem;
     --motion-duration-micro: 160ms;
-    --motion-duration-panel: 220ms;
-    --motion-duration-panel-spring: 280ms;
+    --motion-duration-panel: 260ms;
+    --motion-duration-panel-spring: 320ms;
     --motion-duration-screen: 380ms;
     --motion-ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
     --motion-ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);

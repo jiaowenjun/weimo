@@ -10,6 +10,7 @@ import Observation
 @Observable
 final class MemoEditorStore {
     var content = ""
+    private(set) var selectedTags: [String]
     let createdAt = Date()
 
     private(set) var isSaving = false
@@ -17,8 +18,9 @@ final class MemoEditorStore {
 
     @ObservationIgnored private let memoService: any MemoService
 
-    init(memoService: any MemoService) {
+    init(memoService: any MemoService, initialTags: [String] = []) {
         self.memoService = memoService
+        self.selectedTags = Self.normalizedTags(initialTags)
     }
 
     var canSave: Bool {
@@ -38,7 +40,7 @@ final class MemoEditorStore {
         defer { isSaving = false }
 
         let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
-        let request = MemoCreateRequestDTO(content: trimmed, tags: ["无"])
+        let request = MemoCreateRequestDTO(content: trimmed, tags: selectedTags)
 
         do {
             _ = try await memoService.create(request)
@@ -47,5 +49,20 @@ final class MemoEditorStore {
             saveError = AppError(from: error, fallback: "保存失败")
             return false
         }
+    }
+
+    private static func normalizedTags(_ tags: [String]) -> [String] {
+        var normalizedTags: [String] = []
+
+        for tag in tags {
+            let trimmed = tag.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty, !normalizedTags.contains(trimmed) else {
+                continue
+            }
+
+            normalizedTags.append(trimmed)
+        }
+
+        return normalizedTags
     }
 }

@@ -1,28 +1,27 @@
 import Foundation
 
-protocol TokenStore: AnyObject, Sendable {
-    func load() -> String?
-    func save(token: String)
-    func clear()
+protocol TokenStore: Sendable {
+    func load() async -> String?
+    func save(token: String) async
+    func clear() async
 }
 
-final class InMemoryTokenStore: TokenStore, @unchecked Sendable {
+actor InMemoryTokenStore: TokenStore {
     private var token: String?
-    private let lock = NSLock()
 
     init(token: String? = nil) {
         self.token = token
     }
 
     func load() -> String? {
-        lock.withLock { token }
+        token
     }
 
     func save(token: String) {
-        lock.withLock { self.token = token }
+        self.token = token
     }
 
     func clear() {
-        lock.withLock { token = nil }
+        token = nil
     }
 }

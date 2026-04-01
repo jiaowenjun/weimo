@@ -42,7 +42,9 @@ extension TagTreeNode {
     }
 
     static func sidebarRoots(from root: TagTreeMetaDTO) -> [TagTreeNode] {
-        root.children.map(Self.init(meta:))
+        root.children.map { meta in
+            TagTreeNode(meta: meta)
+        }
     }
 
     private static func uniquePaths(in paths: [String]) -> [String] {
@@ -108,7 +110,9 @@ extension TagTreeNode {
         path = meta.tag
         label = meta.label
 
-        let childNodes = meta.children.map(Self.init(meta:))
+        let childNodes = meta.children.map { child in
+            TagTreeNode(meta: child)
+        }
         children = childNodes.isEmpty ? nil : childNodes
     }
 }

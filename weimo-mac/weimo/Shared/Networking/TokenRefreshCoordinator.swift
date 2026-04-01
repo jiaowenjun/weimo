@@ -4,7 +4,6 @@ actor TokenRefreshCoordinator {
     private let refreshURL: URL
     private let session: URLSession
     private let tokenStore: any TokenStore
-    private let decoder = JSONDecoder()
     private var inFlightTask: Task<String, any Error>?
 
     init(baseURL: URL, session: URLSession, tokenStore: any TokenStore) {
@@ -18,8 +17,16 @@ actor TokenRefreshCoordinator {
             return try await task.value
         }
 
+        let refreshURL = self.refreshURL
+        let session = self.session
+        let tokenStore = self.tokenStore
+
         let task = Task {
-            try await performRefresh()
+            try await Self.performRefresh(
+                refreshURL: refreshURL,
+                session: session,
+                tokenStore: tokenStore
+            )
         }
         inFlightTask = task
 
@@ -29,12 +36,16 @@ actor TokenRefreshCoordinator {
             return token
         } catch {
             inFlightTask = nil
-            tokenStore.clear()
+            await tokenStore.clear()
             throw error
         }
     }
 
-    private func performRefresh() async throws -> String {
+    private static func performRefresh(
+        refreshURL: URL,
+        session: URLSession,
+        tokenStore: any TokenStore
+    ) async throws -> String {
         var request = URLRequest(url: refreshURL)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Accept")
@@ -47,8 +58,8 @@ actor TokenRefreshCoordinator {
             throw AppError.unauthorized
         }
 
-        let tokenResponse = try decoder.decode(TokenResponse.self, from: data)
-        tokenStore.save(token: tokenResponse.token)
+        let tokenResponse = try JSONDecoder().decode(TokenResponse.self, from: data)
+        await tokenStore.save(token: tokenResponse.token)
         return tokenResponse.token
     }
 }

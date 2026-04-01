@@ -25,12 +25,12 @@ final class AppSessionStore {
     }
 
     func completeLogin(token: String) async throws {
-        tokenStore.save(token: token)
+        await tokenStore.save(token: token)
         do {
             let user = try await userService.fetchCurrentUser()
             currentUser = user
         } catch {
-            tokenStore.clear()
+            await tokenStore.clear()
             throw error
         }
     }
@@ -39,7 +39,7 @@ final class AppSessionStore {
         guard !didAttemptRestore else { return }
         didAttemptRestore = true
 
-        guard tokenStore.load() != nil else { return }
+        guard await tokenStore.load() != nil else { return }
 
         isRestoringSession = true
         defer { isRestoringSession = false }
@@ -48,18 +48,18 @@ final class AppSessionStore {
             let user = try await userService.fetchCurrentUser()
             currentUser = user
         } catch {
-            tokenStore.clear()
+            await tokenStore.clear()
         }
     }
 
-    func logout() {
+    func logout() async {
         currentUser = nil
-        tokenStore.clear()
+        await tokenStore.clear()
     }
 
-    func handleAuthFailure() {
+    func handleAuthFailure() async {
         currentUser = nil
-        tokenStore.clear()
+        await tokenStore.clear()
     }
 }
 

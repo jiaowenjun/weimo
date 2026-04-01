@@ -9,7 +9,10 @@ struct AppComposition {
     let memoService: any MemoService
 
     static func live(configuration: AppConfiguration) -> AppComposition {
-        let tokenStore = KeychainTokenStore()
+        let tokenStore = KeychainTokenStore(
+            service: configuration.tokenStoreService,
+            account: configuration.tokenStoreAccount
+        )
 
         let sessionConfig = URLSessionConfiguration.default
         sessionConfig.httpCookieStorage = HTTPCookieStorage.shared

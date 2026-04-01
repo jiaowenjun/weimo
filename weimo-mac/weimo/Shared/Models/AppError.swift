@@ -32,15 +32,9 @@ enum AppError: Error, Equatable, Sendable {
         }
 
         if let httpError = error as? AuthHTTPError {
-            if let response = try? JSONDecoder().decode(APIErrorResponse.self, from: httpError.data) {
-                if let msg = response.error?.trimmingCharacters(in: .whitespacesAndNewlines), !msg.isEmpty {
-                    self = .apiMessage(msg)
-                    return
-                }
-                if let msg = response.message?.trimmingCharacters(in: .whitespacesAndNewlines), !msg.isEmpty {
-                    self = .apiMessage(msg)
-                    return
-                }
+            if let message = Self.extractAPIMessage(from: httpError.data) {
+                self = .apiMessage(message)
+                return
             }
 
             switch httpError.statusCode {
@@ -67,5 +61,26 @@ enum AppError: Error, Equatable, Sendable {
         }
 
         self = .unknown(fallback)
+    }
+
+    private static func extractAPIMessage(from data: Data) -> String? {
+        guard let response = try? JSONDecoder().decode(APIErrorResponse.self, from: data) else {
+            return nil
+        }
+
+        if let message = normalizedMessage(response.error) {
+            return message
+        }
+
+        return normalizedMessage(response.message)
+    }
+
+    private static func normalizedMessage(_ candidate: String?) -> String? {
+        guard let candidate else {
+            return nil
+        }
+
+        let trimmed = candidate.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
     }
 }

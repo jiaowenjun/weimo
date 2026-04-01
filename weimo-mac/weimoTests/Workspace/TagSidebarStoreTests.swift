@@ -43,6 +43,21 @@ struct TagSidebarStoreTests {
         store.selectTag("")
         #expect(store.selectedTag == "")
     }
+
+    @Test @MainActor func unauthorizedFailureTriggersAuthHandler() async {
+        let authFailureCounter = TagAuthFailureCounter()
+        let store = TagSidebarStore(
+            tagService: UnauthorizedTagService(),
+            onUnauthorized: {
+                await authFailureCounter.increment()
+            }
+        )
+
+        await store.loadTagTree()
+
+        #expect(store.tagTreeError == .unauthorized)
+        #expect(await authFailureCounter.count == 1)
+    }
 }
 
 private struct StubTagService: TagService {
@@ -62,5 +77,19 @@ private struct StubTagService: TagService {
 private struct FailingTagService: TagService {
     func fetchTagMeta() async throws -> TagTreeMetaDTO {
         throw URLError(.cannotConnectToHost)
+    }
+}
+
+private struct UnauthorizedTagService: TagService {
+    func fetchTagMeta() async throws -> TagTreeMetaDTO {
+        throw AppError.unauthorized
+    }
+}
+
+private actor TagAuthFailureCounter {
+    private(set) var count = 0
+
+    func increment() {
+        count += 1
     }
 }

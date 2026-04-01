@@ -2,18 +2,47 @@ import SwiftUI
 
 struct WorkspaceRootView: View {
     @Environment(AppSessionStore.self) private var sessionStore
+    private let tagService: any TagService
     private let memoService: any MemoService
-    @State private var tagSidebarStore: TagSidebarStore
-    @State private var memoListStore: MemoListStore
-    @State private var searchText = ""
-    @State private var tapInfoMessage: String?
-    @State private var composingEditor: MemoEditorStore?
 
     init(tagService: any TagService, memoService: any MemoService) {
+        self.tagService = tagService
         self.memoService = memoService
-        _tagSidebarStore = State(initialValue: TagSidebarStore(tagService: tagService))
-        _memoListStore = State(initialValue: MemoListStore(memoService: memoService))
     }
+
+    var body: some View {
+        WorkspaceRootContentView(
+            tagService: tagService,
+            memoService: memoService,
+            sessionStore: sessionStore
+        )
+    }
+}
+
+private struct WorkspaceRootContentView: View {
+    @State private var store: WorkspaceStore
+
+    init(
+        tagService: any TagService,
+        memoService: any MemoService,
+        sessionStore: AppSessionStore
+    ) {
+        _store = State(initialValue: WorkspaceStore(
+            tagService: tagService,
+            memoService: memoService,
+            onUnauthorized: {
+                await sessionStore.handleAuthFailure()
+            }
+        ))
+    }
+
+    var body: some View {
+        WorkspaceRootLayoutView(store: store)
+    }
+}
+
+private struct WorkspaceRootLayoutView: View {
+    @Bindable var store: WorkspaceStore
 
     var body: some View {
         ZStack {
@@ -21,59 +50,34 @@ struct WorkspaceRootView: View {
                 .ignoresSafeArea()
 
             NavigationSplitView {
-                SidebarView(store: tagSidebarStore)
+                SidebarView(store: store.tagSidebarStore)
                     .navigationSplitViewColumnWidth(min: 200, ideal: 240)
             } detail: {
-                if let editorStore = composingEditor {
+                if let editorStore = store.composingEditor {
                     MemoEditorView(
                         store: editorStore,
-                        onCancel: { composingEditor = nil },
+                        onCancel: store.cancelComposing,
                         onSaved: {
-                            composingEditor = nil
-                            await memoListStore.loadFirstPage()
+                            await store.handleSaveCompleted()
                         }
                     )
                 } else {
-                    ReadingCardsView(store: memoListStore)
-                        .searchable(text: $searchText, placement: .toolbar, prompt: "搜索")
+                    ReadingCardsView(store: store.memoListStore)
+                        .searchable(text: $store.searchText, placement: .toolbar, prompt: "搜索")
                 }
             }
         }
         .toolbar {
-            if composingEditor == nil {
+            if !store.isComposingMemo {
                 ToolbarItem(placement: .primaryAction) {
-                    Button("新建", systemImage: "plus", action: handleCreate)
+                    Button("新建", systemImage: "plus", action: store.beginComposing)
                         .help("新建")
                 }
             }
         }
-        .onChange(of: searchText) { _, newValue in
-            memoListStore.updateSearch(newValue)
-        }
-        .onChange(of: tagSidebarStore.selectedTag) { _, newValue in
-            memoListStore.updateTag(newValue)
-        }
-        .onChange(of: memoListStore.firstPageError) { _, error in
-            if error == .unauthorized {
-                sessionStore.handleAuthFailure()
-            }
-        }
-        .onChange(of: tagSidebarStore.tagTreeError) { _, error in
-            if error == .unauthorized {
-                sessionStore.handleAuthFailure()
-            }
-        }
         .task {
-            async let tags: Void = tagSidebarStore.loadTagTree()
-            async let memos: Void = memoListStore.loadFirstPage()
-            await tags
-            await memos
+            await store.loadInitialData()
         }
-        .tapInfoAlert(message: $tapInfoMessage)
-    }
-
-    private func handleCreate() {
-        composingEditor = MemoEditorStore(memoService: memoService)
     }
 }
 

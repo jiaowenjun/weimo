@@ -5,7 +5,6 @@ struct SidebarView: View {
 
     @Environment(AppSessionStore.self) private var sessionStore
     @State private var isShowingSettings = false
-    @State private var tapInfoMessage: String?
 
     var body: some View {
         List {
@@ -29,7 +28,7 @@ struct SidebarView: View {
         .listStyle(.sidebar)
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
-                Button("设置", systemImage: "gearshape", action: handleShowSettingsInfo)
+                Button("设置", systemImage: "gearshape", action: handleShowSettings)
                     .help("设置")
 
                 Button("登出", systemImage: "rectangle.portrait.and.arrow.right", action: handleLogout)
@@ -37,32 +36,18 @@ struct SidebarView: View {
             }
         }
         .sheet(isPresented: $isShowingSettings) {
-            NavigationStack {
-                Text("设置")
-                    .navigationTitle("设置")
-            }
-        }
-        .tapInfoAlert(message: $tapInfoMessage) {
-            Button("打开设置") {
-                tapInfoMessage = nil
-                isShowingSettings = true
-            }
-
-            Button("好", role: .cancel) {
-                tapInfoMessage = nil
-            }
+            WorkspaceSettingsView()
         }
     }
 
-    private func handleShowSettingsInfo() {
-        tapInfoMessage = """
-        控件类型：侧栏工具栏按钮
-        标题：设置
-        """
+    private func handleShowSettings() {
+        isShowingSettings = true
     }
 
     private func handleLogout() {
-        sessionStore.logout()
+        Task {
+            await sessionStore.logout()
+        }
     }
 
     private func handleSelectAllMemos() {

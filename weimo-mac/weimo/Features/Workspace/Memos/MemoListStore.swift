@@ -4,38 +4,46 @@ import Observation
 @MainActor
 @Observable
 final class MemoListStore {
-    private static let pageSize = 8
     private static let searchDebounceNanoseconds: UInt64 = 300_000_000
 
+    private(set) var query = MemoQuery()
     private(set) var memos: [ReadingMemo] = []
     private(set) var isLoadingFirstPage = false
     private(set) var isLoadingMore = false
     private(set) var firstPageError: AppError?
     private(set) var loadMoreError: AppError?
-    private(set) var nextCursor: String?
 
     @ObservationIgnored private let memoService: any MemoService
+    @ObservationIgnored private let onUnauthorized: @MainActor @Sendable () async -> Void
     @ObservationIgnored private var requestGeneration = 0
-    @ObservationIgnored private var currentTag = ""
-    @ObservationIgnored private var currentSearchText = ""
     @ObservationIgnored private var searchDebounceTask: Task<Void, Never>?
 
-    init(memoService: any MemoService) {
+    init(
+        memoService: any MemoService,
+        onUnauthorized: @escaping @MainActor @Sendable () async -> Void = {}
+    ) {
         self.memoService = memoService
+        self.onUnauthorized = onUnauthorized
     }
 
-    var hasMore: Bool { nextCursor != nil }
+    var hasMore: Bool { query.cursor != nil }
+
+    var nextCursor: String? { query.cursor }
 
     func updateTag(_ tag: String) {
-        let normalized = tag.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard currentTag != normalized else { return }
-        currentTag = normalized
+        let normalized = MemoQuery.normalizedTag(from: tag) ?? ""
+        guard query.selectedTag != normalized else { return }
+        query.selectedTag = normalized
+        query.cursor = nil
         searchDebounceTask?.cancel()
         Task { await loadFirstPage() }
     }
 
     func updateSearch(_ text: String) {
-        currentSearchText = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let normalized = MemoQuery.normalizedSearchText(from: text) ?? ""
+        guard query.searchText != normalized else { return }
+        query.searchText = normalized
+        query.cursor = nil
         searchDebounceTask?.cancel()
         searchDebounceTask = Task {
             try? await Task.sleep(nanoseconds: Self.searchDebounceNanoseconds)
@@ -46,28 +54,22 @@ final class MemoListStore {
 
     func loadFirstPage() async {
         let gen = beginRequest()
+        query = query.firstPage
         resetPagination()
 
         isLoadingFirstPage = true
         firstPageError = nil
 
-        let tag = currentTag.isEmpty ? nil : currentTag
-        let textFilter: MemoTextFilter? = currentSearchText.isEmpty
-            ? nil
-            : MemoTextFilter(contains: currentSearchText)
-
         do {
-            let page = try await memoService.search(
-                MemoSearchRequestDTO(pageSize: Self.pageSize, tag: tag, cursor: nil, text: textFilter)
-            )
+            let page = try await memoService.search(query.request)
             guard isCurrentRequest(gen) else { return }
             memos = page.items.map(ReadingMemo.init(dto:))
-            nextCursor = page.nextCursor
+            query.cursor = page.nextCursor
         } catch {
             guard isCurrentRequest(gen) else { return }
             memos = []
-            nextCursor = nil
-            firstPageError = AppError(from: error, fallback: "笔记加载失败")
+            query.cursor = nil
+            firstPageError = await appError(from: error, fallback: "笔记加载失败")
         }
 
         guard isCurrentRequest(gen) else { return }
@@ -76,27 +78,20 @@ final class MemoListStore {
 
     func loadMore() async {
         guard !isLoadingFirstPage, !isLoadingMore, loadMoreError == nil,
-              let cursor = nextCursor else { return }
+              let cursor = query.cursor else { return }
 
         let gen = requestGeneration
         isLoadingMore = true
 
-        let tag = currentTag.isEmpty ? nil : currentTag
-        let textFilter: MemoTextFilter? = currentSearchText.isEmpty
-            ? nil
-            : MemoTextFilter(contains: currentSearchText)
-
         do {
-            let page = try await memoService.search(
-                MemoSearchRequestDTO(pageSize: Self.pageSize, tag: tag, cursor: cursor, text: textFilter)
-            )
+            let page = try await memoService.search(query.nextPage(cursor: cursor).request)
             guard isCurrentRequest(gen) else { return }
             memos.append(contentsOf: page.items.map(ReadingMemo.init(dto:)))
-            nextCursor = page.nextCursor
+            query.cursor = page.nextCursor
             loadMoreError = nil
         } catch {
             guard isCurrentRequest(gen) else { return }
-            loadMoreError = AppError(from: error, fallback: "加载更多失败")
+            loadMoreError = await appError(from: error, fallback: "加载更多失败")
         }
 
         guard isCurrentRequest(gen) else { return }
@@ -111,7 +106,7 @@ final class MemoListStore {
     func invalidate() {
         requestGeneration += 1
         memos = []
-        nextCursor = nil
+        query.cursor = nil
         isLoadingFirstPage = false
         isLoadingMore = false
         firstPageError = nil
@@ -125,12 +120,20 @@ final class MemoListStore {
     }
 
     private func resetPagination() {
-        nextCursor = nil
+        query.cursor = nil
         isLoadingMore = false
         loadMoreError = nil
     }
 
     private func isCurrentRequest(_ gen: Int) -> Bool {
         requestGeneration == gen
+    }
+
+    private func appError(from error: Error, fallback: String) async -> AppError {
+        let appError = AppError(from: error, fallback: fallback)
+        if appError == .unauthorized {
+            await onUnauthorized()
+        }
+        return appError
     }
 }

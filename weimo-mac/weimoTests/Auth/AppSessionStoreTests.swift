@@ -42,7 +42,7 @@ struct AppSessionStoreTests {
 
         #expect(store.didAttemptRestore)
         #expect(store.currentUser == nil)
-        #expect(tokenStore.load() == nil)
+        #expect(await tokenStore.load() == nil)
     }
 
     @Test @MainActor func multipleRestoresAreIdempotent() async {
@@ -73,7 +73,7 @@ struct AppSessionStoreTests {
         try await store.completeLogin(token: "new-token")
 
         #expect(store.currentUser == user)
-        #expect(tokenStore.load() == "new-token")
+        #expect(await tokenStore.load() == "new-token")
     }
 
     @Test @MainActor func completeLoginClearsTokenOnFailure() async {
@@ -87,7 +87,7 @@ struct AppSessionStoreTests {
             try await store.completeLogin(token: "bad-token")
             Issue.record("Expected error")
         } catch {
-            #expect(tokenStore.load() == nil)
+            #expect(await tokenStore.load() == nil)
             #expect(store.currentUser == nil)
         }
     }
@@ -103,10 +103,10 @@ struct AppSessionStoreTests {
         try await store.completeLogin(token: "token")
         #expect(store.currentUser != nil)
 
-        store.logout()
+        await store.logout()
 
         #expect(store.currentUser == nil)
-        #expect(tokenStore.load() == nil)
+        #expect(await tokenStore.load() == nil)
     }
 
     @Test @MainActor func handleAuthFailureClearsState() async throws {
@@ -118,10 +118,10 @@ struct AppSessionStoreTests {
         )
 
         try await store.completeLogin(token: "token")
-        store.handleAuthFailure()
+        await store.handleAuthFailure()
 
         #expect(store.currentUser == nil)
-        #expect(tokenStore.load() == nil)
+        #expect(await tokenStore.load() == nil)
     }
 }
 

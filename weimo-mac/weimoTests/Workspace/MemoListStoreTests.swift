@@ -159,6 +159,21 @@ struct MemoListStoreTests {
         #expect(store.firstPageError == nil)
         #expect(store.loadMoreError == nil)
     }
+
+    @Test @MainActor func unauthorizedFailureTriggersAuthHandler() async {
+        let authFailureCounter = AuthFailureCounter()
+        let store = MemoListStore(
+            memoService: UnauthorizedMemoService(),
+            onUnauthorized: {
+                await authFailureCounter.increment()
+            }
+        )
+
+        await store.loadFirstPage()
+
+        #expect(store.firstPageError == .unauthorized)
+        #expect(await authFailureCounter.count == 1)
+    }
 }
 
 private struct StubMemoService: MemoService {
@@ -247,5 +262,24 @@ private struct GatedMemoService: MemoService {
     func create(_ request: MemoCreateRequestDTO) async throws -> Int {
         _ = request
         return 0
+    }
+}
+
+private struct UnauthorizedMemoService: MemoService {
+    func search(_ request: MemoSearchRequestDTO) async throws -> MemoSearchPageDTO {
+        throw AppError.unauthorized
+    }
+
+    func create(_ request: MemoCreateRequestDTO) async throws -> Int {
+        _ = request
+        return 0
+    }
+}
+
+private actor AuthFailureCounter {
+    private(set) var count = 0
+
+    func increment() {
+        count += 1
     }
 }

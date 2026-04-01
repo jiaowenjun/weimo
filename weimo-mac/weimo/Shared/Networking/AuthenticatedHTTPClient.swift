@@ -13,7 +13,7 @@ actor AuthenticatedHTTPClient {
 
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         var authedRequest = request
-        if let token = tokenStore.load() {
+        if let token = await tokenStore.load() {
             authedRequest.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
 

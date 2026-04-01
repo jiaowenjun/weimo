@@ -8,9 +8,17 @@ final class TagSidebarStore {
     var selectedTag = ""
 
     @ObservationIgnored private let tagService: any TagService
+    @ObservationIgnored private let onSelectionChange: @MainActor @Sendable (String) -> Void
+    @ObservationIgnored private let onUnauthorized: @MainActor @Sendable () async -> Void
 
-    init(tagService: any TagService) {
+    init(
+        tagService: any TagService,
+        onSelectionChange: @escaping @MainActor @Sendable (String) -> Void = { _ in },
+        onUnauthorized: @escaping @MainActor @Sendable () async -> Void = {}
+    ) {
         self.tagService = tagService
+        self.onSelectionChange = onSelectionChange
+        self.onUnauthorized = onUnauthorized
     }
 
     var tagTreeRoots: [TagTreeNode] {
@@ -34,7 +42,11 @@ final class TagSidebarStore {
             let meta = try await tagService.fetchTagMeta()
             tagTree = .loaded(TagTreeNode.sidebarRoots(from: meta))
         } catch {
-            tagTree = .failed(AppError(from: error, fallback: "标签加载失败"))
+            let appError = AppError(from: error, fallback: "标签加载失败")
+            if appError == .unauthorized {
+                await onUnauthorized()
+            }
+            tagTree = .failed(appError)
         }
     }
 
@@ -44,6 +56,9 @@ final class TagSidebarStore {
 
     func selectTag(_ path: String) {
         let trimmed = path.trimmingCharacters(in: .whitespacesAndNewlines)
-        selectedTag = trimmed.isEmpty ? "" : trimmed
+        let normalized = trimmed.isEmpty ? "" : trimmed
+        guard selectedTag != normalized else { return }
+        selectedTag = normalized
+        onSelectionChange(normalized)
     }
 }

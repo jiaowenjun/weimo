@@ -18,7 +18,7 @@ type PopoverContentProps =
 const PopoverContent = React.forwardRef<
   React.ElementRef<typeof PopoverPrimitive.Content>,
   PopoverContentProps
->(({ className, align = "center", sideOffset = 8, kind = "form", ...props }, ref) => (
+>(({ className, align = "center", sideOffset = 8, kind = "form", onWheel, onTouchMove, ...props }, ref) => (
   <PopoverPrimitive.Portal>
     <PopoverPrimitive.Content
       ref={ref}
@@ -26,6 +26,8 @@ const PopoverContent = React.forwardRef<
       sideOffset={sideOffset}
       collisionPadding={8}
       className={cn(popupSurfaceVariants({ kind }), className)}
+      onWheel={(e) => { e.stopPropagation(); onWheel?.(e); }}
+      onTouchMove={(e) => { e.stopPropagation(); onTouchMove?.(e); }}
       {...props}
     />
   </PopoverPrimitive.Portal>

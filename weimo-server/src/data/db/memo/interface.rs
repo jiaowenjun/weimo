@@ -1,4 +1,4 @@
-use crate::data::{Memo, MemoCreate, MemoId, MemoSearchQuery, MemoUpdate};
+use crate::data::{Memo, MemoCreate, MemoId, MemoSearchHit, MemoSearchQuery, MemoUpdate};
 use crate::error::WeimoResult;
 
 /// 异步笔记数据库操作接口
@@ -48,13 +48,18 @@ pub trait MemoDb: Send + Sync + Clone {
     /// 获取用户所有笔记的 ID 列表，失败返回空列表
     async fn get_ids(&self, user: &str) -> Vec<MemoId>;
 
+    /// 删除指定用户的全部笔记数据
+    async fn delete_user_data(&mut self, _user: &str) -> WeimoResult<()> {
+        Ok(())
+    }
+
     /// 统一搜索接口
-    async fn search_ids(
+    async fn search_hits(
         &self,
         user: &str,
         query: &MemoSearchQuery,
         candidates: Option<&[MemoId]>,
-    ) -> WeimoResult<Vec<MemoId>> {
+    ) -> WeimoResult<Vec<MemoSearchHit>> {
         query.validate()?;
 
         let ids = match candidates {
@@ -66,14 +71,31 @@ pub trait MemoDb: Send + Sync + Clone {
         for id in ids {
             let memo = self.get(user, &id).await?;
             if query.matches(&memo) {
-                matched.push((id, memo.create_t_utc()));
+                matched.push(MemoSearchHit::from_memo(&memo));
             }
         }
 
-        matched.sort_unstable_by(|(left_id, left_ct), (right_id, right_ct)| {
-            right_ct.cmp(left_ct).then_with(|| right_id.cmp(left_id))
+        matched.sort_unstable_by(|left, right| {
+            right
+                .created_at_utc
+                .cmp(&left.created_at_utc)
+                .then_with(|| right.id.cmp(&left.id))
         });
 
-        Ok(matched.into_iter().map(|(id, _)| id).collect())
+        Ok(matched)
+    }
+
+    async fn search_ids(
+        &self,
+        user: &str,
+        query: &MemoSearchQuery,
+        candidates: Option<&[MemoId]>,
+    ) -> WeimoResult<Vec<MemoId>> {
+        Ok(self
+            .search_hits(user, query, candidates)
+            .await?
+            .into_iter()
+            .map(|hit| hit.id)
+            .collect())
     }
 }

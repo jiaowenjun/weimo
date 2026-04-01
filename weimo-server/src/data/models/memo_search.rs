@@ -1,7 +1,7 @@
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use serde::{Deserialize, Serialize};
-use time::{Date, Month};
+use time::{Date, Month, OffsetDateTime};
 
 use crate::data::{Memo, MemoId};
 use crate::error::{WeimoError, WeimoResult};
@@ -68,6 +68,20 @@ pub struct MemoSearchRequest {
     pub page_size: Option<usize>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MemoSearchHit {
+    pub id: MemoId,
+    pub created_at_utc: OffsetDateTime,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MemoSearchSlice {
+    pub ids: Vec<MemoId>,
+    pub next_cursor: Option<String>,
+    pub has_more: bool,
+    pub total_count: usize,
+}
+
 impl MemoSearchRequest {
     pub fn validate(&self) -> WeimoResult<()> {
         self.query.validate()?;
@@ -83,39 +97,55 @@ impl MemoSearchRequest {
             .clamp(1, MAX_MEMO_SEARCH_PAGE_SIZE)
     }
 
-    pub fn paginate(&self, memos: Vec<Memo>) -> WeimoResult<MemoSearchPage> {
-        let total_count = memos.len();
+    pub fn paginate_hits(&self, hits: Vec<MemoSearchHit>) -> WeimoResult<MemoSearchSlice> {
+        let total_count = hits.len();
         let page_size = self.resolved_page_size();
         let start_index = match self.cursor.as_deref() {
             Some(raw_cursor) => {
                 let cursor = MemoSearchCursor::decode(raw_cursor)?;
-                memos
+                hits
                     .iter()
-                    .position(|memo| cursor.should_include(memo))
+                    .position(|hit| cursor.should_include_hit(hit))
                     .unwrap_or(total_count)
             }
             None => 0,
         };
-        let items = memos
+        let page_hits = hits
             .into_iter()
             .skip(start_index)
             .take(page_size)
             .collect::<Vec<_>>();
-        let has_more = start_index.saturating_add(items.len()) < total_count;
+        let has_more = start_index.saturating_add(page_hits.len()) < total_count;
         let next_cursor = if has_more {
-            items
+            page_hits
                 .last()
-                .map(MemoSearchCursor::encode_from_memo)
+                .map(MemoSearchCursor::encode_from_hit)
                 .transpose()?
         } else {
             None
         };
 
-        Ok(MemoSearchPage {
-            items,
+        Ok(MemoSearchSlice {
+            ids: page_hits.into_iter().map(|hit| hit.id).collect(),
             next_cursor,
             has_more,
             total_count,
+        })
+    }
+
+    pub fn paginate(&self, memos: Vec<Memo>) -> WeimoResult<MemoSearchPage> {
+        let hits = memos.iter().map(MemoSearchHit::from_memo).collect::<Vec<_>>();
+        let slice = self.paginate_hits(hits)?;
+        let items = memos
+            .into_iter()
+            .filter(|memo| slice.ids.contains(memo.id()))
+            .collect::<Vec<_>>();
+
+        Ok(MemoSearchPage {
+            items,
+            next_cursor: slice.next_cursor,
+            has_more: slice.has_more,
+            total_count: slice.total_count,
         })
     }
 }
@@ -141,11 +171,19 @@ struct MemoSearchCursor {
 }
 
 impl MemoSearchCursor {
-    fn from_memo(memo: &Memo) -> Self {
+    fn from_hit(hit: &MemoSearchHit) -> Self {
         Self {
-            ts_nanos: memo.create_t_utc().unix_timestamp_nanos(),
-            id: *memo.id(),
+            ts_nanos: hit.created_at_utc.unix_timestamp_nanos(),
+            id: hit.id,
         }
+    }
+
+    fn from_memo(memo: &Memo) -> Self {
+        Self::from_hit(&MemoSearchHit::from_memo(memo))
+    }
+
+    fn encode_from_hit(hit: &MemoSearchHit) -> WeimoResult<String> {
+        Self::from_hit(hit).encode()
     }
 
     fn encode_from_memo(memo: &Memo) -> WeimoResult<String> {
@@ -177,6 +215,20 @@ impl MemoSearchCursor {
     fn should_include(&self, memo: &Memo) -> bool {
         let memo_key = (memo.create_t_utc().unix_timestamp_nanos(), *memo.id());
         memo_key < (self.ts_nanos, self.id)
+    }
+
+    fn should_include_hit(&self, hit: &MemoSearchHit) -> bool {
+        let memo_key = (hit.created_at_utc.unix_timestamp_nanos(), hit.id);
+        memo_key < (self.ts_nanos, self.id)
+    }
+}
+
+impl MemoSearchHit {
+    pub fn from_memo(memo: &Memo) -> Self {
+        Self {
+            id: *memo.id(),
+            created_at_utc: memo.create_t_utc(),
+        }
     }
 }
 

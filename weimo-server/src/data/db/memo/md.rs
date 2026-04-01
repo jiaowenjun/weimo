@@ -143,6 +143,16 @@ impl MemoDb for MdMemos {
             Err(_) => Vec::new(),
         }
     }
+
+    async fn delete_user_data(&mut self, user: &str) -> WeimoResult<()> {
+        let dir = self.user_dir(user);
+        if dir.exists() {
+            fs::remove_dir_all(dir)
+                .await
+                .map_err(WeimoError::WriteError)?;
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]

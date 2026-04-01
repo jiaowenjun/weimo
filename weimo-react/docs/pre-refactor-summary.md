@@ -1,62 +1,69 @@
-# weimo-react 重构前汇总
+# weimo-react 重构现状总览
 
-> 基于 2026-04-01 当前源码与当日重构 / 验证结果整理。  
-> 本文档只保留高层结论、导航和维护约定；细节分别维护在 `docs/` 下的专题文档中。
+> 基于 2026-04-01 当前源码整理。本文档只回答三件事：当前代码的现状、当前主要问题、下一步重构的主要任务。
 
-## 1. 执行摘要
+## 1. 一句话结论
 
-`weimo-react` 当前是一套运行在 **Next.js 16 App Router** 上、但主体实现仍偏 **客户端应用** 的笔记前端。
+`weimo-react` 已经从“基础设施不稳”阶段进入“热点继续收口”阶段：
 
-和旧认知相比，当前有 4 个关键结论需要先同步：
+- 路由、认证入口、响应式覆盖层和第一批工作台拆分已经稳定
+- 主要复杂度仍集中在 `workspace`、编辑器内部职责和数据失效策略
+- 现阶段不需要推倒重来，更适合围绕现有结构继续压缩热点
 
-1. **认证入口已经固定到首页对话框。** `/login`、`/register` 路由不存在；首页通过 `AuthDialog` 承载登录与注册。
-2. **响应式弹层抽象已经基本成型。** 任务型弹层统一走 `ResponsiveModalSurface` / `ResponsiveDialog`，锚定式选择器统一走 `ResponsiveAnchoredSurface`，轻量操作菜单统一走 `ResponsiveActionMenu`。
-3. **主要工作台热点已经完成第一轮拆分。** `tag-tree`、`memo-card`、`memo-filter-bar`、`workspace-sidebar`、`memo-composer` 都已拆出更细的行项、弹层、header 或行为 hook。
-4. **基础回归线已重新恢复。** 通过 `pnpm install --frozen-lockfile` 与 `next typegen` 修复工作区后，`type-check`、`lint`、`test` 全部通过；当前共有 `13` 个测试文件、`36` 个测试用例。
+## 2. 当前代码现状
 
-基于当前代码，项目整体判断是：
+| 项目 | 现状 |
+| --- | --- |
+| 框架 | Next.js 16 App Router，主体仍以客户端组件和客户端数据流为主 |
+| 当前页面 | `/`、`/me` |
+| 认证入口 | 首页 [`AuthDialog`](../src/features/auth/components/auth-dialog.tsx)，无独立 `/login`、`/register` |
+| 目录结构 | `app -> features -> shared / infra / styles` |
+| 源码规模 | `154` 个 `src/**/*.ts(x)` 文件 |
+| 客户端组件 | `96` 个 `"use client"` 文件 |
+| 最大业务域 | `workspace` `73` 个文件 |
+| 其它核心子域 | `auth` `18` 个文件，`editor` `12` 个文件 |
+| 测试基线 | `13` 个测试文件、`36` 个测试用例；2026-04-01 当日 `type-check`、`lint`、`test` 通过 |
 
-- 分层方向稳定，主干结构仍然是 `app -> features -> shared / infra`
-- `workspace` 仍然是最大业务域，但最重的几个 UI 热点已经完成第一轮减重
-- 工作台页面已经固定为“桌面侧栏 + 移动侧栏 `Sheet` + 新建笔记编辑器型弹层”的装配方式
-- 认证流已经稳定，auth-aware query 的 gating 已统一收敛到 `useAuthQueryEnabled()`
-- UI 规范的大方向已落地，组合输入壳层也已经开始收敛到共享 `InputShell`
-- 文档现在已经拆到 `docs/` 目录，后续应按专题维护，避免重新回到一份长文档
+当前已经可以明确的事实：
 
-## 2. 文档导航
+- auth-aware query 的启用条件已经统一收敛到 [`useAuthQueryEnabled()`](../src/features/auth/hooks/use-auth-query-enabled.ts)
+- 响应式覆盖层已经形成稳定入口：
+  [`ResponsiveDialog`](../src/shared/ui/responsive-dialog.tsx)、
+  [`ResponsiveAnchoredSurface`](../src/shared/ui/responsive-anchored-surface.tsx)、
+  [`ResponsiveActionMenu`](../src/shared/ui/responsive-action-menu.tsx)、
+  [`ResponsiveEditorOverlay`](../src/features/workspace/memos/components/responsive-editor-overlay.tsx)
+- 工作台第一轮拆分已经完成，`memo-card`、`tag-tree`、`memo-filter-bar`、`workspace-sidebar`、`memo-composer` 都不再是单文件全包
+- 组合输入壳层已经开始统一到 [`InputShell`](../src/shared/ui/input-shell.tsx)
 
-| 文档 | 内容 | 适用场景 |
+## 3. 当前主要问题
+
+| 问题 | 当前表现 | 影响 |
 | --- | --- | --- |
-| [pre-refactor-summary.md](./pre-refactor-summary.md) | 高层结论、总览入口、维护约定 | 先快速对齐项目判断 |
-| [架构现状.md](./架构现状.md) | 路由、目录结构、运行链路、模块职责、状态流、测试分布 | 阅读代码前建立完整上下文 |
-| [UI规范.md](./UI规范.md) | 响应式覆盖层规则、交互状态、主题与输入规范、当前剩余偏差 | 做 UI 或交互改动前先对齐 |
-| [重构路线图.md](./重构路线图.md) | 当前健康度、复杂度热点、风险清单、建议优先级 | 排任务与决定下一步投入 |
+| hydration 责任重复 | [`session.store.ts`](../src/features/auth/store/session.store.ts) 和 [`app-providers.tsx`](../src/shared/providers/app-providers.tsx) 都会设置 `hydrated` | 会话初始化链路不够单一，后续维护容易继续分叉 |
+| 数据失效策略偏粗 | [`invalidateWorkspace()`](../src/features/workspace/query/invalidate-workspace.ts) 虽支持 scope，但默认 mutation 仍一起失效 `memos / stats / tagTree` | 额外刷新过多，不利于局部回写和性能优化 |
+| `workspace` 仍是复杂度中心 | [`memo-card.tsx`](../src/features/workspace/memos/components/memo-card.tsx)、[`tag-picker-tree.tsx`](../src/features/workspace/tags/components/tag-picker-tree.tsx)、[`memo-date-filter-panel.tsx`](../src/features/workspace/filters/components/memo-date-filter-panel.tsx) 仍承担较重编排 | UI 热点仍集中在同一子域，后续改动风险较高 |
+| 编辑器 hook 仍偏厚 | [`use-editor-instance.ts`](../src/features/editor/hooks/use-editor-instance.ts) 仍集中实例生命周期、expanded state、toolbar state 和保存行为 | 编辑器继续演进时容易把更多职责重新堆回一个入口 |
+| UI 语义仍有漂移 | 交互变体分散在 `interactive-styles.ts`、`tag-item-styles.ts`、`workspace-ui-styles.ts` | 同类 hover / selected / muted 语义仍有继续偏离的空间 |
+| 回归覆盖仍偏薄 | 现有测试以组件和装配层为主，缺少跨侧栏 / 筛选 / 编辑 / 删除的工作流回归 | 不适合无保护地做较大步 UI 重构 |
 
-## 3. 推荐阅读顺序
+## 4. 下一步重构的主要任务
 
-建议按下面顺序使用这些文档：
+1. 收窄 `workspace` 数据失效范围，并逐步引入局部 cache write-back
+2. 继续拆薄 [`useWeimoEditor()`](../src/features/editor/hooks/use-editor-instance.ts)，把实例管理、交互状态、保存流程继续分开
+3. 继续把 [`memo-card.tsx`](../src/features/workspace/memos/components/memo-card.tsx) 的 state / mutation 编排下沉到行为 hook
+4. 简化 [`tag-picker-tree.tsx`](../src/features/workspace/tags/components/tag-picker-tree.tsx) 的树 / 列表双模式复杂度，并压缩 [`memo-date-filter-panel.tsx`](../src/features/workspace/filters/components/memo-date-filter-panel.tsx) 的分支结构
+5. 收紧共享交互变体、表面 token 和组合输入规范，减少局部样式漂移
+6. 补齐工作台关键流程的回归测试，优先覆盖“筛选 -> 编辑 -> 删除 -> 侧栏联动”和桌面 / 触控分支
 
-1. 先读当前文档，确认整体判断与文档边界
-2. 再读 [架构现状.md](./架构现状.md)，建立对真实实现的认识
-3. 做 UI 或交互工作前先读 [UI规范.md](./UI规范.md)
-4. 需要看当前剩余风险和下一步投入时，再看 [重构路线图.md](./重构路线图.md)
+## 5. 暂时不应重新打开的议题
 
-## 4. 维护约定
+- 不要重新设计 `/login`、`/register` 路由，当前认证入口已经明确固定到首页
+- 不要重新讨论“该用 dialog 还是 sheet”这类基础规则，覆盖层抽象已经成型
+- 不要把第一轮已完成的拆分再回卷成大文件，后续应在现有结构上继续收口
 
-为避免文档继续漂移，后续统一按下面规则维护：
+## 6. 文档导航
 
-- 当前文档只保留高层判断、导航和维护约定，不再回填实现细节
-- 路由、目录结构、运行链路、状态流变化，更新到 [架构现状.md](./架构现状.md)
-- UI 规则、设备映射、已收敛项与剩余偏差，更新到 [UI规范.md](./UI规范.md)
-- 健康度、热点、风险与阶段计划，更新到 [重构路线图.md](./重构路线图.md)
-- 从 `docs/` 中引用源码时，统一使用 `../src/...` 相对路径，避免链接失效
-
-## 5. 当前最重要的结论
-
-如果只保留最关键的几条：
-
-1. 继续把 `type-check`、`lint`、`test` 视作最小绿色基线目标
-2. 继续把重构精力投入 `workspace` 域剩余热点，而不是重新扩散到全项目
-3. 下一步更适合继续推进 cache invalidation 和编辑器内部职责收敛
-4. UI 规范现在应聚焦“剩余收敛项”，不要重复解决已经落地的覆盖层问题
-5. 文档也要像代码一样维持职责边界，避免再次膨胀成单文件总汇
+- [pre-refactor-summary.md](./pre-refactor-summary.md)：总览与结论
+- [架构现状.md](./架构现状.md)：目录、链路、职责和架构问题
+- [UI规范.md](./UI规范.md)：当前 UI 规则、剩余偏差和 UI 类重构重点
+- [重构路线图.md](./重构路线图.md)：下一阶段任务、优先级与完成标准

@@ -26,6 +26,7 @@ export function useKeyboardAvoidance(active: boolean): KeyboardAvoidance {
 
   useEffect(() => {
     if (!active) {
+      setMetrics(null);
       return;
     }
 
@@ -34,13 +35,18 @@ export function useKeyboardAvoidance(active: boolean): KeyboardAvoidance {
       return;
     }
 
+    let rafId = 0;
     const update = () => {
-      setMetrics({ height: vv.height, offsetTop: vv.offsetTop });
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        setMetrics({ height: vv.height, offsetTop: vv.offsetTop });
+      });
     };
     update();
     vv.addEventListener("resize", update);
     vv.addEventListener("scroll", update);
     return () => {
+      cancelAnimationFrame(rafId);
       vv.removeEventListener("resize", update);
       vv.removeEventListener("scroll", update);
     };
@@ -49,15 +55,14 @@ export function useKeyboardAvoidance(active: boolean): KeyboardAvoidance {
   const activeMetrics = active ? metrics : null;
   const availableHeight = activeMetrics?.height ?? null;
 
-  const keyboardInsetBottom =
-    activeMetrics != null && typeof window !== "undefined"
-      ? Math.max(0, window.innerHeight - activeMetrics.offsetTop - activeMetrics.height)
-      : 0;
-
   const isKeyboardOpen =
     availableHeight != null &&
-    typeof window !== "undefined" &&
     availableHeight < window.innerHeight * 0.75;
+
+  const keyboardInsetBottom =
+    activeMetrics != null && isKeyboardOpen
+      ? Math.max(0, window.innerHeight - activeMetrics.offsetTop - activeMetrics.height)
+      : 0;
 
   return { availableHeight, isKeyboardOpen, keyboardInsetBottom };
 }

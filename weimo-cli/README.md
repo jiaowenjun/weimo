@@ -235,6 +235,9 @@ padding = 2
 
 ## 开发约定
 
+- 重构前文档总览见 [`docs/pre-refactor-summary.md`](./docs/pre-refactor-summary.md)
+- 架构现状见 [`docs/架构现状.md`](./docs/架构现状.md)
+- 重构路线图见 [`docs/重构路线图.md`](./docs/重构路线图.md)
 - 快捷键优先级规范见 [`docs/shortcut-priority.md`](./docs/shortcut-priority.md)
 - `Command Dock` 与底栏规范见 [`docs/status-bar-spec.md`](./docs/status-bar-spec.md)
 - 以后凡是修改命令栏、帮助文案、默认键位或底栏提示，先修订文档，再修改实现代码和测试

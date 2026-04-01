@@ -1,17 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { m, useReducedMotion } from "framer-motion";
 import { ArrowRight, PenSquare } from "lucide-react";
 
-import { AuthDialog, type AuthMode } from "@/features/auth/components/auth-dialog";
+import { AuthDialog } from "@/features/auth/components/auth-dialog";
+import { useAuthDialogState } from "@/features/auth/hooks/use-auth-dialog-state";
 import { HomeHeroMock } from "@/features/home/components/home-hero-mock";
 import { Button } from "@/shared/ui/button";
 import { pagePrimaryRevealPreset, pageSecondaryRevealPreset } from "@/shared/motion/presets";
 
 export function HomePageFeature() {
-  const [authMode, setAuthMode] = useState<AuthMode | null>(null);
+  const authDialog = useAuthDialogState();
   const reduceMotion = useReducedMotion();
 
   const primaryMotion = reduceMotion
@@ -55,7 +55,7 @@ export function HomePageFeature() {
                 type="button"
                 size="lg"
                 className="home-hero-action-button w-auto justify-center px-4 text-sm lg:px-6 lg:text-base"
-                onClick={() => setAuthMode("login")}
+                onClick={authDialog.openLogin}
               >
                 登录
                 <ArrowRight />
@@ -65,7 +65,7 @@ export function HomePageFeature() {
                 size="lg"
                 variant="outline"
                 className="home-hero-action-button w-auto justify-center px-4 text-sm lg:px-6 lg:text-base"
-                onClick={() => setAuthMode("register")}
+                onClick={authDialog.openRegister}
               >
                 <PenSquare />
                 注册
@@ -79,9 +79,9 @@ export function HomePageFeature() {
         </section>
       </div>
       <AuthDialog
-        mode={authMode}
-        onClose={() => setAuthMode(null)}
-        onModeChange={setAuthMode}
+        mode={authDialog.mode}
+        onClose={authDialog.close}
+        onModeChange={authDialog.setMode}
       />
     </main>
   );

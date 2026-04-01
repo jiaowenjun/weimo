@@ -37,7 +37,11 @@ export function useRenameTagMutation() {
         setSelectedTag(nextSelectedTag);
       }
 
-      invalidateWorkspace(queryClient);
+      invalidateWorkspace(queryClient, {
+        memos: true,
+        tagTree: true,
+        stats: false,
+      });
     },
   });
 }

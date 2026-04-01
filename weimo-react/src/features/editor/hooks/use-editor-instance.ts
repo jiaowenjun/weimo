@@ -1,51 +1,30 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { type JSONContent, Extension } from "@tiptap/core";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Extension } from "@tiptap/core";
 import { useEditor, useEditorState } from "@tiptap/react";
 
 import { createEditorExtensions } from "@/features/editor/extensions/create-extensions";
+import {
+  editorViewportHeightClass,
+  resolveInitialEditorContent,
+  resolveScrollVariant,
+} from "@/features/editor/lib/editor-presentation";
 import type {
   InteractionContext,
   MarkdownEditorProps,
   UseWeimoEditorResult,
 } from "@/features/editor/model/editor.types";
 
-const EMPTY_EDITOR_DOCUMENT = {
-  type: "doc",
-  content: [{ type: "paragraph" }],
-} satisfies JSONContent;
+function createMutableValue<T>(initialValue: T) {
+  let currentValue = initialValue;
 
-function resolveScrollVariant(
-  mode: MarkdownEditorProps["mode"],
-  scrollVariant?: MarkdownEditorProps["scrollVariant"],
-) {
-  if (scrollVariant) {
-    return scrollVariant;
-  }
-
-  return mode === "composer" ? "composer-inline" : "editor";
-}
-
-function editorViewportHeightClass(
-  scrollVariant: NonNullable<MarkdownEditorProps["scrollVariant"]>,
-  showControls: boolean,
-) {
-  if (scrollVariant === "composer-inline") {
-    return showControls
-      ? "min-h-[120px] max-h-[min(42dvh,22rem)]"
-      : "min-h-[44px]";
-  }
-
-  if (scrollVariant === "composer-dialog") {
-    return "min-h-[160px] max-h-[min(55dvh,30rem)] max-lg:min-h-[100px] max-lg:max-h-[min(28dvh,14rem)]";
-  }
-
-  if (scrollVariant === "editor-embedded") {
-    return "max-h-[min(60dvh,34rem)]";
-  }
-
-  return "min-h-[220px] max-h-[min(60dvh,34rem)] max-lg:min-h-[100px] max-lg:max-h-[min(28dvh,14rem)]";
+  return {
+    get: () => currentValue,
+    set: (nextValue: T) => {
+      currentValue = nextValue;
+    },
+  };
 }
 
 export function useWeimoEditor({
@@ -64,19 +43,18 @@ export function useWeimoEditor({
   onExpandedChange,
   extensions = [],
 }: MarkdownEditorProps): UseWeimoEditorResult {
-  const hasInitialContent = initialContent.trim().length > 0;
-  const initialEditorContent = hasInitialContent
-    ? initialContent
-    : EMPTY_EDITOR_DOCUMENT;
+  const { hasInitialContent, initialEditorContent } = resolveInitialEditorContent(initialContent);
   const [hasFocus, setHasFocus] = useState(autoFocus);
   const [internalExpanded, setInternalExpanded] = useState(autoFocus);
   const [isEmpty, setIsEmpty] = useState(!hasInitialContent);
 
-  const interactionRef = useRef<InteractionContext>({
-    saving,
-    onSave,
-    onCancel,
-  });
+  const [interactionStore] = useState(() =>
+    createMutableValue<InteractionContext>({
+      saving,
+      onSave,
+      onCancel,
+    }),
+  );
   const emptyChangeRef = useRef(onEmptyChange);
   const markdownChangeRef = useRef(onMarkdownChange);
   const reportedEmptyRef = useRef<boolean | null>(null);
@@ -93,15 +71,27 @@ export function useWeimoEditor({
     showControls,
   );
 
-  function setExpanded(nextExpanded: boolean) {
+  const setExpanded = useCallback((nextExpanded: boolean) => {
     onExpandedChange?.(nextExpanded);
     if (expanded === undefined) {
       setInternalExpanded(nextExpanded);
     }
-  }
+  }, [expanded, onExpandedChange]);
 
-  emptyChangeRef.current = onEmptyChange;
-  markdownChangeRef.current = onMarkdownChange;
+  useEffect(() => {
+    interactionStore.set({
+      saving,
+      onSave,
+      onCancel,
+    });
+  }, [interactionStore, onCancel, onSave, saving]);
+
+  useEffect(() => {
+    emptyChangeRef.current = onEmptyChange;
+    markdownChangeRef.current = onMarkdownChange;
+  }, [onEmptyChange, onMarkdownChange]);
+
+  const getInteraction = interactionStore.get;
 
   function syncEmptyState(nextIsEmpty: boolean) {
     setIsEmpty(nextIsEmpty);
@@ -124,7 +114,7 @@ export function useWeimoEditor({
   const editor = useEditor({
     extensions: createEditorExtensions({
       placeholder,
-      getInteraction: () => interactionRef.current,
+      getInteraction,
       extraExtensions: extensions as Extension[],
     }),
     content: initialEditorContent,
@@ -153,15 +143,8 @@ export function useWeimoEditor({
     },
   });
 
-  interactionRef.current = {
-    saving,
-    onSave,
-    onCancel,
-  };
-
   useEffect(() => {
     if (autoFocus && editor) {
-      setExpanded(true);
       editor.commands.focus(autoFocusPosition);
     }
   }, [autoFocus, autoFocusPosition, editor]);

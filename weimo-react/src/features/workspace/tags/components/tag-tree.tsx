@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
+import { FormEvent, useId, useMemo, useRef, useState } from "react";
 import { AnimatePresence, m } from "framer-motion";
 import { ChevronRight, Hash, LoaderCircle, MoreHorizontal, Pencil } from "lucide-react";
 import { toast } from "sonner";
@@ -69,12 +69,8 @@ function TagNode({
 
   const label = node.label || node.tag.split("/").at(-1) || node.tag || "未命名";
   const isSelected = selectedTag === node.tag;
-
-  useEffect(() => {
-    if (hasChildren && containsSelectedTag(node, selectedTag)) {
-      setExpanded(true);
-    }
-  }, [hasChildren, node, selectedTag]);
+  const forcedExpanded = hasChildren && containsSelectedTag(node, selectedTag);
+  const isExpanded = expanded || forcedExpanded;
 
   return (
     <div className="min-w-0 space-y-0.5">
@@ -89,11 +85,11 @@ function TagNode({
             type="button"
             className={tagExpanderButtonClassName}
             onClick={() => setExpanded((current: boolean) => !current)}
-            aria-label={expanded ? `收起标签 ${label}` : `展开标签 ${label}`}
-            aria-expanded={expanded}
+            aria-label={isExpanded ? `收起标签 ${label}` : `展开标签 ${label}`}
+            aria-expanded={isExpanded}
           >
             <m.span
-              animate={{ rotate: expanded ? 90 : 0 }}
+              animate={{ rotate: isExpanded ? 90 : 0 }}
               transition={motionTransition.micro}
               className="flex items-center justify-center"
             >
@@ -154,7 +150,7 @@ function TagNode({
       </div>
 
       <AnimatePresence initial={false}>
-        {expanded ? (
+        {isExpanded ? (
           <m.div
             key={`${node.tag}-children`}
             initial={collapsePreset.initial}

@@ -2,14 +2,7 @@
 
 import { LoginForm } from "@/features/auth/components/login-form";
 import { RegisterForm } from "@/features/auth/components/register-form";
-import { useDeviceCapabilities } from "@/shared/hooks/use-device-capabilities";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/shared/ui/dialog";
-import { ResponsiveBottomSheet } from "@/shared/ui/responsive-sheet-content";
+import { ResponsiveDialog } from "@/shared/ui/responsive-dialog";
 
 export type AuthMode = "login" | "register";
 
@@ -24,7 +17,6 @@ export function AuthDialog({
   onClose,
   onModeChange,
 }: AuthDialogProps) {
-  const { prefersTouchSurface } = useDeviceCapabilities();
   const open = mode !== null;
   const activeMode = mode ?? "login";
   const title = activeMode === "login" ? "登录" : "注册";
@@ -43,24 +35,17 @@ export function AuthDialog({
       <RegisterForm onRequestLogin={() => onModeChange("login")} />
     );
 
-  if (prefersTouchSurface) {
-    return (
-      <ResponsiveBottomSheet open={open} onOpenChange={handleOpenChange} title={title}>
-        <p className="text-lg font-semibold tracking-[-0.03em] text-foreground">{title}</p>
-        <div className="mt-4">{form}</div>
-      </ResponsiveBottomSheet>
-    );
-  }
-
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="w-[min(92vw,26rem)]">
-        <DialogTitle className="text-xl font-semibold tracking-[-0.03em]">
-          {title}
-        </DialogTitle>
-        <DialogDescription className="sr-only">{description}</DialogDescription>
-        {form}
-      </DialogContent>
-    </Dialog>
+    <ResponsiveDialog
+      open={open}
+      onOpenChange={handleOpenChange}
+      title={title}
+      description={description}
+      mobileContentClassName="gap-2"
+      desktopContentClassName="w-[min(92vw,26rem)]"
+      titleClassName="text-xl tracking-[-0.03em]"
+    >
+      {form}
+    </ResponsiveDialog>
   );
 }

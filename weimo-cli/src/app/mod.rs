@@ -13,6 +13,7 @@ use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use ratatui_vi::ViEditor;
 
 pub(crate) mod command;
+mod editing;
 mod layout;
 mod main_focus;
 pub(crate) mod overlay;
@@ -21,7 +22,11 @@ mod preview;
 mod reducer;
 mod results;
 mod screens;
+mod session;
+#[cfg(test)]
+pub(crate) mod test_support;
 mod util;
+mod workspace;
 
 use crate::application::runtime::AppServices;
 #[allow(unused_imports)]
@@ -331,46 +336,14 @@ fn build_memo_list_entries(ids: &[MemoId], memos: &[Memo]) -> Vec<MemoListEntry>
 
 #[cfg(test)]
 mod tests {
-    use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyEventState, KeyModifiers};
-    use url::Url;
+    use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
+    use crate::app::test_support::{app_for_test, key, key_mod, show_editor};
     use crate::application::command::MemoPayload;
     use crate::application::{CommandResult, CommandToken};
     use crate::model::TreeMeta;
 
     use super::*;
-
-    fn app_for_test() -> App {
-        let api = ApiClient::new(Url::parse("http://localhost:8000/").unwrap()).unwrap();
-        App::new_for_test(
-            api,
-            crate::config::AppConfig::default(),
-            AppState::default(),
-        )
-    }
-
-    fn key(code: KeyCode) -> KeyEvent {
-        KeyEvent {
-            code,
-            modifiers: KeyModifiers::empty(),
-            kind: KeyEventKind::Press,
-            state: KeyEventState::empty(),
-        }
-    }
-
-    fn key_mod(code: KeyCode, modifiers: KeyModifiers) -> KeyEvent {
-        KeyEvent {
-            code,
-            modifiers,
-            kind: KeyEventKind::Press,
-            state: KeyEventState::empty(),
-        }
-    }
-
-    fn show_editor(app: &mut App) {
-        app.state.global.screen = Screen::Workspace;
-        app.state.editor.presentation = EditorPresentation::Overlay;
-    }
 
     fn move_command_selection_to(app: &mut App, target: &str, next_key: KeyEvent) {
         let steps = app

@@ -1,5 +1,4 @@
 use anyhow::Result;
-use ratatui_vi::ViEditor;
 
 use crate::application::{Action, RenderFeedback};
 use crate::model::MemoId;
@@ -261,16 +260,7 @@ impl App {
                 };
                 match confirm {
                     super::Confirm::DeleteMemo { id } => self.delete_memo_by_id(id)?,
-                    super::Confirm::DiscardEditor => {
-                        self.state.editor.presentation = EditorPresentation::Hidden;
-                        self.state.main.focus = self.state.editor.return_focus;
-                        if let Some(presentation) = self.state.editor.restore_preview.take() {
-                            self.state.main.preview.presentation = presentation;
-                        }
-                        self.state.editor.vim = ViEditor::default();
-                        self.state.editor.tag_completion.reset();
-                        self.reset_editor_render_cache();
-                    }
+                    super::Confirm::DiscardEditor => self.discard_editor(),
                 }
             }
             Action::ConfirmNo => {

@@ -5,7 +5,7 @@ use ratatui_vi::{ViEffect, ViMode};
 
 use crate::domain::tag_completion;
 
-use super::super::{App, Confirm, EditorPresentation, SaveOnSuccess};
+use super::super::{App, Confirm, SaveOnSuccess};
 
 pub(crate) fn on_key(app: &mut App, key: KeyEvent) -> Result<()> {
     let km = &app.config.keymap.screen.editor;
@@ -17,11 +17,7 @@ pub(crate) fn on_key(app: &mut App, key: KeyEvent) -> Result<()> {
                 .overlays
                 .push_confirm(Confirm::DiscardEditor);
         } else {
-            app.state.editor.presentation = EditorPresentation::Hidden;
-            app.state.main.focus = app.state.editor.return_focus;
-            if let Some(presentation) = app.state.editor.restore_preview.take() {
-                app.state.main.preview.presentation = presentation;
-            }
+            app.exit_editor();
         }
         return Ok(());
     }
@@ -49,13 +45,7 @@ pub(crate) fn on_key(app: &mut App, key: KeyEvent) -> Result<()> {
                 };
                 return app.save_editor();
             }
-            ViEffect::RequestExit => {
-                app.state.editor.presentation = EditorPresentation::Hidden;
-                app.state.main.focus = app.state.editor.return_focus;
-                if let Some(presentation) = app.state.editor.restore_preview.take() {
-                    app.state.main.preview.presentation = presentation;
-                }
-            }
+            ViEffect::RequestExit => app.exit_editor(),
             ViEffect::OpenConfirmDiscard => {
                 app.state
                     .global
@@ -162,38 +152,10 @@ fn apply_tag_completion_text(
 
 #[cfg(test)]
 mod tests {
-    use crossterm::event::{KeyEventKind, KeyEventState, KeyModifiers};
-    use url::Url;
-
-    use crate::api::ApiClient;
-    use crate::app::{AppState, EditorPresentation, Screen};
-    use crate::config;
+    use crate::app::test_support::{app_for_test, key, show_editor};
     use crate::model::TreeMeta;
 
     use super::*;
-
-    fn app_for_test() -> App {
-        let api = ApiClient::new(Url::parse("http://localhost:8000/").unwrap()).unwrap();
-        App::new_for_test(api, config::AppConfig::default(), AppState::default())
-    }
-
-    fn show_editor(app: &mut App) {
-        app.state.global.screen = Screen::Workspace;
-        app.state.editor.presentation = EditorPresentation::Overlay;
-    }
-
-    fn key(code: KeyCode) -> KeyEvent {
-        key_with_modifiers(code, KeyModifiers::empty())
-    }
-
-    fn key_with_modifiers(code: KeyCode, modifiers: KeyModifiers) -> KeyEvent {
-        KeyEvent {
-            code,
-            modifiers,
-            kind: KeyEventKind::Press,
-            state: KeyEventState::empty(),
-        }
-    }
 
     fn sample_tag_meta() -> TreeMeta {
         TreeMeta {

@@ -171,34 +171,14 @@ fn is_blocked_vertical_arrow(key: KeyEvent) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use crossterm::event::{KeyCode, KeyEventKind, KeyEventState, KeyModifiers};
-    use url::Url;
+    use crossterm::event::KeyCode;
 
-    use crate::api::ApiClient;
+    use crate::app::test_support::{app_for_test, key};
     use crate::app::{App, MemoListEntry, PreviewPresentation};
-    use crate::config;
     use crate::keymap::KeyBindings;
     use crate::model::TreeMeta;
 
     use super::*;
-
-    fn app_for_test() -> App {
-        let api = ApiClient::new(Url::parse("http://localhost:8000/").unwrap()).unwrap();
-        App::new_for_test(
-            api,
-            config::AppConfig::default(),
-            crate::app::AppState::default(),
-        )
-    }
-
-    fn key(code: KeyCode) -> KeyEvent {
-        KeyEvent {
-            code,
-            modifiers: KeyModifiers::empty(),
-            kind: KeyEventKind::Press,
-            state: KeyEventState::empty(),
-        }
-    }
 
     fn fill_memos(app: &mut App, len: usize) {
         app.state.main.memos = (0..len)

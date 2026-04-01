@@ -72,37 +72,13 @@ pub(crate) fn on_key(app: &mut App, key: KeyEvent) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use crossterm::event::{KeyCode, KeyEventKind, KeyEventState, KeyModifiers};
-    use url::Url;
+    use crossterm::event::KeyCode;
 
-    use crate::api::ApiClient;
     use crate::app::Effect;
-    use crate::config;
+    use crate::app::test_support::{app_for_test, key};
     use crate::model::TreeMeta;
 
     use super::*;
-
-    fn app_for_test() -> App {
-        let api = ApiClient::new(Url::parse("http://localhost:8000/").unwrap()).unwrap();
-        App::new_for_test(
-            api,
-            config::AppConfig::default(),
-            crate::app::AppState::default(),
-        )
-    }
-
-    fn key(code: KeyCode) -> KeyEvent {
-        key_with_modifiers(code, KeyModifiers::empty())
-    }
-
-    fn key_with_modifiers(code: KeyCode, modifiers: KeyModifiers) -> KeyEvent {
-        KeyEvent {
-            code,
-            modifiers,
-            kind: KeyEventKind::Press,
-            state: KeyEventState::empty(),
-        }
-    }
 
     fn setup_tag_tree(app: &mut App) {
         app.state.main.tag_meta = Some(TreeMeta {

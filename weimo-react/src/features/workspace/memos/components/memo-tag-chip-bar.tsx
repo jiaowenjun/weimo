@@ -30,12 +30,12 @@ export const MemoTagChipBar = React.forwardRef<HTMLDivElement, MemoTagChipBarPro
       <div
         ref={ref}
         className={cn(
-          "mt-4 flex min-w-0 flex-wrap items-center gap-2 pt-3",
+          "flex min-w-0 flex-wrap items-center gap-2 pt-2",
           className,
         )}
         {...props}
       >
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 py-0.5">
           {tags.map((tag) => (
             <button
               key={tag}

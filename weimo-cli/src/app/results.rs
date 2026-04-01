@@ -6,12 +6,11 @@ use crate::domain::memo;
 use crate::model::{Memo, MemoCreate, MemoId};
 
 use super::{
-    build_memo_list_entries, App, EditKind, EditorPresentation, Focus, PreviewPresentation,
-    Screen,
+    App, EditKind, EditorPresentation, Focus, PreviewPresentation, Screen, build_memo_list_entries,
 };
 
 impl App {
-    fn apply_command_result(&mut self, result: CommandResult) -> Result<()> {
+    pub(crate) fn apply_command_result(&mut self, result: CommandResult) -> Result<()> {
         if result.token().epoch != self.command_epoch {
             return Ok(());
         }
@@ -190,7 +189,7 @@ impl App {
         self.clear_status();
     }
 
-    fn logout(&mut self) {
+    pub(crate) fn logout(&mut self) {
         self.bump_command_epoch();
         self.enqueue(Effect::ClearSession);
         self.state.global.screen = Screen::Login;
@@ -233,7 +232,7 @@ impl App {
         self.clear_status();
     }
 
-    fn select_tag(&mut self) -> Result<()> {
+    pub(crate) fn select_tag(&mut self) -> Result<()> {
         let Some(tag) = self.ui.main.tag_state.selected_id().cloned() else {
             return Ok(());
         };
@@ -297,11 +296,11 @@ impl App {
         });
     }
 
-    fn selected_tag_in_list(&self) -> Option<String> {
+    pub(crate) fn selected_tag_in_list(&self) -> Option<String> {
         crate::ui::adapter::tag_tree::selected_tag_id(&self.ui)
     }
 
-    fn rebuild_tag_tree(&mut self, keep_selected: Option<String>) {
+    pub(crate) fn rebuild_tag_tree(&mut self, keep_selected: Option<String>) {
         crate::ui::adapter::tag_tree::rebuild_from_meta(
             &mut self.ui,
             self.state.main.tag_meta.as_ref(),
@@ -359,7 +358,7 @@ impl App {
         }
     }
 
-    fn memos_prev(&mut self) {
+    pub(crate) fn memos_prev(&mut self) {
         let len = self.state.main.memos.len();
         if len == 0 {
             return;
@@ -374,7 +373,7 @@ impl App {
         self.sync_selected_memo_with_selected_row();
     }
 
-    fn memos_next(&mut self) {
+    pub(crate) fn memos_next(&mut self) {
         let len = self.state.main.memos.len();
         if len == 0 {
             return;
@@ -397,12 +396,12 @@ impl App {
         }
     }
 
-    fn open_selected_memo(&mut self) -> Result<()> {
+    pub(crate) fn open_selected_memo(&mut self) -> Result<()> {
         self.sync_selected_memo_with_selected_row();
         Ok(())
     }
 
-    fn start_create_memo(&mut self) {
+    pub(crate) fn start_create_memo(&mut self) {
         self.state.editor.edit_kind = EditKind::Create;
         self.state.editor.return_focus = if self.preview_focus_active() {
             Focus::Preview
@@ -435,7 +434,7 @@ impl App {
         self.close_command_dock();
     }
 
-    fn start_edit_memo(&mut self) {
+    pub(crate) fn start_edit_memo(&mut self) {
         let Some(memo) = self.state.main.memo.as_ref() else {
             return;
         };
@@ -472,7 +471,7 @@ impl App {
         self.close_command_dock();
     }
 
-    fn save_editor(&mut self) -> Result<()> {
+    pub(crate) fn save_editor(&mut self) -> Result<()> {
         let text = self.state.editor.vim.buffer().text();
         let info = memo::parse_content_with_tags(&text);
         match self.state.editor.edit_kind {
@@ -486,7 +485,7 @@ impl App {
         Ok(())
     }
 
-    fn prompt_delete_selected(&mut self) {
+    pub(crate) fn prompt_delete_selected(&mut self) {
         let id = self.state.main.memo.as_ref().map(|m| m.id).or_else(|| {
             self.state
                 .main
@@ -502,16 +501,16 @@ impl App {
             .push_confirm(super::Confirm::DeleteMemo { id });
     }
 
-    fn delete_memo_by_id(&mut self, id: MemoId) -> Result<()> {
+    pub(crate) fn delete_memo_by_id(&mut self, id: MemoId) -> Result<()> {
         self.enqueue(Effect::DeleteMemo { id });
         Ok(())
     }
 
-    fn set_status_err<E: std::fmt::Display>(&mut self, ctx: &str, e: E) {
+    pub(crate) fn set_status_err<E: std::fmt::Display>(&mut self, ctx: &str, e: E) {
         self.set_status_error(format!("{}: {}", ctx, e));
     }
 
-    fn apply_saved_memo_to_local_state(&mut self, id: MemoId, info: &MemoCreate) {
+    pub(crate) fn apply_saved_memo_to_local_state(&mut self, id: MemoId, info: &MemoCreate) {
         if let Some(m) = self.state.main.memo_cache.get_mut(&id) {
             m.content = info.content.clone();
             m.tags = info.tags.clone();

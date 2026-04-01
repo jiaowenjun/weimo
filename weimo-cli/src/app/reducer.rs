@@ -1,13 +1,12 @@
 use anyhow::Result;
-use crossterm::event::KeyCode;
 use ratatui_vi::ViEditor;
 
 use crate::application::{Action, RenderFeedback};
 use crate::model::MemoId;
 
 use super::{
-    palette_input_char, screens, App, EditorPresentation, Focus, PaletteAction,
-    PreviewPresentation, Screen,
+    App, EditorPresentation, Focus, PaletteAction, PreviewPresentation, Screen, palette_input_char,
+    screens,
 };
 
 impl App {
@@ -18,7 +17,7 @@ impl App {
         Ok(())
     }
 
-    fn apply_render_feedback(&mut self, feedback: RenderFeedback) -> Result<()> {
+    pub(crate) fn apply_render_feedback(&mut self, feedback: RenderFeedback) -> Result<()> {
         if let Some(visible_rows) = feedback.memo_list_visible_rows {
             self.layout.main.memo_list_visible_rows = visible_rows;
         }
@@ -65,11 +64,11 @@ impl App {
         self.state.global.command_dock.expanded = true;
     }
 
-    fn close_command_dock(&mut self) {
+    pub(crate) fn close_command_dock(&mut self) {
         self.state.global.command_dock.expanded = false;
     }
 
-    fn restore_tag_highlight_to_selected(&mut self) {
+    pub(crate) fn restore_tag_highlight_to_selected(&mut self) {
         crate::ui::adapter::tag_tree::restore_highlight_to_selected_tag(
             &mut self.ui,
             &self.state.main.selected_tag,
@@ -105,7 +104,7 @@ impl App {
         }
     }
 
-    fn reset_editor_render_cache(&mut self) {
+    pub(crate) fn reset_editor_render_cache(&mut self) {
         self.ui.editor.textarea_cache = ratatui_vi::TextareaCache::default();
     }
 
@@ -130,7 +129,7 @@ impl App {
         self.state.main.focus = focus;
     }
 
-    fn open_memo_preview_overlay(&mut self, id: MemoId) {
+    pub(crate) fn open_memo_preview_overlay(&mut self, id: MemoId) {
         if self.state.main.preview.presentation == PreviewPresentation::Hidden {
             self.state.main.preview.presentation = self.preview_default_presentation();
         }

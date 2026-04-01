@@ -1,4 +1,6 @@
-use crate::model::{Memo, MemoCreate, MemoId, MemoSearchPage, TreeMeta, User, UserCreate, UserLogin};
+use crate::model::{
+    Memo, MemoCreate, MemoId, MemoSearchPage, TreeMeta, User, UserCreate, UserLogin,
+};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct MemoListFilter {

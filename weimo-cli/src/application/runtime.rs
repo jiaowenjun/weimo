@@ -435,7 +435,10 @@ mod tests {
             self.calls
                 .lock()
                 .expect("calls mutex poisoned")
-                .push(format!("search:{tag}:{text}:{}:{page_size}", cursor.unwrap_or("")));
+                .push(format!(
+                    "search:{tag}:{text}:{}:{page_size}",
+                    cursor.unwrap_or("")
+                ));
             Ok(MemoSearchPage {
                 items: vec![],
                 next_cursor: Some("next".to_string()),

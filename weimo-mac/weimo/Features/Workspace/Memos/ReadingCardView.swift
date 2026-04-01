@@ -10,22 +10,24 @@ import MarkdownView
 import SwiftUI
 
 struct ReadingCardView: View {
-    let text: String
-    let timestamp: Date?
+    let memo: ReadingMemo
+    var isDeleting = false
+    var onEdit: (() -> Void)?
+    var onDelete: (() -> Void)?
 
     private var formattedTimestamp: String? {
-        timestamp?.formatted(MemoChineseDateFormat.timestamp)
+        memo.updatedAt.formatted(MemoChineseDateFormat.timestamp)
+    }
+
+    private var showsActions: Bool {
+        onEdit != nil || onDelete != nil
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if let formattedTimestamp {
-                Text(verbatim: formattedTimestamp)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
+        VStack(alignment: .leading, spacing: 16) {
+            header
 
-            MarkdownView(text)
+            MarkdownView(memo.content)
                 .markdownMathRenderingEnabled()
                 .font(.body)
                 .textSelection(.enabled)
@@ -37,6 +39,55 @@ struct ReadingCardView: View {
                 .fill(Color(nsColor: .textBackgroundColor))
                 .strokeBorder(Color(nsColor: .separatorColor), lineWidth: 1)
         }
+    }
+
+    @ViewBuilder
+    private var header: some View {
+        HStack(alignment: .center, spacing: 12) {
+            if let formattedTimestamp {
+                Text(verbatim: formattedTimestamp)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            if isDeleting {
+                ProgressView()
+                    .controlSize(.small)
+            }
+
+            Spacer(minLength: 0)
+
+            if showsActions {
+                ReadingCardActionsMenu(
+                    isDeleting: isDeleting,
+                    onEdit: onEdit,
+                    onDelete: onDelete
+                )
+            }
+        }
+    }
+}
+
+private struct ReadingCardActionsMenu: View {
+    let isDeleting: Bool
+    let onEdit: (() -> Void)?
+    let onDelete: (() -> Void)?
+
+    var body: some View {
+        Menu {
+            if let onEdit {
+                Button("编辑", systemImage: "pencil", action: onEdit)
+            }
+
+            if let onDelete {
+                Button("删除", systemImage: "trash", role: .destructive, action: onDelete)
+            }
+        } label: {
+            Label("更多操作", systemImage: "ellipsis.circle")
+                .labelStyle(.iconOnly)
+        }
+        .disabled(isDeleting)
+        .help(isDeleting ? "删除中…" : "更多操作")
     }
 }
 
@@ -102,10 +153,14 @@ private enum ReadingCardPreviewSamples {
 
 #Preview("Light") {
     ReadingCardView(
-        text: ReadingCardPreviewSamples.markdownSyntaxShowcase,
-        timestamp: Calendar.current.date(
-            from: DateComponents(year: 2026, month: 3, day: 28, hour: 9, minute: 30)
-        ) ?? .now
+        memo: ReadingMemo(
+            id: 1,
+            content: ReadingCardPreviewSamples.markdownSyntaxShowcase,
+            tags: ["写作"],
+            updatedAt: Calendar.current.date(
+                from: DateComponents(year: 2026, month: 3, day: 28, hour: 9, minute: 30)
+            ) ?? .now
+        )
     )
     .padding()
     .frame(maxWidth: 760)
@@ -114,10 +169,14 @@ private enum ReadingCardPreviewSamples {
 
 #Preview("Dark") {
     ReadingCardView(
-        text: ReadingCardPreviewSamples.markdownSyntaxShowcase,
-        timestamp: Calendar.current.date(
-            from: DateComponents(year: 2026, month: 3, day: 28, hour: 9, minute: 30)
-        ) ?? .now
+        memo: ReadingMemo(
+            id: 1,
+            content: ReadingCardPreviewSamples.markdownSyntaxShowcase,
+            tags: ["写作"],
+            updatedAt: Calendar.current.date(
+                from: DateComponents(year: 2026, month: 3, day: 28, hour: 9, minute: 30)
+            ) ?? .now
+        )
     )
     .padding()
     .frame(maxWidth: 760)

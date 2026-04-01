@@ -182,6 +182,8 @@ private struct StubMemoService: MemoService {
     let page: MemoSearchPageDTO
     func search(_ request: MemoSearchRequestDTO) async throws -> MemoSearchPageDTO { page }
     func create(_ request: MemoCreateRequestDTO) async throws -> Int { 0 }
+    func update(id: Int, request: MemoUpdateRequestDTO) async throws -> Int { id }
+    func delete(id: Int) async throws -> Int { id }
 }
 
 private actor MemoRequestRecorder: MemoService {
@@ -199,6 +201,15 @@ private actor MemoRequestRecorder: MemoService {
         _ = request
         return 0
     }
+
+    func update(id: Int, request: MemoUpdateRequestDTO) async throws -> Int {
+        _ = request
+        return id
+    }
+
+    func delete(id: Int) async throws -> Int {
+        id
+    }
 }
 
 private struct PaginatedMemoService: MemoService {
@@ -212,6 +223,15 @@ private struct PaginatedMemoService: MemoService {
     func create(_ request: MemoCreateRequestDTO) async throws -> Int {
         _ = request
         return 0
+    }
+
+    func update(id: Int, request: MemoUpdateRequestDTO) async throws -> Int {
+        _ = request
+        return id
+    }
+
+    func delete(id: Int) async throws -> Int {
+        id
     }
 }
 
@@ -235,6 +255,15 @@ private final class FailThenSucceedMemoService: MemoService {
     func create(_ request: MemoCreateRequestDTO) async throws -> Int {
         _ = request
         return 0
+    }
+
+    func update(id: Int, request: MemoUpdateRequestDTO) async throws -> Int {
+        _ = request
+        return id
+    }
+
+    func delete(id: Int) async throws -> Int {
+        id
     }
 }
 
@@ -265,6 +294,15 @@ private struct GatedMemoService: MemoService {
         _ = request
         return 0
     }
+
+    func update(id: Int, request: MemoUpdateRequestDTO) async throws -> Int {
+        _ = request
+        return id
+    }
+
+    func delete(id: Int) async throws -> Int {
+        id
+    }
 }
 
 private struct UnauthorizedMemoService: MemoService {
@@ -275,6 +313,15 @@ private struct UnauthorizedMemoService: MemoService {
     func create(_ request: MemoCreateRequestDTO) async throws -> Int {
         _ = request
         return 0
+    }
+
+    func update(id: Int, request: MemoUpdateRequestDTO) async throws -> Int {
+        _ = request
+        return id
+    }
+
+    func delete(id: Int) async throws -> Int {
+        id
     }
 }
 

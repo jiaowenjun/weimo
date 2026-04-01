@@ -13,10 +13,6 @@ struct MemoEditorView: View {
 
     @State private var bridge = MarkdownEditorBridge()
 
-    private var formattedCreatedAt: String {
-        store.createdAt.formatted(MemoChineseDateFormat.timestamp)
-    }
-
     private var saveErrorPresented: Binding<Bool> {
         Binding(
             get: { store.saveError != nil },
@@ -31,7 +27,7 @@ struct MemoEditorView: View {
     var body: some View {
         MarkdownTextEditor(text: $store.content, bridge: bridge)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .navigationTitle(formattedCreatedAt)
+            .navigationTitle(store.navigationTitle)
             .toolbar {
                 ToolbarItem(placement: .navigation) {
                     Button(action: onCancel) {

@@ -2,6 +2,11 @@ import SwiftUI
 
 struct ReadingCardsView: View {
     let store: MemoListStore
+    var deletingMemoID: Int?
+    var onEdit: (ReadingMemo) -> Void = { _ in }
+    var onDelete: @MainActor (ReadingMemo) async -> Void = { _ in }
+
+    @State private var memoPendingDeletion: ReadingMemo?
 
     var body: some View {
         ScrollView {
@@ -22,7 +27,16 @@ struct ReadingCardsView: View {
                     } else {
                         LazyVStack(spacing: 20) {
                             ForEach(store.memos) { memo in
-                                ReadingCardView(text: memo.content, timestamp: memo.updatedAt)
+                                ReadingCardView(
+                                    memo: memo,
+                                    isDeleting: deletingMemoID == memo.id,
+                                    onEdit: {
+                                        onEdit(memo)
+                                    },
+                                    onDelete: {
+                                        memoPendingDeletion = memo
+                                    }
+                                )
                                     .onAppear {
                                         loadMoreIfNeeded(for: memo)
                                     }
@@ -43,6 +57,21 @@ struct ReadingCardsView: View {
             .padding(.vertical, 36)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .confirmationDialog(
+            "删除这条笔记？",
+            isPresented: deleteConfirmationPresented,
+            titleVisibility: .visible,
+            presenting: memoPendingDeletion
+        ) { memo in
+            Button("删除", role: .destructive) {
+                Task {
+                    await onDelete(memo)
+                }
+            }
+            Button("取消", role: .cancel) {}
+        } message: { _ in
+            Text("删除后将无法恢复。")
+        }
     }
 
     private func reloadMemos() {
@@ -77,6 +106,17 @@ struct ReadingCardsView: View {
         Task {
             await store.retryLoadMore()
         }
+    }
+
+    private var deleteConfirmationPresented: Binding<Bool> {
+        Binding(
+            get: { memoPendingDeletion != nil },
+            set: { newValue in
+                if !newValue {
+                    memoPendingDeletion = nil
+                }
+            }
+        )
     }
 }
 

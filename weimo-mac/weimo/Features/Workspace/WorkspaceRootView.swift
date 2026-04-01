@@ -44,6 +44,17 @@ private struct WorkspaceRootContentView: View {
 private struct WorkspaceRootLayoutView: View {
     @Bindable var store: WorkspaceStore
 
+    private var deleteErrorPresented: Binding<Bool> {
+        Binding(
+            get: { store.deleteError != nil },
+            set: { newValue in
+                if !newValue {
+                    store.clearDeleteError()
+                }
+            }
+        )
+    }
+
     var body: some View {
         ZStack {
             WindowBackgroundView()
@@ -53,27 +64,39 @@ private struct WorkspaceRootLayoutView: View {
                 SidebarView(store: store.tagSidebarStore)
                     .navigationSplitViewColumnWidth(min: 200, ideal: 240)
             } detail: {
-                if let editorStore = store.composingEditor {
+                if let editorStore = store.memoEditor {
                     MemoEditorView(
                         store: editorStore,
-                        onCancel: store.cancelComposing,
+                        onCancel: store.dismissEditor,
                         onSaved: {
                             await store.handleSaveCompleted()
                         }
                     )
                 } else {
-                    ReadingCardsView(store: store.memoListStore)
+                    ReadingCardsView(
+                        store: store.memoListStore,
+                        deletingMemoID: store.deletingMemoID,
+                        onEdit: store.beginEditing,
+                        onDelete: { memo in
+                            await store.deleteMemo(memo)
+                        }
+                    )
                         .searchable(text: $store.searchText, placement: .toolbar, prompt: "搜索")
                 }
             }
         }
         .toolbar {
-            if !store.isComposingMemo {
+            if !store.isPresentingEditor {
                 ToolbarItem(placement: .primaryAction) {
                     Button("新建", systemImage: "plus", action: store.beginComposing)
                         .help("新建")
                 }
             }
+        }
+        .alert("删除失败", isPresented: deleteErrorPresented) {
+            Button("好", role: .cancel) {}
+        } message: {
+            Text(store.deleteError?.userMessage ?? "")
         }
         .task {
             await store.loadInitialData()

@@ -9,12 +9,15 @@ final class WorkspaceStore {
             memoListStore.updateSearch(searchText)
         }
     }
-    private(set) var composingEditor: MemoEditorStore?
+    private(set) var memoEditor: MemoEditorStore?
+    private(set) var deletingMemoID: Int?
+    private(set) var deleteError: AppError?
 
     let tagSidebarStore: TagSidebarStore
     let memoListStore: MemoListStore
 
     @ObservationIgnored private let memoService: any MemoService
+    @ObservationIgnored private let onUnauthorized: @MainActor @Sendable () async -> Void
 
     init(
         tagService: any TagService,
@@ -22,6 +25,7 @@ final class WorkspaceStore {
         onUnauthorized: @escaping @MainActor @Sendable () async -> Void
     ) {
         self.memoService = memoService
+        self.onUnauthorized = onUnauthorized
 
         let memoListStore = MemoListStore(
             memoService: memoService,
@@ -37,8 +41,8 @@ final class WorkspaceStore {
         )
     }
 
-    var isComposingMemo: Bool {
-        composingEditor != nil
+    var isPresentingEditor: Bool {
+        memoEditor != nil
     }
 
     func loadInitialData() async {
@@ -50,18 +54,57 @@ final class WorkspaceStore {
 
     func beginComposing() {
         let initialTags = tagSidebarStore.selectedTag.isEmpty ? [] : [tagSidebarStore.selectedTag]
-        composingEditor = MemoEditorStore(
+        memoEditor = MemoEditorStore(
             memoService: memoService,
-            initialTags: initialTags
+            initialTags: initialTags,
+            onUnauthorized: onUnauthorized
         )
     }
 
-    func cancelComposing() {
-        composingEditor = nil
+    func beginEditing(_ memo: ReadingMemo) {
+        memoEditor = MemoEditorStore(
+            memoService: memoService,
+            memoID: memo.id,
+            initialContent: memo.content,
+            initialTags: memo.tags,
+            onUnauthorized: onUnauthorized
+        )
+    }
+
+    func dismissEditor() {
+        memoEditor = nil
+    }
+
+    func clearDeleteError() {
+        deleteError = nil
+    }
+
+    func deleteMemo(_ memo: ReadingMemo) async {
+        guard deletingMemoID != memo.id else { return }
+
+        deletingMemoID = memo.id
+        deleteError = nil
+        defer { deletingMemoID = nil }
+
+        do {
+            _ = try await memoService.delete(id: memo.id)
+
+            if memoEditor?.memoID == memo.id {
+                memoEditor = nil
+            }
+
+            await memoListStore.loadFirstPage()
+        } catch {
+            let appError = AppError(from: error, fallback: "删除失败")
+            if appError == .unauthorized {
+                await onUnauthorized()
+            }
+            deleteError = appError
+        }
     }
 
     func handleSaveCompleted() async {
-        composingEditor = nil
+        memoEditor = nil
         await memoListStore.loadFirstPage()
     }
 }

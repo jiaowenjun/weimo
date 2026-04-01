@@ -103,7 +103,10 @@ impl MemoSearchRequest {
             .collect::<Vec<_>>();
         let has_more = start_index.saturating_add(items.len()) < total_count;
         let next_cursor = if has_more {
-            items.last().map(MemoSearchCursor::encode_from_memo).transpose()?
+            items
+                .last()
+                .map(MemoSearchCursor::encode_from_memo)
+                .transpose()?
         } else {
             None
         };
@@ -447,7 +450,14 @@ mod tests {
         ])
         .expect("应能拿到下一页");
 
-        assert_eq!(second_page.items.iter().map(|memo| *memo.id()).collect::<Vec<_>>(), vec![2, 1]);
+        assert_eq!(
+            second_page
+                .items
+                .iter()
+                .map(|memo| *memo.id())
+                .collect::<Vec<_>>(),
+            vec![2, 1]
+        );
         assert!(!second_page.has_more);
         assert!(second_page.next_cursor.is_none());
     }

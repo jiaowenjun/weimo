@@ -1,23 +1,23 @@
 # weimo-mac UI 规范
 
-> 基于 2026-04-01 最新源码整理。  
-> 本文档用于约束继续演进 `weimo-mac` 时的桌面端交互与视觉决策，并同步当前已经完成和尚未完成的收口项。
+> 基于 2026-04-01 最新代码整理。  
+> 本文档用于说明当前桌面端交互已经是什么样、还缺什么，以及下一轮新增功能应该如何落位。
 
 ## 1. 使用方式
 
-- 后续所有桌面端 UI 重构、组件抽象和交互统一，都应以本文档为准
-- 如果现有代码不符合本文档规则，应在重构过程中顺手纠正，而不是继续复制旧分叉
-- 当前文档中的源码链接都从 `docs/` 目录出发，因此统一使用 `../weimo/...`
+- 做 `weimo-mac` 的 UI / 交互改动时，优先以本文档为准
+- 本文档不仅描述“应该怎样”，也描述“当前代码实际怎样”
+- 如果现有实现与本文档不一致，后续改动应顺手收口，而不是继续复制旧分叉
 
-## 2. 顶层三态与过渡规范
+## 2. 当前顶层状态
 
-当前顶层状态只有 3 个：
+当前顶层状态继续保持三态：
 
 - 会话恢复中
 - 未登录
 - 已登录工作台
 
-对应核心实现位于：
+对应实现位于：
 
 - [`AppRootView.swift`](../weimo/App/AppRootView.swift)
 - [`LoginView.swift`](../weimo/Features/Auth/LoginView.swift)
@@ -25,118 +25,200 @@
 
 统一规则：
 
-- 顶层状态保持三态，不要在根层继续扩散更多并列壳层
-- 恢复会话、登录、工作台之间的切换应强调“状态切换”，而不是页面堆叠
-- 恢复态优先表达“正在确认会话”，不要和登录失败、网络错误共用同一种空白布局
-- 未登录态与已登录态可以复用同一视觉语言，但交互密度和焦点必须明显不同
+- 顶层继续保持三态，不再平铺更多根级页面壳层
+- 登录与工作台之间是状态切换，不是层层 push 或 sheet 叠加
+- 恢复态应表达“正在确认会话”，不要和普通空白态混用
 
-## 3. 窗口背景与主壳层规范
+## 3. 当前工作台形态
 
-[`WindowBackgroundView.swift`](../weimo/Shared/UI/WindowBackgroundView.swift) 当前承载了桌面端主要视觉基底，应视为共享表面能力，而不是某个页面的私有装饰。
+当前工作台继续基于 `NavigationSplitView`：
 
-统一规则：
+- 侧栏：用户信息、全部笔记入口、标签树、设置、登出
+- detail：阅读列表或编辑器
 
-- 全局背景语言优先复用 `WindowBackgroundView`
-- 登录页和工作台可以在同一视觉体系内变化，不要各自发明新的背景风格
-- `NavigationSplitView` 仍是工作台默认壳层，不要为了局部功能重建另一套主布局
-- 视觉重点应服务于阅读、筛选和编辑，不要让背景效果压过正文内容
+当前 detail 区只有两个主态：
 
-## 4. 侧栏、工具栏与设置入口规范
-
-当前相关实现主要分布在：
-
-- [`WorkspaceRootView.swift`](../weimo/Features/Workspace/WorkspaceRootView.swift)
-- [`WorkspaceStore.swift`](../weimo/Features/Workspace/WorkspaceStore.swift)
-- [`SidebarView.swift`](../weimo/Features/Workspace/Tags/SidebarView.swift)
-- [`WorkspaceSettingsView.swift`](../weimo/Features/Workspace/Settings/WorkspaceSettingsView.swift)
+- 阅读态：[`ReadingCardsView.swift`](../weimo/Features/Workspace/Memos/ReadingCardsView.swift)
+- 编辑态：[`MemoEditorView.swift`](../weimo/Features/Workspace/Memos/MemoEditorView.swift)
 
 统一规则：
 
-- 侧栏负责导航、过滤、用户信息和全局入口，不承担复杂设置表单
-- “新建”“设置”“登出”这类全局动作应保持稳定位置与稳定命名
-- 关键路径操作不能只靠 hover 暴露
-- 侧栏项、工具栏按钮、列表工具按钮应共享一致的反馈语义，包括选中、禁用、加载与错误
-- 设置入口已经是独立 sheet，后续不要再退回“提示信息 + 占位容器”的过渡形态
+- 工作台保持单一主注意力，不让 detail 区同时承载多个主任务
+- 新增功能优先落在侧栏增强、工具栏增强或 detail 内明确分区，不要把工作台变成多层浮层堆叠
 
-## 5. 提示与反馈规范
+## 4. 当前已经落地的交互
 
-当前可见的反馈形式包括：
+### 4.1 侧栏
 
-- alert
-- inline error
-- sheet
-- loading indicator
+当前侧栏已经稳定支持：
 
-统一规则：
-
-- 阻断式问题才使用 alert，例如登录失败确认、无法继续的保存错误
-- 可恢复、可重试的问题优先使用贴近上下文的 inline error
-- sheet 用于承载一段完整任务，而不是“先放这里”的临时容器
-- 保存、登录、加载更多等异步动作都应明确表达进行中、成功或失败，不让用户猜测当前状态
-
-## 6. 工作台切换与状态同步规范
-
-当前工作台主壳层由 [`WorkspaceStore.swift`](../weimo/Features/Workspace/WorkspaceStore.swift) 编排，标签筛选与 memo 列表分别由 [`TagSidebarStore.swift`](../weimo/Features/Workspace/Tags/TagSidebarStore.swift) 和 [`MemoListStore.swift`](../weimo/Features/Workspace/Memos/MemoListStore.swift) 承载。
+- 显示当前用户
+- 切换“全部笔记”
+- 展示标签树
+- 打开设置
+- 登出
 
 统一规则：
 
-- 标签筛选、搜索、分页继续围绕 `MemoQuery` 收口，不要重新回到 view / store 双侧各持一份状态
-- `WorkspaceRootView` 保持 layout 与依赖接线定位，不重新吸收业务编排
-- 未授权处理继续保持在 store callback 边界，不回退到视图层 `.onChange` 监听 error
-- `NavigationSplitView` 下的阅读态、编辑态、设置态切换必须保持单一主注意力，不让多个任务同时争夺 detail 区
+- 侧栏负责导航、筛选和全局入口
+- 不把复杂表单长期塞进侧栏
+- 侧栏的全局动作保持固定位置和固定命名
 
-## 7. Markdown 编辑器规范
+### 4.2 memo 阅读卡片
 
-当前核心实现位于：
+当前卡片已经支持：
 
-- [`MarkdownTextEditor.swift`](../weimo/Features/Workspace/Memos/MarkdownTextEditor.swift)
-- [`MemoEditorStore.swift`](../weimo/Features/Workspace/Memos/MemoEditorStore.swift)
-- [`MemoEditorView.swift`](../weimo/Features/Workspace/Memos/MemoEditorView.swift)
+- 显示更新时间
+- 渲染 Markdown / 数学公式
+- 右上角操作菜单
+- 从菜单进入编辑
+- 从菜单触发删除确认
 
-统一规则：
+对应实现位于：
 
-- `MarkdownTextEditor` 保持低层 bridge 定位，不继续吸收更多业务状态
-- 格式化按钮、快捷键、保存与取消应围绕“桌面原生编辑体验”来定义，而不是只满足最小可用
-- 保存行为必须明确反馈成功、失败和进行中
-- 新建 memo 的默认标签策略应继续沿用“继承当前选中的 tag”，不要退回隐式占位标签
-- “新建 memo”和“编辑既有 memo”未来是否共用一套 store，需要先定规则再扩功能
-
-## 8. 设置页规范
-
-当前设置相关实现位于：
-
-- [`SidebarView.swift`](../weimo/Features/Workspace/Tags/SidebarView.swift)
-- [`WorkspaceSettingsView.swift`](../weimo/Features/Workspace/Settings/WorkspaceSettingsView.swift)
-
-当前状态：
-
-- 设置入口已经是稳定按钮
-- 设置内容已经进入独立 sheet
-- 当前页面只承载账户信息、工作台说明和当前状态说明
+- [`ReadingCardsView.swift`](../weimo/Features/Workspace/Memos/ReadingCardsView.swift)
+- [`ReadingCardView.swift`](../weimo/Features/Workspace/Memos/ReadingCardView.swift)
 
 统一规则：
 
-- 设置页已经从“占位入口”升级为真实域，后续能力都应继续往这里收口
-- 在信息架构未补全前，不做大规模视觉细化
-- 设置项应逐步区分为：全局偏好、账号资料、实验/调试能力
-- 不要把“未来规划说明”长期保留为设置页主体内容
+- 卡片操作入口现在已经是正式能力，不再视为临时功能
+- 删除动作必须带确认
+- 删除中的反馈应贴近卡片，而不是只在远处提示
 
-## 9. 当前仍需收敛的偏差项
+### 4.3 编辑器
 
-以下是当前源码里仍然值得继续收敛的部分。
+当前编辑器已经支持：
 
-### 9.1 设置页已独立，但信息架构还偏薄
+- 新建 / 编辑复用同一套 UI
+- 粗体 / 斜体工具按钮
+- `Command + Return` 保存
+- 保存失败 alert
+- 取消返回工作台
 
-[`WorkspaceSettingsView.swift`](../weimo/Features/Workspace/Settings/WorkspaceSettingsView.swift) 目前解决了入口与承载容器问题，但还没有真正进入偏好项、快捷键、主题、实验开关等真实能力。
+统一规则：
 
-### 9.2 既有 memo 编辑 / 删除已接入，但交互仍可继续打磨
+- 编辑器继续围绕“桌面原生写作”打磨，不把它当成简单 textarea
+- 新建 / 编辑继续共用一套编辑器，不拆成两份几乎相同的界面
+- 保存反馈必须清楚表达进行中 / 失败
 
-当前卡片已经提供编辑与删除入口，删除前也有确认动作，桌面工作流已闭环；后续更值得继续打磨的是快捷键、一致的状态反馈，以及更适合 macOS 的批量 / 多选交互。
+## 5. 当前仍明显缺失的工作台能力
 
-### 9.3 标签管理仍未成为一个正式功能域
+从当前代码看，最明显的 UI / 交互缺口有 5 类。
 
-标签树已经稳定承担过滤职责，但标签编辑、重命名、管理入口仍缺失，后续补能力时不要把它临时塞进现有侧栏树节点交互。
+### 5.1 没有注册入口和注册界面
 
-### 9.4 桌面端快捷键与编辑体验仍可继续加强
+当前登录页只有登录，没有任何注册入口，也没有“切换到注册”的流程。
 
-当前登录页已经用了默认提交和取消快捷键，但工作台和编辑器层面的桌面原生快捷键还没有系统化落点。
+这意味着“未登录用户从零进入产品”的路径在 Mac 端还是断的。
+
+### 5.2 没有标签管理交互
+
+当前标签树只承担过滤职责，没有：
+
+- 重命名入口
+- 管理入口
+- 批量整理入口
+- 标签变更后的明确反馈
+
+后续新增标签管理时，应把它设计成正式功能域，而不是临时塞进树节点 hover 菜单。
+
+### 5.3 没有统计面板与日期过滤
+
+当前工作台没有：
+
+- stats 面板
+- 活跃天数 / 笔记数等概览
+- 日期过滤入口
+- 当前筛选摘要
+
+这会限制工作台的信息密度，也让已有搜索 / 标签筛选能力不够完整。
+
+### 5.4 设置页还是信息说明，不是偏好页
+
+[`WorkspaceSettingsView.swift`](../weimo/Features/Workspace/Settings/WorkspaceSettingsView.swift) 现在只是“独立承载容器”，还没有真正进入偏好设置阶段。
+
+优先应考虑的真实设置项：
+
+- 主题偏好：浅色 / 深色 / 跟随系统
+- 快捷键帮助或相关开关
+- 实验 / 调试能力
+- 与工作台行为相关的持久化偏好
+
+### 5.5 桌面端命令体系仍然偏弱
+
+当前代码里的快捷键只覆盖：
+
+- 登录页取消
+- 登录页默认提交
+- 编辑器保存
+
+还没有：
+
+- `Commands`
+- 全局菜单命令
+- 新建 memo 快捷键
+- 打开设置快捷键
+- 聚焦搜索快捷键
+- 关闭编辑器 / 放弃修改规则
+
+## 6. 新增功能的推荐落位
+
+为了避免下一轮功能扩展把工作台重新做乱，建议按下面方式落位。
+
+### 6.1 注册流程
+
+推荐落位：
+
+- 在登录页增加明确的“注册”入口
+- 使用独立 `RegisterStore` 和独立视图
+- 与登录保持同一视觉语言，但不要把两个表单硬塞在同一层里失去焦点
+
+### 6.2 标签管理
+
+推荐落位：
+
+- 在侧栏或设置中提供清晰入口
+- 重命名应明确影响当前选中标签和 memo 列表
+- 不建议一开始就做复杂多选；先把单标签重命名闭环打通
+
+### 6.3 统计面板与日期过滤
+
+推荐落位：
+
+- 统计面板放在侧栏上部或标签树之前
+- 日期过滤应进入 `MemoQuery` / `MemoSearchRequestDTO`，不是视图层私有状态
+- 当前筛选条件应有明确可见的摘要或 chips
+
+### 6.4 设置页真实偏好
+
+推荐落位：
+
+- 继续保留独立 sheet
+- 设置页内部分区为：外观、工作台、实验 / 调试、账户
+- 不要再把“未来规划说明”作为页面主体内容
+
+## 7. 当前最值得继续收敛的偏差项
+
+### 7.1 编辑器取消仍然太轻
+
+当前取消会直接关闭编辑器，没有未保存改动提示。后续需要决定：
+
+- 是否加脏状态
+- 是否在取消时二次确认
+- 是否支持自动保存草稿
+
+### 7.2 删除流程已闭环，但还不够桌面化
+
+当前已经有确认和失败提示，但还缺：
+
+- 更明确的成功反馈
+- 是否支持撤销
+- 多选删除前提下的统一反馈模型
+
+### 7.3 当前工作台还是“列表 + 编辑器”，缺少工作台增强信息
+
+这不是 bug，但会限制产品下一阶段成长。后续 stats、date filter、active filters 一旦补上，整个工作台的产品感会明显提升。
+
+### 7.4 主题能力目前完全缺席
+
+React 端已经有主题偏好实现，Mac 端还没有真正的主题偏好入口。后续应把这件事视为真实功能，不只是视觉微调。

@@ -36,8 +36,9 @@ export function MemoTagBar({
       <Button
         type="button"
         size="icon"
+        variant="ghost"
         aria-label={saveAriaLabel}
-        className="h-8 w-8 shadow-[0_16px_40px_-24px_rgba(153,81,31,0.62)]"
+        className="h-8 w-8"
         onMouseDown={(event) => event.preventDefault()}
         onClick={onSave}
         disabled={saving}

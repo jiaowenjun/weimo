@@ -1,6 +1,6 @@
 import Foundation
 
-enum AppError: Error, Equatable, Sendable {
+nonisolated enum AppError: Error, Equatable, Sendable {
     case unauthorized
     case forbidden
     case notFound

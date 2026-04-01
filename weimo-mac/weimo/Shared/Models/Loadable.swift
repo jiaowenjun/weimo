@@ -1,4 +1,4 @@
-enum Loadable<Value> {
+nonisolated enum Loadable<Value> {
     case idle
     case loading
     case loaded(Value)

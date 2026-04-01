@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct TokenResponse: Codable, Equatable, Sendable {
+nonisolated struct TokenResponse: Codable, Equatable, Sendable {
     let token: String
     let tokenType: String
 

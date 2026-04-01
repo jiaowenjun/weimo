@@ -1,6 +1,6 @@
 import Foundation
 
-struct ReadingMemo: Identifiable, Equatable, Sendable {
+nonisolated struct ReadingMemo: Identifiable, Equatable, Sendable {
     let id: Int
     let content: String
     let tags: [String]

@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct CurrentUser: Codable, Equatable, Sendable {
+nonisolated struct CurrentUser: Codable, Equatable, Sendable {
     let username: String
     let nickname: String
 

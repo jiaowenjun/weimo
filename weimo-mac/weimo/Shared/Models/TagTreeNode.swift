@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct TagTreeNode: Identifiable, Equatable, Sendable {
+nonisolated struct TagTreeNode: Identifiable, Equatable, Sendable {
     let path: String
     let label: String?
     let children: [TagTreeNode]?

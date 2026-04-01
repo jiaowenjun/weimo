@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct MemoSearchPageDTO: Decodable, Equatable, Sendable {
+nonisolated struct MemoSearchPageDTO: Decodable, Equatable, Sendable {
     let items: [MemoDTO]
     let nextCursor: String?
     let hasMore: Bool

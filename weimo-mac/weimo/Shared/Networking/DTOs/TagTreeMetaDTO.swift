@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct TagTreeMetaDTO: Codable, Equatable, Sendable {
+nonisolated struct TagTreeMetaDTO: Codable, Equatable, Sendable {
     let label: String
     let tag: String
     let itemCount: Int

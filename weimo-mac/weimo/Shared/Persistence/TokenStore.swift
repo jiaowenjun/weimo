@@ -6,22 +6,23 @@ protocol TokenStore: Sendable {
     func clear() async
 }
 
-actor InMemoryTokenStore: TokenStore {
+nonisolated final class InMemoryTokenStore: TokenStore, @unchecked Sendable {
     private var token: String?
+    private let lock = NSLock()
 
-    init(token: String? = nil) {
+    nonisolated init(token: String? = nil) {
         self.token = token
     }
 
     func load() -> String? {
-        token
+        lock.withLock { token }
     }
 
     func save(token: String) {
-        self.token = token
+        lock.withLock { self.token = token }
     }
 
     func clear() {
-        token = nil
+        lock.withLock { token = nil }
     }
 }

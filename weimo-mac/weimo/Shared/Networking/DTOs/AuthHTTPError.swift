@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct AuthHTTPError: Error, Equatable {
+nonisolated struct AuthHTTPError: Error, Equatable, Sendable {
     let statusCode: Int
     let data: Data
 }

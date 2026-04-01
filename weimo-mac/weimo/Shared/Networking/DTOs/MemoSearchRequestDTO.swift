@@ -1,10 +1,10 @@
 import Foundation
 
-struct MemoTextFilter: Encodable, Equatable, Sendable {
+nonisolated struct MemoTextFilter: Encodable, Equatable, Sendable {
     let contains: String
 }
 
-struct MemoSearchRequestDTO: Encodable, Equatable, Sendable {
+nonisolated struct MemoSearchRequestDTO: Encodable, Equatable, Sendable {
     let pageSize: Int?
     let tag: String?
     let cursor: String?

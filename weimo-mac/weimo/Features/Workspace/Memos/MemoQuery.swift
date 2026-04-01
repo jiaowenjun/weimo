@@ -1,6 +1,6 @@
 import Foundation
 
-struct MemoQuery: Equatable, Sendable {
+nonisolated struct MemoQuery: Equatable, Sendable {
     static let defaultPageSize = 8
 
     var selectedTag: String = ""

@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct LoginRequest: Codable, Equatable, Sendable {
+nonisolated struct LoginRequest: Codable, Equatable, Sendable {
     let username: String
     let password: String
 }

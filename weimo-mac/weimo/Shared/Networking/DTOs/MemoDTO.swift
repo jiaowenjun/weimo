@@ -1,6 +1,6 @@
 import Foundation
 
-struct MemoDTO: Decodable, Equatable, Sendable {
+nonisolated struct MemoDTO: Decodable, Equatable, Sendable {
     let id: Int
     let ctUTC: [Int]
     let mtUTC: [Int]

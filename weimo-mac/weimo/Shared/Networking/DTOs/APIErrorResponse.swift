@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct APIErrorResponse: Codable, Equatable, Sendable {
+nonisolated struct APIErrorResponse: Codable, Equatable, Sendable {
     let error: String?
     let message: String?
 }

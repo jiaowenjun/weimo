@@ -1,14 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { AnimatePresence, m } from "framer-motion";
+import { useMemo } from "react";
 
 import { Skeleton } from "@/shared/ui/skeleton";
-import type { TagTree as TagTreeNode } from "@/features/workspace/model/workspace.types";
-import { TagRow } from "@/features/workspace/tags/components/tag-row";
+import { TagPickerList } from "@/features/workspace/tags/components/tag-picker-list";
+import { TagPickerNode } from "@/features/workspace/tags/components/tag-picker-node";
 import { useTagTreeQuery } from "@/features/workspace/tags/query/use-tag-tree-query";
-import { collapsePreset } from "@/shared/motion/presets";
-import { flattenTagTree, resolveTagLabel } from "@/features/workspace/tags/lib/tag-tree";
+import { flattenTagTree } from "@/features/workspace/tags/lib/tag-tree";
 
 export type TagPickerViewMode = "list" | "tree";
 
@@ -19,77 +17,16 @@ export interface TagPickerTreeProps {
   viewMode?: TagPickerViewMode;
 }
 
-function TagPickerNode({
-  node,
-  depth = 0,
-  onPickTag,
-  excludeSet,
-}: {
-  node: TagTreeNode;
-  depth?: number;
-  onPickTag: (tag: string) => void;
-  excludeSet: ReadonlySet<string>;
-}) {
-  const hasChildren = node.children.length > 0;
-  const [expanded, setExpanded] = useState(false);
-
-  const label = resolveTagLabel(node);
-  const excluded = excludeSet.has(node.tag);
-
-  return (
-    <div className="min-w-0 space-y-0.5">
-      <TagRow
-        label={label}
-        depth={depth}
-        state={excluded ? "disabled" : "default"}
-        hasChildren={hasChildren}
-        expanded={expanded}
-        onToggle={() => setExpanded((current) => !current)}
-        onSelect={() => {
-          if (!excluded) {
-            onPickTag(node.tag);
-          }
-        }}
-      />
-
-      <AnimatePresence initial={false}>
-        {expanded ? (
-          <m.div
-            key={`${node.tag}-children`}
-            initial={collapsePreset.initial}
-            animate={collapsePreset.animate}
-            exit={collapsePreset.exit}
-            transition={collapsePreset.transition}
-            className="min-w-0 overflow-hidden"
-          >
-            <div className="min-w-0 space-y-0.5">
-              {node.children.map((child) => (
-                <TagPickerNode
-                  key={child.tag}
-                  node={child}
-                  depth={depth + 1}
-                  onPickTag={onPickTag}
-                  excludeSet={excludeSet}
-                />
-              ))}
-            </div>
-          </m.div>
-        ) : null}
-      </AnimatePresence>
-    </div>
-  );
-}
-
 export function TagPickerTree({
   onPickTag,
   excludeTags = [],
   viewMode = "list",
 }: TagPickerTreeProps) {
   const { data, isLoading } = useTagTreeQuery();
-  const excludeSet = new Set(excludeTags);
+  const excludeSet = useMemo(() => new Set(excludeTags), [excludeTags]);
 
-  const flatNodes = useMemo(
-    () => (data ? flattenTagTree(data.children) : []),
+  const flatTags = useMemo(
+    () => (data ? flattenTagTree(data.children).map((node) => node.tag) : []),
     [data],
   );
 
@@ -117,24 +54,11 @@ export function TagPickerTree({
       ) : null}
 
       {!isLoading && data && viewMode === "list" ? (
-        <div className="min-w-0 space-y-0.5">
-          {flatNodes.map((node) => {
-            const excluded = excludeSet.has(node.tag);
-            return (
-              <TagRow
-                key={node.tag}
-                label={node.tag}
-                state={excluded ? "disabled" : "default"}
-                hasChildren={false}
-                onSelect={() => {
-                  if (!excluded) {
-                    onPickTag(node.tag);
-                  }
-                }}
-              />
-            );
-          })}
-        </div>
+        <TagPickerList
+          tags={flatTags}
+          excludeSet={excludeSet}
+          onPickTag={onPickTag}
+        />
       ) : null}
 
       {!isLoading && !data ? (

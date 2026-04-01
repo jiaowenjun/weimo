@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { renameTag } from "@/features/workspace/tags/api/tag.service";
+import { renameMemoTagInCache } from "@/features/workspace/memos/query/memo-cache";
 import { invalidateWorkspace } from "@/features/workspace/query/invalidate-workspace";
 import { useWorkspaceFilterStore } from "@/features/workspace/store/filter.store";
 
@@ -37,8 +38,10 @@ export function useRenameTagMutation() {
         setSelectedTag(nextSelectedTag);
       }
 
+      renameMemoTagInCache(queryClient, oldTag, newTag);
+
       invalidateWorkspace(queryClient, {
-        memos: true,
+        memos: false,
         tagTree: true,
         stats: false,
       });

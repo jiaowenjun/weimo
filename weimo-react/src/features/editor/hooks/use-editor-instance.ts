@@ -1,11 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Extension } from "@tiptap/core";
-import { useEditor, useEditorState } from "@tiptap/react";
+import { useEditor } from "@tiptap/react";
 
 import { useEditorChangeReporting } from "@/features/editor/hooks/use-editor-change-reporting";
+import { useEditorExpansionState } from "@/features/editor/hooks/use-editor-expansion-state";
 import { useEditorInteractionStore } from "@/features/editor/hooks/use-editor-interaction-store";
+import { useEditorToolbarState } from "@/features/editor/hooks/use-editor-toolbar-state";
 import { createEditorExtensions } from "@/features/editor/extensions/create-extensions";
 import {
   editorViewportHeightClass,
@@ -35,7 +37,6 @@ export function useWeimoEditor({
 }: MarkdownEditorProps): UseWeimoEditorResult {
   const { hasInitialContent, initialEditorContent } = resolveInitialEditorContent(initialContent);
   const [hasFocus, setHasFocus] = useState(autoFocus);
-  const [internalExpanded, setInternalExpanded] = useState(autoFocus);
   const [isEmpty, setIsEmpty] = useState(!hasInitialContent);
   const editorRootRef = useRef<HTMLDivElement>(null);
   const editorViewportRef = useRef<HTMLDivElement>(null);
@@ -50,21 +51,18 @@ export function useWeimoEditor({
     setIsEmpty,
   });
 
-  const isComposer = mode === "composer";
-  const isExpanded = mode === "editor" ? true : (expanded ?? internalExpanded);
-  const showControls = mode === "editor" || isExpanded || !isEmpty;
+  const { isComposer, isExpanded, showControls, setExpanded } = useEditorExpansionState({
+    autoFocus,
+    expanded,
+    mode,
+    isEmpty,
+    onExpandedChange,
+  });
   const resolvedScrollVariant = resolveScrollVariant(mode, scrollVariant);
   const viewportHeightClass = editorViewportHeightClass(
     resolvedScrollVariant,
     showControls,
   );
-
-  const setExpanded = useCallback((nextExpanded: boolean) => {
-    onExpandedChange?.(nextExpanded);
-    if (expanded === undefined) {
-      setInternalExpanded(nextExpanded);
-    }
-  }, [expanded, onExpandedChange]);
 
   const editor = useEditor({
     extensions: createEditorExtensions({
@@ -104,17 +102,7 @@ export function useWeimoEditor({
     }
   }, [autoFocus, autoFocusPosition, editor]);
 
-  const toolbarState = useEditorState({
-    editor,
-    selector: ({ editor: current }) =>
-      current
-        ? {
-            bold: current.isActive("bold"),
-            italic: current.isActive("italic"),
-            code: current.isActive("code"),
-          }
-        : null,
-  });
+  const toolbarState = useEditorToolbarState(editor);
 
   function handleSaveClick() {
     if (!editor || saving) return;

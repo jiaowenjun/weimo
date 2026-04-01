@@ -2,20 +2,15 @@
 
 import { CalendarRange } from "lucide-react";
 
+import { MemoDateFilterInput } from "@/features/workspace/filters/components/memo-date-filter-input";
+import { MemoDateFilterQuickActions } from "@/features/workspace/filters/components/memo-date-filter-quick-actions";
 import {
-  popupChipClassName,
   popupClearActionClassName,
   popupInsetSummaryClassName,
   popupSegmentedGroupClassName,
   popupTitleClassName,
   popupTitleRowClassName,
 } from "@/shared/ui/popup-styles";
-import { Input } from "@/shared/ui/input";
-import {
-  formatLocalDateInputValue,
-  formatLocalMonthInputValue,
-  formatLocalYearInputValue,
-} from "@/features/workspace/filters/lib/date-filter";
 import { cn } from "@/infra/utils/cn";
 import type { MemoDateFilterMode } from "@/features/workspace/store/filter.store";
 
@@ -37,34 +32,6 @@ export function MemoDateFilterPanel({
   onClearDateFilter,
 }: MemoDateFilterPanelProps) {
   const hasDateFilter = dateLabel.length > 0;
-
-  const dateInput =
-    dateMode === "day" ? (
-      <Input
-        type="date"
-        value={dateValue}
-        onChange={(event) => onDateValueChange(event.target.value)}
-        className="box-border h-11 max-w-full min-w-0 border-border/80 bg-background/80"
-      />
-    ) : dateMode === "month" ? (
-      <Input
-        type="month"
-        value={dateValue}
-        onChange={(event) => onDateValueChange(event.target.value)}
-        className="box-border h-11 max-w-full min-w-0 border-border/80 bg-background/80"
-      />
-    ) : (
-      <Input
-        type="text"
-        inputMode="numeric"
-        placeholder="2026"
-        value={dateValue}
-        onChange={(event) =>
-          onDateValueChange(event.target.value.replace(/\D/g, "").slice(0, 4))
-        }
-        className="box-border h-11 max-w-full min-w-0 border-border/80 bg-background/80"
-      />
-    );
 
   return (
     <div className="min-w-0 max-w-full space-y-4 overflow-x-hidden">
@@ -104,39 +71,15 @@ export function MemoDateFilterPanel({
       </div>
 
       <div className="min-w-0 space-y-3">
-        {dateInput}
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              onDateModeChange("day");
-              onDateValueChange(formatLocalDateInputValue());
-            }}
-            className={popupChipClassName}
-          >
-            今天
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              onDateModeChange("month");
-              onDateValueChange(formatLocalMonthInputValue());
-            }}
-            className={popupChipClassName}
-          >
-            本月
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              onDateModeChange("year");
-              onDateValueChange(formatLocalYearInputValue());
-            }}
-            className={popupChipClassName}
-          >
-            今年
-          </button>
-        </div>
+        <MemoDateFilterInput
+          dateMode={dateMode}
+          dateValue={dateValue}
+          onDateValueChange={onDateValueChange}
+        />
+        <MemoDateFilterQuickActions
+          onDateModeChange={onDateModeChange}
+          onDateValueChange={onDateValueChange}
+        />
       </div>
 
       {hasDateFilter ? (

@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 import { Toaster } from "sonner";
 
 import { useResolvedTheme } from "@/features/preferences/hooks/use-resolved-theme";
-import { useSessionStore } from "@/features/auth/store/session.store";
 import { createQueryClient } from "@/infra/query/create-query-client";
 
 function ThemeSync() {
@@ -21,19 +20,6 @@ function ThemeSync() {
   return null;
 }
 
-function EnsureHydrated() {
-  const hydrated = useSessionStore((state) => state.hydrated);
-  const setHydrated = useSessionStore((state) => state.setHydrated);
-
-  useEffect(() => {
-    if (!hydrated) {
-      setHydrated(true);
-    }
-  }, [hydrated, setHydrated]);
-
-  return null;
-}
-
 export function AppProviders({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(() => createQueryClient());
 
@@ -41,7 +27,6 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <LazyMotion features={domAnimation}>
         <MotionConfig reducedMotion="user">
-          <EnsureHydrated />
           <ThemeSync />
           {children}
           <Toaster

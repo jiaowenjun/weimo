@@ -26,7 +26,6 @@ export function useKeyboardAvoidance(active: boolean): KeyboardAvoidance {
 
   useEffect(() => {
     if (!active) {
-      setMetrics(null);
       return;
     }
 

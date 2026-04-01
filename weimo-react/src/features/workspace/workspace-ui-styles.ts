@@ -42,6 +42,3 @@ export const workspaceSidebarNavItemVariants = cva(
     },
   },
 );
-
-export const workspaceSearchFieldShellClassName =
-  "flex min-w-0 items-center rounded-full border border-border/70 bg-panel-soft/82 px-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] transition-interactive-colors focus-within:ring-2 focus-within:ring-ring";

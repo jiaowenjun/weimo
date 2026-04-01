@@ -2,17 +2,16 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { useSessionStore } from "@/features/auth/store/session.store";
+import { useAuthQueryEnabled } from "@/features/auth/hooks/use-auth-query-enabled";
 import { getWorkspaceStats } from "@/features/workspace/stats/api/stats.service";
 import { workspaceKeys } from "@/features/workspace/query/workspace.keys";
 
 export function useWorkspaceStatsQuery(enabled = true) {
-  const token = useSessionStore((state) => state.accessToken);
-  const hydrated = useSessionStore((state) => state.hydrated);
+  const queryEnabled = useAuthQueryEnabled(enabled);
 
   return useQuery({
     queryKey: workspaceKeys.stats(),
     queryFn: getWorkspaceStats,
-    enabled: enabled && hydrated && Boolean(token),
+    enabled: queryEnabled,
   });
 }

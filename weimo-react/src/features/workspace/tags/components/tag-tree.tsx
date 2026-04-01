@@ -1,33 +1,15 @@
 "use client";
 
-import { FormEvent, useId, useMemo, useRef, useState } from "react";
-import { AnimatePresence, m } from "framer-motion";
-import { ChevronRight, Hash, LoaderCircle, MoreHorizontal, Pencil } from "lucide-react";
+import { FormEvent, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { Button } from "@/shared/ui/button";
-import { smallIconButtonVariants } from "@/shared/ui/interactive-styles";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/shared/ui/dropdown-menu";
-import { Input } from "@/shared/ui/input";
-import { ResponsiveDialog } from "@/shared/ui/responsive-dialog";
 import { Skeleton } from "@/shared/ui/skeleton";
 import type { TagTree as TagTreeNode } from "@/features/workspace/model/workspace.types";
-import {
-  tagExpanderButtonClassName,
-  tagListItemVariants,
-  tagStaticIconClassName,
-} from "@/features/workspace/tags/components/tag-item-styles";
+import { TagRenameDialog } from "@/features/workspace/tags/components/tag-rename-dialog";
+import { TagTreeNodeItem } from "@/features/workspace/tags/components/tag-tree-node";
 import { useRenameTagMutation } from "@/features/workspace/tags/query/use-rename-tag-mutation";
 import { useTagTreeQuery } from "@/features/workspace/tags/query/use-tag-tree-query";
-import { useWorkspaceFilterStore } from "@/features/workspace/store/filter.store";
 import { toUserMessage } from "@/infra/utils/error";
-import { collapsePreset, motionTransition } from "@/shared/motion/presets";
-import { cn } from "@/infra/utils/cn";
 
 interface RenameDialogState {
   oldTag: string;
@@ -35,153 +17,9 @@ interface RenameDialogState {
   fieldError: string;
 }
 
-function containsSelectedTag(node: TagTreeNode, selectedTag: string): boolean {
-  if (!selectedTag) {
-    return false;
-  }
-
-  if (node.tag === selectedTag) {
-    return true;
-  }
-
-  return node.children.some((child) => containsSelectedTag(child, selectedTag));
-}
-
-function TagNode({
-  node,
-  depth = 0,
-  onSelectTag,
-  onStartRename,
-}: {
-  node: TagTreeNode;
-  depth?: number;
-  onSelectTag?: () => void;
-  onStartRename: (node: TagTreeNode) => void;
-}) {
-  const selectedTag = useWorkspaceFilterStore((state) => state.selectedTag);
-  const setSelectedTag = useWorkspaceFilterStore((state) => state.setSelectedTag);
-  const hasChildren = node.children.length > 0;
-  const menuTriggerRef = useRef<HTMLButtonElement>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [expanded, setExpanded] = useState(() =>
-    hasChildren ? containsSelectedTag(node, selectedTag) : false,
-  );
-
-  const label = node.label || node.tag.split("/").at(-1) || node.tag || "未命名";
-  const isSelected = selectedTag === node.tag;
-  const forcedExpanded = hasChildren && containsSelectedTag(node, selectedTag);
-  const isExpanded = expanded || forcedExpanded;
-
-  return (
-    <div className="min-w-0 space-y-0.5">
-      <div
-        className={cn(
-          tagListItemVariants({ state: isSelected ? "selected" : "default" }),
-        )}
-        style={{ paddingLeft: `${depth * 14 + 8}px` }}
-      >
-        {hasChildren ? (
-          <button
-            type="button"
-            className={tagExpanderButtonClassName}
-            onClick={() => setExpanded((current: boolean) => !current)}
-            aria-label={isExpanded ? `收起标签 ${label}` : `展开标签 ${label}`}
-            aria-expanded={isExpanded}
-          >
-            <m.span
-              animate={{ rotate: isExpanded ? 90 : 0 }}
-              transition={motionTransition.micro}
-              className="flex items-center justify-center"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </m.span>
-          </button>
-        ) : (
-          <span className={tagStaticIconClassName}>
-            <Hash className="h-3.5 w-3.5" />
-          </span>
-        )}
-        <button
-          type="button"
-          className="min-w-0 flex-1 truncate text-left"
-          onClick={() => {
-            setSelectedTag(node.tag);
-            onSelectTag?.();
-          }}
-        >
-          {label}
-        </button>
-
-        <div className="ml-auto flex h-8 shrink-0 items-center justify-end gap-1">
-          <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen} modal={false}>
-            <DropdownMenuTrigger asChild>
-              <Button
-                ref={menuTriggerRef}
-                type="button"
-                size="icon"
-                variant="ghost"
-                className={smallIconButtonVariants()}
-                aria-label={`打开标签 ${label} 的菜单`}
-                onClick={(event) => event.stopPropagation()}
-              >
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="end"
-              className="w-44"
-              onCloseAutoFocus={(event) => {
-                event.preventDefault();
-                menuTriggerRef.current?.focus({ preventScroll: true });
-              }}
-            >
-              <DropdownMenuItem
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onStartRename(node);
-                }}
-              >
-                <Pencil />
-                编辑名称
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </div>
-
-      <AnimatePresence initial={false}>
-        {isExpanded ? (
-          <m.div
-            key={`${node.tag}-children`}
-            initial={collapsePreset.initial}
-            animate={collapsePreset.animate}
-            exit={collapsePreset.exit}
-            transition={collapsePreset.transition}
-            className="min-w-0 overflow-hidden"
-          >
-            <div className="min-w-0 space-y-0.5">
-              {node.children.map((child) => (
-                <TagNode
-                  key={child.tag}
-                  node={child}
-                  depth={depth + 1}
-                  onSelectTag={onSelectTag}
-                  onStartRename={onStartRename}
-                />
-              ))}
-            </div>
-          </m.div>
-        ) : null}
-      </AnimatePresence>
-    </div>
-  );
-}
-
 export function TagTree({ onSelectTag }: { onSelectTag?: () => void }) {
   const { data, isLoading } = useTagTreeQuery();
   const renameTagMutation = useRenameTagMutation();
-  const renameInputId = useId();
-  const renameErrorId = useId();
   const [renameDialog, setRenameDialog] = useState<RenameDialogState | null>(null);
 
   const trimmedRenameDraft = renameDialog?.draft.trim() ?? "";
@@ -255,7 +93,7 @@ export function TagTree({ onSelectTag }: { onSelectTag?: () => void }) {
         {!isLoading && data ? (
           <div className="min-w-0 space-y-0.5">
             {data.children.map((node) => (
-              <TagNode
+              <TagTreeNodeItem
                 key={node.tag}
                 node={node}
                 onSelectTag={onSelectTag}
@@ -266,65 +104,26 @@ export function TagTree({ onSelectTag }: { onSelectTag?: () => void }) {
         ) : null}
       </section>
 
-      <ResponsiveDialog
+      <TagRenameDialog
         open={Boolean(renameDialog)}
+        draft={renameDialog?.draft ?? ""}
+        error={dialogError}
+        saving={renameTagMutation.isPending}
+        saveDisabled={saveDisabled}
         onOpenChange={(open) => !open && handleCloseRenameDialog()}
-        title="编辑名称"
-        description="使用标签层级格式创建多级标签。"
-        desktopContentClassName="w-[min(calc(100vw-1rem),32rem)] rounded-[1.7rem] border-border/70 bg-panel/96 p-4 lg:p-5"
-        mobileContentClassName="gap-2"
-        titleClassName="text-base tracking-[-0.02em]"
-      >
-          <form className="space-y-3" onSubmit={handleRenameSubmit}>
-            <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-stretch gap-3">
-              <div className="flex h-14 w-14 items-center justify-center rounded-[1.15rem] border border-border/70 bg-panel-soft/88 text-muted-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
-                <Hash className="h-6 w-6" />
-              </div>
-
-              <Input
-                id={renameInputId}
-                autoFocus
-                value={renameDialog?.draft ?? ""}
-                onChange={(event) =>
-                  setRenameDialog((current) =>
-                    current
-                      ? {
-                          ...current,
-                          draft: event.target.value,
-                          fieldError: "",
-                        }
-                      : current,
-                  )
+        onDraftChange={(value) =>
+          setRenameDialog((current) =>
+            current
+              ? {
+                  ...current,
+                  draft: value,
+                  fieldError: "",
                 }
-                aria-invalid={Boolean(dialogError)}
-                aria-describedby={dialogError ? renameErrorId : undefined}
-                placeholder="输入标签名称"
-                className="h-14 rounded-[1.15rem] border-border/70 bg-background/82 px-4 text-lg tracking-[-0.03em] shadow-none"
-              />
-
-              <Button type="submit" className="h-14 rounded-[1.15rem] px-5" disabled={saveDisabled}>
-                {renameTagMutation.isPending ? (
-                  <>
-                    <LoaderCircle className="animate-spin" />
-                    保存中
-                  </>
-                ) : (
-                  "保存"
-                )}
-              </Button>
-            </div>
-
-            {dialogError ? (
-              <p id={renameErrorId} className="text-sm text-destructive">
-                {dialogError}
-              </p>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                支持使用 <span className="font-medium text-foreground">/</span> 创建多级标签。
-              </p>
-            )}
-          </form>
-      </ResponsiveDialog>
+              : current,
+          )
+        }
+        onSubmit={handleRenameSubmit}
+      />
     </>
   );
 }

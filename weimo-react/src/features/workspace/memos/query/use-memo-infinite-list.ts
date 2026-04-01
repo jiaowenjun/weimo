@@ -2,7 +2,7 @@
 
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 
-import { useSessionStore } from "@/features/auth/store/session.store";
+import { useAuthQueryEnabled } from "@/features/auth/hooks/use-auth-query-enabled";
 import { memoService } from "@/features/workspace/memos/api/memo.service";
 import { memoKeys } from "@/features/workspace/memos/query/memo.keys";
 import type {
@@ -15,8 +15,7 @@ export function useMemoInfiniteList(
   pageSize: number,
   enabled = true,
 ) {
-  const token = useSessionStore((state) => state.accessToken);
-  const hydrated = useSessionStore((state) => state.hydrated);
+  const queryEnabled = useAuthQueryEnabled(enabled);
   const queryClient = useQueryClient();
 
   return useInfiniteQuery({
@@ -32,6 +31,6 @@ export function useMemoInfiniteList(
     },
     initialPageParam: null as string | null,
     getNextPageParam: (lastPage: MemoSearchPage) => lastPage.nextCursor ?? undefined,
-    enabled: enabled && hydrated && Boolean(token),
+    enabled: queryEnabled,
   });
 }

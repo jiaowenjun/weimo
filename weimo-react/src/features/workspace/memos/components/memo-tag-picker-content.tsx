@@ -2,10 +2,13 @@
 
 import { List, ListTree } from "lucide-react";
 
+import { cn } from "@/infra/utils/cn";
 import {
   TagPickerTree,
   type TagPickerViewMode,
 } from "@/features/workspace/tags/components/tag-picker-tree";
+import { Input } from "@/shared/ui/input";
+import { InputShell, inputShellFieldClassName } from "@/shared/ui/input-shell";
 import { inlineIconButtonVariants } from "@/shared/ui/interactive-styles";
 
 interface MemoTagPickerContentProps {
@@ -65,13 +68,20 @@ export function MemoTagPickerContent({
         </div>
       </div>
 
-      <div className="mb-2 flex h-9 shrink-0 items-center gap-0 rounded-xl border border-input bg-background/78 px-3 transition-interactive-colors focus-within:ring-2 focus-within:ring-ring">
-        <span className="select-none text-base text-muted-foreground" aria-hidden>
-          #
-        </span>
-        <input
+      <InputShell
+        size="sm"
+        radius="soft"
+        surface="background"
+        className="mb-2 shrink-0"
+        leading={
+          <span className="select-none text-base text-muted-foreground" aria-hidden>
+            #
+          </span>
+        }
+      >
+        <Input
           type="text"
-          className="h-8 min-w-0 flex-1 bg-transparent px-1 text-base text-foreground outline-none placeholder:text-muted-foreground"
+          className={cn(inputShellFieldClassName, "px-1 text-base")}
           placeholder="输入新标签"
           autoFocus
           value={newTagInput}
@@ -87,7 +97,7 @@ export function MemoTagPickerContent({
           }}
           aria-label="新标签名称"
         />
-      </div>
+      </InputShell>
 
       <div
         data-testid="memo-tag-picker-scroll-region"

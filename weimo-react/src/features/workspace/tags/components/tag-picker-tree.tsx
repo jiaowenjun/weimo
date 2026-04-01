@@ -2,18 +2,13 @@
 
 import { useMemo, useState } from "react";
 import { AnimatePresence, m } from "framer-motion";
-import { ChevronRight, Hash } from "lucide-react";
 
 import { Skeleton } from "@/shared/ui/skeleton";
 import type { TagTree as TagTreeNode } from "@/features/workspace/model/workspace.types";
-import {
-  tagExpanderButtonClassName,
-  tagListItemVariants,
-  tagStaticIconClassName,
-} from "@/features/workspace/tags/components/tag-item-styles";
+import { TagRow } from "@/features/workspace/tags/components/tag-row";
 import { useTagTreeQuery } from "@/features/workspace/tags/query/use-tag-tree-query";
-import { collapsePreset, motionTransition } from "@/shared/motion/presets";
-import { cn } from "@/infra/utils/cn";
+import { collapsePreset } from "@/shared/motion/presets";
+import { flattenTagTree, resolveTagLabel } from "@/features/workspace/tags/lib/tag-tree";
 
 export type TagPickerViewMode = "list" | "tree";
 
@@ -22,17 +17,6 @@ export interface TagPickerTreeProps {
   /** Tags that cannot be selected (e.g. already on memo when adding). */
   excludeTags?: string[];
   viewMode?: TagPickerViewMode;
-}
-
-function flattenTree(nodes: TagTreeNode[]): TagTreeNode[] {
-  const result: TagTreeNode[] = [];
-  for (const node of nodes) {
-    result.push(node);
-    if (node.children.length > 0) {
-      result.push(...flattenTree(node.children));
-    }
-  }
-  return result;
 }
 
 function TagPickerNode({
@@ -49,51 +33,24 @@ function TagPickerNode({
   const hasChildren = node.children.length > 0;
   const [expanded, setExpanded] = useState(false);
 
-  const label = node.label || node.tag.split("/").at(-1) || node.tag || "未命名";
+  const label = resolveTagLabel(node);
   const excluded = excludeSet.has(node.tag);
 
   return (
     <div className="min-w-0 space-y-0.5">
-      <div
-        className={cn(
-          tagListItemVariants({ state: excluded ? "disabled" : "default" }),
-        )}
-        style={{ paddingLeft: `${depth * 14 + 8}px` }}
-      >
-        {hasChildren ? (
-          <button
-            type="button"
-            className={tagExpanderButtonClassName}
-            onClick={() => setExpanded((current: boolean) => !current)}
-            aria-label={expanded ? `收起标签 ${label}` : `展开标签 ${label}`}
-            aria-expanded={expanded}
-          >
-            <m.span
-              animate={{ rotate: expanded ? 90 : 0 }}
-              transition={motionTransition.micro}
-              className="flex items-center justify-center"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </m.span>
-          </button>
-        ) : (
-          <span className={tagStaticIconClassName}>
-            <Hash className="h-3.5 w-3.5" />
-          </span>
-        )}
-        <button
-          type="button"
-          disabled={excluded}
-          className="min-w-0 flex-1 truncate text-left disabled:pointer-events-none"
-          onClick={() => {
-            if (!excluded) {
-              onPickTag(node.tag);
-            }
-          }}
-        >
-          {label}
-        </button>
-      </div>
+      <TagRow
+        label={label}
+        depth={depth}
+        state={excluded ? "disabled" : "default"}
+        hasChildren={hasChildren}
+        expanded={expanded}
+        onToggle={() => setExpanded((current) => !current)}
+        onSelect={() => {
+          if (!excluded) {
+            onPickTag(node.tag);
+          }
+        }}
+      />
 
       <AnimatePresence initial={false}>
         {expanded ? (
@@ -132,7 +89,7 @@ export function TagPickerTree({
   const excludeSet = new Set(excludeTags);
 
   const flatNodes = useMemo(
-    () => (data ? flattenTree(data.children) : []),
+    () => (data ? flattenTagTree(data.children) : []),
     [data],
   );
 
@@ -164,27 +121,17 @@ export function TagPickerTree({
           {flatNodes.map((node) => {
             const excluded = excludeSet.has(node.tag);
             return (
-              <div
+              <TagRow
                 key={node.tag}
-                className={cn(
-                  tagListItemVariants({ state: excluded ? "disabled" : "default" }),
-                )}
-                style={{ paddingLeft: "8px" }}
-              >
-                <span className={tagStaticIconClassName}>
-                  <Hash className="h-3.5 w-3.5" />
-                </span>
-                <button
-                  type="button"
-                  disabled={excluded}
-                  className="min-w-0 flex-1 truncate text-left disabled:pointer-events-none"
-                  onClick={() => {
-                    if (!excluded) onPickTag(node.tag);
-                  }}
-                >
-                  {node.tag}
-                </button>
-              </div>
+                label={node.tag}
+                state={excluded ? "disabled" : "default"}
+                hasChildren={false}
+                onSelect={() => {
+                  if (!excluded) {
+                    onPickTag(node.tag);
+                  }
+                }}
+              />
             );
           })}
         </div>

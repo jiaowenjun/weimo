@@ -23,7 +23,6 @@ interface MemoEditorSurfaceProps {
   autoFocusPosition?: MarkdownEditorProps["autoFocusPosition"];
   expanded?: boolean;
   showHeader?: boolean;
-  showTagBar?: boolean;
   saveLabel?: string;
   saveAriaLabel?: string;
   placeholder?: string;
@@ -51,7 +50,6 @@ export function MemoEditorSurface({
   autoFocusPosition,
   expanded,
   showHeader = true,
-  showTagBar = true,
   saveLabel,
   saveAriaLabel,
   placeholder,
@@ -71,18 +69,14 @@ export function MemoEditorSurface({
   const resolvedSaveAriaLabel =
     saveAriaLabel ?? (mode === "composer" ? "发送" : "保存修改");
   const resolvedPlaceholder = placeholder ?? (mode === "composer" ? "写点什么" : undefined);
+  const shouldRenderHeader = showHeader && (headerLabel !== undefined || onCancel);
 
   return (
     <>
-      {showHeader ? (
+      {shouldRenderHeader ? (
         <div className="flex min-h-8 items-center justify-between gap-3 text-xs text-muted-foreground">
           <span>{headerLabel}</span>
-          <MemoEditorHeaderActions
-            onCancel={onCancel}
-            onSave={onSaveFromEditor}
-            saving={saving}
-            saveAriaLabel={resolvedSaveAriaLabel}
-          />
+          <MemoEditorHeaderActions onCancel={onCancel} />
         </div>
       ) : null}
       <MarkdownEditor
@@ -104,15 +98,16 @@ export function MemoEditorSurface({
         hideBottomActions
         className={className}
         footerSlotBeforeControls={
-          showTagBar ? (
-            <MemoTagBar
-              tags={tags}
-              onTagClick={onTagClick}
-              editable
-              onAddTag={onAddTag}
-              onReplaceTag={onReplaceTag}
-            />
-          ) : undefined
+          <MemoTagBar
+            tags={tags}
+            onTagClick={onTagClick}
+            editable
+            onAddTag={onAddTag}
+            onReplaceTag={onReplaceTag}
+            onSave={onSaveFromEditor}
+            saving={saving}
+            saveAriaLabel={resolvedSaveAriaLabel}
+          />
         }
       />
     </>

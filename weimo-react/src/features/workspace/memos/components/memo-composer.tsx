@@ -109,7 +109,6 @@ export function MemoComposerSection({
       autoFocus={autoFocus}
       expanded={isExpanded}
       showHeader={showComposerHeader}
-      showTagBar={isExpanded}
       saveLabel="发送"
       saveAriaLabel="发送"
       placeholder="写点什么"

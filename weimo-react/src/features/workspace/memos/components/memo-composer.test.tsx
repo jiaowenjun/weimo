@@ -52,11 +52,11 @@ describe("MemoComposerSection", () => {
       scrollVariant: "composer-dialog",
       autoFocus: true,
       showHeader: true,
-      showTagBar: true,
       saveLabel: "发送",
       saveAriaLabel: "发送",
       placeholder: "写点什么",
     });
+    expect(surfaceCalls[0]).not.toHaveProperty("showTagBar");
     expect(surfaceCalls[0].className).toContain("min-h-0");
     expect(surfaceCalls[0].className).toContain("flex-1");
   });
@@ -74,7 +74,7 @@ describe("MemoComposerSection", () => {
     expect(surfaceCalls[0]).toMatchObject({
       mode: "composer",
       showHeader: false,
-      showTagBar: false,
     });
+    expect(surfaceCalls[0]).not.toHaveProperty("showTagBar");
   });
 });

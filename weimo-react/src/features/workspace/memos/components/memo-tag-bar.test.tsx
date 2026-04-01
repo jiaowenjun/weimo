@@ -36,6 +36,26 @@ afterEach(() => {
 });
 
 describe("MemoTagBar", () => {
+  it("renders a save action on the right in editable mode", () => {
+    const onSave = vi.fn();
+
+    render(
+      <MemoTagBar
+        tags={[]}
+        onTagClick={() => undefined}
+        editable
+        onAddTag={() => undefined}
+        onReplaceTag={() => undefined}
+        onSave={onSave}
+        saveAriaLabel="发送"
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "发送" }));
+
+    expect(onSave).toHaveBeenCalledTimes(1);
+  });
+
   it("opens the tag picker overlay when clicking add tag", () => {
     render(
       <MemoTagBar
@@ -68,6 +88,23 @@ describe("MemoTagBar", () => {
 
     expect(screen.getByText("选择标签")).toBeInTheDocument();
     expect(screen.getByLabelText("新标签名称")).toBeInTheDocument();
+  });
+
+  it("disables the save action while saving", () => {
+    render(
+      <MemoTagBar
+        tags={["工作"]}
+        onTagClick={() => undefined}
+        editable
+        onAddTag={() => undefined}
+        onReplaceTag={() => undefined}
+        onSave={() => undefined}
+        saving
+        saveAriaLabel="保存修改"
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "保存修改" })).toBeDisabled();
   });
 
   it("delegates tag activation to onTagClick in read-only mode", () => {

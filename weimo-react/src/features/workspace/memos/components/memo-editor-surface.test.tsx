@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoEditorSurface } from "@/features/workspace/memos/components/memo-editor-surface";
 
 const markdownEditorCalls: Record<string, unknown>[] = [];
+const memoTagBarCalls: Record<string, unknown>[] = [];
 
 vi.mock("@/features/editor/components/markdown-editor", () => ({
   MarkdownEditor: (props: Record<string, unknown> & { footerSlotBeforeControls?: ReactNode }) => {
@@ -20,14 +21,16 @@ vi.mock("@/features/editor/components/markdown-editor", () => ({
 }));
 
 vi.mock("@/features/workspace/memos/components/memo-tag-bar", () => ({
-  MemoTagBar: ({ tags }: { tags: string[] }) => (
-    <div data-testid="memo-tag-bar">{tags.join(",")}</div>
-  ),
+  MemoTagBar: (props: Record<string, unknown> & { tags: string[] }) => {
+    memoTagBarCalls.push(props);
+    return <div data-testid="memo-tag-bar">{props.tags.join(",")}</div>;
+  },
 }));
 
 afterEach(() => {
   cleanup();
   markdownEditorCalls.length = 0;
+  memoTagBarCalls.length = 0;
 });
 
 describe("MemoEditorSurface", () => {
@@ -51,7 +54,10 @@ describe("MemoEditorSurface", () => {
 
     expect(screen.getByText("2026-04-01")).toBeInTheDocument();
     expect(screen.getByTestId("memo-tag-bar")).toHaveTextContent("工作");
+    expect(screen.getByRole("button", { name: "取消" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "保存修改" })).not.toBeInTheDocument();
     expect(markdownEditorCalls).toHaveLength(1);
+    expect(memoTagBarCalls).toHaveLength(1);
     expect(markdownEditorCalls[0]).toMatchObject({
       mode: "editor",
       autoFocus: true,
@@ -59,6 +65,13 @@ describe("MemoEditorSurface", () => {
       saveLabel: "保存修改",
       hideBottomActions: true,
     });
+    expect(memoTagBarCalls[0]).toMatchObject({
+      tags: ["工作"],
+      editable: true,
+      saving: false,
+      saveAriaLabel: "保存修改",
+    });
+    expect(memoTagBarCalls[0].onSave).toEqual(expect.any(Function));
   });
 
   it("supports composer-specific shell options", () => {
@@ -71,7 +84,6 @@ describe("MemoEditorSurface", () => {
         saving={false}
         mode="composer"
         showHeader={false}
-        showTagBar={false}
         onSave={() => undefined}
         onCancel={() => undefined}
         onSaveFromEditor={() => undefined}
@@ -83,8 +95,9 @@ describe("MemoEditorSurface", () => {
     );
 
     expect(screen.queryByText("新建笔记")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("memo-tag-bar")).not.toBeInTheDocument();
+    expect(screen.getByTestId("memo-tag-bar")).toBeInTheDocument();
     expect(markdownEditorCalls).toHaveLength(1);
+    expect(memoTagBarCalls).toHaveLength(1);
     expect(markdownEditorCalls[0]).toMatchObject({
       mode: "composer",
       autoFocus: true,
@@ -92,6 +105,12 @@ describe("MemoEditorSurface", () => {
       saveLabel: "发送",
       placeholder: "写点什么",
       hideBottomActions: true,
+    });
+    expect(memoTagBarCalls[0]).toMatchObject({
+      tags: [],
+      editable: true,
+      saving: false,
+      saveAriaLabel: "发送",
     });
   });
 });

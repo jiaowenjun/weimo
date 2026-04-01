@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { Plus } from "lucide-react";
 
 import { pillButtonVariants } from "@/shared/ui/interactive-styles";
 import { cn } from "@/infra/utils/cn";
@@ -55,17 +54,12 @@ export const MemoTagChipBar = React.forwardRef<HTMLDivElement, MemoTagChipBarPro
               type="button"
               className={cn(
                 pillButtonVariants({ size: "sm", surface: "muted" }),
-                "inline-flex shrink-0 items-center justify-center",
-                tags.length === 0 ? "px-3 text-sm" : "px-2.5",
+                "inline-flex shrink-0 items-center justify-center px-3 text-sm",
               )}
               aria-label="添加标签"
               onClick={onAddTagClick}
             >
-              {tags.length === 0 ? (
-                "添加标签"
-              ) : (
-                <Plus className="h-3.5 w-3.5" aria-hidden />
-              )}
+              添加标签
             </button>
           ) : null}
         </div>

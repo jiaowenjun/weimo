@@ -31,7 +31,7 @@ export const MemoTagChipBar = React.forwardRef<HTMLDivElement, MemoTagChipBarPro
       <div
         ref={ref}
         className={cn(
-          "mt-4 flex min-w-0 flex-wrap items-start gap-2 border-t border-border/40 pt-3",
+          "mt-4 flex min-w-0 flex-wrap items-center gap-2 border-t border-border/40 pt-3",
           className,
         )}
         {...props}

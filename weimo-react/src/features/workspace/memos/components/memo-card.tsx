@@ -174,9 +174,7 @@ export function MemoCard({
         onAddTag={handleAddTag}
         onReplaceTag={handleReplaceTag}
         saveAriaLabel="保存修改"
-        className={prefersTouchSurface
-          ? "border-0 rounded-none bg-transparent px-0 py-0 min-h-0 flex-1"
-          : "border-0 rounded-none bg-transparent px-0 py-0 max-lg:min-h-0 max-lg:flex-1"}
+        className="border-0 rounded-none bg-transparent px-0 py-0 min-h-0 flex-1"
       />
     </ResponsiveEditorOverlay>
   );

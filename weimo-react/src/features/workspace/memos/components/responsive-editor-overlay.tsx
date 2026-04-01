@@ -35,11 +35,16 @@ export function ResponsiveEditorOverlay({
       hideDesktopCloseButton
       mobileContentClassName={cn("p-4", mobileContentClassName)}
       desktopContentClassName={cn(
-        "max-h-[calc(100dvh-1rem)] w-[min(calc(100vw-1rem),44rem)] overflow-hidden rounded-[1.75rem] border-border/70 bg-panel/96 p-4 lg:p-5",
+        "!flex min-h-0 !flex-col max-h-[calc(100dvh-1rem)] w-[min(calc(100vw-1rem),44rem)] overflow-hidden rounded-[1.75rem] border-border/70 bg-panel/96 p-4 lg:p-5",
         desktopContentClassName,
       )}
     >
-      {children}
+      <div
+        data-testid="responsive-editor-overlay-body"
+        className="flex min-h-0 flex-1 flex-col"
+      >
+        {children}
+      </div>
     </ResponsiveModalSurface>
   );
 }

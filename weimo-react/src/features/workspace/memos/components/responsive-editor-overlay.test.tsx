@@ -20,7 +20,7 @@ afterEach(() => {
 
 describe("ResponsiveEditorOverlay", () => {
   it("uses the shared modal surface with hidden headers", () => {
-    render(
+    const { getByTestId } = render(
       <ResponsiveEditorOverlay
         open
         onOpenChange={() => undefined}
@@ -46,5 +46,14 @@ describe("ResponsiveEditorOverlay", () => {
     expect(surfaceCalls[0].mobileContentClassName).toContain("mobile-panel");
     expect(surfaceCalls[0].desktopContentClassName).toContain("desktop-panel");
     expect(surfaceCalls[0].desktopContentClassName).toContain("max-h-[calc(100dvh-1rem)]");
+    expect(surfaceCalls[0].desktopContentClassName).toContain("!flex");
+    expect(surfaceCalls[0].desktopContentClassName).toContain("min-h-0");
+    expect(surfaceCalls[0].desktopContentClassName).toContain("!flex-col");
+    expect(getByTestId("responsive-editor-overlay-body")).toHaveClass(
+      "flex",
+      "min-h-0",
+      "flex-1",
+      "flex-col",
+    );
   });
 });

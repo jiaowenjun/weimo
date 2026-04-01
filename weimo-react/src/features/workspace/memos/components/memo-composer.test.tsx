@@ -57,6 +57,8 @@ describe("MemoComposerSection", () => {
       saveAriaLabel: "发送",
       placeholder: "写点什么",
     });
+    expect(surfaceCalls[0].className).toContain("min-h-0");
+    expect(surfaceCalls[0].className).toContain("flex-1");
   });
 
   it("keeps the inline composer collapsed by default while reusing MemoEditorSurface", () => {

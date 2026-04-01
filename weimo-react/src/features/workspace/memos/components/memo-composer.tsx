@@ -94,7 +94,7 @@ export function MemoComposerSection({
   const editorClassName =
     presentation === "inline"
       ? "border-0 rounded-none bg-transparent px-0 py-0"
-      : "border-0 rounded-none bg-transparent px-0 py-0 max-lg:min-h-0 max-lg:flex-1";
+      : "border-0 rounded-none bg-transparent px-0 py-0 min-h-0 flex-1";
 
   const editor = (
     <MemoEditorSurface

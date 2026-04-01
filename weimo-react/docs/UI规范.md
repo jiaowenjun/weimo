@@ -11,18 +11,20 @@
 
 ## 2. 响应式覆盖层规范
 
-当前项目已经形成 4 个明确的覆盖层入口：
+当前项目已经形成 5 个明确的覆盖层入口：
 
 | 场景 | 当前标准实现 | 说明 |
 | --- | --- | --- |
 | 任务型对话框 | `ResponsiveDialog` | 桌面端 `Dialog`，触控端 `Bottom Sheet` |
 | 自定义任务型弹层 | `ResponsiveModalSurface` | 对“桌面对话框 / 触控 bottom sheet”做底层统一 |
+| 编辑器型任务弹层 | `ResponsiveEditorOverlay` | 基于 `ResponsiveModalSurface`，隐藏默认头部与关闭按钮，供编辑器内容自己管理操作区 |
 | 锚定式选择器 / 表单 | `ResponsiveAnchoredSurface` | 桌面端 `Popover`，触控端 `Bottom Sheet` |
 | 轻量操作菜单 | `ResponsiveActionMenu` | 桌面与触控端都保持 `DropdownMenu` |
 
 统一规则：
 
 - 需要明确标题、描述、提交或取消路径的任务型内容，优先使用 `ResponsiveDialog` 或 `ResponsiveModalSurface`
+- 富文本、长文本或需要自带头部操作区的任务型内容，优先使用 `ResponsiveEditorOverlay`
 - 依附触发器、但在移动端需要更大操作空间的选择器，优先使用 `ResponsiveAnchoredSurface`
 - 操作数少、无需输入、无需长列表阅读的轻量菜单，统一使用 `ResponsiveActionMenu`
 - 导航型侧栏不属于任务型对话框，继续使用 `Sheet` / `Drawer` 形态
@@ -34,6 +36,7 @@
 - 桌面端 `Dialog`，触控端映射为 `Bottom Sheet`
 - 不要再手写“桌面 `Dialog` + 移动端另一套 `Sheet side="bottom"`”分支
 - 统一通过 `ResponsiveModalSurface` / `ResponsiveDialog` 承接
+- 如果内容本身需要自管标题、工具栏和底部操作区，则在其上层使用 `ResponsiveEditorOverlay`
 
 ### 3.2 锚定式内容
 
@@ -62,6 +65,7 @@
 - 必须包含安全区底部内边距
 - 内容滚动应发生在 sheet 内部，而不是依赖页面整体滚动
 - 标题、关闭路径和提交路径必须清晰
+- 编辑器型弹层也必须沿用这套键盘规避和内部滚动规则
 
 ## 5. 菜单与选择器规范
 
@@ -188,6 +192,10 @@
 ### 12.3 可编辑标签选择器已经有统一锚定式抽象
 
 [`memo-tag-picker-overlay.tsx`](../src/features/workspace/memos/components/memo-tag-picker-overlay.tsx) 当前已经通过 [`responsive-anchored-surface.tsx`](../src/shared/ui/responsive-anchored-surface.tsx) 统一桌面 `Popover` 与触控 `Bottom Sheet`。
+
+### 12.4 新建笔记已经有独立的编辑器型弹层壳
+
+[`memo-composer-overlay.tsx`](../src/features/workspace/memos/components/memo-composer-overlay.tsx) 当前已经通过 [`responsive-editor-overlay.tsx`](../src/features/workspace/memos/components/responsive-editor-overlay.tsx) 承接“新建笔记”弹层，不再由业务组件直接手写整套桌面 / 触控分支。
 
 ## 13. 当前仍需收敛的偏差项
 

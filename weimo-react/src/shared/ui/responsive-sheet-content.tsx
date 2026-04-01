@@ -24,7 +24,7 @@ interface ResponsiveBottomSheetProps {
 
 /**
  * A thin wrapper around `Sheet side="bottom"` that adds standard mobile
- * bottom-sheet chrome: rounded top corners, drag indicator, safe-area bottom
+ * bottom-sheet chrome: rounded top corners, safe-area bottom
  * padding, and a sensible max-height.  Uses `visualViewport` when available so
  * content stays above the iOS software keyboard; extra bottom padding keeps
  * `bg-panel` filling the space down to the layout bottom for a seamless look.
@@ -65,7 +65,7 @@ export function ResponsiveBottomSheet({
         hideCloseButton
         motionPreset={bottomSheetMotion}
         className={cn(
-          "box-border flex min-w-0 w-full max-w-[100vw] flex-col overflow-hidden rounded-t-[1.75rem] px-4 pt-4 transition-[max-height,padding-bottom] duration-200 ease-out",
+          "box-border flex min-w-0 w-full max-w-[100vw] flex-col overflow-hidden rounded-t-[1.75rem] px-4 pt-1 transition-[max-height,padding-bottom] duration-200 ease-out",
           keyboardOpen ? "max-h-dvh" : "max-h-[70dvh] pb-[calc(env(safe-area-inset-bottom,0px)+1rem)]",
           className,
         )}
@@ -77,7 +77,6 @@ export function ResponsiveBottomSheet({
         }}
       >
         <SheetTitle className="sr-only">{title}</SheetTitle>
-        <div className="mx-auto mb-3 h-1 w-8 shrink-0 rounded-full bg-border/60" />
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden py-2 px-2">
           {children}
         </div>

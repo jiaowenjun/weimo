@@ -197,23 +197,28 @@
 
 [`memo-composer-overlay.tsx`](../src/features/workspace/memos/components/memo-composer-overlay.tsx) 当前已经通过 [`responsive-editor-overlay.tsx`](../src/features/workspace/memos/components/responsive-editor-overlay.tsx) 承接“新建笔记”弹层，不再由业务组件直接手写整套桌面 / 触控分支。
 
+### 12.5 组合输入壳层已经开始统一到共享 `InputShell`
+
+以下输入场景现在都已经通过 [`input-shell.tsx`](../src/shared/ui/input-shell.tsx) 复用统一的容器焦点视觉与表面样式：
+
+- [`memo-search-field.tsx`](../src/features/workspace/filters/components/memo-search-field.tsx)
+- [`memo-tag-picker-content.tsx`](../src/features/workspace/memos/components/memo-tag-picker-content.tsx)
+
+后续新增的“前缀图标 + 输入框 + 尾部动作”组合输入，应继续沿用这一层。
+
+### 12.6 标签树基础行项与重命名弹层已经拆开
+
+[`tag-tree.tsx`](../src/features/workspace/tags/components/tag-tree.tsx) 当前已经把树节点行项、重命名弹层与共享节点展示分别拆到：
+
+- [`tag-row.tsx`](../src/features/workspace/tags/components/tag-row.tsx)
+- [`tag-tree-node.tsx`](../src/features/workspace/tags/components/tag-tree-node.tsx)
+- [`tag-rename-dialog.tsx`](../src/features/workspace/tags/components/tag-rename-dialog.tsx)
+
 ## 13. 当前仍需收敛的偏差项
 
 以下是当前源码中仍然值得继续收敛的部分。
 
-### 13.1 组合输入壳层仍有两套实现
-
-当前至少有两类“容器负责焦点 ring”的组合输入：
-
-- [`memo-search-field.tsx`](../src/features/workspace/filters/components/memo-search-field.tsx) + [`workspace-ui-styles.ts`](../src/features/workspace/workspace-ui-styles.ts)
-- [`memo-tag-picker-content.tsx`](../src/features/workspace/memos/components/memo-tag-picker-content.tsx)
-
-这两处都成立，但目前还没有抽成统一模式。后续应明确：
-
-- 组合输入 shell 是否需要共享抽象
-- 新标签输入是否也应回到共享 `Input` 体系
-
-### 13.2 交互变体仍分散在多个业务文件
+### 13.1 交互变体仍分散在多个业务文件
 
 当前交互样式虽然已有共享基础，但仍分散在：
 
@@ -228,26 +233,25 @@
 
 后续应继续把“树节点行项”“侧栏导航项”“筛选 chip”“组合输入壳层”收敛成更清晰的共享变体族。
 
-### 13.3 原始 RGBA 和局部定制表面仍零散存在
+### 13.2 原始 RGBA 和局部定制表面仍零散存在
 
 当前仍可见少量手写 RGBA / inset shadow，例如：
 
-- [`tag-tree.tsx`](../src/features/workspace/tags/components/tag-tree.tsx) 中重命名表单的图标容器与对话框内容 class
-- [`workspace-ui-styles.ts`](../src/features/workspace/workspace-ui-styles.ts) 中搜索框 shell 的 inset shadow
+- [`tag-rename-dialog.tsx`](../src/features/workspace/tags/components/tag-rename-dialog.tsx) 中重命名表单的图标容器
+- [`input-shell.tsx`](../src/shared/ui/input-shell.tsx) 中组合输入的 inset shadow
 
 这些不一定需要立刻删除，但后续应继续遵守：
 
 - 普通交互态优先走 token
 - 原始颜色尽量保留在阴影、遮罩和少量表面细节
 
-### 13.4 `tag-tree.tsx` 仍然承担过多 UI 责任
+### 13.3 `memo-card.tsx` 仍然承担较重的状态编排责任
 
-[`tag-tree.tsx`](../src/features/workspace/tags/components/tag-tree.tsx) 现在已经接入正确的响应式弹层，但它仍同时负责：
+[`memo-card.tsx`](../src/features/workspace/memos/components/memo-card.tsx) 已经拆开只读展示与编辑容器，但它当前仍同时负责：
 
-- 递归树渲染
-- 展开态
-- 选中态
-- 三点菜单
-- 重命名表单与提交错误
+- 编辑草稿 state
+- 标签变更 state
+- update / delete mutation
+- inline / overlay 两种编辑模式切换
 
-这使它很容易继续在 UI 细节上漂移。后续如果继续重构 UI，一般应优先考虑把它拆成“树节点行项 / 重命名弹层 / 行为 hook”。
+后续如果继续压缩工作台 UI 复杂度，更适合继续抽一层 `memo-card` 行为 hook。

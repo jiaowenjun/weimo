@@ -7,7 +7,6 @@ import {
   type TagPickerViewMode,
 } from "@/features/workspace/tags/components/tag-picker-tree";
 import { inlineIconButtonVariants } from "@/shared/ui/interactive-styles";
-import { ScrollArea } from "@/shared/ui/scroll-area";
 
 interface MemoTagPickerContentProps {
   newTagInput: string;
@@ -38,7 +37,7 @@ export function MemoTagPickerContent({
 
   return (
     <>
-      <div className="mb-2 flex items-center justify-between">
+      <div className="mb-2 flex shrink-0 items-center justify-between">
         <p className="text-xs font-medium text-muted-foreground">选择标签</p>
         <div className="flex items-center gap-0.5">
           <button
@@ -93,11 +92,19 @@ export function MemoTagPickerContent({
       </div>
 
       {scrollVariant === "popover" ? (
-        <ScrollArea className="max-h-[min(calc(50dvh-4.5rem),18rem)]">
+        <div
+          data-testid="memo-tag-picker-scroll-region"
+          className="max-h-[min(calc(50dvh-4.5rem),18rem)] overflow-y-auto pr-1 scrollbar-subtle"
+        >
           {pickerTree}
-        </ScrollArea>
+        </div>
       ) : (
-        <div className="min-h-0 flex-1 overflow-y-auto">{pickerTree}</div>
+        <div
+          data-testid="memo-tag-picker-scroll-region"
+          className="min-h-0 flex-1 overflow-y-auto"
+        >
+          {pickerTree}
+        </div>
       )}
     </>
   );

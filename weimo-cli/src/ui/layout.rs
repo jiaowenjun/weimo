@@ -33,7 +33,7 @@ impl From<UiMeasurements> for RenderFeedback {
     }
 }
 
-pub(super) fn measure_main_layout(content_area: Rect, ui: &UiConfig) -> MainLayoutMeasurements {
+pub(crate) fn measure_main_layout(content_area: Rect, ui: &UiConfig) -> MainLayoutMeasurements {
     let sidebar_width = if components::main::sidebar_allowed_by_width(content_area.width) {
         ui.main.sidebar_width
     } else {

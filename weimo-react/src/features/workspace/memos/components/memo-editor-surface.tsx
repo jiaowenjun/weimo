@@ -1,6 +1,6 @@
 "use client";
 
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 
 import {
   MarkdownEditor,
@@ -12,16 +12,27 @@ import { MemoTagBar } from "@/features/workspace/memos/components/memo-tag-bar";
 
 interface MemoEditorSurfaceProps {
   editorRef: RefObject<MarkdownEditorHandle | null>;
-  timestamp: string;
+  headerLabel?: ReactNode;
   initialContent: string;
   tags: string[];
   saving: boolean;
+  mode?: MarkdownEditorProps["mode"];
   scrollVariant?: MarkdownEditorProps["scrollVariant"];
   className?: string;
+  autoFocus?: boolean;
+  autoFocusPosition?: MarkdownEditorProps["autoFocusPosition"];
+  expanded?: boolean;
+  showHeader?: boolean;
+  showTagBar?: boolean;
+  saveLabel?: string;
+  saveAriaLabel?: string;
+  placeholder?: string;
   onSave: (markdown: string) => void;
-  onCancel: () => void;
+  onCancel?: () => void;
   onSaveFromEditor: () => void;
-  onMarkdownChange: (markdown: string) => void;
+  onMarkdownChange?: (markdown: string) => void;
+  onExpandedChange?: (expanded: boolean) => void;
+  onEmptyChange?: (isEmpty: boolean) => void;
   onTagClick: (tag: string) => void;
   onAddTag: (tag: string) => void;
   onReplaceTag: (oldTag: string, newTag: string) => void;
@@ -29,53 +40,79 @@ interface MemoEditorSurfaceProps {
 
 export function MemoEditorSurface({
   editorRef,
-  timestamp,
+  headerLabel,
   initialContent,
   tags,
   saving,
+  mode = "editor",
   scrollVariant,
   className,
+  autoFocus = true,
+  autoFocusPosition,
+  expanded,
+  showHeader = true,
+  showTagBar = true,
+  saveLabel,
+  saveAriaLabel,
+  placeholder,
   onSave,
   onCancel,
   onSaveFromEditor,
   onMarkdownChange,
+  onExpandedChange,
+  onEmptyChange,
   onTagClick,
   onAddTag,
   onReplaceTag,
 }: MemoEditorSurfaceProps) {
+  const resolvedAutoFocusPosition =
+    autoFocusPosition ?? (mode === "editor" ? "start" : "end");
+  const resolvedSaveLabel = saveLabel ?? (mode === "composer" ? "发送" : "保存修改");
+  const resolvedSaveAriaLabel =
+    saveAriaLabel ?? (mode === "composer" ? "发送" : "保存修改");
+  const resolvedPlaceholder = placeholder ?? (mode === "composer" ? "写点什么" : undefined);
+
   return (
     <>
-      <div className="flex min-h-8 items-center justify-between gap-3 text-xs text-muted-foreground">
-        <span>{timestamp}</span>
-        <MemoEditorHeaderActions
-          onCancel={onCancel}
-          onSave={onSaveFromEditor}
-          saving={saving}
-          saveAriaLabel="保存修改"
-        />
-      </div>
+      {showHeader ? (
+        <div className="flex min-h-8 items-center justify-between gap-3 text-xs text-muted-foreground">
+          <span>{headerLabel}</span>
+          <MemoEditorHeaderActions
+            onCancel={onCancel}
+            onSave={onSaveFromEditor}
+            saving={saving}
+            saveAriaLabel={resolvedSaveAriaLabel}
+          />
+        </div>
+      ) : null}
       <MarkdownEditor
         ref={editorRef}
         initialContent={initialContent}
         onSave={onSave}
         onCancel={onCancel}
         onMarkdownChange={onMarkdownChange}
+        onEmptyChange={onEmptyChange}
         saving={saving}
-        autoFocus
-        autoFocusPosition="start"
-        mode="editor"
+        autoFocus={autoFocus}
+        autoFocusPosition={resolvedAutoFocusPosition}
+        mode={mode}
         scrollVariant={scrollVariant}
-        saveLabel="保存修改"
+        expanded={expanded}
+        onExpandedChange={onExpandedChange}
+        saveLabel={resolvedSaveLabel}
+        placeholder={resolvedPlaceholder}
         hideBottomActions
         className={className}
         footerSlotBeforeControls={
-          <MemoTagBar
-            tags={tags}
-            onTagClick={onTagClick}
-            editable
-            onAddTag={onAddTag}
-            onReplaceTag={onReplaceTag}
-          />
+          showTagBar ? (
+            <MemoTagBar
+              tags={tags}
+              onTagClick={onTagClick}
+              editable
+              onAddTag={onAddTag}
+              onReplaceTag={onReplaceTag}
+            />
+          ) : undefined
         }
       />
     </>

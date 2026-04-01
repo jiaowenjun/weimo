@@ -1,0 +1,78 @@
+import { cleanup, render } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { MemoComposerSection } from "@/features/workspace/memos/components/memo-composer";
+
+const surfaceCalls: Record<string, unknown>[] = [];
+const mutateAsync = vi.fn();
+const setSelectedTag = vi.fn();
+
+vi.mock("@/features/workspace/memos/components/memo-editor-surface", () => ({
+  MemoEditorSurface: (props: Record<string, unknown>) => {
+    surfaceCalls.push(props);
+    return <section data-testid="memo-editor-surface" />;
+  },
+}));
+
+vi.mock("@/features/workspace/memos/query/use-memo-mutations", () => ({
+  useCreateMemoMutation: () => ({
+    isPending: false,
+    mutateAsync,
+  }),
+}));
+
+vi.mock("@/features/workspace/store/filter.store", () => ({
+  useWorkspaceFilterStore: (
+    selector: (state: { setSelectedTag: typeof setSelectedTag }) => unknown,
+  ) => selector({ setSelectedTag }),
+}));
+
+afterEach(() => {
+  cleanup();
+  surfaceCalls.length = 0;
+  mutateAsync.mockReset();
+  setSelectedTag.mockReset();
+});
+
+describe("MemoComposerSection", () => {
+  it("reuses MemoEditorSurface for the dialog composer shell", () => {
+    render(
+      <MemoComposerSection
+        presentation="dialog"
+        autoFocus
+        onCancel={() => undefined}
+        onDraftChange={() => undefined}
+      />,
+    );
+
+    expect(surfaceCalls).toHaveLength(1);
+    expect(surfaceCalls[0]).toMatchObject({
+      headerLabel: "新建笔记",
+      mode: "composer",
+      scrollVariant: "composer-dialog",
+      autoFocus: true,
+      showHeader: true,
+      showTagBar: true,
+      saveLabel: "发送",
+      saveAriaLabel: "发送",
+      placeholder: "写点什么",
+    });
+  });
+
+  it("keeps the inline composer collapsed by default while reusing MemoEditorSurface", () => {
+    render(
+      <MemoComposerSection
+        presentation="inline"
+        onCancel={() => undefined}
+        onDraftChange={() => undefined}
+      />,
+    );
+
+    expect(surfaceCalls).toHaveLength(1);
+    expect(surfaceCalls[0]).toMatchObject({
+      mode: "composer",
+      showHeader: false,
+      showTagBar: false,
+    });
+  });
+});

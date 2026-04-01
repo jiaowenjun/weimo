@@ -110,7 +110,7 @@ export function MemoCard({
         <article className="content-auto-card w-full max-w-full min-w-0 overflow-hidden rounded-[1.5rem] border border-primary/25 bg-background/76 px-4 py-4 lg:px-5">
           <MemoEditorSurface
             editorRef={editorRef}
-            timestamp={timestamp}
+            headerLabel={timestamp}
             initialContent={currentDraft}
             tags={editTags ?? memo.tags}
             saving={updateMemoMutation.isPending}
@@ -121,6 +121,7 @@ export function MemoCard({
             onTagClick={setSelectedTag}
             onAddTag={handleAddTag}
             onReplaceTag={handleReplaceTag}
+            saveAriaLabel="保存修改"
             scrollVariant="editor-embedded"
             className="mt-3 border-0 rounded-none bg-transparent px-0 py-0"
           />
@@ -161,7 +162,7 @@ export function MemoCard({
     >
       <MemoEditorSurface
         editorRef={editorRef}
-        timestamp={timestamp}
+        headerLabel={timestamp}
         initialContent={currentDraft}
         tags={editTags ?? memo.tags}
         saving={updateMemoMutation.isPending}
@@ -172,6 +173,7 @@ export function MemoCard({
         onTagClick={setSelectedTag}
         onAddTag={handleAddTag}
         onReplaceTag={handleReplaceTag}
+        saveAriaLabel="保存修改"
         className={prefersTouchSurface
           ? "border-0 rounded-none bg-transparent px-0 py-0 min-h-0 flex-1"
           : "border-0 rounded-none bg-transparent px-0 py-0 max-lg:min-h-0 max-lg:flex-1"}

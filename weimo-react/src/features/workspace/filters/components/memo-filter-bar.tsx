@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Menu, Plus, Search } from "lucide-react";
+import { Menu } from "lucide-react";
 
 import { Button } from "@/shared/ui/button";
 import { smallIconButtonVariants } from "@/shared/ui/interactive-styles";
 import { ResponsiveDialog } from "@/shared/ui/responsive-dialog";
-import { MemoDateFilterPanel } from "@/features/workspace/filters/components/memo-date-filter-panel";
-import { MemoSearchField } from "@/features/workspace/filters/components/memo-search-field";
+import { MemoFilterBarActions } from "@/features/workspace/filters/components/memo-filter-bar-actions";
+import { MemoFilterDialogContent } from "@/features/workspace/filters/components/memo-filter-dialog-content";
 import {
   WORKSPACE_HEADER_DESKTOP_MIN_HEIGHT_CLASS,
   WORKSPACE_HEADER_MOBILE_PADDING_CLASS,
@@ -50,6 +50,7 @@ export function MemoFilterBar({
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const hasSearch = searchValue.trim().length > 0;
   const hasDateFilter = dateLabel.length > 0;
+  const hasActiveFilters = hasSearch || hasDateFilter;
 
   useEffect(() => {
     if (!mobileSearchOpen) {
@@ -65,26 +66,6 @@ export function MemoFilterBar({
       window.cancelAnimationFrame(frame);
     };
   }, [mobileSearchOpen]);
-
-  const filterDialogContent = (
-    <div className="space-y-4">
-      <MemoSearchField
-        inputRef={mobileSearchInputRef}
-        value={searchValue}
-        onChange={onSearchChange}
-        onClear={onClearSearch}
-        placeholder="搜索笔记"
-      />
-      <MemoDateFilterPanel
-        dateMode={dateMode}
-        dateValue={dateValue}
-        dateLabel={dateLabel}
-        onDateModeChange={onDateModeChange}
-        onDateValueChange={onDateValueChange}
-        onClearDateFilter={onClearDateFilter}
-      />
-    </div>
-  );
 
   return (
     <>
@@ -118,42 +99,12 @@ export function MemoFilterBar({
             </p>
           </div>
 
-          <div className="ml-auto flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              className={cn(
-                "relative",
-                smallIconButtonVariants({
-                  tone: hasComposerDraft ? "active" : "default",
-                }),
-              )}
-              onClick={onOpenComposer}
-              aria-label="新建笔记"
-            >
-              <Plus />
-              {hasComposerDraft ? (
-                <span className="absolute top-2.5 right-2.5 h-1.5 w-1.5 rounded-full bg-primary" />
-              ) : null}
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className={cn(
-                "relative",
-                smallIconButtonVariants({
-                  tone: hasSearch || hasDateFilter ? "active" : "default",
-                }),
-              )}
-              onClick={() => setMobileSearchOpen(true)}
-              aria-label="搜索与筛选"
-            >
-              <Search />
-              {hasSearch || hasDateFilter ? (
-                <span className="absolute top-2.5 right-2.5 h-1.5 w-1.5 rounded-full bg-primary" />
-              ) : null}
-            </Button>
-          </div>
+          <MemoFilterBarActions
+            hasComposerDraft={hasComposerDraft}
+            hasActiveFilters={hasActiveFilters}
+            onOpenComposer={onOpenComposer}
+            onOpenFilters={() => setMobileSearchOpen(true)}
+          />
         </div>
       </header>
 
@@ -166,7 +117,18 @@ export function MemoFilterBar({
         desktopContentClassName="w-[min(92vw,28rem)] gap-4 p-5"
         hideDesktopCloseButton
       >
-        {filterDialogContent}
+        <MemoFilterDialogContent
+          searchInputRef={mobileSearchInputRef}
+          searchValue={searchValue}
+          dateMode={dateMode}
+          dateValue={dateValue}
+          dateLabel={dateLabel}
+          onSearchChange={onSearchChange}
+          onClearSearch={onClearSearch}
+          onDateModeChange={onDateModeChange}
+          onDateValueChange={onDateValueChange}
+          onClearDateFilter={onClearDateFilter}
+        />
       </ResponsiveDialog>
     </>
   );

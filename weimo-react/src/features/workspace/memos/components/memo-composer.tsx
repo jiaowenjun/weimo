@@ -9,6 +9,7 @@ import { MarkdownEditor, type MarkdownEditorHandle } from "@/features/editor/com
 import { MemoEditorHeaderActions } from "@/features/workspace/memos/components/memo-editor-header-actions";
 import { MemoTagBar } from "@/features/workspace/memos/components/memo-tag-bar";
 import { useCreateMemoMutation } from "@/features/workspace/memos/query/use-memo-mutations";
+import { appendMemoTag, replaceMemoTag } from "@/features/workspace/memos/lib/memo-tag-draft";
 import { parseMemoEditorContent } from "@/features/workspace/memos/lib/memo-mapper";
 import { useWorkspaceFilterStore } from "@/features/workspace/store/filter.store";
 import { toUserMessage } from "@/infra/utils/error";
@@ -51,22 +52,11 @@ export function MemoComposerSection({
   }
 
   function handleAddTag(tag: string) {
-    setComposerTags((prev) => (prev.includes(tag) ? prev : [...prev, tag]));
+    setComposerTags((prev) => appendMemoTag(prev, tag));
   }
 
   function handleReplaceTag(oldTag: string, newTag: string) {
-    setComposerTags((prev) => {
-      const idx = prev.indexOf(oldTag);
-      if (idx === -1) return prev;
-      const next = [...prev];
-      next[idx] = newTag;
-      const seen = new Set<string>();
-      return next.filter((t) => {
-        if (seen.has(t)) return false;
-        seen.add(t);
-        return true;
-      });
-    });
+    setComposerTags((prev) => replaceMemoTag(prev, oldTag, newTag));
   }
 
   async function handleSave(markdown: string) {

@@ -26,7 +26,6 @@ export function useKeyboardAvoidance(active: boolean): KeyboardAvoidance {
 
   useEffect(() => {
     if (!active) {
-      setMetrics(null);
       return;
     }
 
@@ -47,11 +46,12 @@ export function useKeyboardAvoidance(active: boolean): KeyboardAvoidance {
     };
   }, [active]);
 
-  const availableHeight = metrics?.height ?? null;
+  const activeMetrics = active ? metrics : null;
+  const availableHeight = activeMetrics?.height ?? null;
 
   const keyboardInsetBottom =
-    metrics != null && typeof window !== "undefined"
-      ? Math.max(0, window.innerHeight - metrics.offsetTop - metrics.height)
+    activeMetrics != null && typeof window !== "undefined"
+      ? Math.max(0, window.innerHeight - activeMetrics.offsetTop - activeMetrics.height)
       : 0;
 
   const isKeyboardOpen =

@@ -1,31 +1,15 @@
 "use client";
 
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/shared/ui/dialog";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/shared/ui/sheet";
-import { ResponsiveBottomSheet } from "@/shared/ui/responsive-sheet-content";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { ActiveFilterChips } from "@/features/workspace/filters/components/active-filter-chips";
 import { MemoFilterBar } from "@/features/workspace/filters/components/memo-filter-bar";
 import { WORKSPACE_HEADER_SKELETON_HEIGHT_CLASS } from "@/features/workspace/layout/workspace-header";
 import { WorkspaceLayout } from "@/features/workspace/layout/workspace-layout";
-import { MemoComposerSection } from "@/features/workspace/memos/components/memo-composer";
+import { MemoComposerOverlay } from "@/features/workspace/memos/components/memo-composer-overlay";
 import { MemoListSection } from "@/features/workspace/memos/components/memo-list";
 import { WorkspaceSidebar } from "@/features/workspace/sidebar/components/workspace-sidebar";
+import { WorkspaceSidebarSheet } from "@/features/workspace/sidebar/components/workspace-sidebar-sheet";
 import { useWorkspacePage } from "@/features/workspace/page/use-workspace-page";
-import { createSidebarSheetPreset } from "@/shared/motion/presets";
-
-const workspaceSidebarSheetMotion = createSidebarSheetPreset("left");
 
 function WorkspaceLoadingSkeleton() {
   return (
@@ -52,143 +36,98 @@ function WorkspaceLoadingSkeleton() {
 export function WorkspacePageFeature() {
   const vm = useWorkspacePage();
 
-  if (!vm.hydrated) {
+  if (!vm.auth.hydrated) {
     return <WorkspaceLoadingSkeleton />;
   }
 
-  if (!vm.isAuthenticated) {
+  if (!vm.auth.isAuthenticated) {
     return null;
   }
 
   return (
     <>
       <WorkspaceLayout
-        showDesktopSidebar={vm.showDesktopSidebar}
+        showDesktopSidebar={vm.layout.showDesktopSidebar}
         sidebar={
           <WorkspaceSidebar
-            userName={vm.me?.nickname}
-            userLoading={vm.userLoading}
-            activeDate={vm.activeHeatmapDate}
-            onSelectDate={vm.handleHeatmapDateSelect}
-            onCollapse={() => vm.setDesktopSidebarCollapsed?.(true)}
+            userName={vm.auth.me?.nickname}
+            userLoading={vm.auth.userLoading}
+            activeDate={vm.filters.activeHeatmapDate}
+            onSelectDate={vm.actions.handleHeatmapDateSelect}
+            onCollapse={() => vm.actions.setDesktopSidebarCollapsed?.(true)}
           />
         }
         header={
           <MemoFilterBar
-            searchValue={vm.searchDraft}
-            dateMode={vm.dateMode}
-            dateValue={vm.dateValue}
-            dateLabel={vm.dateLabel}
-            showSidebarToggle={!vm.showDesktopSidebar}
-            hasComposerDraft={vm.hasComposerDraft}
-            onSearchChange={vm.setSearchDraft}
-            onClearSearch={vm.clearSearch}
-            onDateModeChange={vm.handleDateModeChange}
-            onDateValueChange={vm.setDateValue}
-            onClearDateFilter={vm.clearDateFilter}
-            onOpenSidebar={vm.handleOpenSidebar}
-            onOpenComposer={vm.handleOpenComposer}
+            searchValue={vm.filters.searchDraft}
+            dateMode={vm.filters.dateMode}
+            dateValue={vm.filters.dateValue}
+            dateLabel={vm.filters.dateLabel}
+            showSidebarToggle={!vm.layout.showDesktopSidebar}
+            hasComposerDraft={vm.composer.hasDraft}
+            onSearchChange={vm.actions.setSearchDraft}
+            onClearSearch={vm.actions.clearSearch}
+            onDateModeChange={vm.actions.handleDateModeChange}
+            onDateValueChange={vm.actions.setDateValue}
+            onClearDateFilter={vm.actions.clearDateFilter}
+            onOpenSidebar={vm.actions.handleOpenSidebar}
+            onOpenComposer={vm.actions.handleOpenComposer}
           />
         }
         content={
           <div
             className="min-w-0 flex-1 px-4 pb-4 lg:px-6 lg:pb-6"
-            style={vm.contentBottomStyle}
+            style={vm.layout.contentBottomStyle}
           >
             <div className="min-w-0">
               <ActiveFilterChips
-                selectedTag={vm.selectedTag}
-                searchTerm={vm.searchTerm}
-                dateLabel={vm.dateLabel}
-                onClearTag={vm.clearTagFilter}
-                onClearSearch={vm.clearSearch}
-                onClearDate={vm.clearDateFilter}
+                selectedTag={vm.filters.selectedTag}
+                searchTerm={vm.filters.searchTerm}
+                dateLabel={vm.filters.dateLabel}
+                onClearTag={vm.actions.clearTagFilter}
+                onClearSearch={vm.actions.clearSearch}
+                onClearDate={vm.actions.clearDateFilter}
               />
 
               <MemoListSection
-                memos={vm.visibleMemos}
-                hasMore={Boolean(vm.memoListQuery.hasNextPage)}
-                isEmpty={vm.visibleMemos.length === 0}
-                isInitialError={vm.memoListQuery.isError}
-                isInitialLoading={vm.memoListQuery.isLoading}
-                isLoadingMore={vm.memoListQuery.isFetchingNextPage}
-                isLoadMoreError={vm.memoListQuery.isFetchNextPageError}
-                searchTerm={vm.searchTerm}
-                selectedTag={vm.selectedTag}
-                dateLabel={vm.dateLabel}
-                isCompactWorkspace={vm.isCompactWorkspace}
-                prefersTouchSurface={vm.prefersTouchSurface}
+                memos={vm.memos.visible}
+                hasMore={Boolean(vm.memos.listQuery.hasNextPage)}
+                isEmpty={vm.memos.visible.length === 0}
+                isInitialError={vm.memos.listQuery.isError}
+                isInitialLoading={vm.memos.listQuery.isLoading}
+                isLoadingMore={vm.memos.listQuery.isFetchingNextPage}
+                isLoadMoreError={vm.memos.listQuery.isFetchNextPageError}
+                searchTerm={vm.filters.searchTerm}
+                selectedTag={vm.filters.selectedTag}
+                dateLabel={vm.filters.dateLabel}
+                isCompactWorkspace={vm.layout.isCompactWorkspace}
+                prefersTouchSurface={vm.layout.prefersTouchSurface}
                 composerEntryMode="header"
-                onClearSearch={vm.clearSearch}
-                onClearDateFilter={vm.clearDateFilter}
-                onRetryLoadMore={vm.retryLoadMore}
-                onLoadMore={vm.loadMore}
+                onClearSearch={vm.actions.clearSearch}
+                onClearDateFilter={vm.actions.clearDateFilter}
+                onRetryLoadMore={vm.actions.retryLoadMore}
+                onLoadMore={vm.actions.loadMore}
               />
             </div>
           </div>
         }
       />
 
-      {vm.prefersTouchSurface ? (
-        <ResponsiveBottomSheet
-          open={vm.composerDialogOpen}
-          onOpenChange={vm.setComposerDialogOpen}
-          title="新建笔记"
-          className="p-4"
-        >
-          <MemoComposerSection
-            presentation="dialog"
-            initialContent={vm.composerDraftMarkdown}
-            autoFocus
-            onCancel={() => vm.setComposerDialogOpen(false)}
-            onSaveSuccess={() => vm.setComposerDialogOpen(false)}
-            onDraftChange={vm.setComposerDraftMarkdown}
-          />
-        </ResponsiveBottomSheet>
-      ) : (
-        <Dialog open={vm.composerDialogOpen} onOpenChange={vm.setComposerDialogOpen}>
-          <DialogContent
-            hideCloseButton
-            className="max-h-[calc(100dvh-1rem)] w-[min(calc(100vw-1rem),44rem)] overflow-hidden rounded-[1.75rem] border-border/70 bg-panel/96 p-4 lg:p-5"
-          >
-            <DialogTitle className="sr-only">新建笔记</DialogTitle>
-            <DialogDescription className="sr-only">
-              在弹窗中编写笔记并选择标签。
-            </DialogDescription>
+      <MemoComposerOverlay
+        open={vm.composer.dialogOpen}
+        onOpenChange={vm.actions.setComposerDialogOpen}
+        initialContent={vm.composer.draftMarkdown}
+        onDraftChange={vm.actions.setComposerDraftMarkdown}
+      />
 
-            <MemoComposerSection
-              presentation="dialog"
-              initialContent={vm.composerDraftMarkdown}
-              autoFocus
-              onCancel={() => vm.setComposerDialogOpen(false)}
-              onSaveSuccess={() => vm.setComposerDialogOpen(false)}
-              onDraftChange={vm.setComposerDraftMarkdown}
-            />
-          </DialogContent>
-        </Dialog>
-      )}
-
-      <Sheet open={vm.sidebarOpen} onOpenChange={vm.setSidebarOpen}>
-        <SheetContent
-          side="left"
-          hideCloseButton
-          motionPreset={workspaceSidebarSheetMotion}
-          className="box-border flex flex-col overflow-hidden p-0 lg:hidden"
-        >
-          <SheetHeader className="sr-only">
-            <SheetTitle>侧栏</SheetTitle>
-            <SheetDescription>统计与标签筛选会在这里保持同步。</SheetDescription>
-          </SheetHeader>
-          <WorkspaceSidebar
-            userName={vm.me?.nickname}
-            userLoading={vm.userLoading}
-            activeDate={vm.activeHeatmapDate}
-            onSelectDate={vm.handleHeatmapDateSelect}
-            onNavigate={() => vm.setSidebarOpen(false)}
-            onClose={() => vm.setSidebarOpen(false)}
-          />
-        </SheetContent>
-      </Sheet>
+      <WorkspaceSidebarSheet
+        open={vm.layout.sidebarOpen}
+        onOpenChange={vm.actions.setSidebarOpen}
+        userName={vm.auth.me?.nickname}
+        userLoading={vm.auth.userLoading}
+        activeDate={vm.filters.activeHeatmapDate}
+        onSelectDate={vm.actions.handleHeatmapDateSelect}
+      />
     </>
   );
 }

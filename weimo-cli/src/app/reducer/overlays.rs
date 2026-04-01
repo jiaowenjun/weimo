@@ -1,6 +1,6 @@
 use anyhow::Result;
 
-use super::super::{App, Focus};
+use super::super::App;
 
 impl App {
     pub(super) fn toggle_help_overlay(&mut self) {

@@ -8,8 +8,8 @@ use crate::app::{App, Screen};
 use self::command_dock::{
     command_dock_collapsed_text, command_dock_expanded_hint, command_dock_height,
 };
-use self::layout::{UiMeasurements, measure_main_layout};
 use self::workspace::draw_workspace;
+pub(crate) use self::layout::{UiMeasurements, measure_main_layout};
 
 pub(crate) mod adapter;
 mod command_dock;

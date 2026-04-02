@@ -2,7 +2,12 @@
 
 import { Skeleton } from "@/shared/ui/skeleton";
 import { useWorkspaceStatsQuery } from "@/features/workspace/stats/query/use-workspace-stats-query";
-import { buildHeatmapDays, buildHeatmapMonthLabels, getHeatmapLevel } from "@/features/workspace/stats/lib/heatmap";
+import {
+  buildHeatmapDays,
+  buildHeatmapMonthLabels,
+  formatHeatmapDateKey,
+  getHeatmapLevel,
+} from "@/features/workspace/stats/lib/heatmap";
 import { cn } from "@/infra/utils/cn";
 
 function StatsMetric({
@@ -31,6 +36,7 @@ function Heatmap({
 }) {
   const cells = buildHeatmapDays(data);
   const labels = buildHeatmapMonthLabels(cells);
+  const today = formatHeatmapDateKey(new Date());
 
   return (
     <div className="rounded-[1.35rem] bg-background/72 px-3 py-3">
@@ -46,6 +52,7 @@ function Heatmap({
               "heat-cell",
               `heat-level-${getHeatmapLevel(cell.count)}`,
               activeDate === cell.date ? "heat-cell-active" : "",
+              cell.date === today ? "heat-cell-today" : "",
             )}
             onClick={() => onSelectDate(cell.date)}
           />
@@ -57,7 +64,7 @@ function Heatmap({
           <span
             key={`${label.name}-${label.columnIndex}`}
             className="absolute top-0"
-            style={{ left: `${label.columnIndex * 18}px` }}
+            style={{ left: `${label.columnIndex * 1.23}rem` }}
           >
             {label.name}
           </span>

@@ -183,18 +183,18 @@ fn nav_hint(app: &App) -> Option<String> {
                             ],
                             "移动光标",
                         ),
-                        crate::tui::ratatui_vi::ViMode::VisualLine | crate::tui::ratatui_vi::ViMode::VisualChar => {
-                            labeled_keys(
-                                [
-                                    Some("h".to_string()),
-                                    Some("j".to_string()),
-                                    Some("k".to_string()),
-                                    Some("l".to_string()),
-                                ],
-                                "调整选区",
-                            )
-                        }
-                        crate::tui::ratatui_vi::ViMode::Insert | crate::tui::ratatui_vi::ViMode::Cmdline => None,
+                        crate::tui::ratatui_vi::ViMode::VisualLine
+                        | crate::tui::ratatui_vi::ViMode::VisualChar => labeled_keys(
+                            [
+                                Some("h".to_string()),
+                                Some("j".to_string()),
+                                Some("k".to_string()),
+                                Some("l".to_string()),
+                            ],
+                            "调整选区",
+                        ),
+                        crate::tui::ratatui_vi::ViMode::Insert
+                        | crate::tui::ratatui_vi::ViMode::Cmdline => None,
                     }
                 } else if app.preview_focus_active() {
                     labeled_keys(

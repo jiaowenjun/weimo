@@ -4,9 +4,9 @@ use std::ops::Deref;
 use std::time::Instant;
 
 use crate::model::{Memo, MemoId, TreeMeta, User};
-use ratatui::text::Text;
 use crate::tui::ratatui_command_palette::PaletteState;
 use crate::tui::ratatui_vi::{SourceHighlightHook, ViEditor};
+use ratatui::text::Text;
 
 use crate::app::{
     EditKind, EditorPresentation, Focus, PreviewPresentation, Screen, overlay::OverlayStack,
@@ -299,6 +299,7 @@ mod tests {
 
     #[test]
     fn vi_editor_accepts_markdown_format_hook() {
-        let _vim = ViEditor::from_text("# Title\n\nx\n").with_format_hook(crate::tui::ratatui_md::format);
+        let _vim =
+            ViEditor::from_text("# Title\n\nx\n").with_format_hook(crate::tui::ratatui_md::format);
     }
 }

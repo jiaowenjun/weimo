@@ -10,7 +10,9 @@ use ratatui::text::{Line, Span, Text};
 use ratatui::widgets::{List, ListItem, ListState, Paragraph, StatefulWidget, Widget};
 
 use crate::tui::ratatui_tree::model::{TreeIndex, TreeNode, TreeRow, flatten_visible};
-use crate::tui::ratatui_tree::search::{SearchEntry, SearchMatch, build_index as build_search_index, search};
+use crate::tui::ratatui_tree::search::{
+    SearchEntry, SearchMatch, build_index as build_search_index, search,
+};
 
 const DEFAULT_SYMBOLS: TreeSymbols = TreeSymbols {
     expanded: "▾",
@@ -647,12 +649,7 @@ impl<Id: Eq + Hash + Clone> StatefulWidget for TreeWidget<Id> {
     }
 }
 
-fn render_search<Id>(
-    area: Rect,
-    buf: &mut Buffer,
-    state: &TreeState<Id>,
-    highlight_style: Style,
-) {
+fn render_search<Id>(area: Rect, buf: &mut Buffer, state: &TreeState<Id>, highlight_style: Style) {
     let chunks = Layout::default()
         .direction(ratatui::layout::Direction::Vertical)
         .constraints([Constraint::Length(2), Constraint::Min(0)])

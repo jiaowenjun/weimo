@@ -44,7 +44,10 @@ pub(crate) fn rebuild_from_meta(
     ui.main.tag_state = new_state;
 }
 
-fn init_expanded_tags_from_meta(meta: &TreeMeta, state: &mut crate::tui::ratatui_tree::TreeState<String>) {
+fn init_expanded_tags_from_meta(
+    meta: &TreeMeta,
+    state: &mut crate::tui::ratatui_tree::TreeState<String>,
+) {
     if !meta.children.is_empty() {
         state.expand(&meta.tag);
         for child in &meta.children {

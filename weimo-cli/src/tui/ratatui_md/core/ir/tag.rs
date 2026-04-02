@@ -139,10 +139,15 @@ mod tests {
     #[test]
     fn builder_emits_inline_tag_tokens() {
         let markdown = "#tag1/subtag1 #tag2\n";
-        let events =
-            crate::tui::ratatui_md::core::parse::parse_events(markdown, crate::tui::ratatui_md::options::default_parse_options());
-        let doc =
-            crate::tui::ratatui_md::core::ir::build_document_from_events(&events, markdown, &DefaultStyleSheet);
+        let events = crate::tui::ratatui_md::core::parse::parse_events(
+            markdown,
+            crate::tui::ratatui_md::options::default_parse_options(),
+        );
+        let doc = crate::tui::ratatui_md::core::ir::build_document_from_events(
+            &events,
+            markdown,
+            &DefaultStyleSheet,
+        );
 
         assert_eq!(
             doc.blocks,

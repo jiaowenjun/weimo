@@ -1,6 +1,5 @@
 //! Vi 编辑内核与 ratatui 适配。含大量可组合 API，当前 weimo-cli 仅使用其子集。
 
-
 mod command;
 mod config;
 mod core;

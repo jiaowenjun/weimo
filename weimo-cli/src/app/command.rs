@@ -1,6 +1,6 @@
-use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyEventState, KeyModifiers};
 use crate::tui::ratatui_command_palette::Command;
 use crate::tui::ratatui_vi::ViMode;
+use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyEventState, KeyModifiers};
 
 use crate::config::KeymapConfig;
 

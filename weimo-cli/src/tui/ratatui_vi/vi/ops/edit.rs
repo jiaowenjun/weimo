@@ -7,7 +7,10 @@ use super::super::session::{ChangeRecord, InsertRecordingStart};
 use super::super::{ViEditor, ViEffect};
 
 impl ViEditor {
-    pub(in crate::tui::ratatui_vi::vi) fn delete_to_line_end(&mut self, record_change: bool) -> Vec<ViEffect> {
+    pub(in crate::tui::ratatui_vi::vi) fn delete_to_line_end(
+        &mut self,
+        record_change: bool,
+    ) -> Vec<ViEffect> {
         let snapshot = self.buffer.clone();
         let start_sel = self.selection_to_line_end();
         let (yanked, kind) = self.buffer.yank_selection(start_sel);
@@ -22,7 +25,10 @@ impl ViEditor {
         Vec::new()
     }
 
-    pub(in crate::tui::ratatui_vi::vi) fn change_to_line_end(&mut self, _record_change: bool) -> Vec<ViEffect> {
+    pub(in crate::tui::ratatui_vi::vi) fn change_to_line_end(
+        &mut self,
+        _record_change: bool,
+    ) -> Vec<ViEffect> {
         let snapshot = self.buffer.clone();
         let start_sel = self.selection_to_line_end();
         let (yanked, kind) = self.buffer.yank_selection(start_sel);
@@ -106,7 +112,11 @@ impl ViEditor {
         Vec::new()
     }
 
-    pub(in crate::tui::ratatui_vi::vi) fn join_lines(&mut self, count: u16, record_change: bool) -> Vec<ViEffect> {
+    pub(in crate::tui::ratatui_vi::vi) fn join_lines(
+        &mut self,
+        count: u16,
+        record_change: bool,
+    ) -> Vec<ViEffect> {
         let snapshot = self.buffer.clone();
         let mut changed = false;
         for _ in 0..count.max(1) {
@@ -153,7 +163,11 @@ impl ViEditor {
         Vec::new()
     }
 
-    pub(in crate::tui::ratatui_vi::vi) fn substitute(&mut self, count: u16, _record_change: bool) -> Vec<ViEffect> {
+    pub(in crate::tui::ratatui_vi::vi) fn substitute(
+        &mut self,
+        count: u16,
+        _record_change: bool,
+    ) -> Vec<ViEffect> {
         let snapshot = self.buffer.clone();
         let range = RangeSpec::Motion {
             motion: Motion::CharRight,

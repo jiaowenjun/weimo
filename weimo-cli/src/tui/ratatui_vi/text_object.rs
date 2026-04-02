@@ -1,6 +1,8 @@
 use crate::tui::ratatui_vi::core::TextBuffer;
 use crate::tui::ratatui_vi::selection::{CursorPos, Selection};
-use crate::tui::ratatui_vi::util::utf8::{char_at, clamp_to_char_boundary, next_char_boundary, prev_char_boundary};
+use crate::tui::ratatui_vi::util::utf8::{
+    char_at, clamp_to_char_boundary, next_char_boundary, prev_char_boundary,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TextObject {

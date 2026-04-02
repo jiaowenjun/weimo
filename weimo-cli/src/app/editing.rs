@@ -1,5 +1,5 @@
-use anyhow::Result as AnyResult;
 use crate::tui::ratatui_vi::{ViEditor, ViEffect};
+use anyhow::Result as AnyResult;
 
 use crate::application::{Effect, SaveOnSuccess};
 use crate::domain::memo;

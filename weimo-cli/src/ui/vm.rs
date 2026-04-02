@@ -207,8 +207,8 @@ mod tests {
     use crate::application::StatusMessage;
     use crate::config;
     use crate::model::TreeMeta;
-    use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
     use crate::tui::ratatui_vi::ViMode;
+    use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
     use url::Url;
 
     use super::*;

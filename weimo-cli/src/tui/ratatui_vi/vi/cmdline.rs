@@ -2,7 +2,9 @@ use regex::Regex;
 
 use crate::tui::ratatui_vi::command::{CmdlineAction, CmdlineKind};
 use crate::tui::ratatui_vi::search::{SearchState, search};
-use crate::tui::ratatui_vi::substitute::{SubstituteRange, parse_substitute_command, transform_substitute_replace};
+use crate::tui::ratatui_vi::substitute::{
+    SubstituteRange, parse_substitute_command, transform_substitute_replace,
+};
 
 use super::{ViEditor, ViEffect, ViMode};
 

@@ -10,7 +10,9 @@ use super::inline_renderer::{
     InlineBreakMode, InlineRenderPolicy, InlineSink, InlineStyleMode, TableCellSink,
     render_inlines as render_inline_inlines,
 };
-use crate::tui::ratatui_md::core::ir::{Block, DefinitionListItem, Document, Inline, TableRow as IrTableRow};
+use crate::tui::ratatui_md::core::ir::{
+    Block, DefinitionListItem, Document, Inline, TableRow as IrTableRow,
+};
 use crate::tui::ratatui_md::options::RenderOptions;
 use crate::tui::ratatui_md::options::{Options, TaskListMarkerStyle};
 use crate::tui::ratatui_md::style::sheet::RenderStyleSheet;
@@ -318,7 +320,8 @@ impl<'a, S: RenderStyleSheet> RatatuiRenderer<'a, S> {
             for raw in text.split_inclusive('\n') {
                 let line = raw.strip_suffix('\n').unwrap_or(raw);
                 let spans = self.code_highlighter.highlight_line(line);
-                let line = crate::tui::ratatui_md::style::apply::apply_to_owned_str(line, &spans, base);
+                let line =
+                    crate::tui::ratatui_md::style::apply::apply_to_owned_str(line, &spans, base);
                 code_lines.push(line);
             }
             self.code_highlighter.clear();
@@ -552,7 +555,8 @@ impl<'a, S: RenderStyleSheet> RatatuiRenderer<'a, S> {
             for raw in text.split_inclusive('\n') {
                 let line = raw.strip_suffix('\n').unwrap_or(raw);
                 let spans = self.code_highlighter.highlight_line(line);
-                let line = crate::tui::ratatui_md::style::apply::apply_to_owned_str(line, &spans, base);
+                let line =
+                    crate::tui::ratatui_md::style::apply::apply_to_owned_str(line, &spans, base);
                 self.text.push_line(line);
             }
             self.needs_newline = false;

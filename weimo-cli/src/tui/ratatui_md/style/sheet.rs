@@ -272,7 +272,10 @@ impl ResolvedStyleSheetConfig {
 
     fn from_config(cfg: &crate::tui::ratatui_md::config::toml::ConfigToml) -> Self {
         fn resolve(
-            map: &std::collections::BTreeMap<String, crate::tui::ratatui_md::style::config::StyleOverride>,
+            map: &std::collections::BTreeMap<
+                String,
+                crate::tui::ratatui_md::style::config::StyleOverride,
+            >,
             key: &str,
         ) -> Style {
             map.get(key)

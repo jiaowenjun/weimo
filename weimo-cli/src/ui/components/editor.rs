@@ -10,8 +10,8 @@ use unicode_width::UnicodeWidthStr;
 
 use crate::app::MarkdownHighlighter;
 use crate::config::{KeymapConfig, UiConfig};
-use crate::ui::vm::{EditorTagCompletionVm, EditorVm};
 use crate::tui::ratatui_vi::{TextView, Textarea, TextareaCache, ViMode};
+use crate::ui::vm::{EditorTagCompletionVm, EditorVm};
 
 use super::chrome;
 
@@ -223,6 +223,7 @@ fn popup_area(bounds: Rect, cursor_pos: (u16, u16), width: u16, height: u16) -> 
 
 #[cfg(test)]
 mod tests {
+    use crate::tui::ratatui_vi::{TextareaCache, ViEditor};
     use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyEventState, KeyModifiers};
     use ratatui::{
         Terminal,
@@ -231,7 +232,6 @@ mod tests {
         layout::{Position, Rect},
         style::{Color, Modifier},
     };
-    use crate::tui::ratatui_vi::{TextareaCache, ViEditor};
 
     use crate::{
         app::{AppState, Confirm},

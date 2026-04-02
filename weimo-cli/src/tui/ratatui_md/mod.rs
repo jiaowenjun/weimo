@@ -37,11 +37,15 @@ mod style;
 #[cfg(feature = "fenced-code-highlight")]
 mod syntect_support;
 
-pub(crate) fn render_inner<'a, S>(input: &'a str, options: &crate::tui::ratatui_md::options::Options<S>) -> Text<'a>
+pub(crate) fn render_inner<'a, S>(
+    input: &'a str,
+    options: &crate::tui::ratatui_md::options::Options<S>,
+) -> Text<'a>
 where
     S: crate::tui::ratatui_md::style::sheet::RenderStyleSheet,
 {
-    let parsed = crate::tui::ratatui_md::core::parsed::ParsedMarkdown::new(input, options.parse_options);
+    let parsed =
+        crate::tui::ratatui_md::core::parsed::ParsedMarkdown::new(input, options.parse_options);
     let document = crate::tui::ratatui_md::core::ir::build_document_from_events(
         parsed.events(),
         parsed.input(),
@@ -50,7 +54,9 @@ where
     crate::tui::ratatui_md::core::render::render_document(&document, options)
 }
 
-fn default_render_options() -> crate::tui::ratatui_md::options::Options<crate::tui::ratatui_md::style::sheet::DefaultStyleSheet> {
+fn default_render_options()
+-> crate::tui::ratatui_md::options::Options<crate::tui::ratatui_md::style::sheet::DefaultStyleSheet>
+{
     let cfg = crate::tui::ratatui_md::config::config_toml();
     crate::tui::ratatui_md::options::Options {
         styles: crate::tui::ratatui_md::style::sheet::DefaultStyleSheet,

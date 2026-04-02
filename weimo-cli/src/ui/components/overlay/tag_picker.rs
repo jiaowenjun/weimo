@@ -1,10 +1,10 @@
+use crate::tui::ratatui_expanded_clear::ExpandedClear;
 use ratatui::{
     layout::{Alignment, Constraint, Direction, Layout},
     prelude::Frame,
     text::{Line, Span},
     widgets::{Clear, Padding, Paragraph},
 };
-use crate::tui::ratatui_expanded_clear::ExpandedClear;
 
 use crate::config::UiConfig;
 
@@ -58,8 +58,8 @@ pub(crate) fn draw_tag_picker(
 
 #[cfg(test)]
 mod tests {
-    use ratatui::{Terminal, backend::TestBackend, buffer::Buffer, layout::Rect, style::Color};
     use crate::tui::ratatui_tree::{TreeNode, TreeState};
+    use ratatui::{Terminal, backend::TestBackend, buffer::Buffer, layout::Rect, style::Color};
 
     use crate::config::AppConfig;
 
@@ -95,10 +95,8 @@ mod tests {
     }
 
     fn sample_tag_state() -> TreeState<String> {
-        let tree = TreeNode::new(String::new(), "全部").children(vec![TreeNode::new(
-            "docs".to_string(),
-            "文档",
-        )]);
+        let tree = TreeNode::new(String::new(), "全部")
+            .children(vec![TreeNode::new("docs".to_string(), "文档")]);
         let mut state = TreeState::new(tree);
         state.expand(&String::new());
         let _ = state.select_id(&"docs".to_string());

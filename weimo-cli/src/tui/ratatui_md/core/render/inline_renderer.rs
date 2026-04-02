@@ -90,16 +90,20 @@ fn render_inline<'a, S, Sink>(
             InlineBreakMode::TableCell => sink.push_span(Span::raw(" ")),
             InlineBreakMode::Normal { .. } => sink.hard_break(),
         },
-        Inline::Emphasis(children) => {
-            crate::tui::ratatui_md::style::stack::with_patched(inline_styles, styles.emphasis(), |inline_styles| {
+        Inline::Emphasis(children) => crate::tui::ratatui_md::style::stack::with_patched(
+            inline_styles,
+            styles.emphasis(),
+            |inline_styles| {
                 render_inlines(sink, styles, inline_styles, children, policy);
-            })
-        }
-        Inline::Strong(children) => {
-            crate::tui::ratatui_md::style::stack::with_patched(inline_styles, styles.strong(), |inline_styles| {
+            },
+        ),
+        Inline::Strong(children) => crate::tui::ratatui_md::style::stack::with_patched(
+            inline_styles,
+            styles.strong(),
+            |inline_styles| {
                 render_inlines(sink, styles, inline_styles, children, policy);
-            })
-        }
+            },
+        ),
         Inline::Strikethrough(children) => crate::tui::ratatui_md::style::stack::with_patched(
             inline_styles,
             styles.strikethrough(),
@@ -107,16 +111,20 @@ fn render_inline<'a, S, Sink>(
                 render_inlines(sink, styles, inline_styles, children, policy);
             },
         ),
-        Inline::Subscript(children) => {
-            crate::tui::ratatui_md::style::stack::with_patched(inline_styles, styles.sub_sup(), |inline_styles| {
+        Inline::Subscript(children) => crate::tui::ratatui_md::style::stack::with_patched(
+            inline_styles,
+            styles.sub_sup(),
+            |inline_styles| {
                 render_inlines(sink, styles, inline_styles, children, policy);
-            })
-        }
-        Inline::Superscript(children) => {
-            crate::tui::ratatui_md::style::stack::with_patched(inline_styles, styles.sub_sup(), |inline_styles| {
+            },
+        ),
+        Inline::Superscript(children) => crate::tui::ratatui_md::style::stack::with_patched(
+            inline_styles,
+            styles.sub_sup(),
+            |inline_styles| {
                 render_inlines(sink, styles, inline_styles, children, policy);
-            })
-        }
+            },
+        ),
         Inline::Link { dest, children } => {
             render_inlines(sink, styles, inline_styles, children, policy);
             if policy.append_url {

@@ -1,4 +1,6 @@
-use crate::tui::ratatui_vi::util::utf8::{byte_index_at_char, clamp_to_char_boundary, next_char_boundary};
+use crate::tui::ratatui_vi::util::utf8::{
+    byte_index_at_char, clamp_to_char_boundary, next_char_boundary,
+};
 
 #[derive(Debug, Clone)]
 pub struct TextBuffer {

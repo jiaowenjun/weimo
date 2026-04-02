@@ -27,7 +27,9 @@ pub(crate) fn syntect_highlight_line_to_spans(
     highlighter: &mut HighlightLines<'_>,
     line: &str,
 ) -> Vec<StyledSpan> {
-    let Ok(regions) = highlighter.highlight_line(line, crate::tui::ratatui_md::syntect_support::syntax_set()) else {
+    let Ok(regions) =
+        highlighter.highlight_line(line, crate::tui::ratatui_md::syntect_support::syntax_set())
+    else {
         return Vec::new();
     };
     let mut out = Vec::new();

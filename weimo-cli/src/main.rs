@@ -1,6 +1,7 @@
 use std::io;
 use std::time::Duration;
 
+use crate::tui::ratatui_vi::ViMode;
 use anyhow::Result;
 use clap::Parser;
 use crossterm::{
@@ -14,7 +15,6 @@ use ratatui::{
     backend::CrosstermBackend,
     layout::{Constraint, Direction, Layout},
 };
-use crate::tui::ratatui_vi::ViMode;
 use tokio::sync::mpsc;
 
 mod api;

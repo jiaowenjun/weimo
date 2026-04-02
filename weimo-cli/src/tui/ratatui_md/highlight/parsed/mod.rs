@@ -63,7 +63,8 @@ impl<S: SourceStyleSheet> ParsedMarkdownHighlighter<S> {
     }
 
     pub fn update(&mut self, revision: u64, markdown: &str) {
-        let events = crate::tui::ratatui_md::core::parse::parse_events(markdown, self.parse_options);
+        let events =
+            crate::tui::ratatui_md::core::parse::parse_events(markdown, self.parse_options);
         self.update_from_events(revision, markdown, &events);
     }
 

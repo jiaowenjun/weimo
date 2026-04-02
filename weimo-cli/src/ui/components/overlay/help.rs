@@ -1,3 +1,4 @@
+use crate::tui::ratatui_expanded_clear::ExpandedClear;
 use ratatui::{
     layout::{Constraint, Direction, Layout, Rect},
     prelude::Frame,
@@ -5,7 +6,6 @@ use ratatui::{
     text::{Line, Span, Text},
     widgets::{Clear, Padding, Paragraph, Wrap},
 };
-use crate::tui::ratatui_expanded_clear::ExpandedClear;
 use unicode_width::UnicodeWidthStr;
 
 use crate::config::{KeymapConfig, UiConfig, UiHelpOverlayConfig};
@@ -554,14 +554,16 @@ fn editor_mode_help_section(mode: crate::tui::ratatui_vi::ViMode) -> HelpSection
                 HelpItem::new("Esc", "退出命令模式"),
             ],
         },
-        crate::tui::ratatui_vi::ViMode::VisualLine | crate::tui::ratatui_vi::ViMode::VisualChar => HelpSection {
-            title: "可视模式",
-            items: vec![
-                HelpItem::new("hjkl / ← →", "调整选择范围"),
-                HelpItem::new("d / c / y", "删除 / 改写 / 复制选区"),
-                HelpItem::new("Esc", "退出可视模式"),
-            ],
-        },
+        crate::tui::ratatui_vi::ViMode::VisualLine | crate::tui::ratatui_vi::ViMode::VisualChar => {
+            HelpSection {
+                title: "可视模式",
+                items: vec![
+                    HelpItem::new("hjkl / ← →", "调整选择范围"),
+                    HelpItem::new("d / c / y", "删除 / 改写 / 复制选区"),
+                    HelpItem::new("Esc", "退出可视模式"),
+                ],
+            }
+        }
     }
 }
 
@@ -734,15 +736,16 @@ fn help_context_label(context: HelpContext) -> &'static str {
             crate::tui::ratatui_vi::ViMode::Normal => "编辑器·普通模式",
             crate::tui::ratatui_vi::ViMode::Insert => "编辑器·插入模式",
             crate::tui::ratatui_vi::ViMode::Cmdline => "编辑器·命令模式",
-            crate::tui::ratatui_vi::ViMode::VisualLine | crate::tui::ratatui_vi::ViMode::VisualChar => "编辑器·可视模式",
+            crate::tui::ratatui_vi::ViMode::VisualLine
+            | crate::tui::ratatui_vi::ViMode::VisualChar => "编辑器·可视模式",
         },
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use ratatui::layout::Rect;
     use crate::tui::ratatui_vi::ViMode;
+    use ratatui::layout::Rect;
 
     use crate::config::AppConfig;
     use crate::ui::vm::HelpContext;

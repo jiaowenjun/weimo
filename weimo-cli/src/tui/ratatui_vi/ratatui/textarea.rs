@@ -79,7 +79,9 @@ impl TextView for crate::tui::ratatui_vi::vi::ViEditor {
     }
 
     fn highlight_query(&self) -> Option<HighlightQuery<'_>> {
-        if self.mode() == crate::tui::ratatui_vi::vi::ViMode::Cmdline && self.cmdline_prefix() == Some(':') {
+        if self.mode() == crate::tui::ratatui_vi::vi::ViMode::Cmdline
+            && self.cmdline_prefix() == Some(':')
+        {
             let raw = self.cmdline().trim();
             let spec = crate::tui::ratatui_vi::substitute::parse_substitute_command_partial(raw)?;
             if spec.pattern.is_empty() {
@@ -87,7 +89,9 @@ impl TextView for crate::tui::ratatui_vi::vi::ViEditor {
             }
             let (cursor_row, _) = self.buffer().cursor();
             let scope = match spec.range {
-                crate::tui::ratatui_vi::substitute::SubstituteRange::WholeFile => HighlightScope::AllLines,
+                crate::tui::ratatui_vi::substitute::SubstituteRange::WholeFile => {
+                    HighlightScope::AllLines
+                }
                 crate::tui::ratatui_vi::substitute::SubstituteRange::CurrentLine => {
                     HighlightScope::SingleLine(cursor_row)
                 }

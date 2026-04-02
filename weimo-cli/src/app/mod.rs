@@ -8,9 +8,9 @@ use crate::domain::memo;
 use crate::model::MemoCreate;
 use crate::model::{Memo, MemoId};
 use crate::persist::FsSessionStore;
-use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 #[cfg(test)]
 use crate::tui::ratatui_vi::ViEditor;
+use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 
 pub(crate) mod command;
 mod editing;

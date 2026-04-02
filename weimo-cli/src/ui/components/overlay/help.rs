@@ -11,8 +11,8 @@ use unicode_width::UnicodeWidthStr;
 use crate::config::{KeymapConfig, UiConfig, UiHelpOverlayConfig};
 use crate::ui::vm::{HelpContext, HelpVm};
 
-use super::shared::centered_rect;
 use super::super::chrome;
+use super::shared::centered_rect;
 
 const HELP_MIN_COLUMN_WIDTH: u16 = 28;
 
@@ -747,10 +747,8 @@ mod tests {
     use crate::config::AppConfig;
     use crate::ui::vm::HelpContext;
 
-    use super::{
-        HelpItem, HelpSection, help_context_label, help_sections, help_uses_two_columns,
-    };
     use super::HelpVm;
+    use super::{HelpItem, HelpSection, help_context_label, help_sections, help_uses_two_columns};
 
     #[test]
     fn help_sections_for_tag_search_hide_main_actions() {

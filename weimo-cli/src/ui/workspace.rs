@@ -8,9 +8,7 @@ use ratatui_expanded_clear::ExpandedClear;
 use crate::app::{App, EditorPresentation, Overlay, PreviewPresentation};
 
 use super::components;
-use super::layout::{
-    UiMeasurements, editor_overlay_area, memo_preview_area, preview_dock_width,
-};
+use super::layout::{UiMeasurements, editor_overlay_area, memo_preview_area, preview_dock_width};
 use super::vm;
 
 pub(super) fn draw_workspace(

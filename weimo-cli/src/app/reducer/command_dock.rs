@@ -53,7 +53,8 @@ impl App {
             None => {}
             Some(PaletteAction::Close) => self.close_command_dock(),
             Some(PaletteAction::Submit(selected_id)) => {
-                let should_close_preview = self.should_close_preview_after_palette_accept(&selected_id);
+                let should_close_preview =
+                    self.should_close_preview_after_palette_accept(&selected_id);
                 self.close_command_dock();
                 let actions = self.run_palette_item(&selected_id);
                 self.dispatch(actions)?;

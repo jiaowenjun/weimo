@@ -118,7 +118,13 @@ impl App {
             .memo_ids_all
             .iter()
             .position(|&id| id == current_id)
-            .or_else(|| self.state.main.memos.iter().position(|memo| memo.id == current_id))
+            .or_else(|| {
+                self.state
+                    .main
+                    .memos
+                    .iter()
+                    .position(|memo| memo.id == current_id)
+            })
             .or(self.state.main.selected_memo_row)
             .unwrap_or(0)
             .min(total.saturating_sub(1));

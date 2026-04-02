@@ -8,8 +8,8 @@ use ratatui_expanded_clear::ExpandedClear;
 
 use crate::config::UiConfig;
 
-use super::shared::centered_rect;
 use super::super::{chrome, tag_view};
+use super::shared::centered_rect;
 
 pub(crate) fn draw_tag_picker(
     f: &mut Frame<'_>,

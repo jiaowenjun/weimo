@@ -63,7 +63,10 @@ impl App {
     }
 
     pub(crate) fn prompt_discard_editor(&mut self) {
-        self.state.global.overlays.push_confirm(Confirm::DiscardEditor);
+        self.state
+            .global
+            .overlays
+            .push_confirm(Confirm::DiscardEditor);
     }
 
     pub(crate) fn discard_editor(&mut self) {

@@ -27,7 +27,7 @@ impl App {
             self.state.global.overlays.close_tag_picker();
             self.focus_sidebar();
         } else {
-            self.open_tag_picker_overlay();
+            self.dispatch([super::super::Action::OpenTagPicker])?;
         }
         Ok(())
     }

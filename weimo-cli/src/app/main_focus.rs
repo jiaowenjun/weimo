@@ -1,9 +1,9 @@
 use anyhow::Result;
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 
-use super::{Action, App};
 #[cfg(test)]
 use super::Focus;
+use super::{Action, App};
 
 impl App {
     pub(crate) fn on_key_memo_search(&mut self, key: KeyEvent) -> Result<()> {

@@ -11,8 +11,8 @@ use crate::app::Confirm;
 use crate::config::{KeymapConfig, UiConfig};
 use crate::ui::vm::ConfirmVm;
 
-use super::shared::centered_rect;
 use super::super::chrome;
+use super::shared::centered_rect;
 
 pub(crate) fn draw_confirm(f: &mut Frame<'_>, vm: ConfirmVm, keymap: &KeymapConfig, ui: &UiConfig) {
     let cfg = &ui.overlay.confirm;

@@ -38,7 +38,7 @@ export function TagRenameDialog({
       hideDesktopCloseButton
       hideMobileHeader
       mobileContentClassName="gap-2"
-      desktopContentClassName="flex max-h-[min(90dvh,calc(100dvh-2rem))] min-h-0 w-[min(calc(100vw-1rem),32rem)] flex-col overflow-hidden rounded-[1.7rem] border-border/70 bg-panel/96 p-4 lg:p-5"
+      desktopContentClassName="flex max-h-[min(50dvh,26rem,calc(100dvh-2rem))] min-h-0 w-[min(calc(100vw-1rem),32rem)] flex-col overflow-hidden rounded-[1.7rem] border-border/70 bg-panel/96 p-4 lg:p-5"
     >
       <form
         className="flex min-h-0 flex-1 flex-col"

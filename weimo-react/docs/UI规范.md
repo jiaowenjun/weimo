@@ -1,6 +1,6 @@
 # weimo-react UI 规范
 
-> 基于 2026-04-01 最新源码整理。本文档既是当前 UI 规则，也是下一轮 UI 收口的约束清单。
+> 基于 2026-04-02 最新源码整理。本文档既是当前 UI 规则，也是下一轮 UI 收口的约束清单。
 
 ## 1. 当前 UI 现状
 
@@ -9,7 +9,8 @@
 - 响应式覆盖层已经稳定，重点不再是“到底该用哪种弹层”
 - 组合输入壳层已经稳定开始统一到 [`InputShell`](../src/shared/ui/input-shell.tsx)
 - 第二轮 UI 拆分已经继续推进，`memo-card`、标签选择器树和日期筛选都不再是未拆开的单体热点
-- 当前 UI 最需要继续收敛的，不是结构大方向，而是共享交互变体、segmented control 语义和桌面 / 触控关键流程回归
+- [`SegmentedControl`](../src/shared/ui/segmented-control.tsx) 已经落地，日期筛选和标签视图切换不再各自维护一套 segmented 语义
+- 当前 UI 最需要继续收敛的，不是结构大方向，而是共享交互变体、筛选 chip 语义和桌面 / 触控关键流程回归
 
 ## 2. 响应式覆盖层规范
 
@@ -67,6 +68,7 @@
 - `smallIconButtonVariants`
 - `inlineIconButtonVariants`
 - `pillButtonVariants`
+- `segmentedControlItemVariants`
 - `tagListItemVariants`
 - `workspaceSidebarNavItemVariants`
 
@@ -119,6 +121,7 @@
 - [`memo-tag-picker-overlay.tsx`](../src/features/workspace/memos/components/memo-tag-picker-overlay.tsx) 已通过 [`ResponsiveAnchoredSurface`](../src/shared/ui/responsive-anchored-surface.tsx) 统一桌面与触控选择器
 - [`memo-composer-overlay.tsx`](../src/features/workspace/memos/components/memo-composer-overlay.tsx) 和 [`memo-card-editor.tsx`](../src/features/workspace/memos/components/memo-card-editor.tsx) 已复用 [`ResponsiveEditorOverlay`](../src/features/workspace/memos/components/responsive-editor-overlay.tsx)
 - [`memo-search-field.tsx`](../src/features/workspace/filters/components/memo-search-field.tsx) 与 [`memo-tag-picker-content.tsx`](../src/features/workspace/memos/components/memo-tag-picker-content.tsx) 已开始统一到 `InputShell`
+- [`segmented-control.tsx`](../src/shared/ui/segmented-control.tsx) 已统一日期筛选和标签视图切换的 segmented 模式
 - `memo-card` 的显示壳和编辑壳已经继续拆开，行为层下沉到了 [`use-memo-card-state.ts`](../src/features/workspace/memos/hooks/use-memo-card-state.ts)
 - 标签选择器已经进一步拆成 [`tag-picker-tree.tsx`](../src/features/workspace/tags/components/tag-picker-tree.tsx)、[`tag-picker-node.tsx`](../src/features/workspace/tags/components/tag-picker-node.tsx)、[`tag-picker-list.tsx`](../src/features/workspace/tags/components/tag-picker-list.tsx)
 - 日期筛选面板已经进一步拆成 [`memo-date-filter-panel.tsx`](../src/features/workspace/filters/components/memo-date-filter-panel.tsx)、[`memo-date-filter-input.tsx`](../src/features/workspace/filters/components/memo-date-filter-input.tsx)、[`memo-date-filter-quick-actions.tsx`](../src/features/workspace/filters/components/memo-date-filter-quick-actions.tsx)
@@ -128,14 +131,14 @@
 | 问题 | 当前表现 | 后续方向 |
 | --- | --- | --- |
 | 交互变体仍分散 | 交互语义仍分布在 [`interactive-styles.ts`](../src/shared/ui/interactive-styles.ts)、[`tag-item-styles.ts`](../src/features/workspace/tags/components/tag-item-styles.ts)、[`workspace-ui-styles.ts`](../src/features/workspace/workspace-ui-styles.ts) 以及局部面板实现中 | 继续把树节点行项、侧栏导航项、筛选 chip、segmented control 收紧到更清晰的共享变体族 |
-| segmented control 和筛选 chip 仍偏本地实现 | 日期筛选面板、标签选择器视图切换等交互仍主要在业务文件里维护视觉语义 | 提炼出更统一的 segmented / chip 模式，减少业务区重复实现 |
+| 筛选 chip 与局部行项仍偏本地实现 | segmented 已统一，但 active filter chips、memo tag chips、树节点行项等仍各自维护视觉语义 | 继续提炼更统一的 chip / 行项模式，减少业务区重复实现 |
 | 原始 RGBA 与局部表面写法仍零散存在 | 例如 [`tag-rename-dialog.tsx`](../src/features/workspace/tags/components/tag-rename-dialog.tsx) 和 [`input-shell.tsx`](../src/shared/ui/input-shell.tsx) 里仍有少量局部细节写法 | 普通交互态优先走 token，保留必要阴影和遮罩细节即可 |
-| 桌面 / 触控工作流回归仍偏薄 | 当前测试已提升到 `15/42`，但仍主要守住 hook / 组件级行为 | 为筛选、编辑、删除、标签选择和覆盖层切换补关键路径测试 |
+| 桌面 / 触控工作流回归仍偏薄 | 当前测试已提升到 `17/46`，但仍主要守住 hook / 组件级行为 | 为筛选、编辑、删除、标签选择和覆盖层切换补关键路径测试 |
 
 ## 7. 下一步 UI 重构任务
 
 1. 继续收紧共享交互变体与表面 token，减少业务文件里的局部状态样式
-2. 提炼共享的 segmented control / 筛选 chip 模式，减少日期筛选和标签选择器里的本地实现
+2. 在 [`SegmentedControl`](../src/shared/ui/segmented-control.tsx) 之外继续提炼共享的筛选 chip / 行项模式
 3. 保持 `ResponsiveDialog`、`ResponsiveAnchoredSurface`、`ResponsiveEditorOverlay` 作为唯一标准入口，不再新增平行实现
 4. 为桌面 / 触控两套关键流程补回归测试，避免 UI 收口时引入分支回退
 

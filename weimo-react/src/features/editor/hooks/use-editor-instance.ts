@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Extension } from "@tiptap/core";
 import { useEditor } from "@tiptap/react";
 
+import { useEditorAutoFocus } from "@/features/editor/hooks/use-editor-auto-focus";
 import { useEditorChangeReporting } from "@/features/editor/hooks/use-editor-change-reporting";
 import { useEditorExpansionState } from "@/features/editor/hooks/use-editor-expansion-state";
+import { useEditorInstanceActions } from "@/features/editor/hooks/use-editor-instance-actions";
+import { useEditorInstanceCallbacks } from "@/features/editor/hooks/use-editor-instance-callbacks";
 import { useEditorInteractionStore } from "@/features/editor/hooks/use-editor-interaction-store";
 import { useEditorToolbarState } from "@/features/editor/hooks/use-editor-toolbar-state";
 import { createEditorExtensions } from "@/features/editor/extensions/create-extensions";
@@ -58,6 +61,17 @@ export function useWeimoEditor({
     isEmpty,
     onExpandedChange,
   });
+  const {
+    handleBlur,
+    handleCreate,
+    handleFocus,
+    handleUpdate,
+  } = useEditorInstanceCallbacks({
+    setExpanded,
+    setHasFocus,
+    syncEmptyState,
+    syncMarkdownState,
+  });
   const resolvedScrollVariant = resolveScrollVariant(mode, scrollVariant);
   const viewportHeightClass = editorViewportHeightClass(
     resolvedScrollVariant,
@@ -79,35 +93,26 @@ export function useWeimoEditor({
           "tiptap min-w-0 text-base leading-7 text-foreground outline-none focus:outline-none",
       },
     },
-    onFocus: () => {
-      setHasFocus(true);
-      setExpanded(true);
-    },
-    onBlur: () => {
-      setHasFocus(false);
-    },
-    onCreate: ({ editor: created }) => {
-      syncEmptyState(created.isEmpty);
-      syncMarkdownState(created.isEmpty ? "" : created.getMarkdown());
-    },
-    onUpdate: ({ editor: current }) => {
-      syncEmptyState(current.isEmpty);
-      syncMarkdownState(current.isEmpty ? "" : current.getMarkdown());
-    },
+    onFocus: handleFocus,
+    onBlur: handleBlur,
+    onCreate: handleCreate,
+    onUpdate: handleUpdate,
   });
 
-  useEffect(() => {
-    if (autoFocus && editor) {
-      editor.commands.focus(autoFocusPosition);
-    }
-  }, [autoFocus, autoFocusPosition, editor]);
+  useEditorAutoFocus({
+    autoFocus,
+    autoFocusPosition,
+    editor,
+  });
 
   const toolbarState = useEditorToolbarState(editor);
-
-  function handleSaveClick() {
-    if (!editor || saving) return;
-    onSave(editor.getMarkdown());
-  }
+  const { clear, focus, getMarkdown, handleSaveClick } = useEditorInstanceActions({
+    editor,
+    onSave,
+    saving,
+    syncEmptyState,
+    syncMarkdownState,
+  });
 
   return {
     editor,
@@ -121,15 +126,8 @@ export function useWeimoEditor({
     toolbarState,
     handleSaveClick,
     setExpanded,
-    clear: () => {
-      if (!editor) return;
-      editor.commands.clearContent();
-      syncEmptyState(true);
-      syncMarkdownState("");
-    },
-    focus: () => {
-      editor?.commands.focus();
-    },
-    getMarkdown: () => editor?.getMarkdown() ?? "",
+    clear,
+    focus,
+    getMarkdown,
   };
 }

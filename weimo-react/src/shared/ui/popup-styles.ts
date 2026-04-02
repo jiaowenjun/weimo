@@ -81,9 +81,6 @@ export const popupClearActionClassName =
 export const popupMetaClassName =
   "shrink-0 text-xs text-muted-foreground tabular-nums";
 
-export const popupSegmentedGroupClassName =
-  "grid grid-cols-3 gap-1 rounded-full bg-panel-soft/76 p-1";
-
 export const popupChipClassName =
   "transition-interactive rounded-full bg-panel-soft px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground";
 

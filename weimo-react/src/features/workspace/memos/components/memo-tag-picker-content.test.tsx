@@ -52,4 +52,23 @@ describe("MemoTagPickerContent", () => {
 
     expect(onPickTag).toHaveBeenCalledWith("新标签");
   });
+
+  it("switches tag picker view through the shared segmented control", () => {
+    const onViewModeChange = vi.fn();
+
+    render(
+      <MemoTagPickerContent
+        newTagInput=""
+        excludeTags={[]}
+        viewMode="list"
+        onNewTagInputChange={() => undefined}
+        onPickTag={() => undefined}
+        onViewModeChange={onViewModeChange}
+      />,
+    );
+
+    fireEvent.click(screen.getByLabelText("树形视图"));
+
+    expect(onViewModeChange).toHaveBeenCalledWith("tree");
+  });
 });

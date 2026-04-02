@@ -7,12 +7,20 @@ import { MemoDateFilterQuickActions } from "@/features/workspace/filters/compone
 import {
   popupClearActionClassName,
   popupInsetSummaryClassName,
-  popupSegmentedGroupClassName,
   popupTitleClassName,
   popupTitleRowClassName,
 } from "@/shared/ui/popup-styles";
-import { cn } from "@/infra/utils/cn";
+import {
+  SegmentedControl,
+  type SegmentedControlOption,
+} from "@/shared/ui/segmented-control";
 import type { MemoDateFilterMode } from "@/features/workspace/store/filter.store";
+
+const DATE_MODE_OPTIONS = [
+  { value: "day", label: "按日" },
+  { value: "month", label: "按月" },
+  { value: "year", label: "按年" },
+] satisfies readonly SegmentedControlOption<MemoDateFilterMode>[];
 
 interface MemoDateFilterPanelProps {
   dateMode: MemoDateFilterMode;
@@ -48,27 +56,12 @@ export function MemoDateFilterPanel({
         ) : null}
       </div>
 
-      <div className={cn(popupSegmentedGroupClassName, "min-w-0")}>
-        {([
-          ["day", "按日"],
-          ["month", "按月"],
-          ["year", "按年"],
-        ] as const).map(([mode, label]) => (
-          <button
-            key={mode}
-            type="button"
-            onClick={() => onDateModeChange(mode)}
-            className={cn(
-              "min-w-0 truncate transition-interactive rounded-full px-2 py-2 text-xs font-medium sm:px-3",
-              dateMode === mode
-                ? "bg-foreground text-background"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <SegmentedControl
+        value={dateMode}
+        options={DATE_MODE_OPTIONS}
+        onValueChange={onDateModeChange}
+        fullWidth
+      />
 
       <div className="min-w-0 space-y-3">
         <MemoDateFilterInput

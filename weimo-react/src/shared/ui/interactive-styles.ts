@@ -68,3 +68,39 @@ export const pillButtonVariants = cva(
     },
   },
 );
+
+export const segmentedControlGroupVariants = cva(
+  "min-w-0 gap-1 rounded-full bg-panel-soft/76 p-1",
+  {
+    variants: {
+      width: {
+        auto: "inline-grid",
+        full: "grid w-full",
+      },
+    },
+    defaultVariants: {
+      width: "auto",
+    },
+  },
+);
+
+export const segmentedControlItemVariants = cva(
+  "transition-interactive flex min-w-0 items-center justify-center gap-1.5 rounded-full font-medium",
+  {
+    variants: {
+      size: {
+        sm: "px-2 py-2 text-xs sm:px-3",
+        md: "px-3 py-2 text-sm",
+        icon: "h-7 min-w-7 px-1 text-xs",
+      },
+      state: {
+        default: "text-muted-foreground hover:text-foreground",
+        selected: "bg-background/84 text-foreground shadow-sm",
+      },
+    },
+    defaultVariants: {
+      size: "sm",
+      state: "default",
+    },
+  },
+);

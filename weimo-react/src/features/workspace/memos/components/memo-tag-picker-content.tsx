@@ -9,7 +9,23 @@ import {
 } from "@/features/workspace/tags/components/tag-picker-tree";
 import { Input } from "@/shared/ui/input";
 import { InputShell, inputShellFieldClassName } from "@/shared/ui/input-shell";
-import { inlineIconButtonVariants } from "@/shared/ui/interactive-styles";
+import {
+  SegmentedControl,
+  type SegmentedControlOption,
+} from "@/shared/ui/segmented-control";
+
+const TAG_PICKER_VIEW_OPTIONS = [
+  {
+    value: "list",
+    icon: <List className="h-3.5 w-3.5" />,
+    ariaLabel: "列表视图",
+  },
+  {
+    value: "tree",
+    icon: <ListTree className="h-3.5 w-3.5" />,
+    ariaLabel: "树形视图",
+  },
+] satisfies readonly SegmentedControlOption<TagPickerViewMode>[];
 
 interface MemoTagPickerContentProps {
   newTagInput: string;
@@ -40,32 +56,12 @@ export function MemoTagPickerContent({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="mb-2 flex shrink-0 items-center justify-between">
         <p className="text-xs font-medium text-muted-foreground">选择标签</p>
-        <div className="flex items-center gap-0.5">
-          <button
-            type="button"
-            className={inlineIconButtonVariants({
-              size: "sm",
-              state: viewMode === "list" ? "selected" : "muted",
-            })}
-            onClick={() => onViewModeChange("list")}
-            aria-label="列表视图"
-            aria-pressed={viewMode === "list"}
-          >
-            <List className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            className={inlineIconButtonVariants({
-              size: "sm",
-              state: viewMode === "tree" ? "selected" : "muted",
-            })}
-            onClick={() => onViewModeChange("tree")}
-            aria-label="树形视图"
-            aria-pressed={viewMode === "tree"}
-          >
-            <ListTree className="h-3.5 w-3.5" />
-          </button>
-        </div>
+        <SegmentedControl
+          value={viewMode}
+          options={TAG_PICKER_VIEW_OPTIONS}
+          onValueChange={onViewModeChange}
+          size="icon"
+        />
       </div>
 
       <InputShell

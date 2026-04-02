@@ -2,6 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 
 import {
+  insertMemoCacheEntry,
   memoMatchesFilters,
   removeMemoCacheEntry,
   renameMemoTagInCache,
@@ -46,6 +47,74 @@ const memoTwo: Memo = {
 };
 
 describe("memo cache helpers", () => {
+  it("prepends created memos into matching lists and syncs detail cache", () => {
+    const queryClient = createQueryClient();
+    const createdMemo: Memo = {
+      id: 3,
+      content: "gamma memo",
+      tags: ["项目/新建"],
+      createdAt: "2026-04-03T08:00:00.000Z",
+      updatedAt: "2026-04-03T08:00:00.000Z",
+    };
+
+    queryClient.setQueryData(
+      memoKeys.list({}, 20),
+      {
+        pages: [
+          createMemoPage([memoOne], 2),
+          createMemoPage([memoTwo], 2),
+        ],
+        pageParams: [null, "cursor-2"],
+      },
+    );
+    queryClient.setQueryData(
+      memoKeys.list({ tag: "项目" }, 20),
+      {
+        pages: [createMemoPage([memoOne], 1)],
+        pageParams: [null],
+      },
+    );
+    queryClient.setQueryData(
+      memoKeys.list({ tag: "团队" }, 20),
+      {
+        pages: [createMemoPage([memoTwo], 1)],
+        pageParams: [null],
+      },
+    );
+
+    insertMemoCacheEntry(queryClient, createdMemo);
+
+    expect(queryClient.getQueryData(memoKeys.detail(createdMemo.id))).toEqual(createdMemo);
+    expect(queryClient.getQueryData(memoKeys.list({}, 20))).toMatchObject({
+      pages: [
+        {
+          items: [createdMemo, memoOne],
+          totalCount: 3,
+        },
+        {
+          items: [memoTwo],
+          totalCount: 3,
+        },
+      ],
+    });
+    expect(queryClient.getQueryData(memoKeys.list({ tag: "项目" }, 20))).toMatchObject({
+      pages: [
+        {
+          items: [createdMemo, memoOne],
+          totalCount: 2,
+        },
+      ],
+    });
+    expect(queryClient.getQueryData(memoKeys.list({ tag: "团队" }, 20))).toMatchObject({
+      pages: [
+        {
+          items: [memoTwo],
+          totalCount: 1,
+        },
+      ],
+    });
+  });
+
   it("updates detail, batch, and list caches while dropping entries that no longer match filters", () => {
     const queryClient = createQueryClient();
     const nextMemo = {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import type { MarkdownEditorHandle } from "@/features/editor/components/markdown-editor";
@@ -15,6 +15,13 @@ interface UseMemoComposerOptions {
   expanded?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
   onSaveSuccess?: () => void;
+  /** 与编辑器同步的草稿；用于判断是否为「空笔记」。 */
+  draftMarkdown?: string;
+  /**
+   * 新建笔记弹层是否打开。为 false 时不根据筛选标签写入标签栏。
+   * 省略时视为始终处于可编辑会话（例如内联 composer 测试）。
+   */
+  overlayOpen?: boolean;
 }
 
 export function useMemoComposer({
@@ -22,13 +29,41 @@ export function useMemoComposer({
   expanded,
   onExpandedChange,
   onSaveSuccess,
+  draftMarkdown = "",
+  overlayOpen = true,
 }: UseMemoComposerOptions) {
   const createMemoMutation = useCreateMemoMutation();
+  const selectedTag = useWorkspaceFilterStore((state) => state.selectedTag);
   const setSelectedTag = useWorkspaceFilterStore((state) => state.setSelectedTag);
   const editorRef = useRef<MarkdownEditorHandle>(null);
   const [internalExpanded, setInternalExpanded] = useState(initialExpanded);
   const [composerTags, setComposerTags] = useState<string[]>([]);
   const isExpanded = expanded ?? internalExpanded;
+  const overlayWasOpenRef = useRef(false);
+  const prevFilterTagRef = useRef(selectedTag);
+
+  useEffect(() => {
+    if (!overlayOpen) {
+      overlayWasOpenRef.current = false;
+      return;
+    }
+
+    const justOpened = !overlayWasOpenRef.current;
+    overlayWasOpenRef.current = true;
+
+    const filterTagChanged = prevFilterTagRef.current !== selectedTag;
+    prevFilterTagRef.current = selectedTag;
+
+    const tag = selectedTag.trim();
+    const draftEmpty = draftMarkdown.trim().length === 0;
+    if (!draftEmpty || !tag) {
+      return;
+    }
+
+    if (justOpened || filterTagChanged) {
+      setComposerTags((prev) => appendMemoTag(prev, tag));
+    }
+  }, [overlayOpen, selectedTag, draftMarkdown]);
 
   function handleExpandedChange(nextExpanded: boolean) {
     onExpandedChange?.(nextExpanded);

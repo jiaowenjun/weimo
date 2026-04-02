@@ -8,6 +8,8 @@ interface MemoComposerSectionProps {
   initialContent?: string;
   autoFocus?: boolean;
   expanded?: boolean;
+  /** 与弹层 `open` 一致时，空草稿下会把当前筛选标签写入标签栏。 */
+  overlayOpen?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
   onCancel?: () => void;
   onEmptyChange?: (isEmpty: boolean) => void;
@@ -20,6 +22,7 @@ export function MemoComposerSection({
   initialContent = "",
   autoFocus = false,
   expanded,
+  overlayOpen,
   onExpandedChange,
   onCancel,
   onEmptyChange,
@@ -31,6 +34,8 @@ export function MemoComposerSection({
     expanded,
     onExpandedChange,
     onSaveSuccess,
+    draftMarkdown: initialContent,
+    overlayOpen: overlayOpen ?? true,
   });
   const isExpanded = composer.isExpanded;
 

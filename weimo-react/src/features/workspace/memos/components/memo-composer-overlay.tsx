@@ -26,6 +26,7 @@ export function MemoComposerOverlay({
       <MemoComposerSection
         presentation="dialog"
         initialContent={initialContent}
+        overlayOpen={open}
         autoFocus
         onCancel={() => onOpenChange(false)}
         onSaveSuccess={() => onOpenChange(false)}

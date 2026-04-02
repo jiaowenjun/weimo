@@ -23,8 +23,8 @@ vi.mock("@/features/workspace/memos/query/use-memo-mutations", () => ({
 
 vi.mock("@/features/workspace/store/filter.store", () => ({
   useWorkspaceFilterStore: (
-    selector: (state: { setSelectedTag: typeof setSelectedTag }) => unknown,
-  ) => selector({ setSelectedTag }),
+    selector: (state: { setSelectedTag: typeof setSelectedTag; selectedTag: string }) => unknown,
+  ) => selector({ setSelectedTag, selectedTag: "" }),
 }));
 
 afterEach(() => {

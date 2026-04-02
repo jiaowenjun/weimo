@@ -93,6 +93,7 @@ describe("WorkspacePageFeature", () => {
         dateValue: "2026-03-31",
         dateLabel: "",
         activeHeatmapDate: "2026-03-31",
+        hasDateFilter: true,
       },
       layout: {
         isCompactWorkspace: false,

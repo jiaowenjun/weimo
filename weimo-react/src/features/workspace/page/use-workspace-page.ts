@@ -34,6 +34,7 @@ export function useWorkspacePage() {
       dateValue: filters.dateValue,
       dateLabel: filters.dateLabel,
       activeHeatmapDate: filters.activeHeatmapDate,
+      hasDateFilter: filters.hasDateFilter,
     },
     layout: {
       isCompactWorkspace: layout.isCompactWorkspace,

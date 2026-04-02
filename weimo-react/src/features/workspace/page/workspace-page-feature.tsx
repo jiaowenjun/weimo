@@ -53,6 +53,7 @@ export function WorkspacePageFeature() {
             userName={vm.auth.me?.nickname}
             userLoading={vm.auth.userLoading}
             activeDate={vm.filters.activeHeatmapDate}
+            hasDateFilter={vm.filters.hasDateFilter}
             onSelectDate={vm.actions.handleHeatmapDateSelect}
             onCollapse={() => vm.actions.setDesktopSidebarCollapsed?.(true)}
           />
@@ -126,6 +127,7 @@ export function WorkspacePageFeature() {
         userName={vm.auth.me?.nickname}
         userLoading={vm.auth.userLoading}
         activeDate={vm.filters.activeHeatmapDate}
+        hasDateFilter={vm.filters.hasDateFilter}
         onSelectDate={vm.actions.handleHeatmapDateSelect}
       />
     </>

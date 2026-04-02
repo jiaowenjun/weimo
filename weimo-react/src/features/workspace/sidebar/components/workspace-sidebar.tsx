@@ -17,6 +17,7 @@ interface WorkspaceSidebarProps {
   userName?: string;
   userLoading: boolean;
   activeDate: string;
+  hasDateFilter: boolean;
   onSelectDate: (date: string) => void;
   onNavigate?: () => void;
   onCollapse?: () => void;
@@ -27,6 +28,7 @@ export function WorkspaceSidebar({
   userName,
   userLoading,
   activeDate,
+  hasDateFilter,
   onSelectDate,
   onNavigate,
   onCollapse,
@@ -69,6 +71,7 @@ export function WorkspaceSidebar({
 
           <WorkspaceSidebarShortcuts
             selectedTag={selectedTag}
+            hasDateFilter={hasDateFilter}
             todaySelected={todaySelected}
             onShowAll={() => {
               resetFilters();

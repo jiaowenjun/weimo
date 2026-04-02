@@ -11,6 +11,7 @@ interface WorkspaceSidebarSheetProps {
   userName?: string;
   userLoading: boolean;
   activeDate: string;
+  hasDateFilter: boolean;
   onOpenChange: (open: boolean) => void;
   onSelectDate: (date: string) => void;
 }
@@ -20,6 +21,7 @@ export function WorkspaceSidebarSheet({
   userName,
   userLoading,
   activeDate,
+  hasDateFilter,
   onOpenChange,
   onSelectDate,
 }: WorkspaceSidebarSheetProps) {
@@ -39,6 +41,7 @@ export function WorkspaceSidebarSheet({
           userName={userName}
           userLoading={userLoading}
           activeDate={activeDate}
+          hasDateFilter={hasDateFilter}
           onSelectDate={onSelectDate}
           onNavigate={() => onOpenChange(false)}
           onClose={() => onOpenChange(false)}

@@ -4,7 +4,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoTagPickerContent } from "@/features/workspace/memos/components/memo-tag-picker-content";
 
 vi.mock("@/features/workspace/tags/components/tag-picker-tree", () => ({
-  TagPickerTree: () => <div>mock-tag-picker-tree</div>,
+  TagPickerTree: ({ onPickTag }: { onPickTag: (tag: string) => void }) => (
+    <div>
+      <button type="button" onClick={() => onPickTag("已有标签")}>
+        mock-tag-item
+      </button>
+    </div>
+  ),
 }));
 
 afterEach(() => {
@@ -17,10 +23,9 @@ describe("MemoTagPickerContent", () => {
       <MemoTagPickerContent
         newTagInput=""
         excludeTags={[]}
-        viewMode="list"
         onNewTagInputChange={() => undefined}
         onPickTag={() => undefined}
-        onViewModeChange={() => undefined}
+        onCancel={() => undefined}
       />,
     );
 
@@ -39,10 +44,9 @@ describe("MemoTagPickerContent", () => {
       <MemoTagPickerContent
         newTagInput="  新标签  "
         excludeTags={[]}
-        viewMode="list"
         onNewTagInputChange={() => undefined}
         onPickTag={onPickTag}
-        onViewModeChange={() => undefined}
+        onCancel={() => undefined}
       />,
     );
 
@@ -53,22 +57,73 @@ describe("MemoTagPickerContent", () => {
     expect(onPickTag).toHaveBeenCalledWith("新标签");
   });
 
-  it("switches tag picker view through the shared segmented control", () => {
-    const onViewModeChange = vi.fn();
+  it("submits a trimmed tag when clicking the confirm button", () => {
+    const onPickTag = vi.fn();
+
+    render(
+      <MemoTagPickerContent
+        newTagInput="  确认标签  "
+        excludeTags={[]}
+        onNewTagInputChange={() => undefined}
+        onPickTag={onPickTag}
+        onCancel={() => undefined}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "确认添加标签" }));
+
+    expect(onPickTag).toHaveBeenCalledWith("确认标签");
+  });
+
+  it("disables the confirm button when input is empty or whitespace", () => {
+    render(
+      <MemoTagPickerContent
+        newTagInput="   "
+        excludeTags={[]}
+        onNewTagInputChange={() => undefined}
+        onPickTag={() => undefined}
+        onCancel={() => undefined}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "确认添加标签" })).toBeDisabled();
+  });
+
+  it("fills the input instead of submitting when clicking a tag list item", () => {
+    const onPickTag = vi.fn();
+    const onNewTagInputChange = vi.fn();
 
     render(
       <MemoTagPickerContent
         newTagInput=""
         excludeTags={[]}
-        viewMode="list"
-        onNewTagInputChange={() => undefined}
-        onPickTag={() => undefined}
-        onViewModeChange={onViewModeChange}
+        onNewTagInputChange={onNewTagInputChange}
+        onPickTag={onPickTag}
+        onCancel={() => undefined}
       />,
     );
 
-    fireEvent.click(screen.getByLabelText("树形视图"));
+    fireEvent.click(screen.getByText("mock-tag-item"));
 
-    expect(onViewModeChange).toHaveBeenCalledWith("tree");
+    expect(onNewTagInputChange).toHaveBeenCalledWith("已有标签");
+    expect(onPickTag).not.toHaveBeenCalled();
+  });
+
+  it("invokes onCancel when clicking the cancel button", () => {
+    const onCancel = vi.fn();
+
+    render(
+      <MemoTagPickerContent
+        newTagInput=""
+        excludeTags={[]}
+        onNewTagInputChange={() => undefined}
+        onPickTag={() => undefined}
+        onCancel={onCancel}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+
+    expect(onCancel).toHaveBeenCalledTimes(1);
   });
 });

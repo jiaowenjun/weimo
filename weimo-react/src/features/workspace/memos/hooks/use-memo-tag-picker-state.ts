@@ -2,8 +2,6 @@
 
 import { useMemo, useState } from "react";
 
-import type { TagPickerViewMode } from "@/features/workspace/tags/components/tag-picker-tree";
-
 export type MemoTagPickerMode =
   | { kind: "add" }
   | { kind: "replace"; oldTag: string };
@@ -18,14 +16,12 @@ export interface MemoTagPickerState {
   pickerOpen: boolean;
   pickerMode: MemoTagPickerMode | null;
   newTagInput: string;
-  viewMode: TagPickerViewMode;
   excludeTags: string[];
   openPicker: (mode: MemoTagPickerMode) => void;
   closePicker: () => void;
   handlePickerOpenChange: (open: boolean) => void;
   handlePickTag: (tag: string) => void;
   setNewTagInput: (value: string) => void;
-  setViewMode: (mode: TagPickerViewMode) => void;
 }
 
 export function useMemoTagPickerState({
@@ -36,7 +32,6 @@ export function useMemoTagPickerState({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerMode, setPickerMode] = useState<MemoTagPickerMode | null>(null);
   const [newTagInput, setNewTagInput] = useState("");
-  const [viewMode, setViewMode] = useState<TagPickerViewMode>("list");
 
   const excludeTags = useMemo(() => {
     if (!pickerMode) return [];
@@ -80,13 +75,11 @@ export function useMemoTagPickerState({
     pickerOpen,
     pickerMode,
     newTagInput,
-    viewMode,
     excludeTags,
     openPicker,
     closePicker,
     handlePickerOpenChange,
     handlePickTag,
     setNewTagInput,
-    setViewMode,
   };
 }

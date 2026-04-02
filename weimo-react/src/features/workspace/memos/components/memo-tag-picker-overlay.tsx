@@ -30,10 +30,9 @@ export function MemoTagPickerOverlay({
       <MemoTagPickerContent
         newTagInput={state.newTagInput}
         excludeTags={state.excludeTags}
-        viewMode={state.viewMode}
         onNewTagInputChange={state.setNewTagInput}
         onPickTag={state.handlePickTag}
-        onViewModeChange={state.setViewMode}
+        onCancel={state.closePicker}
       />
     </ResponsiveAnchoredSurface>
   );

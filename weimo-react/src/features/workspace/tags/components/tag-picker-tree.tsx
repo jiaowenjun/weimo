@@ -4,23 +4,18 @@ import { useMemo } from "react";
 
 import { Skeleton } from "@/shared/ui/skeleton";
 import { TagPickerList } from "@/features/workspace/tags/components/tag-picker-list";
-import { TagPickerNode } from "@/features/workspace/tags/components/tag-picker-node";
 import { useTagTreeQuery } from "@/features/workspace/tags/query/use-tag-tree-query";
 import { flattenTagTree } from "@/features/workspace/tags/lib/tag-tree";
-
-export type TagPickerViewMode = "list" | "tree";
 
 export interface TagPickerTreeProps {
   onPickTag: (tag: string) => void;
   /** Tags that cannot be selected (e.g. already on memo when adding). */
   excludeTags?: string[];
-  viewMode?: TagPickerViewMode;
 }
 
 export function TagPickerTree({
   onPickTag,
   excludeTags = [],
-  viewMode = "list",
 }: TagPickerTreeProps) {
   const { data, isLoading } = useTagTreeQuery();
   const excludeSet = useMemo(() => new Set(excludeTags), [excludeTags]);
@@ -40,20 +35,7 @@ export function TagPickerTree({
         </div>
       ) : null}
 
-      {!isLoading && data && viewMode === "tree" ? (
-        <div className="min-w-0 space-y-0.5">
-          {data.children.map((node) => (
-            <TagPickerNode
-              key={node.tag}
-              node={node}
-              onPickTag={onPickTag}
-              excludeSet={excludeSet}
-            />
-          ))}
-        </div>
-      ) : null}
-
-      {!isLoading && data && viewMode === "list" ? (
+      {!isLoading && data ? (
         <TagPickerList
           tags={flatTags}
           excludeSet={excludeSet}

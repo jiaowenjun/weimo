@@ -1,12 +1,37 @@
 # Weimo 文档索引
 
-`docs/` 保存 Weimo workspace 级文档，负责串联仓库总览、各主项目文档以及部署与排障记录。
+`docs/` 保存 Weimo workspace 级文档，负责串联仓库总览、各主项目入口，以及跨项目的部署、排障与文档标准。
 
 ## 推荐阅读顺序
 
 1. 先读 [`../README.md`](../README.md)，确认仓库结构与快速启动方式。
-2. 再进入目标子项目的 `README.md`，确认运行方式和日常命令。
-3. 最后进入目标子项目的 `docs/README.md`，按专题继续深入。
+2. 再读 [`项目文档规范.md`](./项目文档规范.md)，确认总文档与子项目文档的边界。
+3. 然后进入目标子项目的 `README.md` 和 `docs/README.md`。
+
+## workspace 文档包含什么
+
+workspace 文档只负责：
+
+- 仓库总览与项目地图
+- 主项目入口导航
+- 跨项目标准与共享约定
+- 部署与排障等跨项目专题
+- 共享库与基础设施索引
+
+workspace 文档不负责：
+
+- 单个子项目的完整 API 说明
+- 单个子项目的 UI 规范
+- 单个子项目的源码模块细节
+- 单个子项目专属的路线图
+
+详细规则见 [`项目文档规范.md`](./项目文档规范.md)。
+
+## 规范与总入口
+
+- 仓库总览：[`../README.md`](../README.md)
+- 文档规范：[`项目文档规范.md`](./项目文档规范.md)
+- 当前索引：本文件
 
 ## 主项目文档
 
@@ -20,16 +45,19 @@
 
 ## 仓库级专题
 
-- 部署记录：
-  [`deploy/debian12-https-192.168.0.4.md`](./deploy/debian12-https-192.168.0.4.md)、
-  [`deploy/debian12-https-192.168.0.4-CI-CD.md`](./deploy/debian12-https-192.168.0.4-CI-CD.md)
-- 排障记录：
-  [`时间戳格式解析问题.md`](./时间戳格式解析问题.md)、
-  [`服务端不支持http2问题.md`](./服务端不支持http2问题.md)
+### 部署
+
+- [`deploy/debian12-https-192.168.0.4.md`](./deploy/debian12-https-192.168.0.4.md)
+- [`deploy/debian12-https-192.168.0.4-CI-CD.md`](./deploy/debian12-https-192.168.0.4-CI-CD.md)
+
+### 排障
+
+- [`troubleshooting/时间戳格式解析问题.md`](./troubleshooting/时间戳格式解析问题.md)
+- [`troubleshooting/服务端不支持http2问题.md`](./troubleshooting/服务端不支持http2问题.md)
 
 ## 共享库与基础设施
 
-这些目录不在统一的“应用 README + docs/README”结构内，但仍是 workspace 的一部分：
+这些目录不在统一的“项目 README + 项目 docs/README”结构内，但仍属于 workspace：
 
 - [`../treebag/README.md`](../treebag/README.md)
 - [`../tui/ratatui-command-palette/README.md`](../tui/ratatui-command-palette/README.md)
@@ -40,7 +68,7 @@
 
 ## 维护约定
 
+- workspace 层只维护跨项目信息，不承接某个子项目的实现细节。
 - 主项目入口固定为项目根目录下的 `README.md` 与 `docs/README.md`。
-- `README.md` 面向快速启动、角色说明与常用命令。
-- `docs/README.md` 面向专题导航、阅读顺序与维护约定。
-- 服务端的 `src/**/README*.md` 只保留模块级速查说明，完整背景与阶段文档统一收敛到 `weimo-server/docs/`。
+- 规范文件统一收敛到 workspace `docs/`。
+- 服务端的 `src/**/README*.md` 只保留模块速查说明，完整背景和阶段文档统一收敛到 `weimo-server/docs/`。

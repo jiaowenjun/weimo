@@ -69,6 +69,7 @@ pnpm --dir weimo-react build
 
 - `README.md` 负责项目角色、快速启动和日常命令
 - `docs/README.md` 负责专题文档导航、阅读顺序与维护约定
+- 统一边界规则见 [`docs/项目文档规范.md`](./docs/项目文档规范.md)
 
 仓库级与各主项目文档入口如下：
 
@@ -83,6 +84,7 @@ pnpm --dir weimo-react build
 ## 相关入口
 
 - 仓库级文档索引：[`docs/README.md`](./docs/README.md)
+- 文档规范：[`docs/项目文档规范.md`](./docs/项目文档规范.md)
 - 服务端模块说明：[`weimo-server/src/data/README.md`](./weimo-server/src/data/README.md)、[`weimo-server/src/routers/README.md`](./weimo-server/src/routers/README.md)
 - 共享库：
   [`treebag`](./treebag/README.md)、

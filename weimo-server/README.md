@@ -141,6 +141,7 @@ cargo test -p weimo-server
 ## 文档导航
 
 - 项目专题索引：[`docs/README.md`](./docs/README.md)
+- 文档规范：[`../docs/项目文档规范.md`](../docs/项目文档规范.md)
 - 模块速查：
   [`src/data/README.md`](./src/data/README.md)、
   [`src/routers/README.md`](./src/routers/README.md)

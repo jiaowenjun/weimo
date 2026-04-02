@@ -1,6 +1,7 @@
 # weimo-react 重构现状总览
 
-> 基于 2026-04-02 最新源码与当日验证结果整理。本文档只回答三件事：当前代码的现状、当前主要问题、下一步重构的主要任务。
+> 基于 2026-04-02 最新源码与当日验证结果整理。本文档只回答三件事：当前代码的现状、当前主要问题、下一步重构的主要任务。  
+> 项目入口见 [`../README.md`](../README.md)，项目文档索引见 [`README.md`](./README.md)。
 
 ## 1. 一句话结论
 
@@ -37,7 +38,7 @@
   [`use-memo-card-state.ts`](../src/features/workspace/memos/hooks/use-memo-card-state.ts)、
   [`use-memo-card-draft-state.ts`](../src/features/workspace/memos/hooks/use-memo-card-draft-state.ts)、
   [`memo-cache-list-data.ts`](../src/features/workspace/memos/query/memo-cache-list-data.ts)、
-  [`tag-picker-node.tsx`](../src/features/workspace/tags/components/tag-picker-node.tsx)、
+  [`tag-picker-tree.tsx`](../src/features/workspace/tags/components/tag-picker-tree.tsx)、
   [`tag-picker-list.tsx`](../src/features/workspace/tags/components/tag-picker-list.tsx)、
   [`memo-date-filter-input.tsx`](../src/features/workspace/filters/components/memo-date-filter-input.tsx)、
   [`memo-date-filter-quick-actions.tsx`](../src/features/workspace/filters/components/memo-date-filter-quick-actions.tsx)

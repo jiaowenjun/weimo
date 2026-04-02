@@ -1,19 +1,11 @@
-# weimo-mac 重构前汇总
+# weimo-mac 旧路径兼容入口
 
-> 原先的长文已按专题拆分到 `docs/` 目录。  
-> 当前文件保留为旧路径入口，避免历史引用失效。
+本文件不是 `weimo-mac` 的 canonical 文档正文，只为兼容历史路径而保留。
 
-## 文档导航
+根据 [`../docs/项目文档规范.md`](../docs/项目文档规范.md)，`weimo-mac` 的正式文档入口已经收敛到：
 
-| 文档 | 内容 | 适用场景 |
-| --- | --- | --- |
-| [docs/pre-refactor-summary.md](./docs/pre-refactor-summary.md) | 高层结论、总览入口、维护约定 | 先快速对齐项目判断 |
-| [docs/架构现状.md](./docs/架构现状.md) | 项目快照、目录结构、运行链路、模块职责、状态流、主流程 | 阅读代码前建立完整上下文 |
-| [docs/UI规范.md](./docs/UI规范.md) | 桌面端三态切换、工作台交互、提示反馈、编辑器与设置规范 | 做 UI 或交互改动前先对齐 |
-| [docs/重构路线图.md](./docs/重构路线图.md) | 健康度、复杂度热点、风险清单、建议优先级 | 排任务与决定下一步投入 |
+- 项目入口：[`README.md`](./README.md)
+- 文档索引：[`docs/README.md`](./docs/README.md)
+- 阶段总览：[`docs/pre-refactor-summary.md`](./docs/pre-refactor-summary.md)
 
-## 维护说明
-
-- 后续请优先维护 `docs/` 下对应专题文件
-- 当前文件不再回填实现细节
-- 如果需要引用源码，请从 `docs/` 使用 `../weimo/...`、`../weimoTests/...`、`../weimoUITests/...` 相对路径
+如果你是第一次阅读该项目，建议直接从 [`docs/README.md`](./docs/README.md) 开始。

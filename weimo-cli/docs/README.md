@@ -1,16 +1,35 @@
 # weimo-cli 文档索引
 
-`weimo-cli/docs` 保存终端客户端的架构、界面约束与交互规范。
+`weimo-cli/docs` 保存终端客户端的项目级专题文档。
 
 ## 推荐阅读顺序
 
 1. 先读 [`../README.md`](../README.md)，确认运行方式、配置与默认交互。
-2. 再读 [`架构现状.md`](./架构现状.md)，建立目录和状态模型上下文。
-3. 做 UI 或交互改动前读 [`ui-design.md`](./ui-design.md)。
-4. 涉及帮助文案、快捷键和底栏提示时，再补读：
+2. 再读 [`../../docs/项目文档规范.md`](../../docs/项目文档规范.md)，确认项目文档边界。
+3. 然后读 [`架构现状.md`](./架构现状.md)。
+4. 做 UI 或交互改动前读 [`ui-design.md`](./ui-design.md)。
+5. 涉及帮助文案、快捷键和底栏提示时，再补读：
    [`shortcut-priority.md`](./shortcut-priority.md)、
    [`status-bar-spec.md`](./status-bar-spec.md)。
-5. 需要排任务时读 [`重构路线图.md`](./重构路线图.md)。
+6. 需要排任务时读 [`重构路线图.md`](./重构路线图.md)。
+7. 需要 curl 联调示例时读 [`reference/curl-test.md`](./reference/curl-test.md)。
+
+## 按规范，本项目包含 / 不包含
+
+包含：
+
+- CLI 入口文档 `README.md`
+- 项目级文档索引 `docs/README.md`
+- 架构现状
+- 界面与交互专题
+- 路线图与阶段性总览
+- `reference/` 下的联调参考
+
+不包含：
+
+- Workspace 级部署说明
+- 其他客户端的 UI 规范
+- 服务端源码模块速查
 
 ## 核心专题
 
@@ -22,9 +41,11 @@
 | [`status-bar-spec.md`](./status-bar-spec.md) | `Command Dock` 折叠态 / 展开态规范 |
 | [`重构路线图.md`](./重构路线图.md) | 当前复杂度热点、健康度与后续优先级 |
 | [`pre-refactor-summary.md`](./pre-refactor-summary.md) | 阶段性总览与背景判断 |
+| [`reference/curl-test.md`](./reference/curl-test.md) | HTTPS API curl 联调参考 |
 
 ## 关联文档
 
+- 文档规范：[`../../docs/项目文档规范.md`](../../docs/项目文档规范.md)
 - Workspace 总览：[`../../README.md`](../../README.md)
 - Workspace 文档索引：[`../../docs/README.md`](../../docs/README.md)
 - 服务端入口：[`../../weimo-server/README.md`](../../weimo-server/README.md)

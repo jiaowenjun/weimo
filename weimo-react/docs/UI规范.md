@@ -123,7 +123,7 @@
 - [`memo-search-field.tsx`](../src/features/workspace/filters/components/memo-search-field.tsx) 与 [`memo-tag-picker-content.tsx`](../src/features/workspace/memos/components/memo-tag-picker-content.tsx) 已开始统一到 `InputShell`
 - [`segmented-control.tsx`](../src/shared/ui/segmented-control.tsx) 已统一日期筛选和标签视图切换的 segmented 模式
 - `memo-card` 的显示壳和编辑壳已经继续拆开，行为层下沉到了 [`use-memo-card-state.ts`](../src/features/workspace/memos/hooks/use-memo-card-state.ts)
-- 标签选择器已经进一步拆成 [`tag-picker-tree.tsx`](../src/features/workspace/tags/components/tag-picker-tree.tsx)、[`tag-picker-node.tsx`](../src/features/workspace/tags/components/tag-picker-node.tsx)、[`tag-picker-list.tsx`](../src/features/workspace/tags/components/tag-picker-list.tsx)
+- 标签选择器已经进一步拆成 [`tag-picker-tree.tsx`](../src/features/workspace/tags/components/tag-picker-tree.tsx)、[`tag-picker-list.tsx`](../src/features/workspace/tags/components/tag-picker-list.tsx)、[`tag-row.tsx`](../src/features/workspace/tags/components/tag-row.tsx)
 - 日期筛选面板已经进一步拆成 [`memo-date-filter-panel.tsx`](../src/features/workspace/filters/components/memo-date-filter-panel.tsx)、[`memo-date-filter-input.tsx`](../src/features/workspace/filters/components/memo-date-filter-input.tsx)、[`memo-date-filter-quick-actions.tsx`](../src/features/workspace/filters/components/memo-date-filter-quick-actions.tsx)
 
 ## 6. 当前仍需收敛的问题

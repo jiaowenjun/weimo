@@ -130,11 +130,13 @@ overlay_height_ratio = { num = 41, den = 50 }
 ## 文档导航
 
 - 项目专题索引：[`docs/README.md`](./docs/README.md)
+- 文档规范：[`../docs/项目文档规范.md`](../docs/项目文档规范.md)
 - 架构现状：[`docs/架构现状.md`](./docs/架构现状.md)
 - 界面设计：[`docs/ui-design.md`](./docs/ui-design.md)
 - 重构路线图：[`docs/重构路线图.md`](./docs/重构路线图.md)
 - 快捷键优先级：[`docs/shortcut-priority.md`](./docs/shortcut-priority.md)
 - `Command Dock` 规范：[`docs/status-bar-spec.md`](./docs/status-bar-spec.md)
+- 联调参考：[`docs/reference/curl-test.md`](./docs/reference/curl-test.md)
 - 仓库总览：[`../README.md`](../README.md)
 - 关联项目：
   [`../weimo-server/README.md`](../weimo-server/README.md)、

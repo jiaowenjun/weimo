@@ -1,7 +1,7 @@
 # weimo-mac 当前总览
 
 > 基于 2026-04-02 最新代码、最新单测结果整理。  
-> 文件名继续沿用 `pre-refactor-summary.md`，但它现在只承担 `weimo-mac/docs` 首页与高层总览职责。
+> 文件名继续沿用 `pre-refactor-summary.md`，但它现在只承担阶段性总览职责；项目入口见 [`../README.md`](../README.md)，项目文档索引见 [`README.md`](./README.md)。
 
 ## 1. 当前一句话判断
 

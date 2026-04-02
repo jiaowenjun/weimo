@@ -88,6 +88,7 @@ src/
 ## 文档导航
 
 - 项目专题索引：[`docs/README.md`](./docs/README.md)
+- 文档规范：[`../docs/项目文档规范.md`](../docs/项目文档规范.md)
 - 架构现状：[`docs/架构现状.md`](./docs/架构现状.md)
 - UI 规范：[`docs/UI规范.md`](./docs/UI规范.md)
 - 重构路线图：[`docs/重构路线图.md`](./docs/重构路线图.md)

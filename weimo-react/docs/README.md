@@ -39,7 +39,7 @@
 | [`移动端UI规范.md`](./移动端UI规范.md) | 触控设备、Bottom Sheet、软键盘、安全区与触达面积规范 |
 | [`电脑端UI规范.md`](./电脑端UI规范.md) | 电脑端 Dialog / Popover / Menu、hover / focus-visible 与效率型交互规范 |
 | [`重构路线图.md`](./重构路线图.md) | 当前复杂度热点、后续优先级与阶段目标 |
-| [`pre-refactor-summary.md`](./pre-refactor-summary.md) | 阶段性总览与历史背景判断 |
+| [`预重构汇总文档.md`](./预重构汇总文档.md) | 阶段性总览与历史背景判断 |
 
 ## 关联文档
 

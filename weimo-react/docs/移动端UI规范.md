@@ -1,6 +1,6 @@
 # weimo-react 移动端 UI 规范
 
-> 适用于触控设备、粗指针、小视口与软键盘场景。请与 [`UI规范.md`](./UI规范.md) 一起阅读。
+> 适用于触控设备、粗指针、小视口与软键盘场景。请与 `[UI规范.md](./UI规范.md)` 一起阅读。
 
 ## 1. 适用范围
 
@@ -15,13 +15,15 @@
 
 移动端统一采用“任务型内容优先 Bottom Sheet，轻量操作保持菜单语义”的原则。
 
-| 场景 | 当前标准实现 | 移动端承载方式 |
-| --- | --- | --- |
-| 任务型对话框 | [`ResponsiveDialog`](../src/shared/ui/responsive-dialog.tsx) | 映射为 `Bottom Sheet` |
-| 自定义任务型弹层 | [`ResponsiveModalSurface`](../src/shared/ui/responsive-modal-surface.tsx) | 统一走 `Bottom Sheet` 壳层 |
-| 编辑器型任务弹层 | [`ResponsiveEditorOverlay`](../src/features/workspace/memos/components/responsive-editor-overlay.tsx) | 走更适合长文本编辑的任务型 `Bottom Sheet` |
-| 锚定式选择器 / 表单 | [`ResponsiveAnchoredSurface`](../src/shared/ui/responsive-anchored-surface.tsx) | 涉及输入、长列表或复杂选择时，升级为 `Bottom Sheet` |
-| 轻量操作菜单 | [`ResponsiveActionMenu`](../src/shared/ui/responsive-action-menu.tsx) | 保持菜单语义，不统一改成 action sheet |
+
+| 场景          | 当前标准实现                                                                                                | 移动端承载方式                           |
+| ----------- | ----------------------------------------------------------------------------------------------------- | --------------------------------- |
+| 任务型对话框      | `[ResponsiveDialog](../src/shared/ui/responsive-dialog.tsx)`                                          | 映射为 `Bottom Sheet`                |
+| 自定义任务型弹层    | `[ResponsiveModalSurface](../src/shared/ui/responsive-modal-surface.tsx)`                             | 统一走 `Bottom Sheet` 壳层             |
+| 编辑器型任务弹层    | `[ResponsiveEditorOverlay](../src/features/workspace/memos/components/responsive-editor-overlay.tsx)` | 走更适合长文本编辑的任务型 `Bottom Sheet`      |
+| 锚定式选择器 / 表单 | `[ResponsiveAnchoredSurface](../src/shared/ui/responsive-anchored-surface.tsx)`                       | 涉及输入、长列表或复杂选择时，升级为 `Bottom Sheet` |
+| 轻量操作菜单      | `[ResponsiveActionMenu](../src/shared/ui/responsive-action-menu.tsx)`                                 | 保持菜单语义，不统一改成 action sheet         |
+
 
 统一规则：
 
@@ -34,7 +36,7 @@
 
 所有触控端任务型 `Bottom Sheet` 必须满足：
 
-- 统一基于 [`ResponsiveBottomSheet`](../src/shared/ui/responsive-sheet-content.tsx)
+- 统一基于 `[ResponsiveBottomSheet](../src/shared/ui/responsive-sheet-content.tsx)`
 - 使用 `visualViewport` 键盘规避能力
 - 面板背景延伸到软键盘上沿，不在面板与软键盘之间留白
 - 包含安全区底部内边距
@@ -58,7 +60,7 @@
 ## 5. 输入、软键盘与滚动
 
 - 在移动端弹层中使用输入组件时，默认假设会弹出软键盘
-- 输入框、文本域和组合输入继续优先复用共享 `Input`、`Textarea` 和 [`InputShell`](../src/shared/ui/input-shell.tsx)
+- 输入框、文本域和组合输入继续优先复用共享 `Input`、`Textarea` 和 `[InputShell](../src/shared/ui/input-shell.tsx)`
 - 输入获得焦点后，要保证当前编辑上下文仍然可见，不能让用户只看到键盘和半截内容
 - 软键盘弹出时，sheet 自身负责视口适配，不要把页面整体滚动当作兜底方案
 - 关闭路径始终要可见且可理解，不能把返回、取消和收起混成不明确的单一图标
@@ -79,3 +81,4 @@
 - 不要把关键操作藏到仅 hover 可见的交互里
 - 不要在软键盘和 sheet 之间留下视觉断层
 - 不要依赖页面整体滚动来挽救被软键盘遮挡的内容
+

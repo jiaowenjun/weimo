@@ -41,7 +41,7 @@
 | [`shortcut-priority.md`](./shortcut-priority.md) | 快捷键展示顺序与命名规则 |
 | [`status-bar-spec.md`](./status-bar-spec.md) | `Command Dock` 折叠态 / 展开态规范 |
 | [`重构路线图.md`](./重构路线图.md) | 当前复杂度热点、健康度与后续优先级 |
-| [`pre-refactor-summary.md`](./pre-refactor-summary.md) | 阶段性总览与背景判断 |
+| [`预重构汇总文档.md`](./预重构汇总文档.md) | 阶段性总览与背景判断 |
 | [`reference/curl-test.md`](./reference/curl-test.md) | HTTPS API curl 联调参考 |
 
 ## 关联文档

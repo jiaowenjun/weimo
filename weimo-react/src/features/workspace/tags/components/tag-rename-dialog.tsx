@@ -2,10 +2,12 @@
 
 import type { FormEvent } from "react";
 import { useId } from "react";
-import { Hash, LoaderCircle } from "lucide-react";
+import { Check } from "lucide-react";
 
+import { cn } from "@/infra/utils/cn";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
+import { InputShell, inputShellFieldClassName } from "@/shared/ui/input-shell";
 import { ResponsiveDialog } from "@/shared/ui/responsive-dialog";
 
 interface TagRenameDialogProps {
@@ -43,31 +45,39 @@ export function TagRenameDialog({
       titleClassName="text-base tracking-[-0.02em]"
     >
       <form className="space-y-3" onSubmit={onSubmit}>
-        <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-stretch gap-3">
-          <div className="flex h-14 w-14 items-center justify-center rounded-[1.15rem] border border-border/70 bg-panel-soft/88 text-muted-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
-            <Hash className="h-6 w-6" />
-          </div>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+          <InputShell
+            radius="soft"
+            className="rounded-[1.15rem]"
+            leading={
+              <span className="select-none text-base text-muted-foreground" aria-hidden>
+                #
+              </span>
+            }
+          >
+            <Input
+              id={inputId}
+              autoFocus
+              value={draft}
+              onChange={(event) => onDraftChange(event.target.value)}
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? errorId : undefined}
+              placeholder="输入标签名称"
+              className={cn(inputShellFieldClassName, "px-1 text-base")}
+            />
+          </InputShell>
 
-          <Input
-            id={inputId}
-            autoFocus
-            value={draft}
-            onChange={(event) => onDraftChange(event.target.value)}
-            aria-invalid={Boolean(error)}
-            aria-describedby={error ? errorId : undefined}
-            placeholder="输入标签名称"
-            className="h-14 rounded-[1.15rem] border-border/70 bg-background/82 px-4 text-lg tracking-[-0.03em] shadow-none"
-          />
-
-          <Button type="submit" className="h-14 rounded-[1.15rem] px-5" disabled={saveDisabled}>
-            {saving ? (
-              <>
-                <LoaderCircle className="animate-spin" />
-                保存中
-              </>
-            ) : (
-              "保存"
-            )}
+          <Button
+            type="submit"
+            size="icon"
+            variant="ghost"
+            aria-label={saving ? "保存中" : "保存"}
+            aria-busy={saving}
+            className="h-8 w-8"
+            disabled={saveDisabled}
+            onMouseDown={(event) => event.preventDefault()}
+          >
+            <Check className="h-4 w-4" />
           </Button>
         </div>
 

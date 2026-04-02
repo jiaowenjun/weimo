@@ -35,7 +35,7 @@ export function WorkspaceSidebar({
   const router = useRouter();
   const clearSession = useSessionStore((state) => state.clearSession);
   const selectedTag = useWorkspaceFilterStore((state) => state.selectedTag);
-  const setSelectedTag = useWorkspaceFilterStore((state) => state.setSelectedTag);
+  const resetFilters = useWorkspaceFilterStore((state) => state.resetFilters);
   const setTheme = useThemeStore((state) => state.setTheme);
   const resolvedTheme = useResolvedTheme();
   const todayValue = formatLocalDateInputValue();
@@ -71,7 +71,7 @@ export function WorkspaceSidebar({
             selectedTag={selectedTag}
             todaySelected={todaySelected}
             onShowAll={() => {
-              setSelectedTag("");
+              resetFilters();
               onNavigate?.();
             }}
             onShowToday={() => onSelectDate(todayValue)}

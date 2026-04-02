@@ -61,26 +61,21 @@ vi.mock("@/shared/ui/dropdown-menu", () => ({
   ),
 }));
 
-vi.mock("@/shared/ui/responsive-anchored-surface", () => ({
-  ResponsiveAnchoredSurface: ({
-    anchor,
+vi.mock("@/shared/ui/responsive-modal-surface", () => ({
+  ResponsiveModalSurface: ({
     open,
     title,
     children,
   }: {
-    anchor: ReactNode;
     open: boolean;
     title: string;
     children: ReactNode;
   }) => (
-    <div>
-      {anchor}
-      {open ? (
-        <section data-testid="responsive-anchored-surface" aria-label={title}>
-          {children}
-        </section>
-      ) : null}
-    </div>
+    (open ? (
+      <section data-testid="responsive-modal-surface" aria-label={title}>
+        {children}
+      </section>
+    ) : null)
   ),
 }));
 
@@ -125,12 +120,12 @@ afterEach(() => {
 });
 
 describe("TagTree", () => {
-  it("opens an anchored rename overlay with the existing tag prefilled", () => {
+  it("opens a centered rename dialog with the existing tag prefilled", () => {
     render(<TagTree />);
 
     fireEvent.click(screen.getByRole("button", { name: "编辑名称" }));
 
-    expect(screen.getByTestId("responsive-anchored-surface")).toHaveAttribute(
+    expect(screen.getByTestId("responsive-modal-surface")).toHaveAttribute(
       "aria-label",
       "修改旧标签 #甜",
     );
@@ -165,7 +160,7 @@ describe("TagTree", () => {
       }),
     );
     await waitFor(() =>
-      expect(screen.queryByTestId("responsive-anchored-surface")).not.toBeInTheDocument(),
+      expect(screen.queryByTestId("responsive-modal-surface")).not.toBeInTheDocument(),
     );
     expect(toastSuccessMock).toHaveBeenCalledWith("标签名称已更新");
   });
@@ -182,6 +177,6 @@ describe("TagTree", () => {
     fireEvent.click(screen.getByRole("button", { name: "确认修改标签" }));
 
     expect(await screen.findByText("服务器忙")).toBeInTheDocument();
-    expect(screen.getByTestId("responsive-anchored-surface")).toBeInTheDocument();
+    expect(screen.getByTestId("responsive-modal-surface")).toBeInTheDocument();
   });
 });

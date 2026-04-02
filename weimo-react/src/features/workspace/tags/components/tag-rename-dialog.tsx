@@ -1,12 +1,9 @@
 "use client";
 
-import type { ReactElement } from "react";
-
 import { TagEditContent } from "@/features/workspace/tags/components/tag-edit-content";
-import { ResponsiveAnchoredSurface } from "@/shared/ui/responsive-anchored-surface";
+import { ResponsiveModalSurface } from "@/shared/ui/responsive-modal-surface";
 
-interface TagRenameOverlayProps {
-  anchor: ReactElement;
+interface TagRenameDialogProps {
   open: boolean;
   oldTag: string;
   draft: string;
@@ -18,8 +15,7 @@ interface TagRenameOverlayProps {
   onSubmit: (newTag: string) => void;
 }
 
-export function TagRenameOverlay({
-  anchor,
+export function TagRenameDialog({
   open,
   oldTag,
   draft,
@@ -29,20 +25,20 @@ export function TagRenameOverlay({
   onOpenChange,
   onDraftChange,
   onSubmit,
-}: TagRenameOverlayProps) {
-  const surfaceTitle = `修改旧标签 #${oldTag}`;
+}: TagRenameDialogProps) {
+  const surfaceTitle = oldTag ? `修改旧标签 #${oldTag}` : "修改标签";
 
   return (
-    <ResponsiveAnchoredSurface
-      anchor={anchor}
+    <ResponsiveModalSurface
       open={open}
       onOpenChange={onOpenChange}
       title={surfaceTitle}
-      mobileMaxHeight={320}
+      description="使用标签层级格式创建多级标签。"
+      hideDesktopHeader
+      hideDesktopCloseButton
+      hideMobileHeader
       mobileContentClassName="gap-2"
-      desktopContentClassName="flex max-h-[min(50dvh,22rem)] min-h-0 w-[min(calc(100vw-2rem),20rem)] flex-col p-3"
-      desktopAlign="start"
-      desktopSide="top"
+      desktopContentClassName="flex max-h-[min(90dvh,calc(100dvh-2rem))] min-h-0 w-[min(calc(100vw-1rem),32rem)] flex-col overflow-hidden rounded-[1.7rem] border-border/70 bg-panel/96 p-4 lg:p-5"
     >
       <form
         className="flex min-h-0 flex-1 flex-col"
@@ -58,7 +54,7 @@ export function TagRenameOverlay({
             </>
           }
           draft={draft}
-          excludeTags={[oldTag]}
+          excludeTags={oldTag ? [oldTag] : []}
           placeholder="输入标签名称"
           inputAriaLabel="标签名称"
           confirmAriaLabel="确认修改标签"
@@ -75,6 +71,6 @@ export function TagRenameOverlay({
           onCancel={() => onOpenChange(false)}
         />
       </form>
-    </ResponsiveAnchoredSurface>
+    </ResponsiveModalSurface>
   );
 }

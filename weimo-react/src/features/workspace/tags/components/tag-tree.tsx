@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { Skeleton } from "@/shared/ui/skeleton";
 import type { TagTree as TagTreeNode } from "@/features/workspace/model/workspace.types";
+import { TagRenameDialog } from "@/features/workspace/tags/components/tag-rename-dialog";
 import { TagTreeNodeItem } from "@/features/workspace/tags/components/tag-tree-node";
 import { useRenameTagMutation } from "@/features/workspace/tags/query/use-rename-tag-mutation";
 import { useTagTreeQuery } from "@/features/workspace/tags/query/use-tag-tree-query";
@@ -76,46 +77,56 @@ export function TagTree({ onSelectTag }: { onSelectTag?: () => void }) {
   }
 
   return (
-    <section className="min-w-0">
-      {isLoading ? (
-        <div className="space-y-2">
-          <Skeleton className="h-8 rounded-xl" />
-          <Skeleton className="h-8 rounded-xl" />
-          <Skeleton className="h-8 rounded-xl" />
-          <Skeleton className="h-8 rounded-xl" />
-        </div>
-      ) : null}
+    <>
+      <section className="min-w-0">
+        {isLoading ? (
+          <div className="space-y-2">
+            <Skeleton className="h-8 rounded-xl" />
+            <Skeleton className="h-8 rounded-xl" />
+            <Skeleton className="h-8 rounded-xl" />
+            <Skeleton className="h-8 rounded-xl" />
+          </div>
+        ) : null}
 
-      {!isLoading && data ? (
-        <div className="min-w-0 space-y-0.5">
-          {data.children.map((node) => (
-            <TagTreeNodeItem
-              key={node.tag}
-              node={node}
-              onSelectTag={onSelectTag}
-              activeRenameTag={renameState?.oldTag ?? ""}
-              renameDraft={renameState?.draft ?? ""}
-              renameError={dialogError}
-              renameSaving={renameTagMutation.isPending}
-              renameSaveDisabled={saveDisabled}
-              onStartRename={handleStartRename}
-              onCloseRename={handleCloseRename}
-              onRenameDraftChange={(value) =>
-                setRenameState((current) =>
-                  current
-                    ? {
-                        ...current,
-                        draft: value,
-                        fieldError: "",
-                      }
-                    : current,
-                )
-              }
-              onRenameSubmit={handleRenameSubmit}
-            />
-          ))}
-        </div>
-      ) : null}
-    </section>
+        {!isLoading && data ? (
+          <div className="min-w-0 space-y-0.5">
+            {data.children.map((node) => (
+              <TagTreeNodeItem
+                key={node.tag}
+                node={node}
+                onSelectTag={onSelectTag}
+                onStartRename={handleStartRename}
+              />
+            ))}
+          </div>
+        ) : null}
+      </section>
+
+      <TagRenameDialog
+        open={Boolean(renameState)}
+        oldTag={renameState?.oldTag ?? ""}
+        draft={renameState?.draft ?? ""}
+        error={dialogError}
+        saving={renameTagMutation.isPending}
+        saveDisabled={saveDisabled}
+        onOpenChange={(open) => {
+          if (!open) {
+            handleCloseRename();
+          }
+        }}
+        onDraftChange={(value) =>
+          setRenameState((current) =>
+            current
+              ? {
+                  ...current,
+                  draft: value,
+                  fieldError: "",
+                }
+              : current,
+          )
+        }
+        onSubmit={handleRenameSubmit}
+      />
+    </>
   );
 }

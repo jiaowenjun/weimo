@@ -122,6 +122,7 @@ impl<T: Eq + Hash + Clone> Tree<T> {
     /// # Errors
     ///
     /// 当 `path` 不存在时返回 [`TreeError::PathError`]。
+    #[cfg(test)]
     pub fn get_bag(&self, path: &str) -> TreeResult<HashSet<&T>> {
         let node_id = self
             .find_by_path(path)
@@ -183,7 +184,6 @@ impl<T: Eq + Hash + Clone> Tree<T> {
     /// 打印树状结构（节点名称与数据项数量）。
     ///
     /// 实际输出格式由 [`TreeView`] 决定。
-    #[allow(dead_code)]
     pub fn print(&self) {
         self.view().print();
     }

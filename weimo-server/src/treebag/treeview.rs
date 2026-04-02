@@ -36,7 +36,6 @@ impl TreeView {
     }
 
     /// 打印树形结构到标准输出
-    #[allow(dead_code)]
     pub fn print(&self) {
         let _ = self.write(&mut std::io::stdout());
     }

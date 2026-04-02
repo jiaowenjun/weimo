@@ -16,13 +16,35 @@ struct MockAuthService: AuthService {
 
 struct MockUserService: UserService {
     let user: CurrentUser
+    let stats: WorkspaceStats
 
-    init(user: CurrentUser = CurrentUser(username: "weimo-ui-test", nickname: "测试用户")) {
+    init(
+        user: CurrentUser = CurrentUser(username: "weimo-ui-test", nickname: "测试用户"),
+        stats: WorkspaceStats = WorkspaceStats(
+            noteCount: 24,
+            tagCount: 9,
+            wordCount: 5_186,
+            dailyNoteCount: [
+                DailyNoteCountEntry(dayKey: 20260326, count: 1),
+                DailyNoteCountEntry(dayKey: 20260327, count: 2),
+                DailyNoteCountEntry(dayKey: 20260328, count: 0),
+                DailyNoteCountEntry(dayKey: 20260329, count: 3),
+                DailyNoteCountEntry(dayKey: 20260330, count: 2),
+                DailyNoteCountEntry(dayKey: 20260331, count: 1),
+                DailyNoteCountEntry(dayKey: 20260401, count: 4),
+            ]
+        )
+    ) {
         self.user = user
+        self.stats = stats
     }
 
     func fetchCurrentUser() async throws -> CurrentUser {
         user
+    }
+
+    func fetchStats() async throws -> WorkspaceStats {
+        stats
     }
 }
 
@@ -42,6 +64,11 @@ struct MockTagService: TagService {
                 ),
             ]
         )
+    }
+
+    func rename(oldTag: String, newTag: String) async throws {
+        _ = oldTag
+        _ = newTag
     }
 }
 
@@ -169,11 +196,54 @@ final class MockMemoService: MemoService {
             items = items.filter { $0.content.lowercased().contains(query) }
         }
 
+        if let createdAt = request.createdAt {
+            items = items.filter { memo in
+                guard let date = Self.parseUTCArray(memo.ctUTC) else {
+                    return false
+                }
+
+                return createdAt.matches(date: date)
+            }
+        }
+
         return MemoSearchPageDTO(
             items: items,
             nextCursor: nil,
             hasMore: false,
             totalCount: items.count
         )
+    }
+
+    private static func parseUTCArray(_ arr: [Int]) -> Date? {
+        guard arr.count >= 5 else { return nil }
+        let year = arr[0]
+        let ordinal = arr[1]
+        let hour = arr[2]
+        let minute = arr[3]
+        let second = min(max(arr[4], 0), 59)
+        let offsetHours = arr.count > 6 ? arr[6] : 0
+        let offsetMinutes = arr.count > 7 ? arr[7] : 0
+        let offsetSeconds = arr.count > 8 ? arr[8] : 0
+
+        let calendar = Calendar(identifier: .gregorian)
+        guard (1...366).contains(ordinal) else { return nil }
+        guard let januaryFirst = calendar.date(
+            from: DateComponents(calendar: calendar, year: year, month: 1, day: 1)
+        ) else {
+            return nil
+        }
+        guard let civilDate = calendar.date(byAdding: .day, value: ordinal - 1, to: januaryFirst) else {
+            return nil
+        }
+
+        var components = calendar.dateComponents([.year, .month, .day], from: civilDate)
+        components.calendar = calendar
+        components.timeZone = TimeZone(
+            secondsFromGMT: offsetHours * 3600 + offsetMinutes * 60 + offsetSeconds
+        )
+        components.hour = hour
+        components.minute = minute
+        components.second = second
+        return calendar.date(from: components)
     }
 }

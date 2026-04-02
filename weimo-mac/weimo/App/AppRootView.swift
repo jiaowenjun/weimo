@@ -1,7 +1,9 @@
 import SwiftUI
 
+@MainActor
 struct AppRootView: View {
     @State private var sessionStore: AppSessionStore
+    @State private var preferences: WorkspacePreferences
     private let composition: AppComposition
 
     init() {
@@ -17,11 +19,31 @@ struct AppRootView: View {
             tokenStore: composition.tokenStore,
             userService: composition.userService
         ))
+        _preferences = State(initialValue: WorkspacePreferences())
     }
 
     init(composition: AppComposition, sessionStore: AppSessionStore) {
+        self.init(
+            composition: composition,
+            sessionStore: sessionStore,
+            preferences: WorkspacePreferences(
+                theme: .system,
+                composeWithSelectedTag: true,
+                showsStatsPanel: true,
+                showsDebugDetails: false,
+                userDefaults: nil
+            )
+        )
+    }
+
+    init(
+        composition: AppComposition,
+        sessionStore: AppSessionStore,
+        preferences: WorkspacePreferences
+    ) {
         self.composition = composition
         _sessionStore = State(initialValue: sessionStore)
+        _preferences = State(initialValue: preferences)
     }
 
     var body: some View {
@@ -31,7 +53,8 @@ struct AppRootView: View {
             } else if sessionStore.currentUser != nil {
                 WorkspaceRootView(
                     tagService: composition.tagService,
-                    memoService: composition.memoService
+                    memoService: composition.memoService,
+                    userService: composition.userService
                 )
             } else {
                 LoginView(
@@ -41,6 +64,8 @@ struct AppRootView: View {
             }
         }
         .environment(sessionStore)
+        .environment(preferences)
+        .preferredColorScheme(preferences.theme.colorScheme)
         .task {
             await sessionStore.restoreSessionIfNeeded()
         }

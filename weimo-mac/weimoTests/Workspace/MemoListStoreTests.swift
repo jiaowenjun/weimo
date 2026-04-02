@@ -64,6 +64,19 @@ struct MemoListStoreTests {
         #expect(countAfter > countBefore)
     }
 
+    @Test @MainActor func updateDateFilterTriggersReloadWithCreatedAtPayload() async {
+        let recorder = MemoRequestRecorder(page: Self.samplePage)
+        let store = MemoListStore(memoService: recorder)
+
+        store.updateDateFilter(.month(year: 2026, month: 4))
+
+        for _ in 0..<30 { await Task.yield() }
+
+        let records = await recorder.records
+        let lastRecord = records.last
+        #expect(lastRecord?.createdAt == .month(year: 2026, month: 4))
+    }
+
     @Test @MainActor func loadMoreAppendsNextPage() async {
         let service = PaginatedMemoService(
             firstPage: Self.samplePage,

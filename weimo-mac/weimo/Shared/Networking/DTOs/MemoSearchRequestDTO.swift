@@ -7,12 +7,20 @@ nonisolated struct MemoTextFilter: Encodable, Equatable, Sendable {
 nonisolated struct MemoSearchRequestDTO: Encodable, Equatable, Sendable {
     let pageSize: Int?
     let tag: String?
+    let createdAt: MemoDateFilter?
     let cursor: String?
     let text: MemoTextFilter?
 
-    init(pageSize: Int? = nil, tag: String? = nil, cursor: String? = nil, text: MemoTextFilter? = nil) {
+    init(
+        pageSize: Int? = nil,
+        tag: String? = nil,
+        createdAt: MemoDateFilter? = nil,
+        cursor: String? = nil,
+        text: MemoTextFilter? = nil
+    ) {
         self.pageSize = pageSize
         self.tag = tag
+        self.createdAt = createdAt
         self.cursor = cursor
         self.text = text
     }
@@ -20,6 +28,7 @@ nonisolated struct MemoSearchRequestDTO: Encodable, Equatable, Sendable {
     enum CodingKeys: String, CodingKey {
         case pageSize = "page_size"
         case tag
+        case createdAt = "created_at"
         case cursor
         case text
     }
@@ -32,6 +41,8 @@ nonisolated struct MemoSearchRequestDTO: Encodable, Equatable, Sendable {
         if let trimmedTag, !trimmedTag.isEmpty {
             try container.encode(trimmedTag, forKey: .tag)
         }
+
+        try container.encodeIfPresent(createdAt, forKey: .createdAt)
 
         let trimmedCursor = cursor?.trimmingCharacters(in: .whitespacesAndNewlines)
         if let trimmedCursor, !trimmedCursor.isEmpty {

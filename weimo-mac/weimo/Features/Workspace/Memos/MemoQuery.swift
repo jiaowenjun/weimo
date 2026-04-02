@@ -5,6 +5,7 @@ nonisolated struct MemoQuery: Equatable, Sendable {
 
     var selectedTag: String = ""
     var searchText: String = ""
+    var dateFilter: MemoDateFilter?
     var cursor: String?
     var pageSize: Int = Self.defaultPageSize
 
@@ -12,6 +13,7 @@ nonisolated struct MemoQuery: Equatable, Sendable {
         MemoSearchRequestDTO(
             pageSize: pageSize,
             tag: normalizedSelectedTag,
+            createdAt: dateFilter,
             cursor: normalizedCursor,
             text: normalizedSearchText.map(MemoTextFilter.init(contains:))
         )

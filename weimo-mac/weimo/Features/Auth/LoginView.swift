@@ -219,7 +219,7 @@ private struct LoginFormContent: View {
 
                 Button("去注册", action: onShowRegister)
                     .buttonStyle(.plain)
-                    .foregroundStyle(.accent)
+                    .foregroundStyle(Color.accentColor)
                     .accessibilityIdentifier("switchToRegisterButton")
             }
             .font(.footnote)
@@ -324,7 +324,7 @@ private struct RegisterFormContent: View {
 
                 Button("去登录", action: onShowLogin)
                     .buttonStyle(.plain)
-                    .foregroundStyle(.accent)
+                    .foregroundStyle(Color.accentColor)
                     .accessibilityIdentifier("switchToLoginButton")
             }
             .font(.footnote)

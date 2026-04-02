@@ -52,6 +52,16 @@ final class MemoListStore {
         }
     }
 
+    func updateDateFilter(_ filter: MemoDateFilter?) {
+        guard query.dateFilter != filter else { return }
+        query.dateFilter = filter
+        query.cursor = nil
+        searchDebounceTask?.cancel()
+        Task {
+            await loadFirstPage()
+        }
+    }
+
     func loadFirstPage() async {
         let gen = beginRequest()
         query = query.firstPage

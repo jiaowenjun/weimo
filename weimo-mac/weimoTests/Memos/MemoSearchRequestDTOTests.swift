@@ -44,6 +44,25 @@ struct MemoSearchRequestDTOTests {
         #expect(payload["tag"] as? String == "写作/结构")
         #expect(payload["cursor"] as? String == "next-page")
     }
+
+    @Test func encodesCreatedAtFilterUsingBackendShape() throws {
+        let payload = try encodedPayload(
+            from: MemoSearchRequestDTO(
+                pageSize: 8,
+                tag: "写作",
+                createdAt: .day(year: 2026, month: 4, day: 2)
+            )
+        )
+
+        #expect(payload["page_size"] as? Int == 8)
+        #expect(payload["tag"] as? String == "写作")
+
+        let createdAt = try #require(payload["created_at"] as? [String: Any])
+        #expect(createdAt["kind"] as? String == "day")
+        #expect(createdAt["year"] as? Int == 2026)
+        #expect(createdAt["month"] as? Int == 4)
+        #expect(createdAt["day"] as? Int == 2)
+    }
 }
 
 @MainActor

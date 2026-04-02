@@ -111,4 +111,8 @@ private struct StubUserService: UserService {
     func fetchCurrentUser() async throws -> CurrentUser {
         CurrentUser(username: "test-user", nickname: "测试")
     }
+
+    func fetchStats() async throws -> WorkspaceStats {
+        WorkspaceStats(noteCount: 0, tagCount: 0, wordCount: 0, dailyNoteCount: [])
+    }
 }

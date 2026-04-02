@@ -66,4 +66,7 @@ final class AppSessionStore {
 private struct PresetUserService: UserService {
     let user: CurrentUser
     func fetchCurrentUser() async throws -> CurrentUser { user }
+    func fetchStats() async throws -> WorkspaceStats {
+        WorkspaceStats(noteCount: 0, tagCount: 0, wordCount: 0, dailyNoteCount: [])
+    }
 }

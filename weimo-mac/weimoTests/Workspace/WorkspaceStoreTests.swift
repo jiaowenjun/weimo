@@ -5,11 +5,7 @@ import Testing
 @MainActor
 struct WorkspaceStoreTests {
     @Test func beginEditingSeedsEditorWithMemoContentAndTags() {
-        let store = WorkspaceStore(
-            tagService: StubTagService(),
-            memoService: WorkspaceMemoService(),
-            onUnauthorized: {}
-        )
+        let store = makeStore()
         let memo = ReadingMemo(
             id: 42,
             content: "已有内容",
@@ -25,24 +21,41 @@ struct WorkspaceStoreTests {
         #expect(store.isPresentingEditor)
     }
 
-    @Test func deleteMemoReloadsCurrentListAfterSuccess() async {
-        let service = WorkspaceMemoService()
-        let store = WorkspaceStore(
-            tagService: StubTagService(),
-            memoService: service,
-            onUnauthorized: {}
-        )
+    @Test func beginComposingUsesSelectedTagWhenPreferenceEnabled() {
+        let store = makeStore(composeWithSelectedTag: true)
+        store.tagSidebarStore.selectTag("写作/结构")
+
+        store.beginComposing()
+
+        #expect(store.memoEditor?.selectedTags == ["写作/结构"])
+    }
+
+    @Test func beginComposingIgnoresSelectedTagWhenPreferenceDisabled() {
+        let store = makeStore(composeWithSelectedTag: false)
+        store.tagSidebarStore.selectTag("写作/结构")
+
+        store.beginComposing()
+
+        #expect(store.memoEditor?.selectedTags.isEmpty == true)
+    }
+
+    @Test func deleteMemoReloadsCurrentListAndStatsAfterSuccess() async {
+        let memoService = WorkspaceMemoService()
+        let userService = WorkspaceUserService()
+        let store = makeStore(memoService: memoService, userService: userService)
         let memo = ReadingMemo(id: 7, content: "待删除", tags: [], updatedAt: .now)
 
         await store.memoListStore.loadFirstPage()
-        let searchCountBeforeDelete = await service.searchCount
+        let searchCountBeforeDelete = await memoService.searchCount
 
         await store.deleteMemo(memo)
 
-        let deletedIDs = await service.deletedIDs
-        let searchCountAfterDelete = await service.searchCount
+        let deletedIDs = await memoService.deletedIDs
+        let searchCountAfterDelete = await memoService.searchCount
+        let statsFetchCount = await userService.statsFetchCount
         #expect(deletedIDs == [7])
         #expect(searchCountAfterDelete == searchCountBeforeDelete + 1)
+        #expect(statsFetchCount == 1)
         #expect(store.deletingMemoID == nil)
         #expect(store.deleteError == nil)
     }
@@ -50,8 +63,7 @@ struct WorkspaceStoreTests {
     @Test func deleteMemoSurfacesUnauthorizedAndTriggersAuthHandler() async {
         let authFailureCounter = AuthFailureCounter()
         let service = WorkspaceMemoService(deleteError: AppError.unauthorized)
-        let store = WorkspaceStore(
-            tagService: StubTagService(),
+        let store = makeStore(
             memoService: service,
             onUnauthorized: {
                 await authFailureCounter.increment()
@@ -67,11 +79,46 @@ struct WorkspaceStoreTests {
         let unauthorizedCount = await authFailureCounter.count
         #expect(unauthorizedCount == 1)
     }
+
+    @Test func updateDateValuePushesParsedDateFilterIntoMemoQuery() {
+        let store = makeStore()
+
+        store.updateDateMode(.month)
+        store.updateDateValue("2026-04")
+
+        #expect(store.memoListStore.query.dateFilter == .month(year: 2026, month: 4))
+    }
+
+    private func makeStore(
+        composeWithSelectedTag: Bool = true,
+        memoService: any MemoService = WorkspaceMemoService(),
+        userService: any UserService = WorkspaceUserService(),
+        onUnauthorized: @escaping @MainActor @Sendable () async -> Void = {}
+    ) -> WorkspaceStore {
+        WorkspaceStore(
+            tagService: StubTagService(),
+            memoService: memoService,
+            userService: userService,
+            preferences: WorkspacePreferences(
+                theme: .system,
+                composeWithSelectedTag: composeWithSelectedTag,
+                showsStatsPanel: true,
+                showsDebugDetails: false,
+                userDefaults: nil
+            ),
+            onUnauthorized: onUnauthorized
+        )
+    }
 }
 
 private struct StubTagService: TagService {
     func fetchTagMeta() async throws -> TagTreeMetaDTO {
         TagTreeMetaDTO(label: "", tag: "", itemCount: 0, children: [])
+    }
+
+    func rename(oldTag: String, newTag: String) async throws {
+        _ = oldTag
+        _ = newTag
     }
 }
 
@@ -106,6 +153,19 @@ private actor WorkspaceMemoService: MemoService {
         }
         deletedIDs.append(id)
         return id
+    }
+}
+
+private actor WorkspaceUserService: UserService {
+    private(set) var statsFetchCount = 0
+
+    func fetchCurrentUser() async throws -> CurrentUser {
+        CurrentUser(username: "workspace-user", nickname: "工作台用户")
+    }
+
+    func fetchStats() async throws -> WorkspaceStats {
+        statsFetchCount += 1
+        return WorkspaceStats(noteCount: 3, tagCount: 2, wordCount: 128, dailyNoteCount: [])
     }
 }
 

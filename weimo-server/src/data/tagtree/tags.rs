@@ -1,7 +1,11 @@
-use crate::data::{Db, MemoDb, MemoId, MemoUpdate, TreeMeta, UserDb};
+use crate::data::{Db, MemoDb, MemoId, TreeMeta, UserDb};
 use crate::error::WeimoResult;
-use std::collections::HashMap;
 use treebag::Tree;
+
+#[cfg(test)]
+use crate::data::MemoUpdate;
+#[cfg(test)]
+use std::collections::HashMap;
 
 type TreeType = Tree<MemoId>;
 
@@ -25,10 +29,6 @@ impl TagTree {
 
     pub fn username(&self) -> &str {
         &self.username
-    }
-
-    pub fn tree(&self) -> &TreeType {
-        &self.tree
     }
 
     /// 将笔记添加到其所有标签对应的节点
@@ -110,10 +110,11 @@ impl TagTree {
         Ok(())
     }
 
+    #[cfg(test)]
     pub async fn save<U: UserDb, M: MemoDb>(&mut self, driver: &mut Db<U, M>) -> WeimoResult<()> {
         let mut tags_by_id: HashMap<&MemoId, Vec<String>> = HashMap::new();
-        for path in self.tree().list_paths() {
-            let ids = self.tree().get_bag(&path)?;
+        for path in self.tree.list_paths() {
+            let ids = self.tree.get_bag(&path)?;
             for id in ids {
                 tags_by_id.entry(id).or_default().push(path.clone());
             }
@@ -133,6 +134,7 @@ impl TagTree {
         Ok(())
     }
 
+    #[cfg(test)]
     pub async fn upd_tag_and_save<U: UserDb, M: MemoDb>(
         &mut self,
         tag: &str,

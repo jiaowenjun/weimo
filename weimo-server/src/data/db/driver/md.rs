@@ -325,7 +325,7 @@ mod tests {
         let db = MdDb::new(temp_dir.path()).await;
 
         let result = db
-            .search_memo_ids(
+            .search_memo_hits(
                 "missing_user",
                 &MemoSearchQuery {
                     text: Some(MemoTextFilter {

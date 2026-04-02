@@ -195,6 +195,21 @@ mod tests {
             .expect("测试 Memo 应该可以正常写入");
     }
 
+    async fn search_hit_ids(
+        memo_file: &MdMemos,
+        user: &str,
+        query: &MemoSearchQuery,
+        candidates: Option<&[MemoId]>,
+    ) -> Vec<MemoId> {
+        memo_file
+            .search_hits(user, query, candidates)
+            .await
+            .unwrap()
+            .into_iter()
+            .map(|hit| hit.id)
+            .collect()
+    }
+
     #[tokio::test]
     async fn test_new_creates_directory() {
         let temp_dir = tempdir().expect("无法创建临时目录");
@@ -498,21 +513,20 @@ mod tests {
         )
         .await;
 
-        let ids = memo_file
-            .search_ids(
-                user,
-                &MemoSearchQuery {
-                    created_at: Some(MemoDateFilter::Day {
-                        year: 2026,
-                        month: 3,
-                        day: 25,
-                    }),
-                    ..MemoSearchQuery::default()
-                },
-                None,
-            )
-            .await
-            .unwrap();
+        let ids = search_hit_ids(
+            &memo_file,
+            user,
+            &MemoSearchQuery {
+                created_at: Some(MemoDateFilter::Day {
+                    year: 2026,
+                    month: 3,
+                    day: 25,
+                }),
+                ..MemoSearchQuery::default()
+            },
+            None,
+        )
+        .await;
 
         assert_eq!(ids, vec![1]);
     }
@@ -550,20 +564,19 @@ mod tests {
         )
         .await;
 
-        let ids = memo_file
-            .search_ids(
-                user,
-                &MemoSearchQuery {
-                    created_at: Some(MemoDateFilter::Month {
-                        year: 2026,
-                        month: 3,
-                    }),
-                    ..MemoSearchQuery::default()
-                },
-                None,
-            )
-            .await
-            .unwrap();
+        let ids = search_hit_ids(
+            &memo_file,
+            user,
+            &MemoSearchQuery {
+                created_at: Some(MemoDateFilter::Month {
+                    year: 2026,
+                    month: 3,
+                }),
+                ..MemoSearchQuery::default()
+            },
+            None,
+        )
+        .await;
 
         assert_eq!(ids, vec![1, 2]);
     }
@@ -601,17 +614,16 @@ mod tests {
         )
         .await;
 
-        let ids = memo_file
-            .search_ids(
-                user,
-                &MemoSearchQuery {
-                    created_at: Some(MemoDateFilter::Year { year: 2026 }),
-                    ..MemoSearchQuery::default()
-                },
-                None,
-            )
-            .await
-            .unwrap();
+        let ids = search_hit_ids(
+            &memo_file,
+            user,
+            &MemoSearchQuery {
+                created_at: Some(MemoDateFilter::Year { year: 2026 }),
+                ..MemoSearchQuery::default()
+            },
+            None,
+        )
+        .await;
 
         assert_eq!(ids, vec![1, 2]);
     }
@@ -649,19 +661,18 @@ mod tests {
         )
         .await;
 
-        let ids = memo_file
-            .search_ids(
-                user,
-                &MemoSearchQuery {
-                    text: Some(MemoTextFilter {
-                        contains: "axum".to_string(),
-                    }),
-                    ..MemoSearchQuery::default()
-                },
-                None,
-            )
-            .await
-            .unwrap();
+        let ids = search_hit_ids(
+            &memo_file,
+            user,
+            &MemoSearchQuery {
+                text: Some(MemoTextFilter {
+                    contains: "axum".to_string(),
+                }),
+                ..MemoSearchQuery::default()
+            },
+            None,
+        )
+        .await;
 
         assert_eq!(ids, vec![1, 3]);
     }
@@ -699,23 +710,22 @@ mod tests {
         )
         .await;
 
-        let ids = memo_file
-            .search_ids(
-                user,
-                &MemoSearchQuery {
-                    tag: Some("work/rust".to_string()),
-                    created_at: Some(MemoDateFilter::Month {
-                        year: 2026,
-                        month: 3,
-                    }),
-                    text: Some(MemoTextFilter {
-                        contains: "axum".to_string(),
-                    }),
-                },
-                None,
-            )
-            .await
-            .unwrap();
+        let ids = search_hit_ids(
+            &memo_file,
+            user,
+            &MemoSearchQuery {
+                tag: Some("work/rust".to_string()),
+                created_at: Some(MemoDateFilter::Month {
+                    year: 2026,
+                    month: 3,
+                }),
+                text: Some(MemoTextFilter {
+                    contains: "axum".to_string(),
+                }),
+            },
+            None,
+        )
+        .await;
 
         assert_eq!(ids, vec![1]);
     }
@@ -735,10 +745,7 @@ mod tests {
         )
         .await;
 
-        let ids = memo_file
-            .search_ids(user, &MemoSearchQuery::default(), Some(&[]))
-            .await
-            .unwrap();
+        let ids = search_hit_ids(&memo_file, user, &MemoSearchQuery::default(), Some(&[])).await;
 
         assert!(ids.is_empty());
     }
@@ -776,10 +783,7 @@ mod tests {
         )
         .await;
 
-        let ids = memo_file
-            .search_ids(user, &MemoSearchQuery::default(), None)
-            .await
-            .unwrap();
+        let ids = search_hit_ids(&memo_file, user, &MemoSearchQuery::default(), None).await;
 
         assert_eq!(ids, vec![11, 10, 9]);
     }
@@ -790,7 +794,7 @@ mod tests {
         let user = "test_user";
 
         let result = memo_file
-            .search_ids(
+            .search_hits(
                 user,
                 &MemoSearchQuery {
                     created_at: Some(MemoDateFilter::Month {

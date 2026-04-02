@@ -94,16 +94,6 @@ impl<U: UserDb, M: MemoDb> Db<U, M> {
         self.memo_db.get_ids(username).await
     }
 
-    pub async fn search_memo_ids(
-        &self,
-        username: &str,
-        query: &MemoSearchQuery,
-        candidates: Option<&[MemoId]>,
-    ) -> WeimoResult<Vec<MemoId>> {
-        self.check_user_exists(username).await?;
-        self.memo_db.search_ids(username, query, candidates).await
-    }
-
     pub async fn search_memo_hits(
         &self,
         username: &str,

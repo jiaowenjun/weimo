@@ -131,25 +131,6 @@ impl MemoSearchRequest {
             total_count,
         })
     }
-
-    pub fn paginate(&self, memos: Vec<Memo>) -> WeimoResult<MemoSearchPage> {
-        let hits = memos
-            .iter()
-            .map(MemoSearchHit::from_memo)
-            .collect::<Vec<_>>();
-        let slice = self.paginate_hits(hits)?;
-        let items = memos
-            .into_iter()
-            .filter(|memo| slice.ids.contains(memo.id()))
-            .collect::<Vec<_>>();
-
-        Ok(MemoSearchPage {
-            items,
-            next_cursor: slice.next_cursor,
-            has_more: slice.has_more,
-            total_count: slice.total_count,
-        })
-    }
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -462,45 +443,35 @@ mod tests {
 
     #[test]
     fn test_paginate_uses_cursor() {
-        let memos = vec![
+        let memos = [
             test_memo(4, "2026-03-28T08:00:00Z", &["work"], "latest"),
             test_memo(3, "2026-03-27T08:00:00Z", &["work"], "newer"),
             test_memo(2, "2026-03-26T08:00:00Z", &["work"], "older"),
             test_memo(1, "2026-03-25T08:00:00Z", &["work"], "oldest"),
         ];
-        let first_page = MemoSearchRequest {
+        let hits: Vec<MemoSearchHit> = memos.iter().map(MemoSearchHit::from_memo).collect();
+
+        let first_slice = MemoSearchRequest {
             page_size: Some(2),
             ..MemoSearchRequest::default()
         }
-        .paginate(memos)
+        .paginate_hits(hits.clone())
         .expect("应能分页");
 
-        assert_eq!(first_page.items.len(), 2);
-        assert!(first_page.has_more);
+        assert_eq!(first_slice.ids.len(), 2);
+        assert!(first_slice.has_more);
 
-        let second_page = MemoSearchRequest {
-            cursor: first_page.next_cursor,
+        let second_slice = MemoSearchRequest {
+            cursor: first_slice.next_cursor,
             page_size: Some(2),
             ..MemoSearchRequest::default()
         }
-        .paginate(vec![
-            test_memo(4, "2026-03-28T08:00:00Z", &["work"], "latest"),
-            test_memo(3, "2026-03-27T08:00:00Z", &["work"], "newer"),
-            test_memo(2, "2026-03-26T08:00:00Z", &["work"], "older"),
-            test_memo(1, "2026-03-25T08:00:00Z", &["work"], "oldest"),
-        ])
+        .paginate_hits(hits)
         .expect("应能拿到下一页");
 
-        assert_eq!(
-            second_page
-                .items
-                .iter()
-                .map(|memo| *memo.id())
-                .collect::<Vec<_>>(),
-            vec![2, 1]
-        );
-        assert!(!second_page.has_more);
-        assert!(second_page.next_cursor.is_none());
+        assert_eq!(second_slice.ids, vec![2, 1]);
+        assert!(!second_slice.has_more);
+        assert!(second_slice.next_cursor.is_none());
     }
 
     #[test]

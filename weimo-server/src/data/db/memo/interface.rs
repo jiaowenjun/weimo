@@ -84,18 +84,4 @@ pub trait MemoDb: Send + Sync + Clone {
 
         Ok(matched)
     }
-
-    async fn search_ids(
-        &self,
-        user: &str,
-        query: &MemoSearchQuery,
-        candidates: Option<&[MemoId]>,
-    ) -> WeimoResult<Vec<MemoId>> {
-        Ok(self
-            .search_hits(user, query, candidates)
-            .await?
-            .into_iter()
-            .map(|hit| hit.id)
-            .collect())
-    }
 }

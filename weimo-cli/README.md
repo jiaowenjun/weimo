@@ -2,6 +2,8 @@
 
 `weimo-cli` 是 Weimo 的终端客户端，通过 HTTP 调用 [`weimo-server`](../weimo-server/README.md)，提供登录、注册、工作台浏览、Markdown 预览和 Vim 风格编辑。
 
+与 CLI 强相关的 `ratatui` 组件库现已收敛在 [`tui/`](./tui/) 目录下，作为 `weimo-cli` 内部维护的复用子模块。
+
 ## 当前能力
 
 - 登录 / 注册界面
@@ -137,6 +139,12 @@ overlay_height_ratio = { num = 41, den = 50 }
 - 快捷键优先级：[`docs/shortcut-priority.md`](./docs/shortcut-priority.md)
 - `Command Dock` 规范：[`docs/status-bar-spec.md`](./docs/status-bar-spec.md)
 - 联调参考：[`docs/reference/curl-test.md`](./docs/reference/curl-test.md)
+- 内部 TUI 子模块：
+  [`tui/ratatui-command-palette/README.md`](./tui/ratatui-command-palette/README.md)、
+  [`tui/ratatui-expanded-clear/README.md`](./tui/ratatui-expanded-clear/README.md)、
+  [`tui/ratatui-md/README.md`](./tui/ratatui-md/README.md)、
+  [`tui/ratatui-tree/README.md`](./tui/ratatui-tree/README.md)、
+  [`tui/ratatui-vi/README.md`](./tui/ratatui-vi/README.md)
 - 仓库总览：[`../README.md`](../README.md)
 - 关联项目：
   [`../weimo-server/README.md`](../weimo-server/README.md)、

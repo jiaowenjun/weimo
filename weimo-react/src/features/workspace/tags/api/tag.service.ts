@@ -10,14 +10,8 @@ export async function getTagTree() {
 
 export async function renameTag(oldTag: string, newTag: string) {
   const encodedTag = encodeURIComponent(oldTag.replaceAll("/", "|"));
-  const { data } = await apiClient.put<string>(
-    `/tag/${encodedTag}`,
-    JSON.stringify(newTag),
-    {
-      headers: {
-        "Content-Type": "application/json",
-      },
-    },
-  );
+  const { data } = await apiClient.put<string>(`/tag/${encodedTag}`, {
+    new_tag: newTag,
+  });
   return data;
 }

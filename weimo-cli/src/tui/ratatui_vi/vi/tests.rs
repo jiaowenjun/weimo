@@ -1,5 +1,6 @@
 use super::*;
 use crate::tui::ratatui_vi::register::RegisterKind;
+use serial_test::serial;
 use std::ffi::OsString;
 use std::fs;
 use std::path::PathBuf;
@@ -295,6 +296,7 @@ format = { default = "<C-f>", macos = "<D-f>" }
 }
 
 #[test]
+#[serial]
 fn default_config_is_created_in_xdg_config_home_when_missing() {
     let _guard = ENV_LOCK.lock().unwrap();
     let dir = unique_temp_dir("ratatui_vi_cfg_create");
@@ -305,13 +307,14 @@ fn default_config_is_created_in_xdg_config_home_when_missing() {
     assert!(path.exists());
 
     let content = fs::read_to_string(&path).unwrap();
-    let expected = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/config.toml"));
+    let expected = include_str!("../config.toml");
     assert_eq!(content, expected);
 
     fs::remove_dir_all(&dir).unwrap();
 }
 
 #[test]
+#[serial]
 fn default_config_is_not_overwritten_if_present() {
     let _guard = ENV_LOCK.lock().unwrap();
     let dir = unique_temp_dir("ratatui_vi_cfg_no_overwrite");
@@ -332,6 +335,7 @@ fn default_config_is_not_overwritten_if_present() {
 }
 
 #[test]
+#[serial]
 fn load_default_returns_invalid_data_for_bad_toml_and_does_not_overwrite() {
     let _guard = ENV_LOCK.lock().unwrap();
     let dir = unique_temp_dir("ratatui_vi_cfg_bad_toml");

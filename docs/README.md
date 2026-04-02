@@ -57,13 +57,13 @@ workspace 文档不负责：
 
 ## weimo-cli 内部 TUI 模块
 
-以下目录位于 `weimo-cli/tui/`，作为 `weimo-cli` 的内部模块源码与参考文档保留，不再作为独立 Cargo package 暴露：
+以下目录位于 `weimo-cli/src/tui/`，作为 `weimo-cli` 的内部模块源码与参考文档保留，不再作为独立 Cargo package 暴露：
 
-- [`../weimo-cli/tui/ratatui-command-palette/README.md`](../weimo-cli/tui/ratatui-command-palette/README.md)
-- [`../weimo-cli/tui/ratatui-expanded-clear/README.md`](../weimo-cli/tui/ratatui-expanded-clear/README.md)
-- [`../weimo-cli/tui/ratatui-md/README.md`](../weimo-cli/tui/ratatui-md/README.md)
-- [`../weimo-cli/tui/ratatui-tree/README.md`](../weimo-cli/tui/ratatui-tree/README.md)
-- [`../weimo-cli/tui/ratatui-vi/README.md`](../weimo-cli/tui/ratatui-vi/README.md)
+- [`../weimo-cli/src/tui/ratatui_command_palette/README.md`](../weimo-cli/src/tui/ratatui_command_palette/README.md)
+- [`../weimo-cli/src/tui/ratatui_expanded_clear/README.md`](../weimo-cli/src/tui/ratatui_expanded_clear/README.md)
+- [`../weimo-cli/src/tui/ratatui_md/README.md`](../weimo-cli/src/tui/ratatui_md/README.md)
+- [`../weimo-cli/src/tui/ratatui_tree/README.md`](../weimo-cli/src/tui/ratatui_tree/README.md)
+- [`../weimo-cli/src/tui/ratatui_vi/README.md`](../weimo-cli/src/tui/ratatui_vi/README.md)
 
 ## 维护约定
 

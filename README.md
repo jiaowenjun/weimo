@@ -12,7 +12,7 @@ Weimo 是一个围绕本地 Markdown memo 工作流构建的多端仓库。当�
 | `weimo-react/` | Next.js + React | Web 客户端，默认通过 `/api/*` 代理联调服务端 | [`weimo-react/README.md`](./weimo-react/README.md) |
 | `weimo-cli/` | Rust + ratatui | 终端客户端，提供 Vim 风格编辑与命令面板 | [`weimo-cli/README.md`](./weimo-cli/README.md) |
 | `weimo-mac/` | SwiftUI + Xcode | macOS 原生客户端，提供桌面端工作台体验 | [`weimo-mac/README.md`](./weimo-mac/README.md) |
-| `weimo-cli/tui/` | Rust modules + docs | `weimo-cli` 内部 TUI 子模块源码与参考文档，不再作为独立 Cargo 项目维护 | 各子目录 `README.md` |
+| `weimo-cli/src/tui/` | Rust modules + docs | `weimo-cli` 内部 TUI 子模块源码与参考文档，不再作为独立 Cargo 项目维护 | 各子目录 `README.md` |
 
 `Cargo.toml` 的 workspace 只管理 Rust crates。`weimo-react` 与 `weimo-mac` 分别使用 Node/pnpm 与 Xcode 工具链。
 
@@ -86,8 +86,8 @@ pnpm --dir weimo-react build
 - 文档规范：[`docs/项目文档规范.md`](./docs/项目文档规范.md)
 - 服务端模块说明：[`weimo-server/src/data/README.md`](./weimo-server/src/data/README.md)、[`weimo-server/src/routers/README.md`](./weimo-server/src/routers/README.md)、[`weimo-server/src/treebag/README.md`](./weimo-server/src/treebag/README.md)
 - `weimo-cli` 内部 TUI 模块参考：
-  [`ratatui-command-palette`](./weimo-cli/tui/ratatui-command-palette/README.md)、
-  [`ratatui-expanded-clear`](./weimo-cli/tui/ratatui-expanded-clear/README.md)、
-  [`ratatui-md`](./weimo-cli/tui/ratatui-md/README.md)、
-  [`ratatui-tree`](./weimo-cli/tui/ratatui-tree/README.md)、
-  [`ratatui-vi`](./weimo-cli/tui/ratatui-vi/README.md)
+  [`ratatui-command-palette`](./weimo-cli/src/tui/ratatui_command_palette/README.md)、
+  [`ratatui-expanded-clear`](./weimo-cli/src/tui/ratatui_expanded_clear/README.md)、
+  [`ratatui-md`](./weimo-cli/src/tui/ratatui_md/README.md)、
+  [`ratatui-tree`](./weimo-cli/src/tui/ratatui_tree/README.md)、
+  [`ratatui-vi`](./weimo-cli/src/tui/ratatui_vi/README.md)

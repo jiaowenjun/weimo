@@ -296,8 +296,7 @@ pub mod test_config {
         }
 
         pub fn ensure_default_file() -> std::io::Result<PathBuf> {
-            const DEFAULT_CONFIG_TOML: &str =
-                include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/config.toml"));
+            const DEFAULT_CONFIG_TOML: &str = include_str!("config.toml");
 
             let path = Self::default_path()?;
             if path.exists() {

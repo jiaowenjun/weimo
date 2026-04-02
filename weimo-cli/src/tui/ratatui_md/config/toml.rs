@@ -2,10 +2,7 @@ use serde::Deserialize;
 use std::{collections::BTreeMap, env, fs, io::Write, path::PathBuf, sync::OnceLock};
 
 static CONFIG_TOML: OnceLock<ConfigToml> = OnceLock::new();
-static DEFAULT_CONFIG_TOML_TEXT: &str = include_str!(concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/tui/ratatui-md/config.toml"
-));
+static DEFAULT_CONFIG_TOML_TEXT: &str = include_str!("../config.toml");
 static DEFAULT_CONFIG_TOML: OnceLock<ConfigToml> = OnceLock::new();
 
 fn default_config_toml() -> &'static ConfigToml {

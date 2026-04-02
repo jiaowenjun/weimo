@@ -329,7 +329,7 @@ mod tests {
     #[test]
     fn resolved_style_sheet_config_is_built_from_config_toml_style() {
         let cfg: crate::tui::ratatui_md::config::toml::ConfigToml =
-            toml::from_str(include_str!("../../config.toml")).unwrap();
+            toml::from_str(include_str!("../config.toml")).unwrap();
 
         let resolved = ResolvedStyleSheetConfig::from_config(&cfg);
         assert_eq!(

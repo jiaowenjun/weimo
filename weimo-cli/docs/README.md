@@ -20,7 +20,7 @@
 
 - CLI 入口文档 `README.md`
 - 项目级文档索引 `docs/README.md`
-- 内聚在 `tui/` 下、通过 `src/tui/mod.rs` 编译进主程序的 TUI 子模块
+- 内聚在 `src/tui/` 下、通过 `src/tui/mod.rs` 编译进主程序的 TUI 子模块
 - 架构现状
 - 界面与交互专题
 - 路线图与阶段性总览
@@ -50,11 +50,11 @@
 - Workspace 总览：[`../../README.md`](../../README.md)
 - Workspace 文档索引：[`../../docs/README.md`](../../docs/README.md)
 - 内部 TUI 子模块：
-  [`../tui/ratatui-command-palette/README.md`](../tui/ratatui-command-palette/README.md)、
-  [`../tui/ratatui-expanded-clear/README.md`](../tui/ratatui-expanded-clear/README.md)、
-  [`../tui/ratatui-md/README.md`](../tui/ratatui-md/README.md)、
-  [`../tui/ratatui-tree/README.md`](../tui/ratatui-tree/README.md)、
-  [`../tui/ratatui-vi/README.md`](../tui/ratatui-vi/README.md)
+  [`../src/tui/ratatui_command_palette/README.md`](../src/tui/ratatui_command_palette/README.md)、
+  [`../src/tui/ratatui_expanded_clear/README.md`](../src/tui/ratatui_expanded_clear/README.md)、
+  [`../src/tui/ratatui_md/README.md`](../src/tui/ratatui_md/README.md)、
+  [`../src/tui/ratatui_tree/README.md`](../src/tui/ratatui_tree/README.md)、
+  [`../src/tui/ratatui_vi/README.md`](../src/tui/ratatui_vi/README.md)
 - 服务端入口：[`../../weimo-server/README.md`](../../weimo-server/README.md)
 - 其他客户端：
   [`../../weimo-react/README.md`](../../weimo-react/README.md)、

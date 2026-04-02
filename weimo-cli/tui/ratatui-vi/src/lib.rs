@@ -1,4 +1,6 @@
-#![allow(dead_code, unused_imports)]
+//! Vi 编辑内核与 ratatui 适配。含大量可组合 API，当前 weimo-cli 仅使用其子集。
+
+#![allow(dead_code)]
 
 mod command;
 mod config;
@@ -17,22 +19,12 @@ mod text_object;
 mod util;
 mod vi;
 
-pub use command::{CmdlineAction, CmdlineKind, Command, InsertStart};
-pub use config::{Config, EditorConfig, EditorShortcuts, KeyChord, KeyChordByPlatform, TuiConfig};
-pub use core::{EditInput, TextBuffer};
-pub use motion::{FindDir, Motion, MotionFlags, WordKind};
-pub use operator::Operator;
-pub use range::RangeSpec;
+// weimo-cli 通过 crate 根导入的类型（其余请用 `ratatui_vi::子模块`）。
+#[cfg(all(feature = "tui", test))]
+pub use ratatui::StylePatch;
 #[cfg(feature = "tui")]
-pub use ratatui::{CursorBlink, TextView, Textarea, TextareaCache};
-#[cfg(feature = "tui")]
-pub use ratatui::{HighlightPattern, HighlightPerLine, HighlightQuery, HighlightScope};
-#[cfg(feature = "tui")]
-pub use ratatui::{SourceHighlightHook, spans_from_text};
-#[cfg(feature = "tui")]
-pub use ratatui::{StylePatch, StyledSpan};
-pub use register::{RegisterId, RegisterKind};
-pub use search::{SearchDir, SearchState, search, search_next};
-pub use selection::{Count, CursorPos, Selection, compute_selection};
-pub use text_object::{TextObject, compute_text_object_selection};
-pub use vi::{Modifiers, ViEditor, ViEffect, ViKey, ViKeyCode, ViMode};
+pub use ratatui::{
+    CursorBlink, HighlightQuery, SourceHighlightHook, StyledSpan, TextView, Textarea, TextareaCache,
+};
+pub use selection::Selection;
+pub use vi::{ViEditor, ViEffect, ViMode};

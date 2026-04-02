@@ -184,6 +184,7 @@ impl<T: Eq + Hash + Clone> Tree<T> {
     /// 打印树状结构（节点名称与数据项数量）。
     ///
     /// 实际输出格式由 [`TreeView`] 决定。
+    #[allow(dead_code)] // 调试 / CLI 用；主二进制未挂载
     pub fn print(&self) {
         self.view().print();
     }

@@ -1,5 +1,5 @@
 use super::*;
-use crate::tui::ratatui_vi::RegisterKind;
+use crate::tui::ratatui_vi::register::RegisterKind;
 use std::ffi::OsString;
 use std::fs;
 use std::path::PathBuf;
@@ -260,19 +260,19 @@ fn ctrl_f_in_insert_mode_does_not_format() {
 
 #[test]
 fn config_default_toml_roundtrip() {
-    let cfg = crate::tui::ratatui_vi::Config::default();
+    let cfg = crate::tui::ratatui_vi::config::Config::default();
     let s = cfg.to_toml_pretty().unwrap();
-    let cfg2: crate::tui::ratatui_vi::Config = toml::from_str(&s).unwrap();
+    let cfg2: crate::tui::ratatui_vi::config::Config = toml::from_str(&s).unwrap();
     assert_eq!(cfg2, cfg);
 }
 
 #[test]
 fn keychord_meta_roundtrip() {
-    let chord = crate::tui::ratatui_vi::KeyChord::meta_char('s');
+    let chord = crate::tui::ratatui_vi::config::KeyChord::meta_char('s');
     let s: String = chord.into();
     assert_eq!(s, "<D-s>");
 
-    let chord2 = crate::tui::ratatui_vi::KeyChord::try_from(s).unwrap();
+    let chord2 = crate::tui::ratatui_vi::config::KeyChord::try_from(s).unwrap();
     assert_eq!(chord2, chord);
 }
 
@@ -283,14 +283,14 @@ fn config_deserialize_platform_shortcuts() {
 save = { default = "<C-s>", macos = "<D-s>" }
 format = { default = "<C-f>", macos = "<D-f>" }
 "#;
-    let cfg: crate::tui::ratatui_vi::Config = toml::from_str(s).unwrap();
+    let cfg: crate::tui::ratatui_vi::config::Config = toml::from_str(s).unwrap();
     assert_eq!(
         cfg.editor.shortcuts.save.default,
-        crate::tui::ratatui_vi::KeyChord::ctrl_char('s')
+        crate::tui::ratatui_vi::config::KeyChord::ctrl_char('s')
     );
     assert_eq!(
         cfg.editor.shortcuts.save.macos,
-        Some(crate::tui::ratatui_vi::KeyChord::meta_char('s'))
+        Some(crate::tui::ratatui_vi::config::KeyChord::meta_char('s'))
     );
 }
 
@@ -301,7 +301,7 @@ fn default_config_is_created_in_xdg_config_home_when_missing() {
     fs::create_dir_all(&dir).unwrap();
     let _xdg = EnvVarGuard::set("XDG_CONFIG_HOME", dir.as_os_str());
 
-    let path = crate::tui::ratatui_vi::Config::ensure_default_file().unwrap();
+    let path = crate::tui::ratatui_vi::config::Config::ensure_default_file().unwrap();
     assert!(path.exists());
 
     let content = fs::read_to_string(&path).unwrap();
@@ -318,13 +318,13 @@ fn default_config_is_not_overwritten_if_present() {
     fs::create_dir_all(&dir).unwrap();
     let _xdg = EnvVarGuard::set("XDG_CONFIG_HOME", dir.as_os_str());
 
-    let path = crate::tui::ratatui_vi::Config::default_path().unwrap();
+    let path = crate::tui::ratatui_vi::config::Config::default_path().unwrap();
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).unwrap();
     }
     fs::write(&path, "broken = true\n").unwrap();
 
-    crate::tui::ratatui_vi::Config::ensure_default_file().unwrap();
+    crate::tui::ratatui_vi::config::Config::ensure_default_file().unwrap();
     let content = fs::read_to_string(&path).unwrap();
     assert_eq!(content, "broken = true\n");
 
@@ -338,13 +338,13 @@ fn load_default_returns_invalid_data_for_bad_toml_and_does_not_overwrite() {
     fs::create_dir_all(&dir).unwrap();
     let _xdg = EnvVarGuard::set("XDG_CONFIG_HOME", dir.as_os_str());
 
-    let path = crate::tui::ratatui_vi::Config::default_path().unwrap();
+    let path = crate::tui::ratatui_vi::config::Config::default_path().unwrap();
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).unwrap();
     }
     fs::write(&path, "not a toml").unwrap();
 
-    let err = crate::tui::ratatui_vi::Config::load_default().unwrap_err();
+    let err = crate::tui::ratatui_vi::config::Config::load_default().unwrap_err();
     assert_eq!(err.kind(), std::io::ErrorKind::InvalidData);
     let content = fs::read_to_string(&path).unwrap();
     assert_eq!(content, "not a toml");
@@ -355,9 +355,9 @@ fn load_default_returns_invalid_data_for_bad_toml_and_does_not_overwrite() {
 #[test]
 fn custom_format_shortcut_works() {
     let mut vim = ViEditor::from_text("a\nb\nc").with_format_hook(|text| text.replace('b', "B"));
-    let mut editor_cfg = crate::tui::ratatui_vi::EditorConfig::default();
-    editor_cfg.shortcuts.format = crate::tui::ratatui_vi::KeyChordByPlatform {
-        default: crate::tui::ratatui_vi::KeyChord::ctrl_char('g'),
+    let mut editor_cfg = crate::tui::ratatui_vi::config::EditorConfig::default();
+    editor_cfg.shortcuts.format = crate::tui::ratatui_vi::config::KeyChordByPlatform {
+        default: crate::tui::ratatui_vi::config::KeyChord::ctrl_char('g'),
         macos: None,
         windows: None,
         linux: None,

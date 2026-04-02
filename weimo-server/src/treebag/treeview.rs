@@ -36,11 +36,13 @@ impl TreeView {
     }
 
     /// 打印树形结构到标准输出
+    #[allow(dead_code)] // 与 [`Self::write`] 配套；未接入服务入口时使用单元测试覆盖
     pub fn print(&self) {
         let _ = self.write(&mut std::io::stdout());
     }
 
     /// 将树形结构写入到指定 Writer
+    #[allow(dead_code)] // 单元测试与 [`print`] 使用；主二进制未直接调用
     pub fn write<W: std::io::Write>(&self, w: &mut W) -> std::io::Result<()> {
         if self.item_count == 0 {
             writeln!(w, "{} (empty tree)", self.name)?;

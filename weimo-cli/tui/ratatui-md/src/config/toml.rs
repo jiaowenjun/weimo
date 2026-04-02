@@ -263,7 +263,7 @@ pub(crate) struct ResolvedRenderConfig {
     pub rule_text: String,
     pub metadata_fence: String,
     pub metadata_blank_line_after_open: bool,
-    #[allow(dead_code)]
+    #[allow(dead_code)] // 解析自 TOML；实际绘制走 stylesheet，字段保留用于配置对齐与后续扩展
     pub code_fence: String,
     pub code_show_language: bool,
     pub list_indent_width: u16,

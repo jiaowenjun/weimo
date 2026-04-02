@@ -8,5 +8,5 @@ pub use highlight::{
     HighlightPattern, HighlightPerLine, HighlightQuery, HighlightScope, find_highlight_matches,
 };
 pub use overlay::{StylePatch, StyledSpan};
-pub use source_highlight::{SourceHighlightHook, spans_from_text};
+pub use source_highlight::SourceHighlightHook;
 pub use textarea::{CursorBlink, TextView, Textarea, TextareaCache};

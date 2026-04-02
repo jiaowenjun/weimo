@@ -3,7 +3,11 @@
 import type { ReactElement } from "react";
 
 import { MemoTagPickerContent } from "@/features/workspace/memos/components/memo-tag-picker-content";
-import type { MemoTagPickerState } from "@/features/workspace/memos/hooks/use-memo-tag-picker-state";
+import {
+  memoTagPickerSurfaceTitle,
+  type MemoTagPickerState,
+} from "@/features/workspace/memos/hooks/use-memo-tag-picker-state";
+import { memoTagPickerTitleDisplay } from "@/features/workspace/memos/lib/memo-tag-picker-title-display";
 import { ResponsiveAnchoredSurface } from "@/shared/ui/responsive-anchored-surface";
 
 interface MemoTagPickerOverlayProps {
@@ -15,12 +19,15 @@ export function MemoTagPickerOverlay({
   anchor,
   state,
 }: MemoTagPickerOverlayProps) {
+  const surfaceTitle = memoTagPickerSurfaceTitle(state.pickerMode);
+  const headerTitle = memoTagPickerTitleDisplay(state.pickerMode);
+
   return (
     <ResponsiveAnchoredSurface
       anchor={anchor}
       open={state.pickerOpen}
       onOpenChange={state.handlePickerOpenChange}
-      title="选择标签"
+      title={surfaceTitle}
       mobileMaxHeight={320}
       mobileContentClassName="gap-2"
       desktopContentClassName="flex max-h-[min(50dvh,22rem)] min-h-0 w-[min(calc(100vw-2rem),20rem)] flex-col p-3"
@@ -28,6 +35,7 @@ export function MemoTagPickerOverlay({
       desktopSide="top"
     >
       <MemoTagPickerContent
+        title={headerTitle}
         newTagInput={state.newTagInput}
         excludeTags={state.excludeTags}
         onNewTagInputChange={state.setNewTagInput}

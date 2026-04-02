@@ -21,6 +21,7 @@ describe("MemoTagPickerContent", () => {
   it("uses a shared flex scroll region", () => {
     render(
       <MemoTagPickerContent
+        title="选择标签"
         newTagInput=""
         excludeTags={[]}
         onNewTagInputChange={() => undefined}
@@ -42,6 +43,7 @@ describe("MemoTagPickerContent", () => {
 
     render(
       <MemoTagPickerContent
+        title="选择标签"
         newTagInput="  新标签  "
         excludeTags={[]}
         onNewTagInputChange={() => undefined}
@@ -62,6 +64,7 @@ describe("MemoTagPickerContent", () => {
 
     render(
       <MemoTagPickerContent
+        title="选择标签"
         newTagInput="  确认标签  "
         excludeTags={[]}
         onNewTagInputChange={() => undefined}
@@ -78,6 +81,7 @@ describe("MemoTagPickerContent", () => {
   it("disables the confirm button when input is empty or whitespace", () => {
     render(
       <MemoTagPickerContent
+        title="选择标签"
         newTagInput="   "
         excludeTags={[]}
         onNewTagInputChange={() => undefined}
@@ -95,6 +99,7 @@ describe("MemoTagPickerContent", () => {
 
     render(
       <MemoTagPickerContent
+        title="选择标签"
         newTagInput=""
         excludeTags={[]}
         onNewTagInputChange={onNewTagInputChange}
@@ -114,6 +119,7 @@ describe("MemoTagPickerContent", () => {
 
     render(
       <MemoTagPickerContent
+        title="选择标签"
         newTagInput=""
         excludeTags={[]}
         onNewTagInputChange={() => undefined}
@@ -125,5 +131,24 @@ describe("MemoTagPickerContent", () => {
     fireEvent.click(screen.getByRole("button", { name: "取消" }));
 
     expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders the title prop in the header", () => {
+    render(
+      <MemoTagPickerContent
+        title={
+          <>
+            修改旧标签 <span className="italic">#工作/子</span>
+          </>
+        }
+        newTagInput=""
+        excludeTags={[]}
+        onNewTagInputChange={() => undefined}
+        onPickTag={() => undefined}
+        onCancel={() => undefined}
+      />,
+    );
+
+    expect(screen.getByText("#工作/子")).toBeInTheDocument();
   });
 });

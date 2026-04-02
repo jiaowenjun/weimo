@@ -6,6 +6,12 @@ export type MemoTagPickerMode =
   | { kind: "add" }
   | { kind: "replace"; oldTag: string };
 
+export function memoTagPickerSurfaceTitle(mode: MemoTagPickerMode | null): string {
+  if (!mode) return "选择标签";
+  if (mode.kind === "add") return "添加新标签";
+  return `修改旧标签 #${mode.oldTag}`;
+}
+
 interface UseMemoTagPickerStateProps {
   tags: string[];
   onAddTag?: (tag: string) => void;
@@ -48,6 +54,7 @@ export function useMemoTagPickerState({
   function openPicker(mode: MemoTagPickerMode) {
     setPickerMode(mode);
     setPickerOpen(true);
+    setNewTagInput(mode.kind === "add" ? "" : mode.oldTag);
   }
 
   function handlePickerOpenChange(open: boolean) {

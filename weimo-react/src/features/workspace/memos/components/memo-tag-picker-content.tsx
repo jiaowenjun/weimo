@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Check, X } from "lucide-react";
 
 import { cn } from "@/infra/utils/cn";
@@ -9,6 +10,7 @@ import { Input } from "@/shared/ui/input";
 import { InputShell, inputShellFieldClassName } from "@/shared/ui/input-shell";
 
 interface MemoTagPickerContentProps {
+  title: ReactNode;
   newTagInput: string;
   excludeTags: string[];
   onNewTagInputChange: (value: string) => void;
@@ -17,6 +19,7 @@ interface MemoTagPickerContentProps {
 }
 
 export function MemoTagPickerContent({
+  title,
   newTagInput,
   excludeTags,
   onNewTagInputChange,
@@ -33,7 +36,9 @@ export function MemoTagPickerContent({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
-        <p className="text-xs font-medium text-muted-foreground">选择标签</p>
+        <p className="min-w-0 flex-1 truncate text-xs font-medium text-muted-foreground">
+          {title}
+        </p>
         <Button
           type="button"
           size="icon"
@@ -47,7 +52,14 @@ export function MemoTagPickerContent({
         </Button>
       </div>
 
-      <div className="mb-2 flex shrink-0 items-center gap-1">
+      <div
+        data-testid="memo-tag-picker-scroll-region"
+        className="min-h-0 flex-1 overflow-y-auto pr-1 scrollbar-subtle"
+      >
+        <TagPickerTree onPickTag={onNewTagInputChange} excludeTags={excludeTags} />
+      </div>
+
+      <div className="mt-2 flex shrink-0 items-center gap-1">
         <InputShell
           size="sm"
           radius="soft"
@@ -88,13 +100,6 @@ export function MemoTagPickerContent({
         >
           <Check className="h-4 w-4" />
         </Button>
-      </div>
-
-      <div
-        data-testid="memo-tag-picker-scroll-region"
-        className="min-h-0 flex-1 overflow-y-auto pr-1 scrollbar-subtle"
-      >
-        <TagPickerTree onPickTag={onNewTagInputChange} excludeTags={excludeTags} />
       </div>
     </div>
   );

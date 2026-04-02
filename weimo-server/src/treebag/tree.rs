@@ -180,7 +180,6 @@ impl<T: Eq + Hash + Clone> Tree<T> {
     pub fn view(&self) -> TreeView {
         TreeView::from_tree(self)
     }
-
 }
 
 impl<T: Eq + Hash + Clone> Default for Tree<T> {

@@ -1,6 +1,5 @@
 use std::borrow::Cow;
 
-use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use pinyin::ToPinyin;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -73,36 +72,6 @@ impl PaletteState {
         }
     }
 
-    pub fn handle_event(&mut self, event: &KeyEvent) -> Option<&str> {
-        if event.kind != KeyEventKind::Press {
-            return None;
-        }
-
-        match event.code {
-            KeyCode::Esc => Some(""),
-            KeyCode::Enter => self.selected_id(),
-            KeyCode::Up | KeyCode::BackTab => {
-                self.move_up();
-                None
-            }
-            KeyCode::Down | KeyCode::Tab => {
-                self.move_down();
-                None
-            }
-            KeyCode::Backspace => {
-                self.query.pop();
-                self.refresh();
-                None
-            }
-            KeyCode::Char(ch) if is_printable(event.modifiers) => {
-                self.query.push(ch);
-                self.refresh();
-                None
-            }
-            _ => None,
-        }
-    }
-
     pub fn visible(&self) -> &[Command] {
         &self.cmds
     }
@@ -154,12 +123,6 @@ impl PaletteState {
         self.filtered_indices = search(&self.indexed_cmds, &self.query);
         self.selected = 0;
     }
-}
-
-fn is_printable(mods: KeyModifiers) -> bool {
-    !mods.contains(KeyModifiers::CONTROL)
-        && !mods.contains(KeyModifiers::ALT)
-        && !mods.contains(KeyModifiers::META)
 }
 
 fn build_indexed_cmd(cmd: &Command) -> IndexedCommand {
@@ -466,14 +429,6 @@ mod tests {
         let commands = vec![cmd("a", "A"), cmd("b", "B")];
         let state = PaletteState::new(commands);
         assert_eq!(state.selected_id(), Some("a"));
-    }
-
-    #[test]
-    fn test_esc_returns_empty() {
-        let commands = vec![cmd("a", "A")];
-        let mut state = PaletteState::new(commands);
-        let key = KeyEvent::from(KeyCode::Esc);
-        assert_eq!(state.handle_event(&key), Some(""));
     }
 
     #[test]

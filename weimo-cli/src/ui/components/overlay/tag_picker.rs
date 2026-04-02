@@ -13,7 +13,7 @@ use super::shared::centered_rect;
 
 pub(crate) fn draw_tag_picker(
     f: &mut Frame<'_>,
-    tag_state: &mut crate::tui::ratatui_tree::TreeState<String, ()>,
+    tag_state: &mut crate::tui::ratatui_tree::TreeState<String>,
     ui: &UiConfig,
     focused: bool,
 ) {
@@ -94,13 +94,11 @@ mod tests {
         terminal.backend().buffer().clone()
     }
 
-    fn sample_tag_state() -> TreeState<String, ()> {
-        let tree =
-            TreeNode::new(String::new(), "全部".to_string(), ()).children(vec![TreeNode::new(
-                "docs".to_string(),
-                "文档".to_string(),
-                (),
-            )]);
+    fn sample_tag_state() -> TreeState<String> {
+        let tree = TreeNode::new(String::new(), "全部").children(vec![TreeNode::new(
+            "docs".to_string(),
+            "文档",
+        )]);
         let mut state = TreeState::new(tree);
         state.expand(&String::new());
         let _ = state.select_id(&"docs".to_string());

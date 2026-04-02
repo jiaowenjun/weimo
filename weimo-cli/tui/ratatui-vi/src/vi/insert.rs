@@ -1,47 +1,10 @@
-use std::time::Instant;
-
 use crate::tui::ratatui_vi::command::InsertStart;
-use crate::tui::ratatui_vi::core::{EditInput, TextBuffer};
+use crate::tui::ratatui_vi::core::TextBuffer;
 
 use super::session::{ChangeRecord, InsertRecording, InsertRecordingStart};
-use super::{ViEditor, ViEffect, ViMode};
+use super::{ViEditor, ViMode};
 
 impl ViEditor {
-    pub fn handle_paste(&mut self, text: &str) -> Vec<ViEffect> {
-        self.session.last_input_at = Instant::now();
-
-        if self.session.mode != ViMode::Insert {
-            return Vec::new();
-        }
-
-        if self.session.pending_insert_snapshot.is_none() {
-            self.session.pending_insert_snapshot = Some(self.buffer.clone());
-            self.session.insert_changed = false;
-            self.session.redo_stack.clear();
-        }
-
-        let normalized = text.replace("\r\n", "\n").replace('\r', "\n");
-        if normalized.is_empty() {
-            return Vec::new();
-        }
-
-        if self.buffer.paste_before_cursor(&normalized) {
-            self.session.dirty = true;
-            self.session.insert_changed = true;
-            if let Some(rec) = &mut self.session.insert_recording {
-                for ch in normalized.chars() {
-                    if ch == '\n' {
-                        rec.inputs.push(EditInput::Enter);
-                    } else {
-                        rec.inputs.push(EditInput::InsertChar(ch));
-                    }
-                }
-            }
-        }
-
-        Vec::new()
-    }
-
     pub(in crate::tui::ratatui_vi::vi) fn enter_insert(&mut self, start: InsertStart) {
         let snapshot = self.buffer.clone();
         let mut pre_changed = false;
@@ -59,7 +22,6 @@ impl ViEditor {
             InsertStart::ReplaceLine => {
                 pre_changed = self.buffer.clear_current_line_keep_line();
             }
-            InsertStart::Substitute => {}
         }
         self.begin_insert_from_snapshot(
             snapshot,
@@ -126,5 +88,47 @@ impl ViEditor {
 
         self.session.insert_changed = false;
         self.buffer.move_left_in_line();
+    }
+}
+
+#[cfg(test)]
+impl ViEditor {
+    pub fn handle_paste(&mut self, text: &str) -> Vec<super::ViEffect> {
+        use std::time::Instant;
+
+        use crate::tui::ratatui_vi::core::EditInput;
+
+        self.session.last_input_at = Instant::now();
+
+        if self.session.mode != ViMode::Insert {
+            return Vec::new();
+        }
+
+        if self.session.pending_insert_snapshot.is_none() {
+            self.session.pending_insert_snapshot = Some(self.buffer.clone());
+            self.session.insert_changed = false;
+            self.session.redo_stack.clear();
+        }
+
+        let normalized = text.replace("\r\n", "\n").replace('\r', "\n");
+        if normalized.is_empty() {
+            return Vec::new();
+        }
+
+        if self.buffer.paste_before_cursor(&normalized) {
+            self.session.dirty = true;
+            self.session.insert_changed = true;
+            if let Some(rec) = &mut self.session.insert_recording {
+                for ch in normalized.chars() {
+                    if ch == '\n' {
+                        rec.inputs.push(EditInput::Enter);
+                    } else {
+                        rec.inputs.push(EditInput::InsertChar(ch));
+                    }
+                }
+            }
+        }
+
+        Vec::new()
     }
 }

@@ -22,7 +22,6 @@ pub enum EditInput {
     Down,
     Home,
     End,
-    Tab,
 }
 
 impl Default for TextBuffer {

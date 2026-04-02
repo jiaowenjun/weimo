@@ -14,23 +14,6 @@ pub struct CursorPos {
 pub enum Selection {
     Charwise { start: CursorPos, end: CursorPos },
     Linewise { start_row: usize, end_row: usize },
-    Blockwise { start: CursorPos, end: CursorPos },
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct Count {
-    pub op: u16,
-    pub motion: u16,
-}
-
-impl Count {
-    pub fn op_or_1(self) -> u16 {
-        self.op.max(1)
-    }
-
-    pub fn motion_or_1(self) -> u16 {
-        self.motion.max(1)
-    }
 }
 
 #[derive(Debug, Clone, Copy)]

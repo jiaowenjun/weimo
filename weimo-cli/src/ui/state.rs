@@ -8,7 +8,7 @@ pub(crate) struct UiState {
 }
 
 pub(crate) struct MainUiState {
-    pub tag_state: TreeState<String, ()>,
+    pub tag_state: TreeState<String>,
     pub memos_state: ListState,
 }
 

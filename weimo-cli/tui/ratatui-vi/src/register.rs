@@ -23,7 +23,6 @@ pub enum RegisterKind {
     #[default]
     Charwise,
     Linewise,
-    Blockwise,
 }
 
 #[derive(Debug, Clone, Default)]

@@ -27,9 +27,6 @@ pub trait TextView {
     fn content_revision(&self) -> u64 {
         0
     }
-    fn highlight_regex(&self, _pattern: &str) -> Option<Regex> {
-        None
-    }
     fn search_pattern(&self) -> Option<&str> {
         None
     }
@@ -131,10 +128,6 @@ impl Default for CursorBlink {
 }
 
 impl CursorBlink {
-    pub fn new(period: Duration) -> Self {
-        Self { period }
-    }
-
     pub fn visible(&self, last_input_at: Instant, now: Instant) -> bool {
         now.duration_since(last_input_at).as_millis() % (self.period.as_millis().max(1))
             < self.period.as_millis() / 2
@@ -169,24 +162,6 @@ impl<'a, V: TextView + ?Sized> Textarea<'a, V> {
             cursor_visible: true,
             line_numbers: true,
         }
-    }
-
-    pub fn cursor_position(&self, area: Rect) -> Option<(u16, u16)> {
-        if area.width == 0 || area.height == 0 {
-            return None;
-        }
-
-        let inner = if let Some(block) = &self.block {
-            block.inner(area)
-        } else {
-            area
-        };
-
-        let layout = compute_layout(self.view, inner, self.line_numbers)?;
-        Some((
-            layout.inner.x + layout.gutter_width + layout.cursor_xoff,
-            layout.inner.y + layout.cursor_y,
-        ))
     }
 
     pub fn cursor_position_with_cache(
@@ -228,21 +203,6 @@ impl<'a, V: TextView + ?Sized> Textarea<'a, V> {
 
     pub fn cursor_style(mut self, style: Style) -> Self {
         self.cursor_style = style;
-        self
-    }
-
-    pub fn selection_style(mut self, style: Style) -> Self {
-        self.selection_style = style;
-        self
-    }
-
-    pub fn search_match_style(mut self, style: Style) -> Self {
-        self.search_match_style = style;
-        self
-    }
-
-    pub fn find_match_style(mut self, style: Style) -> Self {
-        self.find_match_style = style;
         self
     }
 
@@ -398,7 +358,6 @@ impl<V: TextView + ?Sized> Widget for Textarea<'_, V> {
                             }
                         }
                     }
-                    Selection::Blockwise { .. } => {}
                 }
             }
 
@@ -594,7 +553,6 @@ impl<V: TextView + ?Sized> StatefulWidget for Textarea<'_, V> {
                             }
                         }
                     }
-                    Selection::Blockwise { .. } => {}
                 }
             }
 

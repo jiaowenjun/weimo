@@ -5,40 +5,34 @@ use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use crate::tui::ratatui_tree::model::{TreeIndex, flatten_visible};
 use crate::tui::ratatui_tree::{TreeNode, TreeState};
 
-fn collect_ids(state: &TreeState<&'static str, ()>) -> Vec<&'static str> {
-    let mut ids = Vec::new();
-    state.for_each_row(|id, _, _, _| ids.push(id));
-    ids
-}
-
-fn simple_tree() -> TreeNode<&'static str, ()> {
-    TreeNode::new("a", "A", ()).children(vec![
-        TreeNode::new("b", "B", ()).children(vec![TreeNode::new("c", "C", ())]),
+fn simple_tree() -> TreeNode<&'static str> {
+    TreeNode::new("a", "A").children(vec![
+        TreeNode::new("b", "B").children(vec![TreeNode::new("c", "C")]),
     ])
 }
 
-fn siblings_tree() -> TreeNode<&'static str, ()> {
-    TreeNode::new("root", "Root", ()).children(vec![
-        TreeNode::new("a", "A", ()).children(vec![
-            TreeNode::new("a1", "A1", ()),
-            TreeNode::new("a2", "A2", ()),
-            TreeNode::new("a3", "A3", ()),
+fn siblings_tree() -> TreeNode<&'static str> {
+    TreeNode::new("root", "Root").children(vec![
+        TreeNode::new("a", "A").children(vec![
+            TreeNode::new("a1", "A1"),
+            TreeNode::new("a2", "A2"),
+            TreeNode::new("a3", "A3"),
         ]),
-        TreeNode::new("b", "B", ()),
-        TreeNode::new("c", "C", ()),
+        TreeNode::new("b", "B"),
+        TreeNode::new("c", "C"),
     ])
 }
 
-fn chinese_tree() -> TreeNode<&'static str, ()> {
-    TreeNode::new("root", "全部", ()).children(vec![
-        TreeNode::new("refresh", "刷新", ()),
-        TreeNode::new("docs", "文档", ()).children(vec![TreeNode::new("search", "全文搜索", ())]),
+fn chinese_tree() -> TreeNode<&'static str> {
+    TreeNode::new("root", "全部").children(vec![
+        TreeNode::new("refresh", "刷新"),
+        TreeNode::new("docs", "文档").children(vec![TreeNode::new("search", "全文搜索")]),
     ])
 }
 
-fn initials_path_tree() -> TreeNode<&'static str, ()> {
-    TreeNode::new("root", "全部", ()).children(vec![TreeNode::new("ji", "记", ()).children(vec![
-        TreeNode::new("wen", "文", ()).children(vec![TreeNode::new("ji2", "籍", ())]),
+fn initials_path_tree() -> TreeNode<&'static str> {
+    TreeNode::new("root", "全部").children(vec![TreeNode::new("ji", "记").children(vec![
+        TreeNode::new("wen", "文").children(vec![TreeNode::new("ji2", "籍")]),
     ])])
 }
 
@@ -94,7 +88,7 @@ fn rebuild_visible_falls_back_to_visible_ancestor() {
     state.expand(&"a");
     state.expand(&"b");
     state.refresh();
-    assert_eq!(collect_ids(&state), vec!["a", "b", "c"]);
+    assert_eq!(state.visible_row_ids(), vec!["a", "b", "c"]);
     assert_eq!(state.selected_id(), Some(&"a"));
 }
 
@@ -107,7 +101,7 @@ fn collapsing_selected_subtree_falls_back_to_visible_ancestor() {
     state.select_id(&"c");
 
     assert!(state.collapse(&"b"));
-    assert_eq!(collect_ids(&state), vec!["a", "b"]);
+    assert_eq!(state.visible_row_ids(), vec!["a", "b"]);
     assert_eq!(state.selected_id(), Some(&"b"));
 }
 
@@ -173,27 +167,6 @@ fn expand_collapse_methods_work() {
 }
 
 #[test]
-fn toggle_expand_method_works() {
-    let tree = simple_tree();
-    let mut state = TreeState::new(tree);
-
-    assert!(!state.is_expanded(&"a"));
-    state.toggle_expand(&"a");
-    assert!(state.is_expanded(&"a"));
-    state.toggle_expand(&"a");
-    assert!(!state.is_expanded(&"a"));
-}
-
-#[test]
-fn expand_all_works() {
-    let tree = simple_tree();
-    let mut state = TreeState::new(tree);
-    state.expand_all();
-    assert!(state.is_expanded(&"a"));
-    assert!(state.is_expanded(&"b"));
-}
-
-#[test]
 fn toggle_all_expand_collapses_after_manual_full_expansion() {
     let tree = simple_tree();
     let mut state = TreeState::new(tree);
@@ -204,17 +177,7 @@ fn toggle_all_expand_collapses_after_manual_full_expansion() {
 
     assert!(state.is_expanded(&"a"));
     assert!(!state.is_expanded(&"b"));
-    assert_eq!(collect_ids(&state), vec!["a", "b"]);
-}
-
-#[test]
-fn collapse_all_works() {
-    let tree = simple_tree();
-    let mut state = TreeState::new(tree);
-    state.expand_all();
-    state.collapse_all();
-    assert!(!state.is_expanded(&"a"));
-    assert!(!state.is_expanded(&"b"));
+    assert_eq!(state.visible_row_ids(), vec!["a", "b"]);
 }
 
 #[test]
@@ -333,7 +296,6 @@ fn slash_enters_search_mode() {
     let mut state = TreeState::new(tree);
 
     assert!(!state.is_search_active());
-    assert_eq!(state.search_results_count(), 0);
 
     let event = state.handle_default_key(key(KeyCode::Char('/'), KeyModifiers::NONE));
     assert!(event.is_none());
@@ -368,28 +330,28 @@ fn search_matches_chinese_full_pinyin_and_initials() {
     for ch in "刷新".chars() {
         state.search_input_char(ch);
     }
-    assert_eq!(state.search_results_count(), 1);
+    assert_eq!(state.search_match_len(), 1);
     state.cancel_search();
 
     state.open_search();
     for ch in "shuaxin".chars() {
         state.search_input_char(ch);
     }
-    assert_eq!(state.search_results_count(), 1);
+    assert_eq!(state.search_match_len(), 1);
     state.cancel_search();
 
     state.open_search();
     for ch in "sx".chars() {
         state.search_input_char(ch);
     }
-    assert_eq!(state.search_results_count(), 1);
+    assert_eq!(state.search_match_len(), 1);
     state.cancel_search();
 
     state.open_search();
     for ch in "s/x".chars() {
         state.search_input_char(ch);
     }
-    assert_eq!(state.search_results_count(), 1);
+    assert_eq!(state.search_match_len(), 1);
 }
 
 #[test]
@@ -402,7 +364,7 @@ fn search_path_initials_with_separator_matches_compact_initials() {
         state.search_input_char(ch);
     }
 
-    assert_eq!(state.search_results_count(), 1);
+    assert_eq!(state.search_match_len(), 1);
     let event = state.accept_search();
     assert!(matches!(
         event,

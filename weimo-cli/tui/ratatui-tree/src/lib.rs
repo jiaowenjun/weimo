@@ -1,6 +1,4 @@
-//! 可搜索树状态与控件；含面向集成的扩展 API，在当前宿主中未全部使用。
-
-#![allow(dead_code)]
+//! 可搜索树状态与 `StatefulWidget` 控件（无额外载荷字段的 `TreeNode<Id>`）。
 
 mod model;
 mod search;

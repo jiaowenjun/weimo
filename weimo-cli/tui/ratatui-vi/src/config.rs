@@ -1,87 +1,4 @@
-use std::fs;
-use std::path::{Path, PathBuf};
-
 use crate::tui::ratatui_vi::vi::{Modifiers, ViKey, ViKeyCode};
-
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub struct Config {
-    #[serde(default)]
-    pub editor: EditorConfig,
-    #[serde(default)]
-    pub tui: Option<TuiConfig>,
-}
-
-impl Default for Config {
-    fn default() -> Self {
-        Self {
-            editor: EditorConfig::default(),
-            tui: Some(TuiConfig::default()),
-        }
-    }
-}
-
-impl Config {
-    pub fn load(path: impl AsRef<Path>) -> std::io::Result<Self> {
-        let content = fs::read_to_string(path)?;
-        let cfg = toml::from_str(&content)
-            .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
-        Ok(cfg)
-    }
-
-    pub fn default_path() -> std::io::Result<PathBuf> {
-        let base = if let Some(xdg) = std::env::var_os("XDG_CONFIG_HOME") {
-            PathBuf::from(xdg)
-        } else {
-            let home = std::env::var_os("HOME")
-                .or_else(|| std::env::var_os("USERPROFILE"))
-                .ok_or_else(|| {
-                    std::io::Error::new(std::io::ErrorKind::NotFound, "HOME/USERPROFILE not set")
-                })?;
-            PathBuf::from(home).join(".config")
-        };
-        Ok(base.join("ratatui-vi").join("config.toml"))
-    }
-
-    pub fn ensure_default_file() -> std::io::Result<PathBuf> {
-        const DEFAULT_CONFIG_TOML: &str =
-            include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/config.toml"));
-
-        let path = Self::default_path()?;
-        if path.exists() {
-            return Ok(path);
-        }
-        if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent)?;
-        }
-        fs::write(&path, DEFAULT_CONFIG_TOML)?;
-        Ok(path)
-    }
-
-    pub fn load_default() -> std::io::Result<Self> {
-        let path = Self::ensure_default_file()?;
-        Self::load(path)
-    }
-
-    pub fn to_toml_pretty(&self) -> Result<String, toml::ser::Error> {
-        toml::to_string_pretty(self)
-    }
-
-    pub fn save_pretty(&self, path: impl AsRef<Path>) -> std::io::Result<()> {
-        let content = self.to_toml_pretty().map_err(std::io::Error::other)?;
-        fs::write(path, content)
-    }
-
-    pub fn save_default_if_missing(path: impl AsRef<Path>) -> std::io::Result<()> {
-        let path = path.as_ref();
-        if path.exists() {
-            return Ok(());
-        }
-        if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent)?;
-        }
-        Config::default().save_pretty(path)
-    }
-}
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, Default)]
 pub struct EditorConfig {
@@ -329,20 +246,95 @@ fn parse_key_code(s: &str) -> Result<ViKeyCode, String> {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub struct TuiConfig {
-    #[serde(default = "default_cursor_blink_ms")]
-    pub cursor_blink_ms: u64,
-}
+#[cfg(test)]
+pub mod test_config {
+    use std::fs;
+    use std::path::{Path, PathBuf};
 
-fn default_cursor_blink_ms() -> u64 {
-    1000
-}
+    use super::EditorConfig;
 
-impl Default for TuiConfig {
-    fn default() -> Self {
-        Self {
-            cursor_blink_ms: default_cursor_blink_ms(),
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct Config {
+        #[serde(default)]
+        pub editor: EditorConfig,
+        #[serde(default)]
+        pub tui: Option<TuiConfig>,
+    }
+
+    impl Default for Config {
+        fn default() -> Self {
+            Self {
+                editor: EditorConfig::default(),
+                tui: Some(TuiConfig::default()),
+            }
+        }
+    }
+
+    impl Config {
+        pub fn load(path: impl AsRef<Path>) -> std::io::Result<Self> {
+            let content = fs::read_to_string(path)?;
+            let cfg = toml::from_str(&content)
+                .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
+            Ok(cfg)
+        }
+
+        pub fn default_path() -> std::io::Result<PathBuf> {
+            let base = if let Some(xdg) = std::env::var_os("XDG_CONFIG_HOME") {
+                PathBuf::from(xdg)
+            } else {
+                let home = std::env::var_os("HOME")
+                    .or_else(|| std::env::var_os("USERPROFILE"))
+                    .ok_or_else(|| {
+                        std::io::Error::new(
+                            std::io::ErrorKind::NotFound,
+                            "HOME/USERPROFILE not set",
+                        )
+                    })?;
+                PathBuf::from(home).join(".config")
+            };
+            Ok(base.join("ratatui-vi").join("config.toml"))
+        }
+
+        pub fn ensure_default_file() -> std::io::Result<PathBuf> {
+            const DEFAULT_CONFIG_TOML: &str =
+                include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/config.toml"));
+
+            let path = Self::default_path()?;
+            if path.exists() {
+                return Ok(path);
+            }
+            if let Some(parent) = path.parent() {
+                fs::create_dir_all(parent)?;
+            }
+            fs::write(&path, DEFAULT_CONFIG_TOML)?;
+            Ok(path)
+        }
+
+        pub fn load_default() -> std::io::Result<Self> {
+            let path = Self::ensure_default_file()?;
+            Self::load(path)
+        }
+
+        pub fn to_toml_pretty(&self) -> Result<String, toml::ser::Error> {
+            toml::to_string_pretty(self)
+        }
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct TuiConfig {
+        #[serde(default = "default_cursor_blink_ms")]
+        pub cursor_blink_ms: u64,
+    }
+
+    fn default_cursor_blink_ms() -> u64 {
+        1000
+    }
+
+    impl Default for TuiConfig {
+        fn default() -> Self {
+            Self {
+                cursor_blink_ms: default_cursor_blink_ms(),
+            }
         }
     }
 }

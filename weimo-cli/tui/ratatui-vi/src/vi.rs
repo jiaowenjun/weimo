@@ -66,11 +66,7 @@ impl ViEditor {
         }
     }
 
-    pub fn with_editor_config(mut self, config: EditorConfig) -> Self {
-        self.config = config;
-        self
-    }
-
+    #[cfg(test)]
     pub fn set_editor_config(&mut self, config: EditorConfig) {
         self.config = config;
     }
@@ -88,10 +84,6 @@ impl ViEditor {
         F: Fn(&str) -> String + Send + Sync + 'static,
     {
         self.format_hook = Some(Arc::new(hook));
-    }
-
-    pub fn clear_format_hook(&mut self) {
-        self.format_hook = None;
     }
 
     pub fn buffer(&self) -> &TextBuffer {

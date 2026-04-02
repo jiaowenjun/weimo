@@ -2,8 +2,10 @@ use serde::Deserialize;
 use std::{collections::BTreeMap, env, fs, io::Write, path::PathBuf, sync::OnceLock};
 
 static CONFIG_TOML: OnceLock<ConfigToml> = OnceLock::new();
-static DEFAULT_CONFIG_TOML_TEXT: &str =
-    include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/config.toml"));
+static DEFAULT_CONFIG_TOML_TEXT: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/tui/ratatui-md/config.toml"
+));
 static DEFAULT_CONFIG_TOML: OnceLock<ConfigToml> = OnceLock::new();
 
 fn default_config_toml() -> &'static ConfigToml {
@@ -211,7 +213,6 @@ pub(crate) struct RenderMetadataToml {
 
 #[derive(Debug, Clone, Default, Deserialize)]
 pub(crate) struct RenderCodeToml {
-    pub fence: Option<String>,
     pub show_language: Option<bool>,
 }
 
@@ -263,8 +264,6 @@ pub(crate) struct ResolvedRenderConfig {
     pub rule_text: String,
     pub metadata_fence: String,
     pub metadata_blank_line_after_open: bool,
-    #[allow(dead_code)] // 解析自 TOML；实际绘制走 stylesheet，字段保留用于配置对齐与后续扩展
-    pub code_fence: String,
     pub code_show_language: bool,
     pub list_indent_width: u16,
     pub list_bullet: String,
@@ -318,14 +317,6 @@ impl ResolvedRenderConfig {
             .as_ref()
             .and_then(|v| v.blank_line_after_open)
             .unwrap_or(true);
-
-        let code_fence = cfg
-            .render
-            .code
-            .as_ref()
-            .and_then(|v| v.fence.clone())
-            .filter(|v| !v.is_empty())
-            .unwrap_or_else(|| "```".to_owned());
 
         let code_show_language = cfg
             .render
@@ -418,7 +409,6 @@ impl ResolvedRenderConfig {
             rule_text,
             metadata_fence,
             metadata_blank_line_after_open,
-            code_fence,
             code_show_language,
             list_indent_width,
             list_bullet,
@@ -496,6 +486,8 @@ mod tests {
     use super::*;
     use std::ffi::OsString;
     use std::sync::{Mutex, OnceLock};
+
+    use serial_test::serial;
 
     static ENV_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 
@@ -579,6 +571,7 @@ mod tests {
     }
 
     #[test]
+    #[serial]
     fn default_config_toml_paths_with_xdg_and_home() {
         let xdg = std::env::temp_dir().join("ratatui-md-test-xdg-config");
         let home = std::env::temp_dir().join("ratatui-md-test-home");
@@ -592,6 +585,7 @@ mod tests {
     }
 
     #[test]
+    #[serial]
     fn default_config_toml_paths_without_xdg_and_home() {
         with_env_vars(None, None, || {
             let paths = default_config_toml_paths();
@@ -600,6 +594,7 @@ mod tests {
     }
 
     #[test]
+    #[serial]
     fn creates_default_user_config_when_missing_everywhere() {
         let home = unique_temp_dir("home");
         let cwd = unique_temp_dir("cwd");
@@ -629,6 +624,7 @@ mod tests {
     }
 
     #[test]
+    #[serial]
     fn load_default_merges_style_with_built_in_defaults() {
         let xdg = unique_temp_dir("xdg");
         let cwd = unique_temp_dir("cwd");
@@ -676,7 +672,7 @@ disable = ["math"]
         )
         .unwrap();
 
-        let cfg = match ConfigToml::load_from_paths_with_status(&[path.clone()]) {
+        let cfg = match ConfigToml::load_from_paths_with_status(std::slice::from_ref(&path)) {
             ConfigLoadOutcome::Loaded(cfg) => *cfg,
             _ => panic!("expected ConfigLoadOutcome::Loaded"),
         };

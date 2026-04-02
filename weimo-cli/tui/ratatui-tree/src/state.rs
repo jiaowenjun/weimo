@@ -113,8 +113,8 @@ impl<Id> TreeSearchState<Id> {
 }
 
 #[derive(Debug, Clone)]
-pub struct TreeState<Id, T> {
-    tree: Option<TreeNode<Id, T>>,
+pub struct TreeState<Id> {
+    tree: Option<TreeNode<Id>>,
     list_state: ListState,
     expanded: HashSet<Id>,
     selected_id: Option<Id>,
@@ -125,7 +125,7 @@ pub struct TreeState<Id, T> {
     search: TreeSearchState<Id>,
 }
 
-impl<Id: Eq + Hash + Clone, T> Default for TreeState<Id, T> {
+impl<Id: Eq + Hash + Clone> Default for TreeState<Id> {
     fn default() -> Self {
         Self {
             tree: None,
@@ -141,14 +141,14 @@ impl<Id: Eq + Hash + Clone, T> Default for TreeState<Id, T> {
     }
 }
 
-impl<Id: Eq + Hash + Clone, T> TreeState<Id, T> {
-    pub fn new(tree: TreeNode<Id, T>) -> Self {
+impl<Id: Eq + Hash + Clone> TreeState<Id> {
+    pub fn new(tree: TreeNode<Id>) -> Self {
         let mut state = Self::default();
         state.set_tree(Some(tree));
         state
     }
 
-    pub fn set_tree(&mut self, tree: Option<TreeNode<Id, T>>) {
+    pub fn set_tree(&mut self, tree: Option<TreeNode<Id>>) {
         let keep_selected = self.selected_id.clone();
         let selected_index = self.list_state.selected();
         let (rows, index) = Self::rebuild_visible(tree.as_ref(), &self.expanded);
@@ -175,24 +175,9 @@ impl<Id: Eq + Hash + Clone, T> TreeState<Id, T> {
         self.refresh_search();
     }
 
+    #[cfg(test)]
     pub fn rows_count(&self) -> usize {
         self.rows.len()
-    }
-
-    pub fn for_each_row<F>(&self, mut f: F)
-    where
-        F: FnMut(Id, &str, usize, bool),
-    {
-        for row in &self.rows {
-            f(row.id.clone(), &row.label, row.depth, row.has_children);
-        }
-    }
-
-    pub fn find_row_by_id(&self, id: &Id) -> Option<(String, usize, bool)> {
-        self.rows
-            .iter()
-            .find(|r| &r.id == id)
-            .map(|r| (r.label.clone(), r.depth, r.has_children))
     }
 
     pub fn is_expanded(&self, id: &Id) -> bool {
@@ -211,6 +196,7 @@ impl<Id: Eq + Hash + Clone, T> TreeState<Id, T> {
         }
     }
 
+    #[cfg(test)]
     pub fn collapse(&mut self, id: &Id) -> bool {
         if self.expanded.remove(id) {
             self.refresh();
@@ -218,28 +204,6 @@ impl<Id: Eq + Hash + Clone, T> TreeState<Id, T> {
         } else {
             false
         }
-    }
-
-    pub fn toggle_expand(&mut self, id: &Id) {
-        if self.expanded.contains(id) {
-            self.collapse(id);
-        } else {
-            self.expand(id);
-        }
-    }
-
-    pub fn expand_all(&mut self) {
-        for (id, children) in &self.index.children {
-            if !children.is_empty() {
-                self.expanded.insert(id.clone());
-            }
-        }
-        self.refresh();
-    }
-
-    pub fn collapse_all(&mut self) {
-        self.expanded.clear();
-        self.refresh();
     }
 
     pub fn select_id(&mut self, id: &Id) -> bool {
@@ -258,27 +222,6 @@ impl<Id: Eq + Hash + Clone, T> TreeState<Id, T> {
             .map(|r| &r.id)
     }
 
-    pub fn selected_label(&self) -> Option<&str> {
-        self.list_state
-            .selected()
-            .and_then(|i| self.rows.get(i))
-            .map(|r| r.label.as_str())
-    }
-
-    pub fn selected_depth(&self) -> Option<usize> {
-        self.list_state
-            .selected()
-            .and_then(|i| self.rows.get(i))
-            .map(|r| r.depth)
-    }
-
-    pub fn selected_has_children(&self) -> Option<bool> {
-        self.list_state
-            .selected()
-            .and_then(|i| self.rows.get(i))
-            .map(|r| r.has_children)
-    }
-
     pub fn is_search_active(&self) -> bool {
         self.search.active
     }
@@ -292,12 +235,19 @@ impl<Id: Eq + Hash + Clone, T> TreeState<Id, T> {
         self.search.close();
     }
 
+    #[cfg(test)]
     pub fn search_query(&self) -> &str {
         &self.search.query
     }
 
-    pub fn search_results_count(&self) -> usize {
+    #[cfg(test)]
+    pub(crate) fn search_match_len(&self) -> usize {
         self.search.matches.len()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn visible_row_ids(&self) -> Vec<Id> {
+        self.rows.iter().map(|r| r.id.clone()).collect()
     }
 
     pub fn get_path(&self, id: &Id) -> Vec<Id> {
@@ -539,7 +489,7 @@ impl<Id: Eq + Hash + Clone, T> TreeState<Id, T> {
     }
 
     fn rebuild_visible(
-        root: Option<&TreeNode<Id, T>>,
+        root: Option<&TreeNode<Id>>,
         expanded: &HashSet<Id>,
     ) -> (Vec<TreeRow<Id>>, TreeIndex<Id>) {
         let Some(r) = root else {
@@ -643,23 +593,19 @@ fn is_search_trigger(key: KeyEvent) -> bool {
 }
 
 #[derive(Debug, Clone, Copy)]
-pub struct TreeWidget<Id, T> {
+pub struct TreeWidget<Id> {
     highlight_style: Style,
-    marker: PhantomData<(Id, T)>,
+    marker: PhantomData<Id>,
 }
 
-impl<Id, T> TreeWidget<Id, T> {
-    pub fn new() -> Self {
-        Self::default()
-    }
-
+impl<Id> TreeWidget<Id> {
     pub fn highlight_style(mut self, style: Style) -> Self {
         self.highlight_style = style;
         self
     }
 }
 
-impl<Id, T> Default for TreeWidget<Id, T> {
+impl<Id> Default for TreeWidget<Id> {
     fn default() -> Self {
         Self {
             highlight_style: default_highlight_style(),
@@ -668,8 +614,8 @@ impl<Id, T> Default for TreeWidget<Id, T> {
     }
 }
 
-impl<Id: Eq + Hash + Clone, T> StatefulWidget for TreeWidget<Id, T> {
-    type State = TreeState<Id, T>;
+impl<Id: Eq + Hash + Clone> StatefulWidget for TreeWidget<Id> {
+    type State = TreeState<Id>;
 
     fn render(self, area: Rect, buf: &mut Buffer, state: &mut Self::State) {
         if state.search.active {
@@ -701,10 +647,10 @@ impl<Id: Eq + Hash + Clone, T> StatefulWidget for TreeWidget<Id, T> {
     }
 }
 
-fn render_search<Id, T>(
+fn render_search<Id>(
     area: Rect,
     buf: &mut Buffer,
-    state: &TreeState<Id, T>,
+    state: &TreeState<Id>,
     highlight_style: Style,
 ) {
     let chunks = Layout::default()
@@ -769,7 +715,7 @@ fn render_search<Id, T>(
     Paragraph::new(Text::from(lines)).render(chunks[1], buf);
 }
 
-fn search_status_line<Id, T>(state: &TreeState<Id, T>) -> String {
+fn search_status_line<Id>(state: &TreeState<Id>) -> String {
     if state.search.query.trim().is_empty() {
         return "输入后开始搜索 · Esc 取消".to_string();
     }

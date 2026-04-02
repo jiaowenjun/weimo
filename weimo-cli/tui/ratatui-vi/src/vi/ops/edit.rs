@@ -141,8 +141,6 @@ impl ViEditor {
                 (RegisterKind::Linewise, true) => self.buffer.paste_line_above(text),
                 (RegisterKind::Charwise, false) => self.buffer.paste_after_cursor(text),
                 (RegisterKind::Charwise, true) => self.buffer.paste_before_cursor(text),
-                (RegisterKind::Blockwise, false) => self.buffer.paste_block_after_cursor(text),
-                (RegisterKind::Blockwise, true) => self.buffer.paste_block_before_cursor(text),
             };
         }
         if changed {

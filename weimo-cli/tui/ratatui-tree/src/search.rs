@@ -23,7 +23,7 @@ pub(crate) struct SearchMatch<Id> {
     pub(crate) path: String,
 }
 
-pub(crate) fn build_index<Id: Clone, T>(root: Option<&TreeNode<Id, T>>) -> Vec<SearchEntry<Id>> {
+pub(crate) fn build_index<Id: Clone>(root: Option<&TreeNode<Id>>) -> Vec<SearchEntry<Id>> {
     let Some(root) = root else {
         return Vec::new();
     };
@@ -67,8 +67,8 @@ pub(crate) fn search<Id: Clone>(index: &[SearchEntry<Id>], query: &str) -> Vec<S
         .collect()
 }
 
-fn build_index_walk<Id: Clone, T>(
-    node: &TreeNode<Id, T>,
+fn build_index_walk<Id: Clone>(
+    node: &TreeNode<Id>,
     path_labels: &mut Vec<String>,
     out: &mut Vec<SearchEntry<Id>>,
 ) {

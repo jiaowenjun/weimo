@@ -44,7 +44,7 @@ pub(crate) fn rebuild_from_meta(
     ui.main.tag_state = new_state;
 }
 
-fn init_expanded_tags_from_meta(meta: &TreeMeta, state: &mut crate::tui::ratatui_tree::TreeState<String, ()>) {
+fn init_expanded_tags_from_meta(meta: &TreeMeta, state: &mut crate::tui::ratatui_tree::TreeState<String>) {
     if !meta.children.is_empty() {
         state.expand(&meta.tag);
         for child in &meta.children {
@@ -53,14 +53,14 @@ fn init_expanded_tags_from_meta(meta: &TreeMeta, state: &mut crate::tui::ratatui
     }
 }
 
-fn tag_tree_from_meta(meta: &TreeMeta) -> crate::tui::ratatui_tree::TreeNode<String, ()> {
+fn tag_tree_from_meta(meta: &TreeMeta) -> crate::tui::ratatui_tree::TreeNode<String> {
     let label = if meta.tag.is_empty() {
         "全部".to_string()
     } else {
         meta.label.clone()
     };
     let children = meta.children.iter().map(tag_tree_from_meta).collect();
-    crate::tui::ratatui_tree::TreeNode::new(meta.tag.clone(), label, ()).children(children)
+    crate::tui::ratatui_tree::TreeNode::new(meta.tag.clone(), label).children(children)
 }
 
 #[cfg(test)]

@@ -1,9 +1,5 @@
-//! 命令面板组件（`CommandPalette` 尚未接入 weimo-cli 主流程时会产生 dead_code，属预期）。
+//! 命令面板状态机与命令描述类型；渲染由宿主（如 weimo-cli `command_dock`）完成。
 
-#![allow(dead_code)]
-
-pub mod layout;
 pub mod state;
-pub mod widget;
 
 pub use state::{Command, PaletteState};

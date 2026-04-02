@@ -1,11 +1,9 @@
-use crate::tui::ratatui_vi::selection::{CursorPos, Selection};
+use crate::tui::ratatui_vi::selection::Selection;
 use crate::tui::ratatui_vi::util::utf8::{
-    byte_index_at_char, clamp_to_char_boundary, next_char_boundary, prev_char_boundary,
+    clamp_to_char_boundary, next_char_boundary, prev_char_boundary,
 };
 
-use super::{
-    EditInput, TextBuffer, is_word_char_big, is_word_char_small, normalize_charwise_range,
-};
+use super::{EditInput, TextBuffer, normalize_charwise_range};
 
 impl TextBuffer {
     pub fn insert_line_below(&mut self) -> bool {
@@ -109,38 +107,6 @@ impl TextBuffer {
         true
     }
 
-    pub fn delete_to_word_start_small(&mut self) -> bool {
-        let changed = self.delete_to_word_start(is_word_char_small);
-        if changed {
-            self.bump_revision();
-        }
-        changed
-    }
-
-    pub fn delete_to_word_start_big(&mut self) -> bool {
-        let changed = self.delete_to_word_start(is_word_char_big);
-        if changed {
-            self.bump_revision();
-        }
-        changed
-    }
-
-    pub fn delete_to_word_end_small(&mut self) -> bool {
-        let changed = self.delete_to_word_end(is_word_char_small);
-        if changed {
-            self.bump_revision();
-        }
-        changed
-    }
-
-    pub fn delete_to_word_end_big(&mut self) -> bool {
-        let changed = self.delete_to_word_end(is_word_char_big);
-        if changed {
-            self.bump_revision();
-        }
-        changed
-    }
-
     pub fn delete_to_line_end(&mut self) -> bool {
         self.desired_col_char = None;
         let row = self.cursor_row;
@@ -163,7 +129,6 @@ impl TextBuffer {
             Selection::Linewise { start_row, end_row } => {
                 self.delete_line_range(start_row, end_row)
             }
-            Selection::Blockwise { start, end } => self.delete_blockwise(start, end),
         };
         if changed {
             self.bump_revision();
@@ -207,10 +172,6 @@ impl TextBuffer {
                 self.move_end();
                 false
             }
-            EditInput::Tab => {
-                self.insert_char('\t');
-                true
-            }
         };
         if changed {
             self.bump_revision();
@@ -246,32 +207,6 @@ impl TextBuffer {
         self.cursor_col_byte = clamp_to_char_boundary(&self.lines[self.cursor_row], start);
         self.bump_revision();
         true
-    }
-
-    fn delete_to_word_start(&mut self, is_word: fn(char) -> bool) -> bool {
-        self.desired_col_char = None;
-        let start_row = self.cursor_row;
-        let start_col_byte = clamp_to_char_boundary(&self.lines[start_row], self.cursor_col_byte);
-
-        let mut tmp = self.clone();
-        tmp.move_word_start(is_word);
-        let (end_row, end_col_char) = tmp.cursor();
-        let end_col_byte = byte_index_at_char(&tmp.lines[end_row], end_col_char);
-
-        self.delete_range_bytes(start_row, start_col_byte, end_row, end_col_byte)
-    }
-
-    fn delete_to_word_end(&mut self, is_word: fn(char) -> bool) -> bool {
-        self.desired_col_char = None;
-        let start_row = self.cursor_row;
-        let start_col_byte = clamp_to_char_boundary(&self.lines[start_row], self.cursor_col_byte);
-
-        let mut tmp = self.clone();
-        tmp.move_word_end(is_word);
-        let (end_row, end_col_char) = tmp.cursor();
-        let end_col_byte = byte_index_at_char(&tmp.lines[end_row], end_col_char + 1);
-
-        self.delete_range_bytes(start_row, start_col_byte, end_row, end_col_byte)
     }
 
     fn delete_range_bytes(
@@ -383,51 +318,6 @@ impl TextBuffer {
         self.cursor_row = start_row.min(self.lines.len().saturating_sub(1));
         self.cursor_col_byte = 0;
         true
-    }
-
-    fn delete_blockwise(&mut self, start: CursorPos, end: CursorPos) -> bool {
-        self.desired_col_char = None;
-        if self.lines.is_empty() {
-            self.lines.push(String::new());
-            self.cursor_row = 0;
-            self.cursor_col_byte = 0;
-            return false;
-        }
-
-        let (row_a, row_b) = if start.row <= end.row {
-            (start.row, end.row)
-        } else {
-            (end.row, start.row)
-        };
-        let (col_a, col_b) = if start.col_byte <= end.col_byte {
-            (start.col_byte, end.col_byte)
-        } else {
-            (end.col_byte, start.col_byte)
-        };
-
-        let row_a = row_a.min(self.lines.len().saturating_sub(1));
-        let row_b = row_b.min(self.lines.len().saturating_sub(1));
-        if row_a > row_b {
-            return false;
-        }
-
-        let mut changed = false;
-        for row in row_a..=row_b {
-            let line = &mut self.lines[row];
-            let start = clamp_to_char_boundary(line, col_a.min(line.len()));
-            let end = clamp_to_char_boundary(line, col_b.min(line.len()));
-            if start < end {
-                line.replace_range(start..end, "");
-                changed = true;
-            }
-        }
-
-        self.cursor_row = row_a;
-        self.cursor_col_byte = clamp_to_char_boundary(&self.lines[self.cursor_row], col_a);
-        self.cursor_col_char = self.lines[self.cursor_row][..self.cursor_col_byte]
-            .chars()
-            .count();
-        changed
     }
 
     fn insert_char(&mut self, c: char) {

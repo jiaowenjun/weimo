@@ -2,24 +2,22 @@ use std::collections::HashMap;
 use std::hash::Hash;
 
 #[derive(Debug, Clone)]
-pub struct TreeNode<Id, T> {
+pub struct TreeNode<Id> {
     pub id: Id,
     pub label: String,
-    pub value: T,
-    pub children: Vec<TreeNode<Id, T>>,
+    pub children: Vec<TreeNode<Id>>,
 }
 
-impl<Id, T> TreeNode<Id, T> {
-    pub fn new(id: Id, label: impl Into<String>, value: T) -> Self {
+impl<Id> TreeNode<Id> {
+    pub fn new(id: Id, label: impl Into<String>) -> Self {
         Self {
             id,
             label: label.into(),
-            value,
             children: Vec::new(),
         }
     }
 
-    pub fn children(mut self, children: Vec<TreeNode<Id, T>>) -> Self {
+    pub fn children(mut self, children: Vec<TreeNode<Id>>) -> Self {
         self.children = children;
         self
     }
@@ -49,7 +47,7 @@ impl<Id> Default for TreeIndex<Id> {
 }
 
 impl<Id: Eq + Hash + Clone> TreeIndex<Id> {
-    pub(crate) fn build<T>(root: &TreeNode<Id, T>) -> Self {
+    pub(crate) fn build(root: &TreeNode<Id>) -> Self {
         let mut out = Self::default();
         build_index_walk(root, None, &mut out.parent, &mut out.children);
         out
@@ -87,8 +85,8 @@ impl<Id: Eq + Hash + Clone> TreeIndex<Id> {
     }
 }
 
-fn build_index_walk<Id: Eq + Hash + Clone, T>(
-    node: &TreeNode<Id, T>,
+fn build_index_walk<Id: Eq + Hash + Clone>(
+    node: &TreeNode<Id>,
     parent: Option<&Id>,
     out_parent: &mut HashMap<Id, Option<Id>>,
     out_children: &mut HashMap<Id, Vec<Id>>,
@@ -103,8 +101,8 @@ fn build_index_walk<Id: Eq + Hash + Clone, T>(
     }
 }
 
-pub(crate) fn flatten_visible<Id: Eq + Hash + Clone, T>(
-    root: Option<&TreeNode<Id, T>>,
+pub(crate) fn flatten_visible<Id: Eq + Hash + Clone>(
+    root: Option<&TreeNode<Id>>,
     expanded: &std::collections::HashSet<Id>,
 ) -> Vec<TreeRow<Id>> {
     let mut out = Vec::new();
@@ -115,8 +113,8 @@ pub(crate) fn flatten_visible<Id: Eq + Hash + Clone, T>(
     out
 }
 
-fn flatten_walk<Id: Eq + Hash + Clone, T>(
-    node: &TreeNode<Id, T>,
+fn flatten_walk<Id: Eq + Hash + Clone>(
+    node: &TreeNode<Id>,
     depth: usize,
     expanded: &std::collections::HashSet<Id>,
     out: &mut Vec<TreeRow<Id>>,

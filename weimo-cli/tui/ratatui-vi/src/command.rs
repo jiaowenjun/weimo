@@ -14,7 +14,6 @@ pub enum InsertStart {
     NewLineBelow,
     NewLineAbove,
     ReplaceLine,
-    Substitute,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -1,6 +1,6 @@
 use std::hash::Hash;
 
-use crate::{
+use super::{
     node::NodeId,
     tree::{ROOT_ID, Tree},
 };
@@ -27,25 +27,16 @@ impl TreeView {
     /// 如果根节点没有数据项且没有子节点，会返回一个空的视图。
     pub(crate) fn from_tree<T: Eq + Hash + Clone>(tree: &Tree<T>) -> Self {
         let counts = tree.get_tree_item_counts();
-        Self::from_node(tree, ROOT_ID, "", &counts).unwrap_or_else(
-            // 根结点为空时，返回空树视图
-            || Self {
-                name: tree.get_node(ROOT_ID).name().to_string(),
-                path: "".to_string(),
-                item_count: 0,
-                children: Vec::new(),
-            },
-        )
+        Self::from_node(tree, ROOT_ID, "", &counts).unwrap_or_else(|| Self {
+            name: tree.get_node(ROOT_ID).name().to_string(),
+            path: "".to_string(),
+            item_count: 0,
+            children: Vec::new(),
+        })
     }
 
     /// 打印树形结构到标准输出
-    ///
-    /// 输出格式示例：
-    /// tags (5)
-    /// ├── work (3)
-    /// │   ├── project (2)
-    /// │   └── task (1)
-    /// └── personal (2)
+    #[allow(dead_code)]
     pub fn print(&self) {
         let _ = self.write(&mut std::io::stdout());
     }
@@ -65,13 +56,6 @@ impl TreeView {
         Ok(())
     }
 
-    /// 内部辅助函数：递归构建节点视图
-    ///
-    /// - `tree`: 源树引用
-    /// - `node_id`: 当前节点 ID
-    /// - `parent_path`: 父节点路径
-    ///
-    /// 返回 `Option<Self>`，如果节点及其子节点都没有数据项，可能返回 None。
     fn from_node<T: Eq + Hash + Clone>(
         tree: &Tree<T>,
         node_id: NodeId,
@@ -84,15 +68,11 @@ impl TreeView {
             return None;
         }
 
-        // 构建节点路径
         let path = if node_id == ROOT_ID {
-            // 根结点为空
             "".to_string()
         } else if parent_path.is_empty() {
-            // 一级子节点路径为节点名称
             node.name().to_string()
         } else {
-            // 其他子节点路径为父路径 + 节点名称
             format!("{}/{}", parent_path, node.name())
         };
 
@@ -110,10 +90,6 @@ impl TreeView {
         })
     }
 
-    /// 内部辅助函数：递归打印节点
-    ///
-    /// - `prefix`: 当前行的前缀（用于缩进和连接线）
-    /// - `is_last`: 是否是当前层级的最后一个节点
     fn write_node<W: std::io::Write>(
         &self,
         w: &mut W,
@@ -150,7 +126,7 @@ impl TreeView {
 
 #[cfg(test)]
 mod tests {
-    use crate::tree::Tree;
+    use crate::treebag::Tree;
 
     #[test]
     fn test_empty_tree_view() {
@@ -177,19 +153,16 @@ mod tests {
         assert_eq!(view.item_count, 3);
         assert_eq!(view.children.len(), 2);
 
-        // Check 'personal'
         let personal = view.children.iter().find(|c| c.name == "personal").unwrap();
         assert_eq!(personal.path, "personal");
         assert_eq!(personal.item_count, 1);
         assert!(personal.children.is_empty());
 
-        // Check 'work'
         let work = view.children.iter().find(|c| c.name == "work").unwrap();
         assert_eq!(work.path, "work");
         assert_eq!(work.item_count, 2);
         assert_eq!(work.children.len(), 1);
 
-        // Check 'work/project'
         let project = &work.children[0];
         assert_eq!(project.name, "project");
         assert_eq!(project.path, "work/project");

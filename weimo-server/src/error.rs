@@ -6,9 +6,9 @@ use http::StatusCode;
 use serde_json::json;
 use std::io;
 use thiserror::Error;
-use treebag::TreeError;
 
 use crate::data::MemoId;
+use crate::treebag::TreeError;
 
 #[derive(Error, Debug)]
 pub enum WeimoError {

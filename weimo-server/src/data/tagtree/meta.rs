@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
-use treebag::TreeView;
+
+use crate::treebag::TreeView;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TreeMeta {

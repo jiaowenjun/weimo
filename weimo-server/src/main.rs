@@ -7,6 +7,7 @@ mod config;
 mod data;
 mod error;
 mod routers;
+mod treebag;
 
 use config::ServerConfig;
 use data::{Claims, DataManager, MdDb};

@@ -23,7 +23,7 @@ tagtree/
 
 ## 当前实现特点
 
-- 底层树结构来自 `treebag::Tree<MemoId>`
+- 底层树结构来自 `crate::treebag::Tree<MemoId>`，实现位于 [`../../treebag/README.md`](../../treebag/README.md)
 - 每个用户拥有独立的 `TagTree`
 - `DataManager` 在启动时会为已有用户构建该索引
 

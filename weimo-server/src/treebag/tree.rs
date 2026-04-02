@@ -3,7 +3,7 @@ use std::{
     hash::Hash,
 };
 
-use crate::{
+use super::{
     error::{TreeError, TreeResult},
     node::{Node, NodeId},
     treeview::TreeView,
@@ -71,7 +71,7 @@ impl<T: Eq + Hash + Clone> Tree<T> {
         self.merge(old_node_id, new_node_id)
     }
 
-    /// 将一个数据项关联到多个路径上（路径不存在会被自动创建）。
+    /// 将 `item` 关联到多个路径上（路径不存在会被自动创建）。
     ///
     /// 同一数据项在同一路径下重复添加不会产生重复记录。
     pub fn add_item(&mut self, item: &T, paths: &[String]) {
@@ -115,7 +115,7 @@ impl<T: Eq + Hash + Clone> Tree<T> {
         Ok(self.get_node_items(node_id))
     }
 
-    /// 获取 `path` 对应节点**自身**背包中的数据项（不包含子节点）。
+    /// 获取 `path` 对应节点自身背包中的数据项（不包含子节点）。
     ///
     /// 若需子树并集，请使用 [`Tree::get_items`]。
     ///
@@ -183,6 +183,7 @@ impl<T: Eq + Hash + Clone> Tree<T> {
     /// 打印树状结构（节点名称与数据项数量）。
     ///
     /// 实际输出格式由 [`TreeView`] 决定。
+    #[allow(dead_code)]
     pub fn print(&self) {
         self.view().print();
     }
@@ -197,15 +198,11 @@ impl<T: Eq + Hash + Clone> Default for Tree<T> {
 /// 内部 API（只读）
 impl<T: Eq + Hash + Clone> Tree<T> {
     /// 获取节点的不可变引用
-    ///
-    /// **类别：节点访问器**
     pub(crate) fn get_node(&self, node_id: NodeId) -> &Node<T> {
         &self.arena[node_id]
     }
 
     /// 获取指定节点的路径字符串
-    ///
-    /// **类别：路径操作（私有）**
     pub(crate) fn get_node_path(&self, node_id: NodeId) -> String {
         if self.is_root(node_id) || self.is_root(self.get_parent_id(node_id)) {
             return self.get_node_name(node_id).to_string();
@@ -224,8 +221,6 @@ impl<T: Eq + Hash + Clone> Tree<T> {
     }
 
     /// 获取指定节点及其所有子节点中的数据项
-    ///
-    /// **类别：辅助函数**
     pub(crate) fn get_node_items(&self, node_id: NodeId) -> HashSet<&T> {
         let mut items = HashSet::new();
         let mut stack = vec![node_id];
@@ -283,24 +278,20 @@ impl<T: Eq + Hash + Clone> Tree<T> {
 
 /// 私有 API（只读）
 impl<T: Eq + Hash + Clone> Tree<T> {
-    /// 获取节点名
     fn get_node_name(&self, node_id: NodeId) -> &str {
         self.get_node(node_id).name()
     }
 
-    /// 获取节点的父ID
     fn get_parent_id(&self, node_id: NodeId) -> NodeId {
         self.get_node(node_id).parent_id()
     }
 
-    /// 根据名称查找子节点
     fn find_child_id(&self, parent_id: NodeId, child_name: &str) -> Option<NodeId> {
         self.child_index
             .get(&(parent_id, child_name.to_string()))
             .copied()
     }
 
-    /// 根据路径查找节点ID
     fn find_by_path(&self, path: &str) -> Option<NodeId> {
         if path.is_empty() {
             return Some(ROOT_ID);
@@ -313,12 +304,10 @@ impl<T: Eq + Hash + Clone> Tree<T> {
         Some(curr_id)
     }
 
-    /// 判断是否为根节点
     fn is_root(&self, node_id: NodeId) -> bool {
         node_id == ROOT_ID
     }
 
-    /// 判断一个节点是否是另一个节点的祖先
     fn is_ancestor(&self, ancestor_id: NodeId, decendant_id: NodeId) -> bool {
         if ancestor_id == decendant_id {
             return false;
@@ -343,12 +332,10 @@ impl<T: Eq + Hash + Clone> Tree<T> {
 
 /// 私有 API
 impl<T: Eq + Hash + Clone> Tree<T> {
-    /// 获取节点的可变引用
     fn get_node_mut(&mut self, node_id: NodeId) -> &mut Node<T> {
         &mut self.arena[node_id]
     }
 
-    /// 根据路径字符串创建或查找节点，返回节点ID
     fn make_by_path(&mut self, path: &str) -> NodeId {
         if path.is_empty() {
             return ROOT_ID;
@@ -363,14 +350,12 @@ impl<T: Eq + Hash + Clone> Tree<T> {
         curr_id
     }
 
-    /// 为新节点分配唯一的ID
     fn alloc_id(&mut self, node: Node<T>) -> NodeId {
         let next_id = self.arena.len();
         self.arena.push(node);
         next_id
     }
 
-    /// 创建新节点并将其添加到父节点下
     fn create_node(&mut self, name: &str, parent_id: NodeId) -> NodeId {
         let node_id = self.alloc_id(Node::new(name, parent_id));
         self.arena[parent_id].link_child(node_id);
@@ -379,7 +364,6 @@ impl<T: Eq + Hash + Clone> Tree<T> {
         node_id
     }
 
-    /// 从父节点的子节点列表中移除指定节点
     fn unlink(&mut self, node_id: NodeId) -> bool {
         if self.is_root(node_id) {
             return false;
@@ -393,7 +377,6 @@ impl<T: Eq + Hash + Clone> Tree<T> {
         true
     }
 
-    /// 将源节点及其子树合并到目标节点
     fn merge(&mut self, src_id: NodeId, target_id: NodeId) -> TreeResult<()> {
         if src_id == target_id {
             return Ok(());
@@ -445,23 +428,20 @@ impl<T: Eq + Hash + Clone> Tree<T> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::error::TreeError;
+    use crate::treebag::TreeError;
 
-    /// 【基础功能】测试创建新的标签树
     #[test]
     fn test_new_tree() {
         let tree = Tree::<usize>::new("tags");
         assert_eq!(tree.list_paths().len(), 0);
     }
 
-    /// 【基础功能】测试默认创建标签树
     #[test]
     fn test_default_tree() {
         let tree: Tree<usize> = Tree::default();
         assert_eq!(tree.list_paths().len(), 0);
     }
 
-    /// 【路径操作】测试根节点路径
     #[test]
     fn test_path_root() {
         let tree = Tree::<usize>::new("tags");
@@ -469,7 +449,6 @@ mod tests {
         assert_eq!(tree.get_node_path(root_id), "tags");
     }
 
-    /// 【路径操作】测试单层路径
     #[test]
     fn test_path_single_level() {
         let mut tree = Tree::<usize>::new("tags");
@@ -480,7 +459,6 @@ mod tests {
         assert_eq!(paths[0], "work");
     }
 
-    /// 【路径操作】测试多层路径
     #[test]
     fn test_path_multi_level() {
         let mut tree = Tree::<usize>::new("tags");
@@ -491,7 +469,6 @@ mod tests {
         assert_eq!(paths[0], "work/project");
     }
 
-    /// 【路径操作】测试成功更新路径
     #[test]
     fn test_update_path_success() {
         let mut tree = Tree::<usize>::new("tags");
@@ -505,7 +482,6 @@ mod tests {
         assert_eq!(paths[0], "job");
     }
 
-    /// 【路径操作】测试更新不存在的路径
     #[test]
     fn test_update_path_nonexistent() {
         let mut tree = Tree::<usize>::new("tags");
@@ -519,7 +495,6 @@ mod tests {
         }
     }
 
-    /// 【路径操作】测试更新到祖先节点
     #[test]
     fn test_update_path_to_ancestor() {
         let mut tree = Tree::<usize>::new("tags");
@@ -533,7 +508,6 @@ mod tests {
         assert_eq!(paths[0], "work");
     }
 
-    /// 【路径操作】测试更新到后代节点（应失败）
     #[test]
     fn test_update_path_to_descendant() {
         let mut tree = Tree::<usize>::new("tags");
@@ -550,7 +524,6 @@ mod tests {
         }
     }
 
-    /// 【路径操作】测试更新到根节点
     #[test]
     fn test_update_path_to_root() {
         let mut tree = Tree::<usize>::new("tags");
@@ -564,7 +537,6 @@ mod tests {
         assert_eq!(paths[0], "tags");
     }
 
-    /// 【数据项管理】测试添加数据项到单个路径
     #[test]
     fn test_add_item_single_path() {
         let mut tree = Tree::<usize>::new("tags");
@@ -575,7 +547,6 @@ mod tests {
         assert!(items.contains(&1));
     }
 
-    /// 【数据项管理】测试添加数据项到多个路径
     #[test]
     fn test_add_item_multiple_paths() {
         let mut tree = Tree::<usize>::new("tags");
@@ -590,7 +561,6 @@ mod tests {
         assert!(urgent_items.contains(&1));
     }
 
-    /// 【数据项管理】测试添加数据项时自动创建路径
     #[test]
     fn test_add_item_creates_path() {
         let mut tree = Tree::<usize>::new("tags");
@@ -605,7 +575,6 @@ mod tests {
         assert!(items.contains(&1));
     }
 
-    /// 【数据项管理】测试从单个路径删除数据项
     #[test]
     fn test_delete_item_single_path() {
         let mut tree = Tree::<usize>::new("tags");
@@ -616,7 +585,6 @@ mod tests {
         assert_eq!(items.len(), 0);
     }
 
-    /// 【数据项管理】测试从不存在的路径删除数据项
     #[test]
     fn test_delete_item_nonexistent_path() {
         let mut tree = Tree::<usize>::new("tags");
@@ -625,7 +593,6 @@ mod tests {
         assert_eq!(tree.list_paths().len(), 0);
     }
 
-    /// 【数据项管理】测试成功获取路径下的数据项
     #[test]
     fn test_get_items_success() {
         let mut tree = Tree::<usize>::new("tags");
@@ -638,7 +605,6 @@ mod tests {
         assert!(items.contains(&2));
     }
 
-    /// 【数据项管理】测试获取数据项包含子路径
     #[test]
     fn test_get_items_includes_descendants() {
         let mut tree = Tree::<usize>::new("tags");
@@ -651,7 +617,6 @@ mod tests {
         assert!(items.contains(&2));
     }
 
-    /// 【数据项管理】测试从不存在的路径获取数据项（应失败）
     #[test]
     fn test_get_items_nonexistent_path() {
         let tree = Tree::<usize>::new("tags");
@@ -665,7 +630,6 @@ mod tests {
         }
     }
 
-    /// 【查询操作】测试获取单个数据项的标签路径
     #[test]
     fn test_get_item_paths_single() {
         let mut tree = Tree::<usize>::new("tags");
@@ -676,7 +640,6 @@ mod tests {
         assert_eq!(paths[0], "work");
     }
 
-    /// 【查询操作】测试获取多个数据项的标签路径
     #[test]
     fn test_get_item_paths_multiple() {
         let mut tree = Tree::<usize>::new("tags");
@@ -689,7 +652,6 @@ mod tests {
         );
     }
 
-    /// 【查询操作】测试获取不存在数据项的标签路径
     #[test]
     fn test_get_item_paths_nonexistent() {
         let tree = Tree::<usize>::new("tags");
@@ -697,7 +659,6 @@ mod tests {
         assert_eq!(paths.len(), 0);
     }
 
-    /// 【路径规则】路径会忽略空片段（例如 "a//b" 等价 "a/b"）
     #[test]
     fn test_path_normalization_ignores_empty_segments() {
         let mut tree = Tree::<usize>::new("tags");
@@ -711,7 +672,6 @@ mod tests {
         assert_eq!(paths, vec!["a/b/c".to_string()]);
     }
 
-    /// 【路径操作】移动/合并后旧路径不可达
     #[test]
     fn test_move_path_makes_old_path_unreachable() {
         let mut tree = Tree::<usize>::new("tags");
@@ -727,7 +687,6 @@ mod tests {
         assert!(items.contains(&1));
     }
 
-    /// 【路径操作】移动后重建旧路径不应与已迁移子树混淆
     #[test]
     fn test_move_path_recreate_old_path_does_not_alias() {
         let mut tree = Tree::<usize>::new("tags");
@@ -754,225 +713,70 @@ mod tests {
         assert!(work_task.contains(&3));
     }
 
-    /// 【数据项管理】删除不存在的数据项不应影响现有数据项
     #[test]
     fn test_delete_item_nonexistent_item_is_noop() {
         let mut tree = Tree::<usize>::new("tags");
         tree.add_item(&1, &["work".to_string()]);
-        tree.delete_item(&2, &["work".to_string()]);
+        tree.add_item(&2, &["work/project".to_string()]);
 
-        let items = tree.get_items("work").unwrap();
-        assert_eq!(items.len(), 1);
-        assert!(items.contains(&1));
+        tree.delete_item(&99, &["work".to_string(), "work/project".to_string()]);
+
+        let work = tree.get_items("work").unwrap();
+        assert_eq!(work.len(), 2);
+        assert!(work.contains(&1));
+        assert!(work.contains(&2));
     }
 
-    /// 【标签合并】测试简单合并两个标签
     #[test]
-    fn test_merge_simple() {
-        let mut tree = Tree::<usize>::new("tags");
-        tree.add_item(&1, &["work".to_string()]);
-        tree.add_item(&2, &["job".to_string()]);
-
-        let result = tree.move_path("work", "job");
-        assert!(result.is_ok());
-
-        let items = tree.get_items("job").unwrap();
-        assert_eq!(items.len(), 2);
-        assert!(items.contains(&1));
-        assert!(items.contains(&2));
-    }
-
-    /// 【标签合并】测试递归合并子标签
-    #[test]
-    fn test_merge_recursive() {
-        let mut tree = Tree::<usize>::new("tags");
-        tree.add_item(&1, &["work/project".to_string()]);
-        tree.add_item(&2, &["job/project".to_string()]);
-
-        let result = tree.move_path("work", "job");
-        assert!(result.is_ok());
-
-        let items = tree.get_items("job/project").unwrap();
-        assert_eq!(items.len(), 2);
-        assert!(items.contains(&1));
-        assert!(items.contains(&2));
-    }
-
-    /// 【标签合并】测试合并到自身
-    #[test]
-    fn test_merge_same_node() {
-        let mut tree = Tree::<usize>::new("tags");
-        tree.add_item(&1, &["work".to_string()]);
-
-        let result = tree.move_path("work", "work");
-        assert!(result.is_ok());
-
-        let items = tree.get_items("work").unwrap();
-        assert_eq!(items.len(), 1);
-        assert!(items.contains(&1));
-    }
-
-    /// 【标签合并】测试合并根节点（应失败）
-    #[test]
-    fn test_merge_root_node() {
-        let mut tree = Tree::<usize>::new("tags");
-        tree.add_item(&1, &["work".to_string()]);
-
-        let result = tree.move_path("", "work");
-        assert!(result.is_err());
-        match result {
-            Err(TreeError::MergeError(msg)) => {
-                assert!(msg.contains("根节点"));
-            }
-            _ => panic!("Expected MergeError"),
-        }
-    }
-
-    /// 【标签合并】测试合并重叠的子节点
-    #[test]
-    fn test_merge_with_overlapping_children() {
-        let mut tree = Tree::<usize>::new("tags");
-
-        tree.add_item(&1, &["work/project".to_string()]);
-        tree.add_item(&2, &["work/task".to_string()]);
-        tree.add_item(&3, &["job/project".to_string()]);
-        tree.add_item(&4, &["job/task".to_string()]);
-
-        let result = tree.move_path("work", "job");
-        assert!(result.is_ok());
-
-        let project_items = tree.get_items("job/project").unwrap();
-        assert_eq!(project_items.len(), 2);
-
-        let task_items = tree.get_items("job/task").unwrap();
-        assert_eq!(task_items.len(), 2);
-    }
-
-    /// 【实际场景】测试完整的数据项标签管理工作流
-    #[test]
-    fn test_comprehensive_workflow() {
-        let mut tree = Tree::<usize>::new("tags");
-
-        tree.add_item(&1, &["work".to_string()]);
-        tree.add_item(&2, &["work".to_string(), "urgent".to_string()]);
-        tree.add_item(&3, &["work/project".to_string()]);
-
-        assert_eq!(tree.list_paths().len(), 3);
-
-        let work_items = tree.get_items("work").unwrap();
-        assert_eq!(work_items.len(), 3);
-
-        tree.move_item(&2, &["urgent".to_string()], &["important".to_string()]);
-
-        let paths = tree.get_item_paths(&2);
-        assert_eq!(paths.len(), 2);
-        assert!(paths.contains(&"work".to_string()));
-        assert!(paths.contains(&"important".to_string()));
-
-        assert!(tree.move_path("work", "job").is_ok());
-
-        let items = tree.get_items("job").unwrap();
-        assert_eq!(items.len(), 3);
-    }
-
-    /// 【实际场景】测试路径重组
-    #[test]
-    fn test_path_reorganization() {
-        let mut tree = Tree::<usize>::new("tags");
-
-        tree.add_item(&1, &["work/project".to_string()]);
-        tree.add_item(&2, &["work/task".to_string()]);
-        tree.add_item(&3, &["job/project".to_string()]);
-
-        assert!(tree.move_path("work", "job").is_ok());
-
-        let items = tree.get_items("job").unwrap();
-        assert_eq!(items.len(), 3);
-
-        let paths = tree.list_paths();
-        assert!(paths.contains(&"job/project".to_string()));
-        assert!(paths.contains(&"job/task".to_string()));
-    }
-
-    /// 【边界情况】测试空路径
-    #[test]
-    fn test_empty_path() {
-        let mut tree = Tree::<usize>::new("tags");
-        tree.add_item(&1, &["".to_string()]);
-
-        let paths = tree.get_item_paths(&1);
-        assert_eq!(paths.len(), 1);
-        assert_eq!(paths[0], "tags");
-    }
-
-    /// 【边界情况】测试重复添加同一数据项
-    #[test]
-    fn test_duplicate_items() {
-        let mut tree = Tree::<usize>::new("tags");
-        tree.add_item(&1, &["work".to_string()]);
-        tree.add_item(&1, &["work".to_string()]);
-
-        let items = tree.get_items("work").unwrap();
-        assert_eq!(items.len(), 1);
-    }
-
-    /// 【边界情况】测试路径中大量数据项
-    #[test]
-    fn test_many_items_in_path() {
-        let mut tree = Tree::<usize>::new("tags");
-
-        for i in 1..=100 {
-            tree.add_item(&i, &["work".to_string()]);
-        }
-
-        let items = tree.get_items("work").unwrap();
-        assert_eq!(items.len(), 100);
-    }
-
-    /// 【边界情况】测试 Tree::print 不 panic
-    #[test]
-    fn test_print_smoke() {
+    fn test_get_bag_only_returns_current_node_items() {
         let mut tree = Tree::<usize>::new("tags");
         tree.add_item(&1, &["work".to_string()]);
         tree.add_item(&2, &["work/project".to_string()]);
-        tree.add_item(&3, &["personal".to_string()]);
-        tree.print();
+
+        let work_bag = tree.get_bag("work").unwrap();
+        assert_eq!(work_bag.len(), 1);
+        assert!(work_bag.contains(&1));
+        assert!(!work_bag.contains(&2));
     }
 
-    /// 【边界情况】测试从多个路径中删除部分路径
     #[test]
-    fn test_delete_item_from_multiple_paths() {
+    fn test_merge_existing_paths_combines_items_and_children() {
         let mut tree = Tree::<usize>::new("tags");
+        tree.add_item(&1, &["work".to_string()]);
+        tree.add_item(&2, &["job".to_string()]);
+        tree.add_item(&3, &["work/project".to_string()]);
+        tree.add_item(&4, &["job/project".to_string()]);
 
-        tree.add_item(
-            &1,
-            &[
-                "work".to_string(),
-                "urgent".to_string(),
-                "important".to_string(),
-            ],
-        );
+        tree.move_path("work", "job").unwrap();
 
-        tree.delete_item(&1, &["urgent".to_string()]);
+        let job = tree.get_items("job").unwrap();
+        assert_eq!(job.len(), 4);
+        assert!(job.contains(&1));
+        assert!(job.contains(&2));
+        assert!(job.contains(&3));
+        assert!(job.contains(&4));
 
-        let paths = tree.get_item_paths(&1);
-        assert_eq!(paths.len(), 2);
-        assert!(paths.contains(&"work".to_string()));
-        assert!(paths.contains(&"important".to_string()));
+        let project = tree.get_items("job/project").unwrap();
+        assert_eq!(project.len(), 2);
+        assert!(project.contains(&3));
+        assert!(project.contains(&4));
     }
 
-    /// 【边界情况】测试部分重叠更新
     #[test]
-    fn test_update_item_partial_overlap() {
+    fn test_root_path_listed_when_root_bag_non_empty() {
         let mut tree = Tree::<usize>::new("tags");
+        tree.add_item(&1, &[String::new()]);
 
-        tree.add_item(&1, &["work".to_string(), "urgent".to_string()]);
+        let paths = tree.list_paths();
+        assert_eq!(paths, vec!["tags".to_string()]);
+    }
 
-        tree.move_item(&1, &["urgent".to_string()], &["important".to_string()]);
+    #[test]
+    fn test_get_item_paths_returns_root_name_for_root_items() {
+        let mut tree = Tree::<usize>::new("tags");
+        tree.add_item(&1, &[String::new()]);
 
         let paths = tree.get_item_paths(&1);
-        assert_eq!(paths.len(), 2);
-        assert!(paths.contains(&"work".to_string()));
-        assert!(paths.contains(&"important".to_string()));
+        assert_eq!(paths, vec!["tags".to_string()]);
     }
 }

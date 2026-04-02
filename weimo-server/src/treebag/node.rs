@@ -130,7 +130,6 @@ mod tests {
         let mut parent = Node::<usize>::new("work", 0);
         assert_eq!(parent.iter_children().count(), 0);
 
-        // Link children
         parent.link_child(1);
         parent.link_child(2);
         parent.link_child(3);
@@ -141,7 +140,6 @@ mod tests {
         assert!(children.contains(&2));
         assert!(children.contains(&3));
 
-        // Unlink existing child
         parent.unlink_child(&1);
         assert_eq!(parent.iter_children().count(), 2);
         let children: Vec<_> = parent.iter_children().copied().collect();
@@ -149,7 +147,6 @@ mod tests {
         assert!(children.contains(&2));
         assert!(children.contains(&3));
 
-        // Unlink non-existent child (should be no-op)
         parent.unlink_child(&99);
         assert_eq!(parent.iter_children().count(), 2);
     }
@@ -160,7 +157,6 @@ mod tests {
         assert!(node.is_empty());
         assert!(!node.contains(&1));
 
-        // Add items
         node.add_item(1);
         assert!(!node.is_empty());
         assert!(node.contains(&1));
@@ -169,24 +165,20 @@ mod tests {
         assert!(node.contains(&1));
         assert!(node.contains(&2));
 
-        // add duplicate item
         node.add_item(2);
         assert_eq!(node.iter_bag().count(), 2);
         assert!(node.contains(&1));
         assert!(node.contains(&2));
 
-        // Iter bag
         let items: Vec<_> = node.iter_bag().copied().collect();
         assert_eq!(items.len(), 2);
         assert!(items.contains(&1));
         assert!(items.contains(&2));
 
-        // Remove existing item
         node.remove_item(&1);
         assert!(!node.contains(&1));
         assert!(node.contains(&2));
 
-        // Remove non-existent item (should be no-op)
         node.remove_item(&99);
         assert_eq!(node.iter_bag().count(), 1);
         assert!(node.contains(&2));
@@ -318,7 +310,6 @@ mod tests {
 
         let work_bag = work.take_bag();
         new_work.merge_bag(work_bag);
-
         assert_eq!(new_work.iter_bag().count(), 5);
         assert!(new_work.contains(&1));
         assert!(new_work.contains(&2));

@@ -34,11 +34,14 @@ impl Stats {
             }
         }
 
+        let mut daily_note_count = map.into_iter().collect::<Vec<_>>();
+        daily_note_count.sort_unstable_by_key(|(date, _)| *date);
+
         Stats {
             note_count,
             tag_count,
             word_count,
-            daily_note_count: map.into_iter().collect(),
+            daily_note_count,
         }
     }
 }

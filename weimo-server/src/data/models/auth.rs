@@ -8,7 +8,7 @@ pub struct UserLogin {
 }
 
 /// 认证响应体结构体
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct Token {
     pub token: String,
     pub token_type: String,

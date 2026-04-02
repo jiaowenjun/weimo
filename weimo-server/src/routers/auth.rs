@@ -1,5 +1,3 @@
-use std::env;
-
 use axum::extract::State;
 use axum::routing::post;
 use axum::{Json, Router};
@@ -62,12 +60,13 @@ async fn login<U: UserDb, M: MemoDb>(
 
     tracing::info!("登录成功");
 
+    let cookie_secure = state.config().refresh_cookie_secure;
     cookies.add(
         Cookie::build(("refresh_token", refresh_token))
             .http_only(true)
             .path("/")
             .same_site(SameSite::Lax)
-            .secure(refresh_cookie_secure())
+            .secure(cookie_secure)
             .max_age(Duration::days(30))
             .build(),
     );
@@ -106,14 +105,4 @@ async fn refresh_access_token<U: UserDb, M: MemoDb>(
         token,
         token_type: "Bearer".to_string(),
     }))
-}
-
-fn refresh_cookie_secure() -> bool {
-    matches!(
-        env::var("WEIMO_COOKIE_SECURE")
-            .ok()
-            .as_deref()
-            .map(str::trim),
-        Some("1" | "true" | "TRUE" | "yes" | "YES")
-    )
 }

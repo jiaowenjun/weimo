@@ -1,70 +1,72 @@
 use std::sync::Arc;
-use tokio::sync::Mutex;
 
+use crate::config::ServerConfig;
 use crate::data::{
-    DataManager, Memo, MemoCreate, MemoDb, MemoId, MemoSearchQuery, MemoUpdate, Stats, TreeMeta,
-    User, UserCreate, UserDb,
+    DataManager, Memo, MemoCreate, MemoDb, MemoId, MemoSearchPage, MemoSearchRequest, MemoUpdate,
+    Stats, TreeMeta, User, UserCreate, UserDb,
 };
 use crate::error::WeimoResult;
 
 #[derive(Debug, Clone)]
 pub struct AppState<U: UserDb, M: MemoDb> {
-    pub dm: Arc<Mutex<DataManager<U, M>>>,
+    dm: DataManager<U, M>,
+    config: Arc<ServerConfig>,
 }
 
 impl<U: UserDb, M: MemoDb> AppState<U, M> {
-    pub fn new(data_manager: DataManager<U, M>) -> Self {
+    pub fn new(data_manager: DataManager<U, M>, config: ServerConfig) -> Self {
         Self {
-            dm: Arc::new(Mutex::new(data_manager)),
+            dm: data_manager,
+            config: Arc::new(config),
         }
     }
 
+    pub fn config(&self) -> &ServerConfig {
+        self.config.as_ref()
+    }
+
     pub async fn get_user(&self, username: &str) -> WeimoResult<User> {
-        self.dm.lock().await.get_user(username).await
+        self.dm.get_user(username).await
     }
 
     pub async fn create_user(&self, info: UserCreate) -> WeimoResult<User> {
-        self.dm.lock().await.create_user(info).await
+        self.dm.create_user(info).await
     }
 
     pub async fn delete_user(&self, username: &str) -> WeimoResult<()> {
-        self.dm.lock().await.delete_user(username).await
+        self.dm.delete_user(username).await
     }
 
     pub async fn update_user_nickname(&self, username: &str, nickname: &str) -> WeimoResult<()> {
-        self.dm
-            .lock()
-            .await
-            .update_user_nickname(username, nickname)
-            .await
+        self.dm.update_user_nickname(username, nickname).await
     }
 
     pub async fn user_exists(&self, username: &str) -> bool {
-        self.dm.lock().await.user_exists(username).await
+        self.dm.user_exists(username).await
     }
 
     pub async fn get_stats(&self, username: &str) -> WeimoResult<Stats> {
-        self.dm.lock().await.get_stats(username)
+        self.dm.get_stats(username).await
     }
 
-    pub async fn search_memos(
+    pub async fn search_memo_page(
         &self,
         username: &str,
-        query: &MemoSearchQuery,
-    ) -> WeimoResult<Vec<Memo>> {
-        self.dm.lock().await.search_memos(username, query).await
+        request: &MemoSearchRequest,
+    ) -> WeimoResult<MemoSearchPage> {
+        self.dm.search_memo_page(username, request).await
     }
 
     pub async fn get_memo(&self, username: &str, id: &MemoId) -> WeimoResult<Memo> {
-        self.dm.lock().await.get_memo(username, id).await
+        self.dm.get_memo(username, id).await
     }
 
     pub async fn get_memos(&self, username: &str, ids: &[MemoId]) -> WeimoResult<Vec<Memo>> {
-        self.dm.lock().await.get_memos(username, ids).await
+        self.dm.get_memos(username, ids).await
     }
 
     pub async fn create_memo(&self, username: &str, info: MemoCreate) -> WeimoResult<Memo> {
-        self.dm.lock().await.create_memo(username, info).await
+        self.dm.create_memo(username, info).await
     }
 
     pub async fn update_memo(
@@ -73,15 +75,15 @@ impl<U: UserDb, M: MemoDb> AppState<U, M> {
         id: &MemoId,
         info: MemoUpdate,
     ) -> WeimoResult<Memo> {
-        self.dm.lock().await.update_memo(username, id, info).await
+        self.dm.update_memo(username, id, info).await
     }
 
     pub async fn delete_memo(&self, username: &str, id: &MemoId) -> WeimoResult<Memo> {
-        self.dm.lock().await.delete_memo(username, id).await
+        self.dm.delete_memo(username, id).await
     }
 
     pub async fn get_tags_meta(&self, username: &str) -> WeimoResult<TreeMeta> {
-        self.dm.lock().await.get_tags_meta(username)
+        self.dm.get_tags_meta(username).await
     }
 
     pub async fn update_tag(
@@ -90,10 +92,6 @@ impl<U: UserDb, M: MemoDb> AppState<U, M> {
         old_tag: &str,
         new_tag: &str,
     ) -> WeimoResult<()> {
-        self.dm
-            .lock()
-            .await
-            .upd_tag(username, old_tag, new_tag)
-            .await
+        self.dm.update_tag(username, old_tag, new_tag).await
     }
 }

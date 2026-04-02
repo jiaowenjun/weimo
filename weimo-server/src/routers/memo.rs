@@ -29,8 +29,7 @@ async fn search_memo_ids<U: UserDb, M: MemoDb>(
     );
     request.validate()?;
     let user = state.get_user(&claims.sub).await?;
-    let memos = state.search_memos(user.username(), &request.query).await?;
-    let page = request.paginate(memos)?;
+    let page = state.search_memo_page(user.username(), &request).await?;
     tracing::debug!(
         "笔记搜索成功: total_count={}, items={}",
         page.total_count,
@@ -111,6 +110,7 @@ async fn delete_memo<U: UserDb, M: MemoDb>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::config::ServerConfig;
     use crate::data::{DataManager, MdDb, MemoSearchQuery, MemoTextFilter, UserCreate};
     use crate::error::WeimoError;
     use time::OffsetDateTime;
@@ -148,7 +148,16 @@ mod tests {
         }
 
         let manager = DataManager::new(db).await.unwrap();
-        let state = AppState::new(manager);
+        let state = AppState::new(
+            manager,
+            ServerConfig {
+                storage_path: temp_dir.path().display().to_string(),
+                bind_host: "127.0.0.1".to_string(),
+                bind_port: 8000,
+                refresh_cookie_secure: false,
+                cors_allowed_origins: vec!["http://localhost:3000".to_string()],
+            },
+        );
 
         Box::leak(Box::new(temp_dir));
         state

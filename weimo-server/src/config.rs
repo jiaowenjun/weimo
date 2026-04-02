@@ -57,7 +57,11 @@ impl ServerConfig {
             .unwrap_or_else(|| DEFAULT_HOST.to_string());
         let bind_port = args
             .port
-            .or_else(|| env::var("WEIMO_PORT").ok().and_then(|value| value.parse().ok()))
+            .or_else(|| {
+                env::var("WEIMO_PORT")
+                    .ok()
+                    .and_then(|value| value.parse().ok())
+            })
             .unwrap_or(DEFAULT_PORT);
         let cors_allowed_origins = if !args.cors_origins.is_empty() {
             args.cors_origins

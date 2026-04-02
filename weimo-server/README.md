@@ -21,20 +21,29 @@ cargo run -p weimo-server
 # 指定存储目录
 cargo run -p weimo-server -- --storage "/path/to/storage"
 
+# 指定监听地址和允许的前端来源
+cargo run -p weimo-server -- \
+  --host 127.0.0.1 \
+  --port 8080 \
+  --cors-origin http://localhost:3005
+
 # 运行测试
 cargo test -p weimo-server
 ```
 
 - 默认监听地址：`0.0.0.0:8000`
 - 默认存储目录：`~/workspace/memos`
-- 当前版本端口写死为 `8000`，没有单独的 CLI / 环境变量配置项
+- `host` / `port` 可以通过 CLI 参数或环境变量覆盖
 - 未设置 `RUST_LOG` 时，默认日志级别为 `debug`
 
 ## 运行时配置
 
-| 项目 | 类型 | 默认值 | 说明 |
+| 项目 | 入口 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `--storage` | CLI 参数 | `~/workspace/memos` | 数据根目录 |
+| `--host` / `WEIMO_HOST` | CLI / 环境变量 | `0.0.0.0` | HTTP 监听地址，CLI 优先级更高 |
+| `--port` / `WEIMO_PORT` | CLI / 环境变量 | `8000` | HTTP 监听端口，CLI 优先级更高 |
+| `--cors-origin` / `WEIMO_CORS_ORIGINS` | CLI / 环境变量 | 内置本地开发来源列表 | 允许的 CORS Origin；CLI 可重复传入多个，环境变量使用逗号分隔 |
 | `RUST_LOG` | 环境变量 | `debug` | `tracing_subscriber` 日志级别 |
 | `WEIMO_JWT_SECRET` | 环境变量 | 无 | 显式指定 JWT secret |
 | `WEIMO_COOKIE_SECURE` | 环境变量 | `false` | 为 `refresh_token` Cookie 打上 `Secure` |
@@ -108,6 +117,8 @@ memo content
 - `http://127.0.0.1:4173`
 - `http://127.0.0.1:4174`
 
+如果显式传入 `--cors-origin`，会以 CLI 指定列表为准；否则会尝试读取 `WEIMO_CORS_ORIGINS`，格式为逗号分隔的 Origin 列表。
+
 ## 用户名限制
 
 - 不能为空
@@ -134,6 +145,7 @@ memo content
 | `UserLogin` | 登录请求 | `username`、`password` |
 | `Token` | 登录 / 刷新响应 | `token`、`token_type` |
 | `UserView` | 用户信息响应 | `username`、`nickname` |
+| `NicknameUpdateRequest` | `PATCH /me` 请求 | `nickname` |
 | `MemoCreate` | 创建笔记 | `content`、`tags` |
 | `MemoUpdate` | 更新笔记 | `content?`、`tags?` |
 | `Memo` | 单条 / 批量 / 搜索笔记响应 | `id`、`ct_utc`、`mt_utc`、`tags`、`content` |
@@ -141,6 +153,7 @@ memo content
 | `MemoSearchPage` | `/memo/search` 响应 | `items`、`next_cursor`、`has_more`、`total_count` |
 | `Stats` | `/me/stats` 响应 | `note_count`、`tag_count`、`word_count`、`daily_note_count` |
 | `TreeMeta` | `/tag/meta` 响应 | `label`、`tag`、`item_count`、`children` |
+| `TagRenameRequest` | `PUT /tag/{old_tag}` 请求 | `new_tag` |
 
 补充约定：
 
@@ -149,7 +162,7 @@ memo content
 - `MemoUpdate` 允许部分更新，只传需要变更的字段即可
 - 当前实现里，只有更新 `content` 时才会刷新 `mt_utc`；仅更新 `tags` 不会改动 `mt_utc`
 - `Stats.daily_note_count` 的元素格式为 `[YYYYMMDD, count]`
-- `Stats.daily_note_count` 基于服务器本地时区聚合，返回顺序当前不保证有序，客户端应自行排序
+- `Stats.daily_note_count` 基于服务器本地时区聚合，并按日期升序稳定返回
 
 ## HTTP API
 
@@ -163,6 +176,7 @@ memo content
 | 认证 | `POST` | `/auth/refresh` | Cookie | 无 | `Token` |
 | 当前用户 | `GET` | `/me` | Bearer | 无 | `UserView` |
 | 当前用户 | `DELETE` | `/me` | Bearer | 无 | `UserView` |
+| 当前用户 | `PATCH` | `/me` | Bearer | `NicknameUpdateRequest` | `200 OK` 空响应体 |
 | 当前用户 | `PATCH` | `/me/{nickname}` | Bearer | 无 | `200 OK` 空响应体 |
 | 当前用户 | `GET` | `/me/stats` | Bearer | 无 | `Stats` |
 | 笔记 | `POST` | `/memo` | Bearer | `MemoCreate` | `MemoId`，JSON 数字 |
@@ -172,7 +186,7 @@ memo content
 | 笔记 | `PUT` | `/memo/{id}` | Bearer | `MemoUpdate` | `MemoId`，JSON 数字 |
 | 笔记 | `DELETE` | `/memo/{id}` | Bearer | 无 | `MemoId`，JSON 数字 |
 | 标签 | `GET` | `/tag/meta` | Bearer | 无 | `TreeMeta` |
-| 标签 | `PUT` | `/tag/{old_tag}` | Bearer | JSON 字符串 | JSON 字符串 `"ok"` |
+| 标签 | `PUT` | `/tag/{old_tag}` | Bearer | `TagRenameRequest` 或兼容 JSON 字符串 | JSON 字符串 `"ok"` |
 
 ### 请求示例
 
@@ -250,7 +264,21 @@ memo content
 - `PUT /tag/{old_tag}` 用于重命名标签路径
 - `old_tag` 是路径参数；如果要把 `/` 放进 URL 路径，可以用 `|` 代替
   - 例如：`PUT /tag/work|rust`
-- 请求体里的 `new_tag` 仍然使用正常的 `/` 路径格式
+- 推荐请求体：
+
+```json
+{
+  "new_tag": "work/backend"
+}
+```
+
+- 为兼容旧客户端，也继续接受 JSON 字符串请求体：
+
+```json
+"work/backend"
+```
+
+- 请求体里的新标签值仍然使用正常的 `/` 路径格式
 
 示例：
 
@@ -292,7 +320,10 @@ curl \
 
 ## 当前实现备注
 
-- 服务启动时会一次性构建每个用户的标签树和统计缓存
+- 服务启动时会一次性构建每个用户的标签树和 `max_id` 等派生状态
+- 统计信息在请求时实时计算，不再在内存里长期缓存
 - 删除账号时，接口返回被删除的 `UserView`
+- 删除账号时会同步清理 `<storage>/<username>/` 下的 memo 文件
 - `POST /memo/batch` 会按请求中的 `id` 顺序返回结果；如果其中任意一条 memo 不存在，请求会失败
 - 标签重命名会回写受影响 memo 的 `tags` 字段
+- `/me` 昵称更新推荐使用结构化 JSON；`/me/{nickname}` 与标签重命名字符串请求体仍保留用于兼容旧客户端

@@ -1,29 +1,19 @@
 use std::{env, path::Path};
 
-use axum::{Router, routing::get};
-use clap::Parser;
-use tower_cookies::CookieManagerLayer;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 use uuid::Uuid;
 
+mod config;
 mod data;
 mod error;
 mod routers;
 
+use config::ServerConfig;
 use data::{Claims, DataManager, MdDb};
-use routers::{AppState, auth_router, cors, me_router, memo_router, tag_router};
-
-#[derive(Parser, Debug)]
-#[command(author, version, about, long_about = None)]
-struct Args {
-    /// Storage directory path
-    #[arg(long, default_value = "~/workspace/memos")]
-    storage: String,
-}
+use routers::{AppState, app_router};
 
 #[tokio::main]
 async fn main() {
-    // 配置日志系统
     tracing_subscriber::registry()
         .with(
             tracing_subscriber::EnvFilter::try_from_default_env()
@@ -32,40 +22,26 @@ async fn main() {
         .with(tracing_subscriber::fmt::layer())
         .init();
 
-    let args = Args::parse();
+    let config = ServerConfig::load();
+    tracing::info!("启动服务器，存储路径: {}", config.storage_path);
 
-    // 展开存储路径中的 ~ 符号
-    let storage_path = shellexpand::tilde(&args.storage).to_string();
-    tracing::info!("启动服务器，存储路径: {}", storage_path);
-
-    let jwt_secret = load_jwt_secret(&storage_path).await.unwrap();
+    let jwt_secret = load_jwt_secret(&config.storage_path).await.unwrap();
     Claims::init_secret(jwt_secret);
 
     let state = AppState::new(
-        DataManager::new(MdDb::new(&storage_path).await)
+        DataManager::new(MdDb::new(&config.storage_path).await)
             .await
             .unwrap(),
+        config.clone(),
     );
     tracing::debug!("数据管理器初始化完成");
 
-    let app = Router::new()
-        .route(
-            "/health",
-            get(|| async {
-                tracing::debug!("健康检查请求");
-                "OK"
-            }),
-        )
-        .nest("/auth", auth_router(state.clone()))
-        .nest("/me", me_router(state.clone()))
-        .nest("/memo", memo_router(state.clone()))
-        .nest("/tag", tag_router(state.clone()))
-        .layer(CookieManagerLayer::new())
-        .layer(cors());
+    let app = app_router(state);
     tracing::debug!("路由配置完成");
 
-    tracing::info!("Weimo API 服务器运行在 0.0.0.0:8000");
-    let listener = tokio::net::TcpListener::bind("0.0.0.0:8000").await.unwrap();
+    let bind_addr = config.bind_addr();
+    tracing::info!("Weimo API 服务器运行在 {bind_addr}");
+    let listener = tokio::net::TcpListener::bind(&bind_addr).await.unwrap();
     axum::serve(listener, app).await.unwrap();
 }
 

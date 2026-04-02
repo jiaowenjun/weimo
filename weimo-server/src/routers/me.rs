@@ -2,15 +2,15 @@ use axum::extract::{Path, State};
 use axum::routing::{get, patch};
 use axum::{Json, Router};
 
-use crate::data::{Claims, MemoDb, Stats, UserDb, UserView};
+use crate::data::{Claims, MemoDb, NicknameUpdateRequest, Stats, UserDb, UserView};
 use crate::error::WeimoResult;
 use crate::routers::AppState;
 
 pub fn me_router<U: UserDb + 'static, M: MemoDb + 'static>(state: AppState<U, M>) -> Router {
     Router::new()
-        .route("/", get(me).delete(delete_me))
-        .route("/{nickname}", patch(update_me_nickname))
         .route("/stats", get(stats))
+        .route("/", get(me).delete(delete_me).patch(update_me_nickname))
+        .route("/{nickname}", patch(update_me_nickname_legacy))
         .with_state(state)
 }
 
@@ -41,14 +41,30 @@ async fn delete_me<U: UserDb, M: MemoDb>(
 async fn update_me_nickname<U: UserDb, M: MemoDb>(
     claims: Claims,
     State(state): State<AppState<U, M>>,
+    Json(request): Json<NicknameUpdateRequest>,
+) -> WeimoResult<()> {
+    update_nickname(&state, &claims.sub, &request.nickname).await
+}
+
+async fn update_me_nickname_legacy<U: UserDb, M: MemoDb>(
+    claims: Claims,
+    State(state): State<AppState<U, M>>,
     Path(nickname): Path<String>,
+) -> WeimoResult<()> {
+    update_nickname(&state, &claims.sub, &nickname).await
+}
+
+async fn update_nickname<U: UserDb, M: MemoDb>(
+    state: &AppState<U, M>,
+    username: &str,
+    nickname: &str,
 ) -> WeimoResult<()> {
     tracing::debug!(
         "收到更新用户昵称请求: username={}, nickname={}",
-        claims.sub,
+        username,
         nickname
     );
-    state.update_user_nickname(&claims.sub, &nickname).await?;
+    state.update_user_nickname(username, nickname).await?;
     tracing::debug!("用户更新成功");
     Ok(())
 }

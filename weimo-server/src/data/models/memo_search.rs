@@ -103,8 +103,7 @@ impl MemoSearchRequest {
         let start_index = match self.cursor.as_deref() {
             Some(raw_cursor) => {
                 let cursor = MemoSearchCursor::decode(raw_cursor)?;
-                hits
-                    .iter()
+                hits.iter()
                     .position(|hit| cursor.should_include_hit(hit))
                     .unwrap_or(total_count)
             }
@@ -134,7 +133,10 @@ impl MemoSearchRequest {
     }
 
     pub fn paginate(&self, memos: Vec<Memo>) -> WeimoResult<MemoSearchPage> {
-        let hits = memos.iter().map(MemoSearchHit::from_memo).collect::<Vec<_>>();
+        let hits = memos
+            .iter()
+            .map(MemoSearchHit::from_memo)
+            .collect::<Vec<_>>();
         let slice = self.paginate_hits(hits)?;
         let items = memos
             .into_iter()
@@ -178,16 +180,8 @@ impl MemoSearchCursor {
         }
     }
 
-    fn from_memo(memo: &Memo) -> Self {
-        Self::from_hit(&MemoSearchHit::from_memo(memo))
-    }
-
     fn encode_from_hit(hit: &MemoSearchHit) -> WeimoResult<String> {
         Self::from_hit(hit).encode()
-    }
-
-    fn encode_from_memo(memo: &Memo) -> WeimoResult<String> {
-        Self::from_memo(memo).encode()
     }
 
     fn encode(&self) -> WeimoResult<String> {
@@ -210,11 +204,6 @@ impl MemoSearchCursor {
             ts_nanos: payload.ts_nanos,
             id: payload.id,
         })
-    }
-
-    fn should_include(&self, memo: &Memo) -> bool {
-        let memo_key = (memo.create_t_utc().unix_timestamp_nanos(), *memo.id());
-        memo_key < (self.ts_nanos, self.id)
     }
 
     fn should_include_hit(&self, hit: &MemoSearchHit) -> bool {

@@ -1,4 +1,6 @@
-use crate::data::{Memo, MemoCreate, MemoId, MemoSearchQuery, MemoUpdate, User, UserCreate};
+use crate::data::{
+    Memo, MemoCreate, MemoId, MemoSearchHit, MemoSearchQuery, MemoUpdate, User, UserCreate,
+};
 use crate::data::{MemoDb, UserDb};
 use crate::error::{WeimoError, WeimoResult};
 
@@ -24,6 +26,8 @@ impl<U: UserDb, M: MemoDb> Db<U, M> {
     }
 
     pub async fn delete_user(&mut self, username: &str) -> WeimoResult<()> {
+        self.check_user_exists(username).await?;
+        self.memo_db.delete_user_data(username).await?;
         self.user_db.delete(username).await
     }
 
@@ -98,6 +102,16 @@ impl<U: UserDb, M: MemoDb> Db<U, M> {
     ) -> WeimoResult<Vec<MemoId>> {
         self.check_user_exists(username).await?;
         self.memo_db.search_ids(username, query, candidates).await
+    }
+
+    pub async fn search_memo_hits(
+        &self,
+        username: &str,
+        query: &MemoSearchQuery,
+        candidates: Option<&[MemoId]>,
+    ) -> WeimoResult<Vec<MemoSearchHit>> {
+        self.check_user_exists(username).await?;
+        self.memo_db.search_hits(username, query, candidates).await
     }
 }
 

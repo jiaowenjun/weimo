@@ -1,10 +1,11 @@
 use std::cell::RefCell;
 use std::time::Instant;
 
-use crate::app::{App, AppState, Confirm, Focus, MarkdownHighlighter, MemoListEntry, Overlay};
+use crate::app::{App, AppState, Confirm, Focus, MarkdownHighlighter, MemoListEntry};
 use crate::application::StatusMessage;
 use crate::domain::tag_completion::{self, TagCompletionSession};
 use crate::tui::ratatui_vi::{CursorBlink, ViEditor, ViMode};
+pub(crate) use crate::ui::interaction::HelpContext;
 
 pub struct LoginVm<'a> {
     pub username: &'a str,
@@ -104,88 +105,16 @@ impl<'a> EditorVm<'a> {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum HelpContext {
-    Login,
-    Register,
-    MainTags {
-        search_active: bool,
-    },
-    MainMemos {
-        sidebar_visible: bool,
-        search_editing: bool,
-        search_applied: bool,
-    },
-    TagPicker {
-        search_active: bool,
-    },
-    MemoPreview,
-    Editor {
-        mode: ViMode,
-        tag_completion_active: bool,
-    },
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HelpVm {
     pub context: HelpContext,
 }
 
 impl HelpVm {
     pub fn new(app: &App) -> Self {
-        let overlays = &app.state.global.overlays;
-        let top_non_help = overlays.top_non_help();
-
-        let context = match top_non_help {
-            Some(Overlay::TagPicker(_)) => HelpContext::TagPicker {
-                search_active: app.ui.main.tag_state.is_search_active(),
-            },
-            _ => match app.state.global.screen {
-                crate::app::Screen::Login => HelpContext::Login,
-                crate::app::Screen::Register => HelpContext::Register,
-                crate::app::Screen::Workspace => {
-                    if app.editor_visible() {
-                        HelpContext::Editor {
-                            mode: app.state.editor.vim.mode(),
-                            tag_completion_active: editor_tag_completion_active(&app.state),
-                        }
-                    } else if app.preview_focus_active() {
-                        HelpContext::MemoPreview
-                    } else {
-                        let sidebar_visible = app.state.main.sidebar_visible
-                            && app.layout.main.sidebar_allowed_by_width;
-                        if app.state.main.focus == Focus::Sidebar && sidebar_visible {
-                            HelpContext::MainTags {
-                                search_active: app.ui.main.tag_state.is_search_active(),
-                            }
-                        } else {
-                            HelpContext::MainMemos {
-                                sidebar_visible,
-                                search_editing: app.state.main.memo_search.editing,
-                                search_applied: app.state.main.memo_search.applied.is_some(),
-                            }
-                        }
-                    }
-                }
-            },
-        };
-
-        Self { context }
+        Self {
+            context: crate::ui::interaction::help_context(app),
+        }
     }
-}
-
-fn editor_tag_completion_active(state: &AppState) -> bool {
-    if state.editor.vim.mode() != ViMode::Insert {
-        return false;
-    }
-
-    state.main.tag_meta.as_ref().is_some_and(|meta| {
-        tag_completion::session_for_cursor(
-            meta,
-            state.editor.vim.buffer().lines(),
-            state.editor.vim.buffer().cursor_pos_bytes(),
-        )
-        .is_some()
-    })
 }
 
 pub struct ConfirmVm {

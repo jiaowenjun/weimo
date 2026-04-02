@@ -12,11 +12,12 @@ use ratatui::{
 };
 
 use crate::config::{KeymapConfig, UiConfig};
+use crate::ui::interaction::help_context_label;
 use crate::ui::vm::HelpVm;
 
 use super::super::chrome;
 use super::shared::centered_rect;
-use content::{help_context_label, help_sections};
+use content::help_sections;
 use layout::{help_uses_two_columns, render_help_lines, split_help_sections_balanced};
 
 pub(crate) fn draw_help(
@@ -91,10 +92,11 @@ pub(crate) fn draw_help(
 mod tests {
     use crate::config::AppConfig;
     use crate::tui::ratatui_vi::ViMode;
+    use crate::ui::interaction::help_context_label;
     use crate::ui::vm::HelpContext;
     use ratatui::layout::Rect;
 
-    use super::content::{help_context_label, help_sections};
+    use super::content::help_sections;
     use super::layout::help_uses_two_columns;
     use super::model::{HelpItem, HelpSection};
 

@@ -304,7 +304,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn patch_me_legacy_route_still_works() {
+    async fn patch_me_legacy_route_returns_not_found() {
         let test_app = setup_test_app().await;
         let session = authenticate(&test_app.app).await;
 
@@ -319,14 +319,11 @@ mod tests {
             ),
         )
         .await;
-        assert_eq!(response.status(), StatusCode::OK);
-
-        let me = get_me(&test_app.app, &session.access_token).await;
-        assert_eq!(me.nickname, "alice-legacy");
+        assert_eq!(response.status(), StatusCode::NOT_FOUND);
     }
 
     #[tokio::test]
-    async fn put_tag_accepts_structured_and_legacy_payloads() {
+    async fn put_tag_accepts_structured_payload() {
         let test_app = setup_test_app().await;
         let session = authenticate(&test_app.app).await;
         let memo_id = create_memo(
@@ -358,23 +355,25 @@ mod tests {
         let memo = get_memo(&test_app.app, &session.access_token, memo_id).await;
         assert!(memo.tags().iter().any(|tag| tag == "work/backend"));
         assert!(memo.tags().iter().all(|tag| tag != "work/rust"));
+    }
+
+    #[tokio::test]
+    async fn put_tag_rejects_legacy_string_payload() {
+        let test_app = setup_test_app().await;
+        let session = authenticate(&test_app.app).await;
 
         let legacy_response = send(
             &test_app.app,
             build_request(
                 Method::PUT,
-                "/tag/work|backend",
+                "/tag/work|rust",
                 Some(&session.access_token),
                 None,
                 Some(serde_json::to_vec("work/platform").expect("兼容标签更新请求应能序列化")),
             ),
         )
         .await;
-        assert_eq!(legacy_response.status(), StatusCode::OK);
-
-        let memo = get_memo(&test_app.app, &session.access_token, memo_id).await;
-        assert!(memo.tags().iter().any(|tag| tag == "work/platform"));
-        assert!(memo.tags().iter().all(|tag| tag != "work/backend"));
+        assert_eq!(legacy_response.status(), StatusCode::UNPROCESSABLE_ENTITY);
     }
 
     #[tokio::test]

@@ -8,15 +8,14 @@ Memo 路由模块负责处理笔记相关的所有操作，包括创建、获取
 
 认证要求：需*访问令牌*
 
-| 路径      | 方法 | 功能描述 |
-| --------- | ---- | -------- |
-| `/`       | POST | 创建新笔记 |
-| `/ids`    | GET  | 获取笔记ID列表（兼容旧接口） |
-| `/search` | POST | 统一搜索并分页返回笔记 |
-| `/{id}`   | GET  | 获取单个笔记 |
-| `/{id}`   | PUT  | 更新笔记 |
+| 路径      | 方法   | 功能描述 |
+| --------- | ------ | -------- |
+| `/`       | POST   | 创建新笔记 |
+| `/search` | POST   | 统一搜索并分页返回笔记 |
+| `/{id}`   | GET    | 获取单个笔记 |
+| `/{id}`   | PUT    | 更新笔记 |
 | `/{id}`   | DELETE | 删除笔记 |
-| `/batch`  | POST | 批量获取笔记 |
+| `/batch`  | POST   | 批量获取笔记 |
 
 ## 功能详解
 
@@ -189,10 +188,10 @@ struct MemoUpdate {
 ```rust
 struct Memo {
     id: MemoId,
+    ct_utc: [i32; 9],
+    mt_utc: [i32; 9],
+    tags: Vec<String>,
     content: String,
-    created_at: DateTime<Utc>,
-    updated_at: DateTime<Utc>,
-    // 其他字段
 }
 ```
 

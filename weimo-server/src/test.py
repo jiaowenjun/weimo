@@ -85,15 +85,16 @@ def test_me(token):
 
 
 def test_update_me_nickname(token, new_nickname):
-    url = f"{BASE_URL}/me/{new_nickname}"
+    url = f"{BASE_URL}/me"
     headers = {"Authorization": f"Bearer {token}"}
+    payload = {"nickname": new_nickname}
     try:
-        response = requests.patch(url, headers=headers)
+        response = requests.patch(url, json=payload, headers=headers)
         assert response.status_code == 200
-        print_result("更新用户昵称", url, response, True, headers=headers)
+        print_result("更新用户昵称", url, response, True, req_body=payload, headers=headers)
         return True
     except Exception as e:
-        print_result("更新用户昵称", url, response, False, str(e), headers=headers)
+        print_result("更新用户昵称", url, response, False, str(e), req_body=payload, headers=headers)
         return False
 
 
@@ -383,14 +384,15 @@ def test_get_tag_meta(token):
 def test_update_tag(token, old_tag, new_tag):
     url = f"{BASE_URL}/tag/{old_tag}"
     headers = {"Authorization": f"Bearer {token}"}
+    payload = {"new_tag": new_tag}
     try:
-        response = requests.put(url, json=new_tag, headers=headers)
+        response = requests.put(url, json=payload, headers=headers)
         assert response.status_code == 200
-        print_result("更新标签", url, response, True, req_body=new_tag, headers=headers)
+        print_result("更新标签", url, response, True, req_body=payload, headers=headers)
         return True, response.json()
     except Exception as e:
         print_result(
-            "更新标签", url, response, False, str(e), req_body=new_tag, headers=headers
+            "更新标签", url, response, False, str(e), req_body=payload, headers=headers
         )
         return False, None
 
@@ -400,11 +402,12 @@ def test_update_nested_tag(token, old_tag, new_tag):
     url_tag = old_tag.replace("/", "|")
     url = f"{BASE_URL}/tag/{url_tag}"
     headers = {"Authorization": f"Bearer {token}"}
+    payload = {"new_tag": new_tag}
     try:
-        response = requests.put(url, json=new_tag, headers=headers)
+        response = requests.put(url, json=payload, headers=headers)
         assert response.status_code == 200
         print_result(
-            "更新多级标签", url, response, True, req_body=new_tag, headers=headers
+            "更新多级标签", url, response, True, req_body=payload, headers=headers
         )
         return True, response.json()
     except Exception as e:
@@ -414,7 +417,7 @@ def test_update_nested_tag(token, old_tag, new_tag):
             response,
             False,
             str(e),
-            req_body=new_tag,
+            req_body=payload,
             headers=headers,
         )
         return False, None
@@ -441,7 +444,7 @@ def main():
 
     # 测试获取用户信息
     if ok and auth:
-        token = auth.get("access_token")
+        token = auth.get("token")
         if token:
             ok, user_info = test_me(token)
             all_passed = all_passed and ok

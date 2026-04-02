@@ -1,7 +1,6 @@
 use axum::extract::{Path, State};
 use axum::routing::{get, put};
 use axum::{Json, Router};
-use serde::Deserialize;
 
 use crate::data::{Claims, MemoDb, TagRenameRequest, TreeMeta, UserDb};
 use crate::error::WeimoResult;
@@ -29,36 +28,19 @@ async fn update_tag<U: UserDb, M: MemoDb>(
     State(state): State<AppState<U, M>>,
     claims: Claims,
     Path(old_tag): Path<String>,
-    Json(payload): Json<TagRenamePayload>,
+    Json(payload): Json<TagRenameRequest>,
 ) -> WeimoResult<Json<String>> {
     let old_tag = old_tag.replace("|", "/");
-    let new_tag = payload.into_new_tag();
     tracing::debug!(
         "收到标签更新请求: username={}, old_tag={}, new_tag={}",
         claims.sub,
         old_tag,
-        new_tag
+        payload.new_tag
     );
     let user = state.get_user(&claims.sub).await?;
     state
-        .update_tag(user.username(), &old_tag, &new_tag)
+        .update_tag(user.username(), &old_tag, &payload.new_tag)
         .await?;
     tracing::debug!("标签更新成功");
     Ok(Json("ok".to_string()))
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(untagged)]
-enum TagRenamePayload {
-    Legacy(String),
-    Structured(TagRenameRequest),
-}
-
-impl TagRenamePayload {
-    fn into_new_tag(self) -> String {
-        match self {
-            Self::Legacy(tag) => tag,
-            Self::Structured(request) => request.new_tag,
-        }
-    }
 }

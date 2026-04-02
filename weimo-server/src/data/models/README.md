@@ -88,12 +88,12 @@ JWT令牌声明模块提供令牌的创建、验证和解码功能。
 | `username` | `String` | 用户名，用于身份识别   |
 | `password` | `String` | 用户密码，用于验证身份 |
 
-#### AccessToken
+#### Token
 认证响应体结构体，包含成功认证后的令牌信息。
-| 成员           | 类型     | 描述                      |
-| -------------- | -------- | ------------------------- |
-| `access_token` | `String` | 访问令牌，用于后续API访问 |
-| `token_type`   | `String` | 令牌类型，通常为"Bearer"  |
+| 成员         | 类型     | 描述                      |
+| ------------ | -------- | ------------------------- |
+| `token`      | `String` | 访问令牌，用于后续API访问 |
+| `token_type` | `String` | 令牌类型，通常为"Bearer"  |
 
 ### JWT令牌声明模型 (claims.rs)
 
@@ -118,11 +118,11 @@ JWT令牌的声明结构体，用于身份验证和授权。
 笔记的核心结构体，表示一条备忘记录。
 | 成员      | 类型             | 描述                            |
 | --------- | ---------------- | ------------------------------- |
-| `id`      | `MemoId (u32)`   | 笔记的唯一标识符                |
-| `ct`      | `OffsetDateTime` | 创建时间，使用ISO8601格式序列化 |
-| `mt`      | `OffsetDateTime` | 修改时间，使用ISO8601格式序列化 |
-| `tags`    | `Vec<String>`    | 标签列表，用于分类和组织笔记    |
-| `content` | `String`         | 笔记内容                        |
+| `id`      | `MemoId (u32)`   | 笔记的唯一标识符                           |
+| `ct_utc`  | `OffsetDateTime` | 创建时间，JSON 中按 9 元素 UTC 数组序列化 |
+| `mt_utc`  | `OffsetDateTime` | 修改时间，JSON 中按 9 元素 UTC 数组序列化 |
+| `tags`    | `Vec<String>`    | 标签列表，用于分类和组织笔记               |
+| `content` | `String`         | 笔记内容                                   |
 
 **主要方法**：
 - `create(info: MemoCreate, id: MemoId) -> Self`: 创建新笔记

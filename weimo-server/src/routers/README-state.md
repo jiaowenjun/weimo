@@ -70,10 +70,10 @@ let state = AppState::new(data_manager);
 
 ```rust
 let app = Router::new()
-    .nest("/api/auth", auth_router(state.clone()))
-    .nest("/api/memo", memo_router(state.clone()))
-    .nest("/api/tag", tag_router(state.clone()))
-    .nest("/api/stats", stats_router(state.clone()));
+    .nest("/auth", auth_router(state.clone()))
+    .nest("/me", me_router(state.clone()))
+    .nest("/memo", memo_router(state.clone()))
+    .nest("/tag", tag_router(state.clone()));
 ```
 
 ### 在路由处理函数中使用

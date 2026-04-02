@@ -6,12 +6,12 @@ Weimo 后端服务采用模块化的路由设计，基于 Axum 框架实现。�
 
 ## 路由模块列表
 
-| 模块名称 | 路径前缀    | 主要功能                     | 详细文档                 |
-| -------- | ----------- | ---------------------------- | ------------------------ |
-| Auth     | `/api/auth` | 用户注册、登录与令牌刷新     | [查看](./README-auth.md) |
-| Me       | `/api/me`   | 用户信息管理与用户统计数据   | [查看](./README-me.md)   |
-| Memo     | `/api/memo` | 笔记的创建、获取、更新和删除 | [查看](./README-memo.md) |
-| Tag      | `/api/tag`  | 标签管理和元信息             | [查看](./README-tag.md)  |
+| 模块名称 | 路径前缀 | 主要功能                     | 详细文档                 |
+| -------- | -------- | ---------------------------- | ------------------------ |
+| Auth     | `/auth`  | 用户注册、登录与令牌刷新     | [查看](./README-auth.md) |
+| Me       | `/me`    | 用户信息管理与用户统计数据   | [查看](./README-me.md)   |
+| Memo     | `/memo`  | 笔记的创建、获取、更新和删除 | [查看](./README-memo.md) |
+| Tag      | `/tag`   | 标签管理和元信息             | [查看](./README-tag.md)  |
 
 ## 模块间关系
 
@@ -76,10 +76,10 @@ AppState 是所有路由模块共享的核心组件，负责：
 
 ```rust
 let app = Router::new()
-    .nest("/api/auth", auth_router(state.clone()))
-    .nest("/api/me", me_router(state.clone()))
-    .nest("/api/memo", memo_router(state.clone()))
-    .nest("/api/tag", tag_router(state.clone()))
+    .nest("/auth", auth_router(state.clone()))
+    .nest("/me", me_router(state.clone()))
+    .nest("/memo", memo_router(state.clone()))
+    .nest("/tag", tag_router(state.clone()))
     .layer(cors());
 ```
 

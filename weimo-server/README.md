@@ -90,7 +90,7 @@ memo content
 
 ## 认证与联调约定
 
-- 受保护接口通过 `Authorization: Bearer <access_token>` 认证
+- 受保护接口通过 `Authorization: Bearer <token>` 认证
 - `POST /auth/login` 成功后会写入 HttpOnly Cookie：`refresh_token`
 - `POST /auth/refresh` 只依赖 `refresh_token` Cookie，不需要 Bearer token
 - access token 有效期 30 分钟
@@ -158,7 +158,8 @@ memo content
 补充约定：
 
 - `UserCreate.nickname` 不传时，默认使用 `username`
-- `Memo.ct_utc` 和 `Memo.mt_utc` 会序列化为 RFC 3339 UTC 字符串
+- `Memo.ct_utc` 和 `Memo.mt_utc` 会序列化为 9 元素 UTC 数组
+  - 例如：`[2026, 87, 20, 15, 0, 0, 0, 0, 0]`
 - `MemoUpdate` 允许部分更新，只传需要变更的字段即可
 - 当前实现里，只有更新 `content` 时才会刷新 `mt_utc`；仅更新 `tags` 不会改动 `mt_utc`
 - `Stats.daily_note_count` 的元素格式为 `[YYYYMMDD, count]`
@@ -177,7 +178,6 @@ memo content
 | 当前用户 | `GET` | `/me` | Bearer | 无 | `UserView` |
 | 当前用户 | `DELETE` | `/me` | Bearer | 无 | `UserView` |
 | 当前用户 | `PATCH` | `/me` | Bearer | `NicknameUpdateRequest` | `200 OK` 空响应体 |
-| 当前用户 | `PATCH` | `/me/{nickname}` | Bearer | 无 | `200 OK` 空响应体 |
 | 当前用户 | `GET` | `/me/stats` | Bearer | 无 | `Stats` |
 | 笔记 | `POST` | `/memo` | Bearer | `MemoCreate` | `MemoId`，JSON 数字 |
 | 笔记 | `POST` | `/memo/search` | Bearer | `MemoSearchRequest` | `MemoSearchPage` |
@@ -186,7 +186,7 @@ memo content
 | 笔记 | `PUT` | `/memo/{id}` | Bearer | `MemoUpdate` | `MemoId`，JSON 数字 |
 | 笔记 | `DELETE` | `/memo/{id}` | Bearer | 无 | `MemoId`，JSON 数字 |
 | 标签 | `GET` | `/tag/meta` | Bearer | 无 | `TreeMeta` |
-| 标签 | `PUT` | `/tag/{old_tag}` | Bearer | `TagRenameRequest` 或兼容 JSON 字符串 | JSON 字符串 `"ok"` |
+| 标签 | `PUT` | `/tag/{old_tag}` | Bearer | `TagRenameRequest` | JSON 字符串 `"ok"` |
 
 ### 请求示例
 
@@ -265,17 +265,12 @@ memo content
 - `old_tag` 是路径参数；如果要把 `/` 放进 URL 路径，可以用 `|` 代替
   - 例如：`PUT /tag/work|rust`
 - 推荐请求体：
+- 请求体使用结构化 JSON：
 
 ```json
 {
   "new_tag": "work/backend"
 }
-```
-
-- 为兼容旧客户端，也继续接受 JSON 字符串请求体：
-
-```json
-"work/backend"
 ```
 
 - 请求体里的新标签值仍然使用正常的 `/` 路径格式
@@ -286,7 +281,7 @@ memo content
 PUT /tag/work|rust
 Content-Type: application/json
 
-"work/backend"
+{"new_tag":"work/backend"}
 ```
 
 ## 联调示例
@@ -305,7 +300,7 @@ curl -i \
 
 ```bash
 curl \
-  -H "Authorization: Bearer <access_token>" \
+  -H "Authorization: Bearer <token>" \
   http://127.0.0.1:8000/me
 ```
 
@@ -326,4 +321,4 @@ curl \
 - 删除账号时会同步清理 `<storage>/<username>/` 下的 memo 文件
 - `POST /memo/batch` 会按请求中的 `id` 顺序返回结果；如果其中任意一条 memo 不存在，请求会失败
 - 标签重命名会回写受影响 memo 的 `tags` 字段
-- `/me` 昵称更新推荐使用结构化 JSON；`/me/{nickname}` 与标签重命名字符串请求体仍保留用于兼容旧客户端
+- `/me` 昵称更新与标签重命名都只接受结构化 JSON 请求体

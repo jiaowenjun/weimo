@@ -1,5 +1,5 @@
-use axum::extract::{Path, State};
-use axum::routing::{get, patch};
+use axum::extract::State;
+use axum::routing::get;
 use axum::{Json, Router};
 
 use crate::data::{Claims, MemoDb, NicknameUpdateRequest, Stats, UserDb, UserView};
@@ -10,7 +10,6 @@ pub fn me_router<U: UserDb + 'static, M: MemoDb + 'static>(state: AppState<U, M>
     Router::new()
         .route("/stats", get(stats))
         .route("/", get(me).delete(delete_me).patch(update_me_nickname))
-        .route("/{nickname}", patch(update_me_nickname_legacy))
         .with_state(state)
 }
 
@@ -44,14 +43,6 @@ async fn update_me_nickname<U: UserDb, M: MemoDb>(
     Json(request): Json<NicknameUpdateRequest>,
 ) -> WeimoResult<()> {
     update_nickname(&state, &claims.sub, &request.nickname).await
-}
-
-async fn update_me_nickname_legacy<U: UserDb, M: MemoDb>(
-    claims: Claims,
-    State(state): State<AppState<U, M>>,
-    Path(nickname): Path<String>,
-) -> WeimoResult<()> {
-    update_nickname(&state, &claims.sub, &nickname).await
 }
 
 async fn update_nickname<U: UserDb, M: MemoDb>(

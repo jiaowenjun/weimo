@@ -1,93 +1,38 @@
-# 路由模块总览文档
+# routers 模块总览
 
-## 系统架构
+`routers/` 定义 `weimo-server` 的 HTTP 路由分组、CORS 层和路由侧状态入口。
 
-Weimo 后端服务采用模块化的路由设计，基于 Axum 框架实现。系统由多个专注于不同功能领域的路由模块组成，每个模块负责处理特定类型的请求。所有模块共享一个统一的应用状态（AppState），通过依赖注入的方式访问数据层。
+## 当前结构
 
-## 路由模块列表
-
-| 模块名称 | 路径前缀 | 主要功能                     | 详细文档                 |
-| -------- | -------- | ---------------------------- | ------------------------ |
-| Auth     | `/auth`  | 用户注册、登录与令牌刷新     | [查看](./README-auth.md) |
-| Me       | `/me`    | 用户信息管理与用户统计数据   | [查看](./README-me.md)   |
-| Memo     | `/memo`  | 笔记的创建、获取、更新和删除 | [查看](./README-memo.md) |
-| Tag      | `/tag`   | 标签管理和元信息             | [查看](./README-tag.md)  |
-
-## 模块间关系
-
-```
-                  ┌─────────┐
-                  │  Auth   │
-                  └────┬────┘
-                       │ 用户认证
-                       ▼
-┌─────────┐      ┌──────────┐      ┌─────────┐
-│  Memo   │◄────►│ AppState │◄────►│  Tag    │
-└─────────┘      └──────────┘      └─────────┘
-                       ▲
-                       │ 用户信息
-                       │
-                  ┌─────────┐
-                  │   Me    │
-                  └─────────┘
+```text
+routers/
+├── auth.rs
+├── cors.rs
+├── me.rs
+├── memo.rs
+├── state.rs
+├── tag.rs
+└── README-*.md
 ```
 
-## 通用组件
+## 路由分组
 
-### AppState
+| 模块 | 前缀 | 说明 | 速查文档 |
+| --- | --- | --- | --- |
+| `auth` | `/auth` | 注册、登录、刷新 access token | [`README-auth.md`](./README-auth.md) |
+| `me` | `/me` | 当前用户与统计信息 | [`README-me.md`](./README-me.md) |
+| `memo` | `/memo` | memo CRUD、批量读取与搜索 | [`README-memo.md`](./README-memo.md) |
+| `tag` | `/tag` | 标签树元信息与重命名 | [`README-tag.md`](./README-tag.md) |
+| `state` | 无 | 路由层统一访问入口 `AppState` | [`README-state.md`](./README-state.md) |
+| `cors` | 无 | CORS layer 构造 | [`README-cors.md`](./README-cors.md) |
 
-AppState 是所有路由模块共享的核心组件，负责：
+## 关键说明
 
-- 提供线程安全的数据访问
-- 封装数据库操作
-- 管理应用程序状态
+- 根路由注册在 `mod.rs` 的 `app_router()`
+- 所有受保护接口通过 `Claims` 提取器验证 Bearer token
+- `AppState` 是路由层的统一数据访问入口，本身不再额外持有全局 `Mutex`
 
-详细信息请参阅 [AppState 文档](./README-state.md)。
+## 继续阅读
 
-### CORS 配置
-
-跨源资源共享 (CORS) 配置用于控制哪些外部源可以访问 API，确保安全的跨域通信。
-
-详细信息请参阅 [CORS 配置文档](./README-cors.md)。
-
-## API 认证流程
-
-1. 客户端通过 Auth 模块获取访问令牌
-2. 访问令牌用于访问其他受保护的路由模块
-3. 每个路由处理函数通过 Claims 提取器验证令牌
-
-```
-客户端 ─── 登录 ──→ Auth模块 ─── 返回令牌 ──→ 客户端
-  │                                       │
-  └─── 带令牌请求 ──→ 其他模块 ─── 返回数据 ──┘
-```
-
-## 错误处理
-
-所有路由模块使用统一的错误处理机制：
-
-1. 使用 `WeimoResult<T>` 作为返回类型
-2. 错误通过 `map_err` 转换为适当的 HTTP 响应
-3. 错误日志通过 `tracing` 记录
-
-## 路由注册
-
-所有路由模块在 `main.rs` 中通过以下方式注册：
-
-```rust
-let app = Router::new()
-    .nest("/auth", auth_router(state.clone()))
-    .nest("/me", me_router(state.clone()))
-    .nest("/memo", memo_router(state.clone()))
-    .nest("/tag", tag_router(state.clone()))
-    .layer(cors());
-```
-
-## 最佳实践
-
-1. 遵循 RESTful API 设计原则
-2. 使用适当的 HTTP 方法和状态码
-3. 实现全面的请求验证
-4. 确保所有受保护的路由都正确验证访问令牌
-5. 使用描述性的日志记录请求和响应
-6. 保持路由处理函数简洁，将业务逻辑委托给数据层 
+- 项目级文档：[`../../docs/README.md`](../../docs/README.md)
+- 数据层总览：[`../data/README.md`](../data/README.md)

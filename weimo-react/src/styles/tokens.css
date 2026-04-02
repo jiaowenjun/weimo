@@ -19,6 +19,7 @@
     --destructive: 0 74% 48%;
     --destructive-foreground: 0 0% 98%;
     --radius: 1.15rem;
+    --workspace-sidebar-width: 19.875rem;
     --motion-duration-micro: 160ms;
     --motion-duration-panel: 260ms;
     --motion-duration-panel-spring: 320ms;

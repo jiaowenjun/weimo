@@ -1,5 +1,7 @@
 "use client";
 
+import type { CSSProperties } from "react";
+
 import { Skeleton } from "@/shared/ui/skeleton";
 import { useWorkspaceStatsQuery } from "@/features/workspace/stats/query/use-workspace-stats-query";
 import {
@@ -9,6 +11,20 @@ import {
   getHeatmapLevel,
 } from "@/features/workspace/stats/lib/heatmap";
 import { cn } from "@/infra/utils/cn";
+
+type HeatmapLayoutStyle = CSSProperties & {
+  "--heatmap-cell-size": string;
+  "--heatmap-column-gap": string;
+};
+
+const heatmapLayoutStyle: HeatmapLayoutStyle = {
+  "--heatmap-cell-size": "0.875rem",
+  "--heatmap-column-gap": "0.25rem",
+};
+
+function getHeatmapMonthLabelOffset(columnIndex: number) {
+  return `calc(${columnIndex} * (var(--heatmap-cell-size) + var(--heatmap-column-gap)))`;
+}
 
 function StatsMetric({
   value,
@@ -39,36 +55,38 @@ function Heatmap({
   const today = formatHeatmapDateKey(new Date());
 
   return (
-    <div className="rounded-[1.35rem] bg-background/72 px-3 py-3">
-      <div className="grid grid-flow-col grid-rows-7 gap-1">
-        {cells.map((cell) => (
-          <button
-            key={cell.date}
-            type="button"
-            title={`${cell.date}：${cell.count} 条，点击查看当天笔记`}
-            aria-label={`${cell.date}，${cell.count} 条笔记，点击按日筛选`}
-            aria-pressed={activeDate === cell.date}
-            className={cn(
-              "heat-cell",
-              `heat-level-${getHeatmapLevel(cell.count)}`,
-              activeDate === cell.date ? "heat-cell-active" : "",
-              cell.date === today ? "heat-cell-today" : "",
-            )}
-            onClick={() => onSelectDate(cell.date)}
-          />
-        ))}
-      </div>
+    <div className="rounded-[1.35rem] bg-background/72 px-3 py-3" style={heatmapLayoutStyle}>
+      <div className="mx-auto w-fit">
+        <div className="grid grid-flow-col auto-cols-[var(--heatmap-cell-size)] grid-rows-7 justify-start gap-[var(--heatmap-column-gap)]">
+          {cells.map((cell) => (
+            <button
+              key={cell.date}
+              type="button"
+              title={`${cell.date}：${cell.count} 条，点击查看当天笔记`}
+              aria-label={`${cell.date}，${cell.count} 条笔记，点击按日筛选`}
+              aria-pressed={activeDate === cell.date}
+              className={cn(
+                "heat-cell",
+                `heat-level-${getHeatmapLevel(cell.count)}`,
+                activeDate === cell.date ? "heat-cell-active" : "",
+                cell.date === today ? "heat-cell-today" : "",
+              )}
+              onClick={() => onSelectDate(cell.date)}
+            />
+          ))}
+        </div>
 
-      <div className="relative mt-3 h-4 text-[11px] text-muted-foreground">
-        {labels.map((label) => (
-          <span
-            key={`${label.name}-${label.columnIndex}`}
-            className="absolute top-0"
-            style={{ left: `${label.columnIndex * 1.23}rem` }}
-          >
-            {label.name}
-          </span>
-        ))}
+        <div className="relative mt-3 h-4 w-full overflow-visible text-[11px] text-muted-foreground">
+          {labels.map((label) => (
+            <span
+              key={`${label.name}-${label.columnIndex}`}
+              className="absolute top-0 whitespace-nowrap"
+              style={{ left: getHeatmapMonthLabelOffset(label.columnIndex) }}
+            >
+              {label.name}
+            </span>
+          ))}
+        </div>
       </div>
     </div>
   );

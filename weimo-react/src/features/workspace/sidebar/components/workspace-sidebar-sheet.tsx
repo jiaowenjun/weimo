@@ -29,7 +29,7 @@ export function WorkspaceSidebarSheet({
         side="left"
         hideCloseButton
         motionPreset={workspaceSidebarSheetMotion}
-        className="box-border flex flex-col overflow-hidden p-0 lg:hidden"
+        className="box-border flex w-screen max-w-[var(--workspace-sidebar-width)] flex-col overflow-hidden p-0 lg:hidden"
       >
         <SheetHeader className="sr-only">
           <SheetTitle>侧栏</SheetTitle>

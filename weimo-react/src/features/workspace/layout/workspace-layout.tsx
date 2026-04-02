@@ -21,10 +21,10 @@ export function WorkspaceLayout({
         <aside
           className={cn(
             "hidden overflow-hidden transition-sidebar lg:sticky lg:top-0 lg:block lg:h-dvh lg:shrink-0 lg:self-start",
-            showDesktopSidebar ? "lg:w-[318px]" : "lg:w-0",
+            showDesktopSidebar ? "lg:w-[var(--workspace-sidebar-width)]" : "lg:w-0",
           )}
         >
-          <div className="h-full w-[318px] overflow-hidden rounded-l-[1.95rem] border-r border-border/70">
+          <div className="h-full w-[var(--workspace-sidebar-width)] overflow-hidden rounded-l-[1.95rem] border-r border-border/70">
             {sidebar}
           </div>
         </aside>

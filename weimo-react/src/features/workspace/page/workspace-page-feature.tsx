@@ -15,7 +15,7 @@ function WorkspaceLoadingSkeleton() {
   return (
     <main className="page-shell-frame-tight box-border min-h-dvh">
       <div className="page-shell flex min-h-dvh rounded-[2rem] border border-border/70 bg-panel/88 shadow-soft backdrop-blur lg:items-start">
-        <div className="hidden lg:sticky lg:top-0 lg:block lg:h-dvh lg:w-[318px] lg:shrink-0 lg:self-start">
+        <div className="hidden lg:sticky lg:top-0 lg:block lg:h-dvh lg:w-[var(--workspace-sidebar-width)] lg:shrink-0 lg:self-start">
           <div className="h-full overflow-hidden rounded-l-[1.95rem] border-r border-border/70">
             <Skeleton className="h-full w-full rounded-none" />
           </div>

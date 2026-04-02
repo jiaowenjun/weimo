@@ -10,6 +10,11 @@ export interface HeatmapMonthLabel {
   columnIndex: number;
 }
 
+function parseHeatmapDateParts(date: string) {
+  const [, month, day] = date.split("-").map(Number);
+  return { month, day };
+}
+
 function startOfIsoWeek(date: Date) {
   const current = new Date(date);
   const day = current.getDay();
@@ -26,7 +31,7 @@ function endOfIsoWeek(date: Date) {
   return current;
 }
 
-function formatDate(input: Date) {
+export function formatHeatmapDateKey(input: Date) {
   const year = input.getFullYear();
   const month = String(input.getMonth() + 1).padStart(2, "0");
   const day = String(input.getDate()).padStart(2, "0");
@@ -34,7 +39,7 @@ function formatDate(input: Date) {
 }
 
 function formatDateInt(input: Date) {
-  return Number(formatDate(input).replaceAll("-", ""));
+  return Number(formatHeatmapDateKey(input).replaceAll("-", ""));
 }
 
 export function buildHeatmapDays(data: DailyNoteCount, totalDays = 84) {
@@ -50,7 +55,7 @@ export function buildHeatmapDays(data: DailyNoteCount, totalDays = 84) {
   const cursor = new Date(start);
   while (cursor <= end) {
     result.push({
-      date: formatDate(cursor),
+      date: formatHeatmapDateKey(cursor),
       count: map.get(formatDateInt(cursor)) ?? 0,
     });
     cursor.setDate(cursor.getDate() + 1);
@@ -64,11 +69,12 @@ export function buildHeatmapMonthLabels(cells: HeatmapCell[]) {
 
   for (let index = 0; index < cells.length; index += 7) {
     const column = cells.slice(index, index + 7);
-    const monthStart = column.find((cell) => new Date(cell.date).getDate() === 1);
+    const monthStart = column.find((cell) => parseHeatmapDateParts(cell.date).day === 1);
 
     if (monthStart) {
+      const { month } = parseHeatmapDateParts(monthStart.date);
       labels.push({
-        name: `${new Date(monthStart.date).getMonth() + 1}月`,
+        name: `${month}月`,
         columnIndex: index / 7,
       });
     }

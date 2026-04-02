@@ -16,7 +16,9 @@ import type { TagTree } from "@/features/workspace/model/workspace.types";
 import { useWorkspaceFilterStore } from "@/features/workspace/store/filter.store";
 import { collapsePreset } from "@/shared/motion/presets";
 import { containsTagInTree, resolveTagLabel } from "@/features/workspace/tags/lib/tag-tree";
+import { tagInlineControlClassName } from "@/features/workspace/tags/components/tag-item-styles";
 import { TagRow } from "@/features/workspace/tags/components/tag-row";
+import { cn } from "@/infra/utils/cn";
 
 interface TagTreeNodeProps {
   node: TagTree;
@@ -66,7 +68,10 @@ export function TagTreeNodeItem({
                 type="button"
                 size="icon"
                 variant="ghost"
-                className={smallIconButtonVariants()}
+                className={cn(
+                  smallIconButtonVariants(),
+                  tagInlineControlClassName,
+                )}
                 aria-label={`打开标签 ${label} 的菜单`}
                 onClick={(event) => event.stopPropagation()}
               >

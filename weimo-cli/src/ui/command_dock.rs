@@ -141,13 +141,13 @@ fn exit_hint(app: &App) -> Option<String> {
 
 fn editor_exit_hint(app: &App) -> String {
     match app.state.editor.vim.mode() {
-        ratatui_vi::ViMode::Normal => format!(
+        crate::tui::ratatui_vi::ViMode::Normal => format!(
             "{} 退出",
             app.config.keymap.screen.editor.exit_editor_normal.display()
         ),
-        ratatui_vi::ViMode::Insert => "Esc 退出插入".to_string(),
-        ratatui_vi::ViMode::Cmdline => "Esc 退出命令模式".to_string(),
-        ratatui_vi::ViMode::VisualLine | ratatui_vi::ViMode::VisualChar => {
+        crate::tui::ratatui_vi::ViMode::Insert => "Esc 退出插入".to_string(),
+        crate::tui::ratatui_vi::ViMode::Cmdline => "Esc 退出命令模式".to_string(),
+        crate::tui::ratatui_vi::ViMode::VisualLine | crate::tui::ratatui_vi::ViMode::VisualChar => {
             "Esc 退出可视".to_string()
         }
     }
@@ -174,7 +174,7 @@ fn nav_hint(app: &App) -> Option<String> {
             Screen::Workspace => {
                 if app.editor_visible() {
                     match app.state.editor.vim.mode() {
-                        ratatui_vi::ViMode::Normal => labeled_keys(
+                        crate::tui::ratatui_vi::ViMode::Normal => labeled_keys(
                             [
                                 Some("h".to_string()),
                                 Some("j".to_string()),
@@ -183,7 +183,7 @@ fn nav_hint(app: &App) -> Option<String> {
                             ],
                             "移动光标",
                         ),
-                        ratatui_vi::ViMode::VisualLine | ratatui_vi::ViMode::VisualChar => {
+                        crate::tui::ratatui_vi::ViMode::VisualLine | crate::tui::ratatui_vi::ViMode::VisualChar => {
                             labeled_keys(
                                 [
                                     Some("h".to_string()),
@@ -194,7 +194,7 @@ fn nav_hint(app: &App) -> Option<String> {
                                 "调整选区",
                             )
                         }
-                        ratatui_vi::ViMode::Insert | ratatui_vi::ViMode::Cmdline => None,
+                        crate::tui::ratatui_vi::ViMode::Insert | crate::tui::ratatui_vi::ViMode::Cmdline => None,
                     }
                 } else if app.preview_focus_active() {
                     labeled_keys(
@@ -401,7 +401,7 @@ mod tests {
         let mut app = app_for_test();
         app.state.global.screen = Screen::Workspace;
         app.state.editor.presentation = EditorPresentation::Overlay;
-        app.state.editor.vim = ratatui_vi::ViEditor::from_text("hello\nworld");
+        app.state.editor.vim = crate::tui::ratatui_vi::ViEditor::from_text("hello\nworld");
         let _ = app
             .state
             .editor

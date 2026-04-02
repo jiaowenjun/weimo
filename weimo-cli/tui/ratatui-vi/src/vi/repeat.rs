@@ -1,11 +1,11 @@
-use crate::command::Command;
-use crate::operator::Operator;
+use crate::tui::ratatui_vi::command::Command;
+use crate::tui::ratatui_vi::operator::Operator;
 
 use super::ViEditor;
 use super::session::ChangeRecord;
 
 impl ViEditor {
-    pub(in crate::vi) fn repeat_last_change(&mut self, count: u16) {
+    pub(in crate::tui::ratatui_vi::vi) fn repeat_last_change(&mut self, count: u16) {
         let Some(change) = self.session.last_change.clone() else {
             return;
         };

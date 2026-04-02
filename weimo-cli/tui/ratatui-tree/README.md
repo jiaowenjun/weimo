@@ -94,17 +94,14 @@
 - `TreeWidget` 不保存状态，所有交互都应通过 `TreeState` 驱动
 - 搜索模式不会直接打乱当前树的展开状态；只有在确认搜索结果后，才会展开到目标节点并选中它
 
-## 安装
+## 集成方式
 
-```toml
-[dependencies]
-ratatui-tree = { path = "../ratatui-tree" }
-```
+该目录现在作为 `weimo-cli` 的内部模块维护，通过 `weimo-cli/src/tui/mod.rs` 接入。
 
 ## 最小示例
 
 ```rust
-use ratatui_tree::{TreeNode, TreeState, TreeWidget};
+use crate::tui::ratatui_tree::{TreeNode, TreeState, TreeWidget};
 
 fn init() -> TreeState<&'static str, ()> {
     let tree = TreeNode::new("root", "Root", ()).children(vec![

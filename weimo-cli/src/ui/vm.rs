@@ -4,7 +4,7 @@ use std::time::Instant;
 use crate::app::{App, AppState, Confirm, Focus, MarkdownHighlighter, MemoListEntry, Overlay};
 use crate::application::StatusMessage;
 use crate::domain::tag_completion::{self, TagCompletionSession};
-use ratatui_vi::{CursorBlink, ViEditor, ViMode};
+use crate::tui::ratatui_vi::{CursorBlink, ViEditor, ViMode};
 
 pub struct LoginVm<'a> {
     pub username: &'a str,
@@ -208,7 +208,7 @@ mod tests {
     use crate::config;
     use crate::model::TreeMeta;
     use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-    use ratatui_vi::ViMode;
+    use crate::tui::ratatui_vi::ViMode;
     use url::Url;
 
     use super::*;
@@ -364,7 +364,7 @@ mod tests {
         app.state.global.screen = Screen::Workspace;
         app.state.editor.presentation = crate::app::EditorPresentation::Overlay;
         app.state.main.tag_meta = Some(sample_tag_meta());
-        app.state.editor.vim = ratatui_vi::ViEditor::from_text("#do");
+        app.state.editor.vim = crate::tui::ratatui_vi::ViEditor::from_text("#do");
         let _ = app
             .state
             .editor

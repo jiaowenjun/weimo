@@ -95,7 +95,7 @@ mod tests {
     };
 
     use super::{SourceHighlightHook, spans_from_text};
-    use crate::ratatui::{StylePatch, StyledSpan};
+    use crate::tui::ratatui_vi::ratatui::{StylePatch, StyledSpan};
 
     #[test]
     fn spans_from_text_tracks_utf8_byte_offsets_and_filters_default_style() {

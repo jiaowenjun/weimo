@@ -17,7 +17,7 @@ struct SyntectSupport {
 
 #[cfg(feature = "fenced-code-highlight")]
 static SYNTECT_SUPPORT: LazyLock<SyntectSupport> = LazyLock::new(|| {
-    let cfg = crate::config::config_toml();
+    let cfg = crate::tui::ratatui_md::config::config_toml();
     let syntax_set = SyntaxSet::load_defaults_newlines();
     let theme_set = ThemeSet::load_defaults();
 
@@ -44,7 +44,7 @@ static SYNTECT_SUPPORT: LazyLock<SyntectSupport> = LazyLock::new(|| {
 
 #[cfg(feature = "fenced-code-highlight")]
 static LANGUAGE_ALIAS: LazyLock<BTreeMap<String, String>> = LazyLock::new(|| {
-    let cfg = crate::config::config_toml();
+    let cfg = crate::tui::ratatui_md::config::config_toml();
     let mut map: BTreeMap<String, String> = BTreeMap::new();
     map.insert("rs".to_owned(), "rust".to_owned());
     map.insert("py".to_owned(), "python".to_owned());

@@ -1,6 +1,6 @@
-use crate::command::Command;
-use crate::range::RangeSpec;
-use crate::search::search_next;
+use crate::tui::ratatui_vi::command::Command;
+use crate::tui::ratatui_vi::range::RangeSpec;
+use crate::tui::ratatui_vi::search::search_next;
 
 use super::{ViEditor, ViEffect, ViMode};
 

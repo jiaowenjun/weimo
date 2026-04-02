@@ -5,7 +5,7 @@ use ratatui::{
     text::{Line, Span, Text},
     widgets::{Clear, Paragraph, Wrap},
 };
-use ratatui_command_palette::PaletteState;
+use crate::tui::ratatui_command_palette::PaletteState;
 use unicode_width::UnicodeWidthStr;
 
 use super::chrome;

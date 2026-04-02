@@ -2,15 +2,15 @@ use std::ops::Range;
 
 use pulldown_cmark::{Event, Options as ParseOptions, Tag, TagEnd};
 
-use crate::style::patch::{StylePatch, StyledSpan};
-use crate::style::sheet::SourceStyleSheet;
+use crate::tui::ratatui_md::style::patch::{StylePatch, StyledSpan};
+use crate::tui::ratatui_md::style::sheet::SourceStyleSheet;
 
-use crate::highlight::code::CodeHighlighter;
+use crate::tui::ratatui_md::highlight::code::CodeHighlighter;
 
 mod apply;
 mod code_block;
 
-use crate::core::line_layout::{compute_line_layout, line_index_for_offset};
+use crate::tui::ratatui_md::core::line_layout::{compute_line_layout, line_index_for_offset};
 use apply::{
     apply_footnote_definition_label, apply_range, apply_whole_line, apply_whole_lines_for_range,
 };
@@ -48,7 +48,7 @@ pub struct ParsedMarkdownHighlighter<S: SourceStyleSheet> {
 
 impl<S: SourceStyleSheet> ParsedMarkdownHighlighter<S> {
     pub fn styled(styles: S) -> Self {
-        let parse_options = crate::options::default_parse_options();
+        let parse_options = crate::tui::ratatui_md::options::default_parse_options();
         Self {
             revision: 0,
             cached: Vec::new(),
@@ -63,7 +63,7 @@ impl<S: SourceStyleSheet> ParsedMarkdownHighlighter<S> {
     }
 
     pub fn update(&mut self, revision: u64, markdown: &str) {
-        let events = crate::core::parse::parse_events(markdown, self.parse_options);
+        let events = crate::tui::ratatui_md::core::parse::parse_events(markdown, self.parse_options);
         self.update_from_events(revision, markdown, &events);
     }
 
@@ -821,7 +821,7 @@ fn find_tag_ranges(source: &str, range: Range<usize>) -> Vec<Range<usize>> {
             break;
         };
         let hash = scan + rel_hash;
-        if !crate::core::tag::is_valid_tag_boundary(source, hash) {
+        if !crate::tui::ratatui_md::core::tag::is_valid_tag_boundary(source, hash) {
             scan = hash + 1;
             continue;
         }
@@ -860,7 +860,7 @@ fn parse_tag_end(source: &str, hash_byte_index: usize, hard_end: usize) -> Optio
                 current_len = 0;
                 i += c.len_utf8();
             }
-            c if crate::core::tag::is_tag_char(c) => {
+            c if crate::tui::ratatui_md::core::tag::is_tag_char(c) => {
                 current_len += 1;
                 i += c.len_utf8();
             }
@@ -899,19 +899,19 @@ fn is_setext_underline_line(source: &str, line_start: usize, line_end: usize) ->
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::style::sheet::{RenderStyleSheet, SourceStyleSheet};
+    use crate::tui::ratatui_md::style::sheet::{RenderStyleSheet, SourceStyleSheet};
     use ratatui::style::{Color, Style};
 
     #[test]
     fn update_from_events_matches_update() {
-        let styles = crate::style::sheet::DefaultStyleSheet;
-        let parse_options = crate::options::default_parse_options();
+        let styles = crate::tui::ratatui_md::style::sheet::DefaultStyleSheet;
+        let parse_options = crate::tui::ratatui_md::options::default_parse_options();
         let md = "# H1\n\nsee [a](url) and `code`\n";
 
         let mut a = ParsedMarkdownHighlighter::styled(styles).with_parse_options(parse_options);
         a.update(1, md);
 
-        let parsed = crate::core::parsed::ParsedMarkdown::new(md, parse_options);
+        let parsed = crate::tui::ratatui_md::core::parsed::ParsedMarkdown::new(md, parse_options);
         let mut b = ParsedMarkdownHighlighter::styled(styles).with_parse_options(parse_options);
         b.update_from_events(1, md, parsed.events());
 
@@ -950,10 +950,10 @@ mod tests {
         impl SourceStyleSheet for TestStyleSheet {}
 
         let styles = TestStyleSheet;
-        let parse_options = crate::options::default_parse_options();
+        let parse_options = crate::tui::ratatui_md::options::default_parse_options();
         let md = "```txt\nx\n```\n";
 
-        let parsed = crate::core::parsed::ParsedMarkdown::new(md, parse_options);
+        let parsed = crate::tui::ratatui_md::core::parsed::ParsedMarkdown::new(md, parse_options);
         let mut h = ParsedMarkdownHighlighter::styled(styles).with_parse_options(parse_options);
         h.update_from_events(1, md, parsed.events());
 
@@ -968,7 +968,7 @@ mod tests {
             }]
         );
 
-        if crate::highlight::code::CodeHighlighter::supports_highlight() {
+        if crate::tui::ratatui_md::highlight::code::CodeHighlighter::supports_highlight() {
             let spans = h.spans_for_line(1);
             assert!(!spans.is_empty());
             assert_eq!(spans.first().unwrap().start_byte, 0);
@@ -997,11 +997,11 @@ mod tests {
 
     #[test]
     fn highlights_inline_emphasis_and_strong_text_only() {
-        let styles = crate::style::sheet::DefaultStyleSheet;
-        let parse_options = crate::options::default_parse_options();
+        let styles = crate::tui::ratatui_md::style::sheet::DefaultStyleSheet;
+        let parse_options = crate::tui::ratatui_md::options::default_parse_options();
         let md = "*it* **B**\n";
 
-        let parsed = crate::core::parsed::ParsedMarkdown::new(md, parse_options);
+        let parsed = crate::tui::ratatui_md::core::parsed::ParsedMarkdown::new(md, parse_options);
         let mut h = ParsedMarkdownHighlighter::styled(styles).with_parse_options(parse_options);
         h.update_from_events(1, md, parsed.events());
 
@@ -1022,11 +1022,11 @@ mod tests {
 
     #[test]
     fn emphasis_does_not_apply_to_inline_code() {
-        let styles = crate::style::sheet::DefaultStyleSheet;
-        let parse_options = crate::options::default_parse_options();
+        let styles = crate::tui::ratatui_md::style::sheet::DefaultStyleSheet;
+        let parse_options = crate::tui::ratatui_md::options::default_parse_options();
         let md = "*`x`*\n";
 
-        let parsed = crate::core::parsed::ParsedMarkdown::new(md, parse_options);
+        let parsed = crate::tui::ratatui_md::core::parsed::ParsedMarkdown::new(md, parse_options);
         let mut h = ParsedMarkdownHighlighter::styled(styles).with_parse_options(parse_options);
         h.update_from_events(1, md, parsed.events());
 
@@ -1043,11 +1043,11 @@ mod tests {
 
     #[test]
     fn highlights_definition_list_term() {
-        let styles = crate::style::sheet::DefaultStyleSheet;
-        let parse_options = crate::options::default_parse_options();
+        let styles = crate::tui::ratatui_md::style::sheet::DefaultStyleSheet;
+        let parse_options = crate::tui::ratatui_md::options::default_parse_options();
         let md = "Term\n: def\n";
 
-        let parsed = crate::core::parsed::ParsedMarkdown::new(md, parse_options);
+        let parsed = crate::tui::ratatui_md::core::parsed::ParsedMarkdown::new(md, parse_options);
         let mut h = ParsedMarkdownHighlighter::styled(styles).with_parse_options(parse_options);
         h.update_from_events(1, md, parsed.events());
 
@@ -1061,11 +1061,11 @@ mod tests {
 
     #[test]
     fn highlights_footnote_reference_and_definition_label() {
-        let styles = crate::style::sheet::DefaultStyleSheet;
-        let parse_options = crate::options::default_parse_options();
+        let styles = crate::tui::ratatui_md::style::sheet::DefaultStyleSheet;
+        let parse_options = crate::tui::ratatui_md::options::default_parse_options();
         let md = "x[^a]y\n\n[^a]: def\n";
 
-        let parsed = crate::core::parsed::ParsedMarkdown::new(md, parse_options);
+        let parsed = crate::tui::ratatui_md::core::parsed::ParsedMarkdown::new(md, parse_options);
         let mut h = ParsedMarkdownHighlighter::styled(styles).with_parse_options(parse_options);
         h.update_from_events(1, md, parsed.events());
 
@@ -1114,10 +1114,10 @@ mod tests {
         impl SourceStyleSheet for TestStyleSheet {}
 
         let styles = TestStyleSheet;
-        let parse_options = crate::options::default_parse_options();
+        let parse_options = crate::tui::ratatui_md::options::default_parse_options();
         let md = "[a](url)\n";
 
-        let parsed = crate::core::parsed::ParsedMarkdown::new(md, parse_options);
+        let parsed = crate::tui::ratatui_md::core::parsed::ParsedMarkdown::new(md, parse_options);
         let mut h = ParsedMarkdownHighlighter::styled(styles).with_parse_options(parse_options);
         h.update_from_events(1, md, parsed.events());
 

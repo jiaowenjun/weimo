@@ -8,8 +8,8 @@ use ratatui::{
     },
 };
 
-use crate::layout::palette_rect;
-use crate::state::{Command, PaletteState};
+use crate::tui::ratatui_command_palette::layout::palette_rect;
+use crate::tui::ratatui_command_palette::state::{Command, PaletteState};
 
 pub struct CommandPalette;
 

@@ -11,18 +11,15 @@
   - `.expand(top, bottom, left, right)`
   - 实现 `Widget`
 
-## 安装
+## 集成方式
 
-```toml
-[dependencies]
-ratatui-expanded-clear = { path = "../ratatui-expanded-clear" }
-```
+该目录现在作为 `weimo-cli` 的内部模块维护，通过 `weimo-cli/src/tui/mod.rs` 接入。
 
 ## 最小示例
 
 ```rust
+use crate::tui::ratatui_expanded_clear::ExpandedClear;
 use ratatui::{layout::Rect, widgets::Block};
-use ratatui_expanded_clear::ExpandedClear;
 
 fn render(area: Rect, bounds: Rect) -> ExpandedClear<Block<'static>> {
     ExpandedClear::new(Block::default())

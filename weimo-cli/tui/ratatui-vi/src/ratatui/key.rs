@@ -1,4 +1,4 @@
-use crate::vi::{Modifiers, ViKey, ViKeyCode};
+use crate::tui::ratatui_vi::vi::{Modifiers, ViKey, ViKeyCode};
 
 impl From<crossterm::event::KeyEvent> for ViKey {
     fn from(value: crossterm::event::KeyEvent) -> Self {

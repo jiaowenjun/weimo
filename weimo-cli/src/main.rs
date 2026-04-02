@@ -14,7 +14,7 @@ use ratatui::{
     backend::CrosstermBackend,
     layout::{Constraint, Direction, Layout},
 };
-use ratatui_vi::ViMode;
+use crate::tui::ratatui_vi::ViMode;
 use tokio::sync::mpsc;
 
 mod api;
@@ -25,6 +25,7 @@ mod domain;
 mod keymap;
 mod model;
 mod persist;
+mod tui;
 mod ui;
 
 use app::{App, EditorPresentation};

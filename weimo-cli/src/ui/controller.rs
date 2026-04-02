@@ -102,7 +102,7 @@ fn handle_tag_picker_key(app: &mut App, key: KeyEvent) -> anyhow::Result<()> {
     let Some(ev) = app.ui.main.tag_state.handle_default_key(key) else {
         return Ok(());
     };
-    if matches!(ev, ratatui_tree::TreeEvent::Activated { .. }) {
+    if matches!(ev, crate::tui::ratatui_tree::TreeEvent::Activated { .. }) {
         app.dispatch([Action::ActivateSelectedTag])?;
     }
     Ok(())

@@ -1,12 +1,12 @@
 use std::time::Instant;
 
-use crate::command::{CmdlineKind, Command, InsertStart};
-use crate::core::{EditInput, TextBuffer};
-use crate::parser::{InputState, LastFind};
-use crate::range::RangeSpec;
-use crate::register::RegisterFile;
-use crate::search::SearchState;
-use crate::selection::CursorPos;
+use crate::tui::ratatui_vi::command::{CmdlineKind, Command, InsertStart};
+use crate::tui::ratatui_vi::core::{EditInput, TextBuffer};
+use crate::tui::ratatui_vi::parser::{InputState, LastFind};
+use crate::tui::ratatui_vi::range::RangeSpec;
+use crate::tui::ratatui_vi::register::RegisterFile;
+use crate::tui::ratatui_vi::search::SearchState;
+use crate::tui::ratatui_vi::selection::CursorPos;
 
 use super::ViMode;
 

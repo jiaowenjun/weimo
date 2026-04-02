@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::vi::{Modifiers, ViKey, ViKeyCode};
+use crate::tui::ratatui_vi::vi::{Modifiers, ViKey, ViKeyCode};
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Config {

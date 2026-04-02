@@ -1034,7 +1034,7 @@ fn editor_esc_does_not_exit_only_switches_mode() {
 
     assert_eq!(app.state.global.screen, Screen::Workspace);
     assert_eq!(app.state.editor.presentation, EditorPresentation::Overlay);
-    assert_eq!(app.state.editor.vim.mode(), ratatui_vi::ViMode::Normal);
+    assert_eq!(app.state.editor.vim.mode(), crate::tui::ratatui_vi::ViMode::Normal);
     assert!(!app.state.global.overlays.has_confirm());
 }
 
@@ -1060,7 +1060,7 @@ fn editor_esc_in_normal_opens_discard_confirm_when_dirty() {
     app.on_key(key(KeyCode::Char('x'))).unwrap();
     app.on_key(key(KeyCode::Esc)).unwrap();
     assert!(app.state.editor.vim.dirty());
-    assert_eq!(app.state.editor.vim.mode(), ratatui_vi::ViMode::Normal);
+    assert_eq!(app.state.editor.vim.mode(), crate::tui::ratatui_vi::ViMode::Normal);
 
     app.on_key(key(KeyCode::Esc)).unwrap();
 
@@ -1176,7 +1176,7 @@ fn editor_o_inserts_line_below_and_enters_insert() {
 
     assert_eq!(app.state.editor.vim.buffer().text(), "a\n\nc");
     assert_eq!(app.state.editor.vim.buffer().cursor(), (1, 0));
-    assert_eq!(app.state.editor.vim.mode(), ratatui_vi::ViMode::Insert);
+    assert_eq!(app.state.editor.vim.mode(), crate::tui::ratatui_vi::ViMode::Insert);
     assert!(app.state.editor.vim.dirty());
 }
 
@@ -1247,7 +1247,7 @@ fn editor_command_save_from_insert_does_not_insert_cmdline() {
     app.state.editor.vim = ViEditor::from_text("hello");
 
     app.on_key(key(KeyCode::Char('i'))).unwrap();
-    assert_eq!(app.state.editor.vim.mode(), ratatui_vi::ViMode::Insert);
+    assert_eq!(app.state.editor.vim.mode(), crate::tui::ratatui_vi::ViMode::Insert);
     assert!(!app.state.editor.vim.dirty());
 
     let actions = crate::app::command::run_command("editor_save", &app.state);
@@ -1272,7 +1272,7 @@ fn editor_command_save_quit_from_insert_does_not_insert_cmdline() {
     app.state.editor.vim = ViEditor::from_text("hello");
 
     app.on_key(key(KeyCode::Char('i'))).unwrap();
-    assert_eq!(app.state.editor.vim.mode(), ratatui_vi::ViMode::Insert);
+    assert_eq!(app.state.editor.vim.mode(), crate::tui::ratatui_vi::ViMode::Insert);
     assert!(!app.state.editor.vim.dirty());
 
     let actions = crate::app::command::run_command("editor_save_quit", &app.state);
@@ -1297,7 +1297,7 @@ fn editor_command_quit_from_insert_exits_when_not_dirty() {
     app.state.editor.vim = ViEditor::from_text("hello");
 
     app.on_key(key(KeyCode::Char('i'))).unwrap();
-    assert_eq!(app.state.editor.vim.mode(), ratatui_vi::ViMode::Insert);
+    assert_eq!(app.state.editor.vim.mode(), crate::tui::ratatui_vi::ViMode::Insert);
     assert!(!app.state.editor.vim.dirty());
 
     let actions = crate::app::command::run_command("editor_quit", &app.state);
@@ -1315,7 +1315,7 @@ fn editor_insert_mode_inserts_question_mark_and_ctrl_h_opens_help() {
     app.state.editor.vim = ViEditor::from_text("hello");
 
     app.on_key(key(KeyCode::Char('A'))).unwrap();
-    assert_eq!(app.state.editor.vim.mode(), ratatui_vi::ViMode::Insert);
+    assert_eq!(app.state.editor.vim.mode(), crate::tui::ratatui_vi::ViMode::Insert);
 
     app.on_key(key(KeyCode::Char('?'))).unwrap();
     assert_eq!(app.state.editor.vim.buffer().text(), "hello?");

@@ -1,8 +1,8 @@
 use ratatui::style::Style;
 use ratatui::text::Span;
 
-use crate::core::ir::Inline;
-use crate::style::sheet::RenderStyleSheet;
+use crate::tui::ratatui_md::core::ir::Inline;
+use crate::tui::ratatui_md::style::sheet::RenderStyleSheet;
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum InlineBreakMode {
@@ -91,16 +91,16 @@ fn render_inline<'a, S, Sink>(
             InlineBreakMode::Normal { .. } => sink.hard_break(),
         },
         Inline::Emphasis(children) => {
-            crate::style::stack::with_patched(inline_styles, styles.emphasis(), |inline_styles| {
+            crate::tui::ratatui_md::style::stack::with_patched(inline_styles, styles.emphasis(), |inline_styles| {
                 render_inlines(sink, styles, inline_styles, children, policy);
             })
         }
         Inline::Strong(children) => {
-            crate::style::stack::with_patched(inline_styles, styles.strong(), |inline_styles| {
+            crate::tui::ratatui_md::style::stack::with_patched(inline_styles, styles.strong(), |inline_styles| {
                 render_inlines(sink, styles, inline_styles, children, policy);
             })
         }
-        Inline::Strikethrough(children) => crate::style::stack::with_patched(
+        Inline::Strikethrough(children) => crate::tui::ratatui_md::style::stack::with_patched(
             inline_styles,
             styles.strikethrough(),
             |inline_styles| {
@@ -108,12 +108,12 @@ fn render_inline<'a, S, Sink>(
             },
         ),
         Inline::Subscript(children) => {
-            crate::style::stack::with_patched(inline_styles, styles.sub_sup(), |inline_styles| {
+            crate::tui::ratatui_md::style::stack::with_patched(inline_styles, styles.sub_sup(), |inline_styles| {
                 render_inlines(sink, styles, inline_styles, children, policy);
             })
         }
         Inline::Superscript(children) => {
-            crate::style::stack::with_patched(inline_styles, styles.sub_sup(), |inline_styles| {
+            crate::tui::ratatui_md::style::stack::with_patched(inline_styles, styles.sub_sup(), |inline_styles| {
                 render_inlines(sink, styles, inline_styles, children, policy);
             })
         }

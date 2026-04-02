@@ -6,7 +6,7 @@ use ratatui::{
 };
 
 use ratatui::widgets::ListState;
-use ratatui_tree::{TreeState, TreeWidget};
+use crate::tui::ratatui_tree::{TreeState, TreeWidget};
 
 use crate::app::{Focus, MemoListEntry};
 use crate::config::UiConfig;

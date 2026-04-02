@@ -2,7 +2,7 @@
 
 `weimo-cli` 是 Weimo 的终端客户端，通过 HTTP 调用 [`weimo-server`](../weimo-server/README.md)，提供登录、注册、工作台浏览、Markdown 预览和 Vim 风格编辑。
 
-与 CLI 强相关的 `ratatui` 组件库现已收敛在 [`tui/`](./tui/) 目录下，作为 `weimo-cli` 内部维护的复用子模块。
+与 CLI 强相关的 `ratatui` 组件现已收敛在 [`tui/`](./tui/) 目录下，通过 [`src/tui/mod.rs`](./src/tui/mod.rs) 编译为 `weimo-cli` 内部模块，不再单独作为 Cargo 项目维护。
 
 ## 当前能力
 

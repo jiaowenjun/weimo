@@ -4,15 +4,15 @@ use ratatui::text::Line;
 #[derive(Debug, Clone)]
 pub(crate) struct SourceHighlighter {
     inner:
-        crate::highlight::parsed::ParsedMarkdownHighlighter<crate::style::sheet::DefaultStyleSheet>,
+        crate::tui::ratatui_md::highlight::parsed::ParsedMarkdownHighlighter<crate::tui::ratatui_md::style::sheet::DefaultStyleSheet>,
 }
 
 impl SourceHighlighter {
     pub(crate) fn new() -> Self {
-        let parse_options = crate::options::parse_options_from_config(crate::config::config_toml());
+        let parse_options = crate::tui::ratatui_md::options::parse_options_from_config(crate::tui::ratatui_md::config::config_toml());
         Self {
-            inner: crate::highlight::parsed::ParsedMarkdownHighlighter::styled(
-                crate::style::sheet::DefaultStyleSheet,
+            inner: crate::tui::ratatui_md::highlight::parsed::ParsedMarkdownHighlighter::styled(
+                crate::tui::ratatui_md::style::sheet::DefaultStyleSheet,
             )
             .with_parse_options(parse_options),
         }
@@ -29,7 +29,7 @@ impl SourceHighlighter {
         base: Style,
     ) -> Line<'a> {
         let spans = self.inner.spans_for_line(line_idx);
-        crate::style::apply::apply_to_str(line, spans, base)
+        crate::tui::ratatui_md::style::apply::apply_to_str(line, spans, base)
     }
 }
 

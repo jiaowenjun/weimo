@@ -2,7 +2,7 @@ use std::ops::Range;
 
 use pulldown_cmark::{Alignment, CodeBlockKind, CowStr, Event, Tag, TagEnd};
 
-use crate::style::sheet::RenderStyleSheet;
+use crate::tui::ratatui_md::style::sheet::RenderStyleSheet;
 
 use super::{Block, DefinitionListItem, Document, Inline, ListItem, TableCell, TableRow};
 

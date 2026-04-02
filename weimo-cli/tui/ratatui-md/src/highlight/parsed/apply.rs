@@ -1,6 +1,6 @@
-use crate::style::patch::{StylePatch, StyledSpan};
+use crate::tui::ratatui_md::style::patch::{StylePatch, StyledSpan};
 
-use crate::core::line_layout::line_index_for_offset;
+use crate::tui::ratatui_md::core::line_layout::line_index_for_offset;
 
 pub(super) fn apply_footnote_definition_label(
     cached: &mut [Vec<StyledSpan>],

@@ -1,6 +1,6 @@
 use super::ViEditor;
 
-use crate::core::TextBuffer;
+use crate::tui::ratatui_vi::core::TextBuffer;
 
 impl ViEditor {
     pub(super) fn commit_snapshot(&mut self, snapshot: TextBuffer) {

@@ -1,5 +1,5 @@
-use crate::selection::{CursorPos, Selection};
-use crate::util::utf8::{
+use crate::tui::ratatui_vi::selection::{CursorPos, Selection};
+use crate::tui::ratatui_vi::util::utf8::{
     byte_index_at_char, clamp_to_char_boundary, next_char_boundary, prev_char_boundary,
 };
 

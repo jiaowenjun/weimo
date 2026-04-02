@@ -1,4 +1,4 @@
-use crate::style::patch::StyledSpan;
+use crate::tui::ratatui_md::style::patch::StyledSpan;
 
 #[derive(Default)]
 pub(crate) struct CodeHighlighter {
@@ -29,7 +29,7 @@ impl CodeHighlighter {
 
             #[instrument(level = "trace", skip(this))]
             fn start_inner(this: &mut CodeHighlighter, lang_token: &str) {
-                if let Some(highlighter) = crate::syntect_support::highlighter_for_token(lang_token)
+                if let Some(highlighter) = crate::tui::ratatui_md::syntect_support::highlighter_for_token(lang_token)
                 {
                     debug!("Starting code block with syntax: {:?}", lang_token);
                     this.highlighter = Some(highlighter);
@@ -60,7 +60,7 @@ impl CodeHighlighter {
             let Some(highlighter) = &mut self.highlighter else {
                 return Vec::new();
             };
-            crate::highlight::syntect_spans::syntect_highlight_line_to_spans(highlighter, line)
+            crate::tui::ratatui_md::highlight::syntect_spans::syntect_highlight_line_to_spans(highlighter, line)
         }
         #[cfg(not(feature = "fenced-code-highlight"))]
         {

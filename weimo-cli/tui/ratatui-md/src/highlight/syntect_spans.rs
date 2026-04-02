@@ -1,7 +1,7 @@
 use ratatui::style::{Color, Modifier};
 use syntect::{easy::HighlightLines, highlighting::FontStyle};
 
-use crate::style::patch::{StylePatch, StyledSpan};
+use crate::tui::ratatui_md::style::patch::{StylePatch, StyledSpan};
 
 pub(crate) fn syntect_style_to_patch(style: syntect::highlighting::Style) -> StylePatch {
     let fg = style.foreground;
@@ -27,7 +27,7 @@ pub(crate) fn syntect_highlight_line_to_spans(
     highlighter: &mut HighlightLines<'_>,
     line: &str,
 ) -> Vec<StyledSpan> {
-    let Ok(regions) = highlighter.highlight_line(line, crate::syntect_support::syntax_set()) else {
+    let Ok(regions) = highlighter.highlight_line(line, crate::tui::ratatui_md::syntect_support::syntax_set()) else {
         return Vec::new();
     };
     let mut out = Vec::new();

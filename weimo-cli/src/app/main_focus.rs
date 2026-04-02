@@ -47,7 +47,7 @@ impl App {
             let Some(ev) = self.ui.main.tag_state.handle_default_key(key) else {
                 return Ok(());
             };
-            if matches!(ev, ratatui_tree::TreeEvent::Activated { .. }) {
+            if matches!(ev, crate::tui::ratatui_tree::TreeEvent::Activated { .. }) {
                 self.select_tag()?;
                 self.focus_memo_list();
             }
@@ -63,7 +63,7 @@ impl App {
         let Some(ev) = self.ui.main.tag_state.handle_default_key(key) else {
             return Ok(());
         };
-        if matches!(ev, ratatui_tree::TreeEvent::Activated { .. }) {
+        if matches!(ev, crate::tui::ratatui_tree::TreeEvent::Activated { .. }) {
             self.select_tag()?;
             self.focus_memo_list();
         }

@@ -1,4 +1,4 @@
-use crate::util::utf8::{
+use crate::tui::ratatui_vi::util::utf8::{
     byte_index_at_char, char_at, clamp_to_char_boundary, next_char_boundary, prev_char_boundary,
 };
 

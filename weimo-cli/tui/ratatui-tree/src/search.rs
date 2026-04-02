@@ -1,6 +1,6 @@
 use pinyin::ToPinyin;
 
-use crate::model::TreeNode;
+use crate::tui::ratatui_tree::model::TreeNode;
 
 #[derive(Debug, Clone)]
 pub(crate) struct SearchEntry<Id> {

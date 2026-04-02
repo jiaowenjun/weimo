@@ -4,7 +4,7 @@ use ratatui::{
     text::{Line, Span},
     widgets::{Clear, Padding, Paragraph},
 };
-use ratatui_expanded_clear::ExpandedClear;
+use crate::tui::ratatui_expanded_clear::ExpandedClear;
 
 use crate::config::UiConfig;
 
@@ -13,7 +13,7 @@ use super::shared::centered_rect;
 
 pub(crate) fn draw_tag_picker(
     f: &mut Frame<'_>,
-    tag_state: &mut ratatui_tree::TreeState<String, ()>,
+    tag_state: &mut crate::tui::ratatui_tree::TreeState<String, ()>,
     ui: &UiConfig,
     focused: bool,
 ) {
@@ -42,7 +42,7 @@ pub(crate) fn draw_tag_picker(
         .split(inner);
 
     f.render_stateful_widget(
-        ratatui_tree::TreeWidget::default().highlight_style(chrome::selected_style()),
+        crate::tui::ratatui_tree::TreeWidget::default().highlight_style(chrome::selected_style()),
         chunks[0],
         tag_state,
     );
@@ -59,7 +59,7 @@ pub(crate) fn draw_tag_picker(
 #[cfg(test)]
 mod tests {
     use ratatui::{Terminal, backend::TestBackend, buffer::Buffer, layout::Rect, style::Color};
-    use ratatui_tree::{TreeNode, TreeState};
+    use crate::tui::ratatui_tree::{TreeNode, TreeState};
 
     use crate::config::AppConfig;
 

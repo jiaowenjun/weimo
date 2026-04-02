@@ -1,9 +1,9 @@
-use crate::style::patch::{StylePatch, StyledSpan};
+use crate::tui::ratatui_md::style::patch::{StylePatch, StyledSpan};
 
 use super::apply::apply_whole_line;
-use crate::core::line_layout::line_index_for_offset;
+use crate::tui::ratatui_md::core::line_layout::line_index_for_offset;
 
-use crate::highlight::code::CodeHighlighter;
+use crate::tui::ratatui_md::highlight::code::CodeHighlighter;
 use pulldown_cmark::CodeBlockKind;
 
 pub(super) fn apply_code_block_text(

@@ -1,6 +1,6 @@
 use pulldown_cmark::Options as ParseOptions;
 
-use crate::style::sheet::{DefaultStyleSheet, RenderStyleSheet};
+use crate::tui::ratatui_md::style::sheet::{DefaultStyleSheet, RenderStyleSheet};
 
 #[derive(Debug, Clone, Copy)]
 #[non_exhaustive]
@@ -81,7 +81,7 @@ pub(crate) fn default_parse_options() -> ParseOptions {
     parse_options
 }
 
-pub(crate) fn parse_options_from_config(cfg: &crate::config::toml::ConfigToml) -> ParseOptions {
+pub(crate) fn parse_options_from_config(cfg: &crate::tui::ratatui_md::config::toml::ConfigToml) -> ParseOptions {
     let mut parse_options = default_parse_options();
 
     if let Some(disable) = cfg.parse.disable.as_deref() {
@@ -102,7 +102,7 @@ pub(crate) fn parse_options_from_config(cfg: &crate::config::toml::ConfigToml) -
     parse_options
 }
 
-pub(crate) fn render_options_from_config(cfg: &crate::config::toml::ConfigToml) -> RenderOptions {
+pub(crate) fn render_options_from_config(cfg: &crate::tui::ratatui_md::config::toml::ConfigToml) -> RenderOptions {
     let mut render = RenderOptions::default();
 
     if let Some(link) = cfg.render.link.as_ref()

@@ -4,16 +4,16 @@ use ratatui::style::Style;
 use ratatui::text::{Line, Span, Text};
 use unicode_width::UnicodeWidthStr;
 
-use crate::highlight::code::CodeHighlighter;
+use crate::tui::ratatui_md::highlight::code::CodeHighlighter;
 
 use super::inline_renderer::{
     InlineBreakMode, InlineRenderPolicy, InlineSink, InlineStyleMode, TableCellSink,
     render_inlines as render_inline_inlines,
 };
-use crate::core::ir::{Block, DefinitionListItem, Document, Inline, TableRow as IrTableRow};
-use crate::options::RenderOptions;
-use crate::options::{Options, TaskListMarkerStyle};
-use crate::style::sheet::RenderStyleSheet;
+use crate::tui::ratatui_md::core::ir::{Block, DefinitionListItem, Document, Inline, TableRow as IrTableRow};
+use crate::tui::ratatui_md::options::RenderOptions;
+use crate::tui::ratatui_md::options::{Options, TaskListMarkerStyle};
+use crate::tui::ratatui_md::style::sheet::RenderStyleSheet;
 
 #[derive(Default, Clone)]
 struct TableCell<'a> {
@@ -34,7 +34,7 @@ struct RatatuiRenderer<'a, S: RenderStyleSheet> {
     text: Text<'a>,
     styles: S,
     render: RenderOptions,
-    render_cfg: &'static crate::config::toml::ResolvedRenderConfig,
+    render_cfg: &'static crate::tui::ratatui_md::config::toml::ResolvedRenderConfig,
     inline_styles: Vec<Style>,
     line_prefixes: Vec<Span<'a>>,
     line_styles: Vec<Style>,
@@ -70,7 +70,7 @@ impl<'a, S: RenderStyleSheet> RatatuiRenderer<'a, S> {
             text: Text::default(),
             styles: options.styles.clone(),
             render: options.render,
-            render_cfg: crate::config::toml::resolved_render_config(),
+            render_cfg: crate::tui::ratatui_md::config::toml::resolved_render_config(),
             inline_styles: Vec::new(),
             line_prefixes: Vec::new(),
             line_styles: Vec::new(),
@@ -160,7 +160,7 @@ impl<'a, S: RenderStyleSheet> RatatuiRenderer<'a, S> {
         &mut self,
         ordered: bool,
         start: Option<u64>,
-        items: &[crate::core::ir::ListItem],
+        items: &[crate::tui::ratatui_md::core::ir::ListItem],
     ) {
         if self.list_indices.is_empty() && self.needs_newline {
             self.push_line(Line::default());
@@ -175,7 +175,7 @@ impl<'a, S: RenderStyleSheet> RatatuiRenderer<'a, S> {
         self.needs_newline = true;
     }
 
-    fn render_list_item(&mut self, item: &crate::core::ir::ListItem) {
+    fn render_list_item(&mut self, item: &crate::tui::ratatui_md::core::ir::ListItem) {
         self.push_line(Line::default());
         let depth = self.list_indices.len();
         let indent_width = self.render_cfg.list_indent_width as usize;
@@ -318,7 +318,7 @@ impl<'a, S: RenderStyleSheet> RatatuiRenderer<'a, S> {
             for raw in text.split_inclusive('\n') {
                 let line = raw.strip_suffix('\n').unwrap_or(raw);
                 let spans = self.code_highlighter.highlight_line(line);
-                let line = crate::style::apply::apply_to_owned_str(line, &spans, base);
+                let line = crate::tui::ratatui_md::style::apply::apply_to_owned_str(line, &spans, base);
                 code_lines.push(line);
             }
             self.code_highlighter.clear();
@@ -552,7 +552,7 @@ impl<'a, S: RenderStyleSheet> RatatuiRenderer<'a, S> {
             for raw in text.split_inclusive('\n') {
                 let line = raw.strip_suffix('\n').unwrap_or(raw);
                 let spans = self.code_highlighter.highlight_line(line);
-                let line = crate::style::apply::apply_to_owned_str(line, &spans, base);
+                let line = crate::tui::ratatui_md::style::apply::apply_to_owned_str(line, &spans, base);
                 self.text.push_line(line);
             }
             self.needs_newline = false;
@@ -589,9 +589,9 @@ impl<'a, S: RenderStyleSheet> RatatuiRenderer<'a, S> {
     }
 
     fn with_inline_style<F: FnOnce(&mut Self)>(&mut self, style: Style, f: F) {
-        crate::style::stack::push_patched(&mut self.inline_styles, style);
+        crate::tui::ratatui_md::style::stack::push_patched(&mut self.inline_styles, style);
         f(self);
-        crate::style::stack::pop(&mut self.inline_styles);
+        crate::tui::ratatui_md::style::stack::pop(&mut self.inline_styles);
     }
 
     fn hard_break(&mut self) {
@@ -753,7 +753,7 @@ fn normalize_table_row<'a>(
     columns: usize,
     append_url: bool,
 ) -> Vec<TableCell<'a>> {
-    let render_cfg = crate::config::toml::resolved_render_config();
+    let render_cfg = crate::tui::ratatui_md::config::toml::resolved_render_config();
     let mut cells = Vec::with_capacity(columns);
     for col in 0..columns {
         let inlines = row

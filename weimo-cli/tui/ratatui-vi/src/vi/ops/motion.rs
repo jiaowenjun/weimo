@@ -1,10 +1,10 @@
-use crate::motion::{FindDir, Motion, WordKind};
-use crate::parser::LastFind;
+use crate::tui::ratatui_vi::motion::{FindDir, Motion, WordKind};
+use crate::tui::ratatui_vi::parser::LastFind;
 
 use super::super::ViEditor;
 
 impl ViEditor {
-    pub(in crate::vi) fn apply_move(&mut self, motion: Motion, count: u16) {
+    pub(in crate::tui::ratatui_vi::vi) fn apply_move(&mut self, motion: Motion, count: u16) {
         let reps = count.max(1);
         match motion {
             Motion::CharFind {

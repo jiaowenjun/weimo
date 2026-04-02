@@ -1,5 +1,5 @@
 use anyhow::Result as AnyResult;
-use ratatui_vi::{ViEditor, ViEffect};
+use crate::tui::ratatui_vi::{ViEditor, ViEffect};
 
 use crate::application::{Effect, SaveOnSuccess};
 use crate::domain::memo;
@@ -165,7 +165,7 @@ impl App {
     }
 
     pub(crate) fn reset_editor_render_cache(&mut self) {
-        self.ui.editor.textarea_cache = ratatui_vi::TextareaCache::default();
+        self.ui.editor.textarea_cache = crate::tui::ratatui_vi::TextareaCache::default();
     }
 
     fn begin_editor_session(&mut self, edit_kind: EditKind, text: &str) {
@@ -176,7 +176,8 @@ impl App {
             self.state.main.focus
         };
         self.state.editor.restore_preview = self.take_visible_preview_for_editor();
-        self.state.editor.vim = ViEditor::from_text(text).with_format_hook(ratatui_md::format);
+        self.state.editor.vim =
+            ViEditor::from_text(text).with_format_hook(crate::tui::ratatui_md::format);
         self.state.editor.tag_completion.reset();
         self.reset_editor_render_cache();
         self.state.editor.markdown_highlighter.borrow_mut().reset();

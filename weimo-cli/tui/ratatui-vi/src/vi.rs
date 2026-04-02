@@ -1,10 +1,10 @@
 use std::sync::Arc;
 use std::time::Instant;
 
-use crate::command::{CmdlineKind, Command};
-use crate::config::EditorConfig;
-use crate::core::TextBuffer;
-use crate::parser::parse_key;
+use crate::tui::ratatui_vi::command::{CmdlineKind, Command};
+use crate::tui::ratatui_vi::config::EditorConfig;
+use crate::tui::ratatui_vi::core::TextBuffer;
+use crate::tui::ratatui_vi::parser::parse_key;
 
 mod cmdline;
 mod dispatch;

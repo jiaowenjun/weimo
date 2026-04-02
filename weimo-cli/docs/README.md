@@ -20,7 +20,7 @@
 
 - CLI 入口文档 `README.md`
 - 项目级文档索引 `docs/README.md`
-- 内聚在 `tui/` 下的 TUI 复用组件子模块
+- 内聚在 `tui/` 下、通过 `src/tui/mod.rs` 编译进主程序的 TUI 子模块
 - 架构现状
 - 界面与交互专题
 - 路线图与阶段性总览

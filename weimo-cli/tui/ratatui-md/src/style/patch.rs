@@ -1,6 +1,6 @@
 use ratatui::style::{Color, Modifier, Style};
 
-use crate::style::merge::{ModifierMergeMode, apply_style_delta};
+use crate::tui::ratatui_md::style::merge::{ModifierMergeMode, apply_style_delta};
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(crate) struct StylePatch {

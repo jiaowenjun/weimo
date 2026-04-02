@@ -1,9 +1,9 @@
 //! Command palette placement on the terminal. Hosts may use [`palette_rect`] with
-//! `ratatui_expanded_clear::ExpandedClear` before rendering [`crate::CommandPalette`].
+//! `ratatui_expanded_clear::ExpandedClear` before rendering [`crate::tui::ratatui_command_palette::CommandPalette`].
 
 use ratatui::layout::{Constraint, Layout, Rect};
 
-/// Returns the rectangle used by [`crate::CommandPalette`] for the popup (70% × 30% of `parent`).
+/// Returns the rectangle used by [`crate::tui::ratatui_command_palette::CommandPalette`] for the popup (70% × 30% of `parent`).
 ///
 /// Keep this in sync with `CommandPalette` rendering so expanded clears match the real panel.
 pub fn palette_rect(parent: Rect) -> Rect {

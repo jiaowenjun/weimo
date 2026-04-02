@@ -18,24 +18,16 @@
 
 - 默认启用：`fenced-code-highlight`
 - 该 feature 会启用 `syntect` 和 `ansi-to-tui`，为 fenced code block 提供高亮
-- 可选关闭默认 feature，仅使用基础渲染：
 
-```toml
-ratatui-md = { path = "../ratatui-md", default-features = false }
-```
+## 集成方式
 
-## 安装
-
-```toml
-[dependencies]
-ratatui-md = { path = "../ratatui-md" }
-```
+该目录现在作为 `weimo-cli` 的内部模块维护，通过 `weimo-cli/src/tui/mod.rs` 接入。
 
 ## 最小示例
 
 ```rust
+use crate::tui::ratatui_md::{format, render, render_source};
 use ratatui::widgets::Paragraph;
-use ratatui_md::{format, render, render_source};
 
 fn preview(md: &str) {
     let preview = render(md);

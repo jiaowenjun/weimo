@@ -1,8 +1,8 @@
 use ratatui::style::Style;
 use std::sync::OnceLock;
 
-use crate::config::config_toml;
-use crate::style::patch::StylePatch;
+use crate::tui::ratatui_md::config::config_toml;
+use crate::tui::ratatui_md::style::patch::StylePatch;
 
 pub(crate) trait RenderStyleSheet: Clone + Send + Sync + 'static {
     fn heading(&self, level: u8) -> Style;
@@ -270,9 +270,9 @@ impl ResolvedStyleSheetConfig {
         Self::from_config(config_toml())
     }
 
-    fn from_config(cfg: &crate::config::toml::ConfigToml) -> Self {
+    fn from_config(cfg: &crate::tui::ratatui_md::config::toml::ConfigToml) -> Self {
         fn resolve(
-            map: &std::collections::BTreeMap<String, crate::style::config::StyleOverride>,
+            map: &std::collections::BTreeMap<String, crate::tui::ratatui_md::style::config::StyleOverride>,
             key: &str,
         ) -> Style {
             map.get(key)
@@ -328,7 +328,7 @@ mod tests {
 
     #[test]
     fn resolved_style_sheet_config_is_built_from_config_toml_style() {
-        let cfg: crate::config::toml::ConfigToml =
+        let cfg: crate::tui::ratatui_md::config::toml::ConfigToml =
             toml::from_str(include_str!("../../config.toml")).unwrap();
 
         let resolved = ResolvedStyleSheetConfig::from_config(&cfg);

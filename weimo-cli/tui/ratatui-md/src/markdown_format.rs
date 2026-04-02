@@ -1,7 +1,7 @@
 use pulldown_cmark::{Alignment, Event, Options as ParseOptions, Parser, Tag, TagEnd};
 use unicode_width::UnicodeWidthStr;
 
-use crate::core::line_layout::{compute_line_layout, line_index_for_offset};
+use crate::tui::ratatui_md::core::line_layout::{compute_line_layout, line_index_for_offset};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct TablePrefix {
@@ -40,7 +40,7 @@ pub(crate) fn format_markdown(input: &str) -> String {
         &normalized,
         &lines,
         displayed_line_count,
-        crate::options::default_parse_options(),
+        crate::tui::ratatui_md::options::default_parse_options(),
     );
 
     let mut out = String::with_capacity(normalized.len() + normalized.len() / 8);

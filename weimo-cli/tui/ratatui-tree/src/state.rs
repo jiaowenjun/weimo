@@ -9,8 +9,8 @@ use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span, Text};
 use ratatui::widgets::{List, ListItem, ListState, Paragraph, StatefulWidget, Widget};
 
-use crate::model::{TreeIndex, TreeNode, TreeRow, flatten_visible};
-use crate::search::{SearchEntry, SearchMatch, build_index as build_search_index, search};
+use crate::tui::ratatui_tree::model::{TreeIndex, TreeNode, TreeRow, flatten_visible};
+use crate::tui::ratatui_tree::search::{SearchEntry, SearchMatch, build_index as build_search_index, search};
 
 const DEFAULT_SYMBOLS: TreeSymbols = TreeSymbols {
     expanded: "▾",

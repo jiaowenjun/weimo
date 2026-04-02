@@ -1,12 +1,12 @@
-use crate::command::Command;
-use crate::operator::Operator;
-use crate::range::{RangeSpec, resolve_range};
+use crate::tui::ratatui_vi::command::Command;
+use crate::tui::ratatui_vi::operator::Operator;
+use crate::tui::ratatui_vi::range::{RangeSpec, resolve_range};
 
 use super::super::session::{ChangeRecord, InsertRecordingStart};
 use super::super::{ViEditor, ViEffect};
 
 impl ViEditor {
-    pub(in crate::vi) fn apply_operator(
+    pub(in crate::tui::ratatui_vi::vi) fn apply_operator(
         &mut self,
         op: Operator,
         op_count: u16,

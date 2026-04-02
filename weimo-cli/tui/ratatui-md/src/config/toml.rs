@@ -19,7 +19,7 @@ fn default_config_toml() -> &'static ConfigToml {
 #[derive(Debug, Clone, Default, Deserialize)]
 pub(crate) struct ConfigToml {
     #[serde(default)]
-    pub style: BTreeMap<String, crate::style::config::StyleOverride>,
+    pub style: BTreeMap<String, crate::tui::ratatui_md::style::config::StyleOverride>,
     #[serde(default)]
     pub render: RenderToml,
     #[serde(default)]

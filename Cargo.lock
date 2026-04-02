@@ -2501,15 +2501,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "ratatui-command-palette"
-version = "0.1.8"
-dependencies = [
- "crossterm",
- "pinyin",
- "ratatui",
-]
-
-[[package]]
 name = "ratatui-core"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2542,14 +2533,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "ratatui-expanded-clear"
-version = "0.1.8"
-dependencies = [
- "crossterm",
- "ratatui",
-]
-
-[[package]]
 name = "ratatui-macros"
 version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2560,23 +2543,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "ratatui-md"
-version = "0.1.8"
-dependencies = [
- "ansi-to-tui",
- "crossterm",
- "itertools",
- "pulldown-cmark",
- "ratatui",
- "ratatui-crossterm",
- "serde",
- "syntect",
- "toml",
- "tracing",
- "unicode-width",
-]
-
-[[package]]
 name = "ratatui-termwiz"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2584,28 +2550,6 @@ checksum = "0f76fe0bd0ed4295f0321b1676732e2454024c15a35d01904ddb315afd3d545c"
 dependencies = [
  "ratatui-core",
  "termwiz",
-]
-
-[[package]]
-name = "ratatui-tree"
-version = "0.1.8"
-dependencies = [
- "crossterm",
- "pinyin",
- "ratatui",
-]
-
-[[package]]
-name = "ratatui-vi"
-version = "0.1.8"
-dependencies = [
- "crossterm",
- "ratatui",
- "ratatui-md",
- "regex",
- "serde",
- "toml",
- "unicode-width",
 ]
 
 [[package]]
@@ -3744,10 +3688,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "treebag"
-version = "0.1.8"
-
-[[package]]
 name = "try-lock"
 version = "0.2.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4039,21 +3979,22 @@ dependencies = [
 name = "weimo-cli"
 version = "0.1.8"
 dependencies = [
+ "ansi-to-tui",
  "anyhow",
  "async-trait",
  "chrono",
  "clap",
  "crossterm",
+ "itertools",
+ "pinyin",
+ "pulldown-cmark",
  "ratatui",
- "ratatui-command-palette",
- "ratatui-expanded-clear",
- "ratatui-md",
- "ratatui-tree",
- "ratatui-vi",
+ "regex",
  "reqwest",
  "serde",
  "serde_json",
  "serial_test",
+ "syntect",
  "tempfile",
  "tokio",
  "toml",
@@ -4086,7 +4027,6 @@ dependencies = [
  "tower-http",
  "tracing",
  "tracing-subscriber",
- "treebag",
  "uuid",
 ]
 

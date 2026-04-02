@@ -63,20 +63,15 @@ pub struct Command {
 - `palette_rect(parent: Rect) -> Rect`
 - 根据父区域计算居中的默认命令面板矩形
 
-## 安装
+## 集成方式
 
-工作区内使用 path 依赖：
-
-```toml
-[dependencies]
-ratatui-command-palette = { path = "../ratatui-command-palette" }
-```
+该目录现在作为 `weimo-cli` 的内部模块维护，通过 `weimo-cli/src/tui/mod.rs` 接入。
 
 ## 最小示例
 
 ```rust
+use crate::tui::ratatui_command_palette::{Command, CommandPalette, PaletteState};
 use crossterm::event::KeyEvent;
-use ratatui_command_palette::{Command, CommandPalette, PaletteState};
 
 fn init_state() -> PaletteState {
     PaletteState::new(vec![

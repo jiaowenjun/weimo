@@ -1,7 +1,7 @@
 use std::time::Instant;
 
-use crate::command::InsertStart;
-use crate::core::{EditInput, TextBuffer};
+use crate::tui::ratatui_vi::command::InsertStart;
+use crate::tui::ratatui_vi::core::{EditInput, TextBuffer};
 
 use super::session::{ChangeRecord, InsertRecording, InsertRecordingStart};
 use super::{ViEditor, ViEffect, ViMode};
@@ -42,7 +42,7 @@ impl ViEditor {
         Vec::new()
     }
 
-    pub(in crate::vi) fn enter_insert(&mut self, start: InsertStart) {
+    pub(in crate::tui::ratatui_vi::vi) fn enter_insert(&mut self, start: InsertStart) {
         let snapshot = self.buffer.clone();
         let mut pre_changed = false;
         match start {
@@ -69,7 +69,7 @@ impl ViEditor {
         );
     }
 
-    pub(in crate::vi) fn begin_insert_from_snapshot(
+    pub(in crate::tui::ratatui_vi::vi) fn begin_insert_from_snapshot(
         &mut self,
         snapshot: TextBuffer,
         changed: bool,
@@ -90,7 +90,7 @@ impl ViEditor {
         });
     }
 
-    pub(in crate::vi) fn exit_insert(&mut self, record_change: bool) {
+    pub(in crate::tui::ratatui_vi::vi) fn exit_insert(&mut self, record_change: bool) {
         self.session.mode = ViMode::Normal;
         self.session.cmdline.clear();
 

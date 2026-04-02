@@ -1,5 +1,5 @@
-use crate::core::TextBuffer;
-use crate::util::utf8::{clamp_to_char_boundary, next_char_boundary};
+use crate::tui::ratatui_vi::core::TextBuffer;
+use crate::tui::ratatui_vi::util::utf8::{clamp_to_char_boundary, next_char_boundary};
 
 use super::state::{SearchDir, SearchState};
 

@@ -5,7 +5,7 @@ use ratatui::{
     text::{Line, Span, Text},
     widgets::{Clear, Padding, Paragraph, Wrap},
 };
-use ratatui_expanded_clear::ExpandedClear;
+use crate::tui::ratatui_expanded_clear::ExpandedClear;
 use unicode_width::UnicodeWidthStr;
 
 use crate::config::{KeymapConfig, UiConfig, UiHelpOverlayConfig};
@@ -519,9 +519,9 @@ fn editor_command_help_section() -> HelpSection {
     }
 }
 
-fn editor_mode_help_section(mode: ratatui_vi::ViMode) -> HelpSection {
+fn editor_mode_help_section(mode: crate::tui::ratatui_vi::ViMode) -> HelpSection {
     match mode {
-        ratatui_vi::ViMode::Normal => HelpSection {
+        crate::tui::ratatui_vi::ViMode::Normal => HelpSection {
             title: "普通模式",
             items: vec![
                 HelpItem::new("i / a / I / A / o / O", "进入插入"),
@@ -535,7 +535,7 @@ fn editor_mode_help_section(mode: ratatui_vi::ViMode) -> HelpSection {
                 HelpItem::new("gg / G", "跳到首行 / 末行"),
             ],
         },
-        ratatui_vi::ViMode::Insert => HelpSection {
+        crate::tui::ratatui_vi::ViMode::Insert => HelpSection {
             title: "插入模式",
             items: vec![
                 HelpItem::new("输入", "直接输入文本"),
@@ -545,7 +545,7 @@ fn editor_mode_help_section(mode: ratatui_vi::ViMode) -> HelpSection {
                 HelpItem::new("Esc", "返回普通模式"),
             ],
         },
-        ratatui_vi::ViMode::Cmdline => HelpSection {
+        crate::tui::ratatui_vi::ViMode::Cmdline => HelpSection {
             title: "命令模式",
             items: vec![
                 HelpItem::new("输入", "输入命令"),
@@ -554,7 +554,7 @@ fn editor_mode_help_section(mode: ratatui_vi::ViMode) -> HelpSection {
                 HelpItem::new("Esc", "退出命令模式"),
             ],
         },
-        ratatui_vi::ViMode::VisualLine | ratatui_vi::ViMode::VisualChar => HelpSection {
+        crate::tui::ratatui_vi::ViMode::VisualLine | crate::tui::ratatui_vi::ViMode::VisualChar => HelpSection {
             title: "可视模式",
             items: vec![
                 HelpItem::new("hjkl / ← →", "调整选择范围"),
@@ -731,10 +731,10 @@ fn help_context_label(context: HelpContext) -> &'static str {
         } => "标签选择·搜索",
         HelpContext::MemoPreview => "笔记预览",
         HelpContext::Editor { mode, .. } => match mode {
-            ratatui_vi::ViMode::Normal => "编辑器·普通模式",
-            ratatui_vi::ViMode::Insert => "编辑器·插入模式",
-            ratatui_vi::ViMode::Cmdline => "编辑器·命令模式",
-            ratatui_vi::ViMode::VisualLine | ratatui_vi::ViMode::VisualChar => "编辑器·可视模式",
+            crate::tui::ratatui_vi::ViMode::Normal => "编辑器·普通模式",
+            crate::tui::ratatui_vi::ViMode::Insert => "编辑器·插入模式",
+            crate::tui::ratatui_vi::ViMode::Cmdline => "编辑器·命令模式",
+            crate::tui::ratatui_vi::ViMode::VisualLine | crate::tui::ratatui_vi::ViMode::VisualChar => "编辑器·可视模式",
         },
     }
 }
@@ -742,7 +742,7 @@ fn help_context_label(context: HelpContext) -> &'static str {
 #[cfg(test)]
 mod tests {
     use ratatui::layout::Rect;
-    use ratatui_vi::ViMode;
+    use crate::tui::ratatui_vi::ViMode;
 
     use crate::config::AppConfig;
     use crate::ui::vm::HelpContext;

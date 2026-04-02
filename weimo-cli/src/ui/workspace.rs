@@ -3,7 +3,7 @@ use ratatui::{
     prelude::Frame,
     widgets::Clear,
 };
-use ratatui_expanded_clear::ExpandedClear;
+use crate::tui::ratatui_expanded_clear::ExpandedClear;
 
 use crate::app::{App, EditorPresentation, Overlay, PreviewPresentation};
 

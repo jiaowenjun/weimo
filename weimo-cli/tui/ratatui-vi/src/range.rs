@@ -1,7 +1,7 @@
-use crate::core::TextBuffer;
-use crate::motion::Motion;
-use crate::selection::{Selection, compute_selection};
-use crate::text_object::{TextObject, compute_text_object_selection};
+use crate::tui::ratatui_vi::core::TextBuffer;
+use crate::tui::ratatui_vi::motion::Motion;
+use crate::tui::ratatui_vi::selection::{Selection, compute_selection};
+use crate::tui::ratatui_vi::text_object::{TextObject, compute_text_object_selection};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RangeSpec {

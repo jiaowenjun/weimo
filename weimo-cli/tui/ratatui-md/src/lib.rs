@@ -11,11 +11,11 @@ pub fn render(input: &str) -> Text<'_> {
 }
 
 pub fn format(input: &str) -> String {
-    crate::markdown_format::format_markdown(input)
+    crate::tui::ratatui_md::markdown_format::format_markdown(input)
 }
 
 pub fn render_source(input: &str) -> Text<'_> {
-    let mut hl = crate::source::SourceHighlighter::new();
+    let mut hl = crate::tui::ratatui_md::source::SourceHighlighter::new();
     hl.update(1, input);
 
     Text::from(
@@ -37,24 +37,24 @@ mod style;
 #[cfg(feature = "fenced-code-highlight")]
 mod syntect_support;
 
-pub(crate) fn render_inner<'a, S>(input: &'a str, options: &crate::options::Options<S>) -> Text<'a>
+pub(crate) fn render_inner<'a, S>(input: &'a str, options: &crate::tui::ratatui_md::options::Options<S>) -> Text<'a>
 where
-    S: crate::style::sheet::RenderStyleSheet,
+    S: crate::tui::ratatui_md::style::sheet::RenderStyleSheet,
 {
-    let parsed = crate::core::parsed::ParsedMarkdown::new(input, options.parse_options);
-    let document = crate::core::ir::build_document_from_events(
+    let parsed = crate::tui::ratatui_md::core::parsed::ParsedMarkdown::new(input, options.parse_options);
+    let document = crate::tui::ratatui_md::core::ir::build_document_from_events(
         parsed.events(),
         parsed.input(),
         &options.styles,
     );
-    crate::core::render::render_document(&document, options)
+    crate::tui::ratatui_md::core::render::render_document(&document, options)
 }
 
-fn default_render_options() -> crate::options::Options<crate::style::sheet::DefaultStyleSheet> {
-    let cfg = crate::config::config_toml();
-    crate::options::Options {
-        styles: crate::style::sheet::DefaultStyleSheet,
-        parse_options: crate::options::parse_options_from_config(cfg),
-        render: crate::options::render_options_from_config(cfg),
+fn default_render_options() -> crate::tui::ratatui_md::options::Options<crate::tui::ratatui_md::style::sheet::DefaultStyleSheet> {
+    let cfg = crate::tui::ratatui_md::config::config_toml();
+    crate::tui::ratatui_md::options::Options {
+        styles: crate::tui::ratatui_md::style::sheet::DefaultStyleSheet,
+        parse_options: crate::tui::ratatui_md::options::parse_options_from_config(cfg),
+        render: crate::tui::ratatui_md::options::render_options_from_config(cfg),
     }
 }

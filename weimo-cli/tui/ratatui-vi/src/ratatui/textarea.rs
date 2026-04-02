@@ -7,8 +7,8 @@ use super::overlay::{
 use super::{
     HighlightPattern, HighlightPerLine, HighlightQuery, HighlightScope, find_highlight_matches,
 };
-use crate::selection::Selection;
-use crate::util::utf8::byte_index_at_char;
+use crate::tui::ratatui_vi::selection::Selection;
+use crate::tui::ratatui_vi::util::utf8::byte_index_at_char;
 use ratatui::{
     buffer::Buffer,
     layout::Rect,
@@ -46,7 +46,7 @@ pub trait TextView {
     fn syntax_spans(&self, _out: &mut Vec<super::StyledSpan>, _line_idx: usize) {}
 }
 
-impl TextView for crate::core::TextBuffer {
+impl TextView for crate::tui::ratatui_vi::core::TextBuffer {
     fn lines(&self) -> &[String] {
         self.lines()
     }
@@ -60,7 +60,7 @@ impl TextView for crate::core::TextBuffer {
     }
 }
 
-impl TextView for crate::vi::ViEditor {
+impl TextView for crate::tui::ratatui_vi::vi::ViEditor {
     fn lines(&self) -> &[String] {
         self.buffer().lines()
     }
@@ -82,16 +82,16 @@ impl TextView for crate::vi::ViEditor {
     }
 
     fn highlight_query(&self) -> Option<HighlightQuery<'_>> {
-        if self.mode() == crate::vi::ViMode::Cmdline && self.cmdline_prefix() == Some(':') {
+        if self.mode() == crate::tui::ratatui_vi::vi::ViMode::Cmdline && self.cmdline_prefix() == Some(':') {
             let raw = self.cmdline().trim();
-            let spec = crate::substitute::parse_substitute_command_partial(raw)?;
+            let spec = crate::tui::ratatui_vi::substitute::parse_substitute_command_partial(raw)?;
             if spec.pattern.is_empty() {
                 return None;
             }
             let (cursor_row, _) = self.buffer().cursor();
             let scope = match spec.range {
-                crate::substitute::SubstituteRange::WholeFile => HighlightScope::AllLines,
-                crate::substitute::SubstituteRange::CurrentLine => {
+                crate::tui::ratatui_vi::substitute::SubstituteRange::WholeFile => HighlightScope::AllLines,
+                crate::tui::ratatui_vi::substitute::SubstituteRange::CurrentLine => {
                     HighlightScope::SingleLine(cursor_row)
                 }
             };

@@ -55,16 +55,15 @@ workspace 文档不负责：
 - [`troubleshooting/时间戳格式解析问题.md`](./troubleshooting/时间戳格式解析问题.md)
 - [`troubleshooting/服务端不支持http2问题.md`](./troubleshooting/服务端不支持http2问题.md)
 
-## 共享库与基础设施
+## weimo-cli 内部 TUI 模块
 
-这些目录不在统一的“项目 README + 项目 docs/README”结构内，但仍属于 workspace：
+以下目录位于 `weimo-cli/tui/`，作为 `weimo-cli` 的内部模块源码与参考文档保留，不再作为独立 Cargo package 暴露：
 
-- [`../treebag/README.md`](../treebag/README.md)
-- [`../tui/ratatui-command-palette/README.md`](../tui/ratatui-command-palette/README.md)
-- [`../tui/ratatui-expanded-clear/README.md`](../tui/ratatui-expanded-clear/README.md)
-- [`../tui/ratatui-md/README.md`](../tui/ratatui-md/README.md)
-- [`../tui/ratatui-tree/README.md`](../tui/ratatui-tree/README.md)
-- [`../tui/ratatui-vi/README.md`](../tui/ratatui-vi/README.md)
+- [`../weimo-cli/tui/ratatui-command-palette/README.md`](../weimo-cli/tui/ratatui-command-palette/README.md)
+- [`../weimo-cli/tui/ratatui-expanded-clear/README.md`](../weimo-cli/tui/ratatui-expanded-clear/README.md)
+- [`../weimo-cli/tui/ratatui-md/README.md`](../weimo-cli/tui/ratatui-md/README.md)
+- [`../weimo-cli/tui/ratatui-tree/README.md`](../weimo-cli/tui/ratatui-tree/README.md)
+- [`../weimo-cli/tui/ratatui-vi/README.md`](../weimo-cli/tui/ratatui-vi/README.md)
 
 ## 维护约定
 

@@ -11,45 +11,45 @@ use unicode_width::UnicodeWidthStr;
 use crate::app::MarkdownHighlighter;
 use crate::config::{KeymapConfig, UiConfig};
 use crate::ui::vm::{EditorTagCompletionVm, EditorVm};
-use ratatui_vi::{TextView, Textarea, TextareaCache, ViMode};
+use crate::tui::ratatui_vi::{TextView, Textarea, TextareaCache, ViMode};
 
 use super::chrome;
 
 struct MarkdownHighlightedView<'a> {
-    vim: &'a ratatui_vi::ViEditor,
+    vim: &'a crate::tui::ratatui_vi::ViEditor,
     markdown_highlighter: &'a RefCell<MarkdownHighlighter>,
 }
 
 impl TextView for MarkdownHighlightedView<'_> {
     fn lines(&self) -> &[String] {
-        ratatui_vi::TextView::lines(self.vim)
+        crate::tui::ratatui_vi::TextView::lines(self.vim)
     }
 
     fn cursor(&self) -> (usize, usize) {
-        ratatui_vi::TextView::cursor(self.vim)
+        crate::tui::ratatui_vi::TextView::cursor(self.vim)
     }
 
-    fn selection(&self) -> Option<ratatui_vi::Selection> {
-        ratatui_vi::TextView::selection(self.vim)
+    fn selection(&self) -> Option<crate::tui::ratatui_vi::Selection> {
+        crate::tui::ratatui_vi::TextView::selection(self.vim)
     }
 
     fn content_revision(&self) -> u64 {
-        ratatui_vi::TextView::content_revision(self.vim)
+        crate::tui::ratatui_vi::TextView::content_revision(self.vim)
     }
 
     fn search_pattern(&self) -> Option<&str> {
-        ratatui_vi::TextView::search_pattern(self.vim)
+        crate::tui::ratatui_vi::TextView::search_pattern(self.vim)
     }
 
-    fn highlight_query(&self) -> Option<ratatui_vi::HighlightQuery<'_>> {
-        ratatui_vi::TextView::highlight_query(self.vim)
+    fn highlight_query(&self) -> Option<crate::tui::ratatui_vi::HighlightQuery<'_>> {
+        crate::tui::ratatui_vi::TextView::highlight_query(self.vim)
     }
 
     fn find_target(&self) -> Option<char> {
-        ratatui_vi::TextView::find_target(self.vim)
+        crate::tui::ratatui_vi::TextView::find_target(self.vim)
     }
 
-    fn syntax_spans(&self, out: &mut Vec<ratatui_vi::StyledSpan>, line_idx: usize) {
+    fn syntax_spans(&self, out: &mut Vec<crate::tui::ratatui_vi::StyledSpan>, line_idx: usize) {
         let rev = self.vim.buffer().revision();
         let expected_lines = self.vim.buffer().lines().len();
         let mut highlighter = self.markdown_highlighter.borrow_mut();
@@ -101,7 +101,7 @@ pub(crate) fn draw(
     }
 }
 
-pub(crate) fn status_bar_left_text(vim: &ratatui_vi::ViEditor) -> String {
+pub(crate) fn status_bar_left_text(vim: &crate::tui::ratatui_vi::ViEditor) -> String {
     let mut parts = vec![editor_status_text(vim), editor_cursor_text(vim)];
     if let Some(cmdline) = editor_ex_command_text(vim) {
         parts.push(cmdline);
@@ -109,7 +109,7 @@ pub(crate) fn status_bar_left_text(vim: &ratatui_vi::ViEditor) -> String {
     parts.join(" · ")
 }
 
-fn editor_status_text(vim: &ratatui_vi::ViEditor) -> String {
+fn editor_status_text(vim: &crate::tui::ratatui_vi::ViEditor) -> String {
     match vim.mode() {
         ViMode::Normal => "普通模式".to_string(),
         ViMode::Insert => "插入模式".to_string(),
@@ -118,12 +118,12 @@ fn editor_status_text(vim: &ratatui_vi::ViEditor) -> String {
     }
 }
 
-fn editor_cursor_text(vim: &ratatui_vi::ViEditor) -> String {
+fn editor_cursor_text(vim: &crate::tui::ratatui_vi::ViEditor) -> String {
     let (row, col) = vim.buffer().cursor();
     format!("行 {}, 列 {}", row.saturating_add(1), col.saturating_add(1))
 }
 
-fn editor_ex_command_text(vim: &ratatui_vi::ViEditor) -> Option<String> {
+fn editor_ex_command_text(vim: &crate::tui::ratatui_vi::ViEditor) -> Option<String> {
     if vim.mode() != ViMode::Cmdline {
         return None;
     }
@@ -231,7 +231,7 @@ mod tests {
         layout::{Position, Rect},
         style::{Color, Modifier},
     };
-    use ratatui_vi::{TextareaCache, ViEditor};
+    use crate::tui::ratatui_vi::{TextareaCache, ViEditor};
 
     use crate::{
         app::{AppState, Confirm},

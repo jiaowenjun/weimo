@@ -5,7 +5,7 @@ use ratatui::{
     text::{Line, Span, Text},
     widgets::{Clear, Paragraph, Wrap},
 };
-use ratatui_expanded_clear::ExpandedClear;
+use crate::tui::ratatui_expanded_clear::ExpandedClear;
 
 use crate::app::Confirm;
 use crate::config::{KeymapConfig, UiConfig};

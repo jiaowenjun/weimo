@@ -15,7 +15,7 @@ pub(crate) fn split_text_into_inlines_with_tags(text: &str) -> Vec<Inline> {
         };
 
         let hash = scan + rel_hash;
-        if !crate::core::tag::is_valid_tag_boundary(text, hash) {
+        if !crate::tui::ratatui_md::core::tag::is_valid_tag_boundary(text, hash) {
             scan = hash + 1;
             continue;
         }
@@ -67,7 +67,7 @@ fn parse_tag_at(text: &str, hash_byte_index: usize) -> Option<(usize, Vec<String
                 segments.push(std::mem::take(&mut current));
                 i += c.len_utf8();
             }
-            c if crate::core::tag::is_tag_char(c) => {
+            c if crate::tui::ratatui_md::core::tag::is_tag_char(c) => {
                 current.push(c);
                 i += c.len_utf8();
             }
@@ -86,8 +86,8 @@ fn parse_tag_at(text: &str, hash_byte_index: usize) -> Option<(usize, Vec<String
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::core::ir::Block;
-    use crate::style::sheet::DefaultStyleSheet;
+    use crate::tui::ratatui_md::core::ir::Block;
+    use crate::tui::ratatui_md::style::sheet::DefaultStyleSheet;
 
     fn tag(raw: &str, path: &[&str]) -> Inline {
         Inline::Tag {
@@ -140,9 +140,9 @@ mod tests {
     fn builder_emits_inline_tag_tokens() {
         let markdown = "#tag1/subtag1 #tag2\n";
         let events =
-            crate::core::parse::parse_events(markdown, crate::options::default_parse_options());
+            crate::tui::ratatui_md::core::parse::parse_events(markdown, crate::tui::ratatui_md::options::default_parse_options());
         let doc =
-            crate::core::ir::build_document_from_events(&events, markdown, &DefaultStyleSheet);
+            crate::tui::ratatui_md::core::ir::build_document_from_events(&events, markdown, &DefaultStyleSheet);
 
         assert_eq!(
             doc.blocks,

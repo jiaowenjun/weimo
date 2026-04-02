@@ -1,7 +1,7 @@
-use crate::operator::Operator;
-use crate::range::RangeSpec;
-use crate::selection::{CursorPos, Selection};
-use crate::util::utf8::{clamp_to_char_boundary, next_char_boundary};
+use crate::tui::ratatui_vi::operator::Operator;
+use crate::tui::ratatui_vi::range::RangeSpec;
+use crate::tui::ratatui_vi::selection::{CursorPos, Selection};
+use crate::tui::ratatui_vi::util::utf8::{clamp_to_char_boundary, next_char_boundary};
 
 use super::session::{VisualKind, VisualState};
 use super::{ViEditor, ViEffect, ViMode};

@@ -14,8 +14,8 @@ pub(super) fn is_word_char_big(c: char) -> bool {
 }
 
 pub(super) fn normalize_charwise_range(
-    start: crate::selection::CursorPos,
-    end: crate::selection::CursorPos,
+    start: crate::tui::ratatui_vi::selection::CursorPos,
+    end: crate::tui::ratatui_vi::selection::CursorPos,
 ) -> ((usize, usize), (usize, usize)) {
     let a = (start.row, start.col_byte);
     let b = (end.row, end.col_byte);
@@ -24,7 +24,7 @@ pub(super) fn normalize_charwise_range(
 
 #[cfg(test)]
 mod tests {
-    use crate::util::utf8::{clamp_to_char_boundary, prev_char_boundary};
+    use crate::tui::ratatui_vi::util::utf8::{clamp_to_char_boundary, prev_char_boundary};
 
     use super::*;
 

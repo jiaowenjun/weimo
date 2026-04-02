@@ -10,7 +10,7 @@ pub struct ParsedMarkdown<'a> {
 
 impl<'a> ParsedMarkdown<'a> {
     pub fn new(input: &'a str, parse_options: ParseOptions) -> Self {
-        let events = crate::core::parse::parse_events(input, parse_options);
+        let events = crate::tui::ratatui_md::core::parse::parse_events(input, parse_options);
         Self { input, events }
     }
 

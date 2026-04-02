@@ -1,6 +1,6 @@
 use ratatui::widgets::ListState;
-use ratatui_tree::TreeState;
-use ratatui_vi::TextareaCache;
+use crate::tui::ratatui_tree::TreeState;
+use crate::tui::ratatui_vi::TextareaCache;
 
 pub(crate) struct UiState {
     pub main: MainUiState,

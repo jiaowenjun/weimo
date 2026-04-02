@@ -1,7 +1,7 @@
 use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 
-use crate::style::patch::StyledSpan;
+use crate::tui::ratatui_md::style::patch::StyledSpan;
 
 fn clipped_bounds(line_len: usize, spans: &[StyledSpan]) -> Vec<usize> {
     let mut bounds = Vec::with_capacity(spans.len() * 2 + 2);

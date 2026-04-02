@@ -23,23 +23,17 @@
 
 ## Features
 
-- 默认：`tui`
-- 仅使用编辑内核（不启用 TUI 依赖）：
+- 默认启用 `tui`
+- 在当前仓库中，该 feature 由 `weimo-cli` 主 crate 统一开启
 
-```toml
-ratatui-vi = { path = "../ratatui-vi", default-features = false }
-```
+## 集成方式
 
-- 显式启用 `tui`：
-
-```toml
-ratatui-vi = { path = "../ratatui-vi", default-features = false, features = ["tui"] }
-```
+该目录现在作为 `weimo-cli` 的内部模块维护，通过 `weimo-cli/src/tui/mod.rs` 接入。
 
 ## 最小示例
 
 ```rust
-use ratatui_vi::{ViEditor, ViEffect, ViKey};
+use crate::tui::ratatui_vi::{ViEditor, ViEffect, ViKey};
 
 fn on_key(editor: &mut ViEditor, key: ViKey) -> bool {
     for effect in editor.handle_key(key) {

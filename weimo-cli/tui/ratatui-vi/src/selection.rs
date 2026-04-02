@@ -1,6 +1,6 @@
-use crate::core::TextBuffer;
-use crate::motion::{FindDir, Motion, WordKind};
-use crate::util::utf8::{
+use crate::tui::ratatui_vi::core::TextBuffer;
+use crate::tui::ratatui_vi::motion::{FindDir, Motion, WordKind};
+use crate::tui::ratatui_vi::util::utf8::{
     byte_index_at_char, char_at, clamp_to_char_boundary, next_char_boundary, prev_char_boundary,
 };
 

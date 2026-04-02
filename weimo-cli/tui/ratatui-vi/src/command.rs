@@ -1,9 +1,9 @@
-use crate::motion::Motion;
-use crate::operator::Operator;
-use crate::range::RangeSpec;
-use crate::register::RegisterId;
-use crate::search::SearchDir;
-use crate::text_object::TextObject;
+use crate::tui::ratatui_vi::motion::Motion;
+use crate::tui::ratatui_vi::operator::Operator;
+use crate::tui::ratatui_vi::range::RangeSpec;
+use crate::tui::ratatui_vi::register::RegisterId;
+use crate::tui::ratatui_vi::search::SearchDir;
+use crate::tui::ratatui_vi::text_object::TextObject;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum InsertStart {
@@ -86,7 +86,7 @@ pub enum Command {
     Cmdline(CmdlineAction),
     EnterInsert(InsertStart),
     ExitInsert,
-    InsertInput(crate::core::EditInput),
+    InsertInput(crate::tui::ratatui_vi::core::EditInput),
     SearchRepeat {
         reverse: bool,
         count: u16,

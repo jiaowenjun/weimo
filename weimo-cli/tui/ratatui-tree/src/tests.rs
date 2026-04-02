@@ -2,8 +2,8 @@ use std::collections::HashSet;
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
-use crate::model::{TreeIndex, flatten_visible};
-use crate::{TreeNode, TreeState};
+use crate::tui::ratatui_tree::model::{TreeIndex, flatten_visible};
+use crate::tui::ratatui_tree::{TreeNode, TreeState};
 
 fn collect_ids(state: &TreeState<&'static str, ()>) -> Vec<&'static str> {
     let mut ids = Vec::new();
@@ -119,7 +119,7 @@ fn right_expands_when_collapsed() {
     assert!(state.is_expanded(&"a"));
     assert!(matches!(
         event,
-        Some(crate::TreeEvent::ExpandedChanged {
+        Some(crate::tui::ratatui_tree::TreeEvent::ExpandedChanged {
             id: "a",
             expanded: true
         })
@@ -136,7 +136,7 @@ fn right_selects_first_child_when_expanded() {
     assert_eq!(state.selected_id(), Some(&"b"));
     assert!(matches!(
         event,
-        Some(crate::TreeEvent::SelectionChanged { id: "b" })
+        Some(crate::tui::ratatui_tree::TreeEvent::SelectionChanged { id: "b" })
     ));
 }
 
@@ -150,7 +150,7 @@ fn left_collapses_when_expanded() {
     assert!(!state.is_expanded(&"a"));
     assert!(matches!(
         event,
-        Some(crate::TreeEvent::ExpandedChanged {
+        Some(crate::tui::ratatui_tree::TreeEvent::ExpandedChanged {
             id: "a",
             expanded: false
         })
@@ -243,7 +243,7 @@ fn next_sibling_moves_within_same_parent() {
     assert_eq!(state.selected_id(), Some(&"a3"));
     assert!(matches!(
         event,
-        Some(crate::TreeEvent::SelectionChanged { id: "a3" })
+        Some(crate::tui::ratatui_tree::TreeEvent::SelectionChanged { id: "a3" })
     ));
 }
 
@@ -260,7 +260,7 @@ fn prev_sibling_moves_within_same_parent() {
     assert_eq!(state.selected_id(), Some(&"a1"));
     assert!(matches!(
         event,
-        Some(crate::TreeEvent::SelectionChanged { id: "a1" })
+        Some(crate::tui::ratatui_tree::TreeEvent::SelectionChanged { id: "a1" })
     ));
 }
 
@@ -296,14 +296,14 @@ fn handle_default_key_supports_uppercase_sibling_navigation() {
     let event = state.handle_default_key(KeyEvent::new(KeyCode::Char('J'), KeyModifiers::NONE));
     assert!(matches!(
         event,
-        Some(crate::TreeEvent::SelectionChanged { id: "a3" })
+        Some(crate::tui::ratatui_tree::TreeEvent::SelectionChanged { id: "a3" })
     ));
     assert_eq!(state.selected_id(), Some(&"a3"));
 
     let event = state.handle_default_key(KeyEvent::new(KeyCode::Char('K'), KeyModifiers::NONE));
     assert!(matches!(
         event,
-        Some(crate::TreeEvent::SelectionChanged { id: "a2" })
+        Some(crate::tui::ratatui_tree::TreeEvent::SelectionChanged { id: "a2" })
     ));
     assert_eq!(state.selected_id(), Some(&"a2"));
 }
@@ -318,7 +318,7 @@ fn handle_default_key_uses_jk_for_vertical_navigation() {
     let event = state.handle_default_key(KeyEvent::new(KeyCode::Char('k'), KeyModifiers::NONE));
     assert!(matches!(
         event,
-        Some(crate::TreeEvent::SelectionChanged { id: "a" })
+        Some(crate::tui::ratatui_tree::TreeEvent::SelectionChanged { id: "a" })
     ));
     assert_eq!(state.selected_id(), Some(&"a"));
 
@@ -406,7 +406,7 @@ fn search_path_initials_with_separator_matches_compact_initials() {
     let event = state.accept_search();
     assert!(matches!(
         event,
-        Some(crate::TreeEvent::Activated { id: "ji2" })
+        Some(crate::tui::ratatui_tree::TreeEvent::Activated { id: "ji2" })
     ));
 }
 
@@ -424,7 +424,7 @@ fn accepting_search_expands_path_selects_node_and_activates_it() {
 
     assert!(matches!(
         event,
-        Some(crate::TreeEvent::Activated { id: "search" })
+        Some(crate::tui::ratatui_tree::TreeEvent::Activated { id: "search" })
     ));
     assert_eq!(state.selected_id(), Some(&"search"));
     assert!(state.is_expanded(&"root"));
@@ -464,7 +464,7 @@ fn tab_does_not_move_search_selection() {
     let event = state.accept_search();
     assert!(matches!(
         event,
-        Some(crate::TreeEvent::Activated { id: "a" })
+        Some(crate::tui::ratatui_tree::TreeEvent::Activated { id: "a" })
     ));
 }
 
@@ -482,6 +482,6 @@ fn backtab_does_not_move_search_selection() {
     let event = state.accept_search();
     assert!(matches!(
         event,
-        Some(crate::TreeEvent::Activated { id: "a" })
+        Some(crate::tui::ratatui_tree::TreeEvent::Activated { id: "a" })
     ));
 }

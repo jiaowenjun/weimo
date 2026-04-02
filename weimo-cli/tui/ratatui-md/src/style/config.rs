@@ -1,7 +1,7 @@
 use ratatui::style::{Color, Modifier, Style};
 use serde::Deserialize;
 
-use crate::style::merge::{ModifierMergeMode, apply_style_delta};
+use crate::tui::ratatui_md::style::merge::{ModifierMergeMode, apply_style_delta};
 
 #[derive(Debug, Clone, Default, Deserialize)]
 pub(crate) struct StyleOverride {

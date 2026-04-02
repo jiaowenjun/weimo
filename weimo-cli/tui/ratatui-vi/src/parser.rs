@@ -1,12 +1,12 @@
-use crate::command::{CmdlineAction, CmdlineKind, Command, InsertStart};
-use crate::core::EditInput;
-use crate::motion::{FindDir, Motion, WordKind};
-use crate::operator::Operator;
-use crate::range::RangeSpec;
-use crate::register::RegisterId;
-use crate::search::SearchDir;
-use crate::text_object::TextObject;
-use crate::vi::{ViKey, ViKeyCode, ViMode};
+use crate::tui::ratatui_vi::command::{CmdlineAction, CmdlineKind, Command, InsertStart};
+use crate::tui::ratatui_vi::core::EditInput;
+use crate::tui::ratatui_vi::motion::{FindDir, Motion, WordKind};
+use crate::tui::ratatui_vi::operator::Operator;
+use crate::tui::ratatui_vi::range::RangeSpec;
+use crate::tui::ratatui_vi::register::RegisterId;
+use crate::tui::ratatui_vi::search::SearchDir;
+use crate::tui::ratatui_vi::text_object::TextObject;
+use crate::tui::ratatui_vi::vi::{ViKey, ViKeyCode, ViMode};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum FindKind {

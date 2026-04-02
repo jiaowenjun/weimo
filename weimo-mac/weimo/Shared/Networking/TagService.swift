@@ -1,5 +1,13 @@
 import Foundation
 
+nonisolated struct TagRenameRequestDTO: Encodable, Equatable, Sendable {
+    let newTag: String
+
+    enum CodingKeys: String, CodingKey {
+        case newTag = "new_tag"
+    }
+}
+
 protocol TagService {
     func fetchTagMeta() async throws -> TagTreeMetaDTO
     func rename(oldTag: String, newTag: String) async throws
@@ -32,7 +40,7 @@ struct LiveTagService: TagService {
         request.httpMethod = "PUT"
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try JSONEncoder().encode(newTag)
+        request.httpBody = try JSONEncoder().encode(TagRenameRequestDTO(newTag: newTag))
 
         let (data, response) = try await client.send(request)
 

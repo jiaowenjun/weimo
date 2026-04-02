@@ -40,7 +40,7 @@ struct LiveMemoService: MemoService {
             throw AuthHTTPError(statusCode: response.statusCode, data: data)
         }
 
-        return try Self.decodeMemoId(from: data)
+        return try Self.decodeMemoID(from: data)
     }
 
     func update(id: Int, request: MemoUpdateRequestDTO) async throws -> Int {
@@ -56,7 +56,7 @@ struct LiveMemoService: MemoService {
             throw AuthHTTPError(statusCode: response.statusCode, data: data)
         }
 
-        return try Self.decodeMemoId(from: data)
+        return try Self.decodeMemoID(from: data)
     }
 
     func delete(id: Int) async throws -> Int {
@@ -70,16 +70,10 @@ struct LiveMemoService: MemoService {
             throw AuthHTTPError(statusCode: response.statusCode, data: data)
         }
 
-        return try Self.decodeMemoId(from: data)
+        return try Self.decodeMemoID(from: data)
     }
 
-    private static func decodeMemoId(from data: Data) throws -> Int {
-        if let id = try? JSONDecoder().decode(Int.self, from: data) {
-            return id
-        }
-        struct Wrapper: Decodable {
-            let id: Int
-        }
-        return try JSONDecoder().decode(Wrapper.self, from: data).id
+    static func decodeMemoID(from data: Data) throws -> Int {
+        try JSONDecoder().decode(Int.self, from: data)
     }
 }

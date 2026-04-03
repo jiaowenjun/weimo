@@ -481,12 +481,6 @@
   padding-bottom: 0.15rem;
 }
 
-@media (max-width: 767px) {
-  .markdown-scroll-block {
-    padding-bottom: 0.15rem;
-  }
-}
-
 .markdown-body .katex,
 .tiptap .tiptap-mathematics-render .katex {
   font-size: 1.02em;

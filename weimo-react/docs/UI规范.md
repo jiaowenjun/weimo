@@ -28,11 +28,12 @@ UI 规范现在拆成三份文档：
 - 任务型弹层的标题、关闭和确认职责已经开始稳定收敛到外层响应式壳层
 - 任务型弹层和锚定式选择器的常见宽窄壳层差异，已经开始统一到 [`responsive-surface-presets.ts`](../src/shared/ui/responsive-surface-presets.ts)
 - **编辑器型 overlay 壳层**与 **editor viewport 高度 preset** 已统一到 [`editor-surface-presets.ts`](../src/shared/ui/editor-surface-presets.ts)，与上述任务弹层 preset 分列，避免 editor 尺寸规则与通用 dialog 预设缠在一起
+- 宽窗口 / 窄窗口样式收口已经完成；首页 mock 的 `768~1000px` 中间态继续作为 marketing 展示例外保留，不再单列方案文档维护
 - 组合输入壳层已经稳定开始统一到 `[InputShell](../src/shared/ui/input-shell.tsx)`
 - 工作台 header / content / sidebar / card 的常见宽窄间距，已经开始统一到 [`workspace-layout-classes.ts`](../src/features/workspace/layout/workspace-layout-classes.ts)
 - 第二轮 UI 拆分已经继续推进，`memo-card`、标签选择器树和日期筛选都不再是未拆开的单体热点
 - `[SegmentedControl](../src/shared/ui/segmented-control.tsx)` 已经落地，日期筛选和标签视图切换不再各自维护一套 segmented 语义
-- 当前 UI 最需要继续收敛的，不是结构大方向，而是共享交互变体、筛选 chip 语义、editor 相关 preset 与 `editor-presentation` 的职责边界，以及桌面 / 触控关键流程回归
+- 当前 UI 最需要继续收敛的，不是结构大方向，而是共享交互变体、筛选 chip 语义，以及桌面 / 触控关键流程回归
 
 ## 3. 标准入口规范
 
@@ -181,6 +182,10 @@ UI 规范现在拆成三份文档：
 - 不要把工作台内部常见的 `px-4 / lg:px-5 / lg:px-6` 再次散回各个业务组件
 - 不要为了少传一个参数，就让内容组件自己重新探测设备能力
 
+例外边界：
+
+- 首页 marketing mock 允许在 [`home.css`](../src/styles/home.css) 保留 `768~1000px` 的中间态展示分叉，但这类规则只能留在展示页，不要扩散到 workspace 主工作流
+
 ## 5. 平台专有规范入口
 
 - `[移动端UI规范.md](./移动端UI规范.md)`：聚焦触控设备、Bottom Sheet、软键盘、安全区和触达面积
@@ -201,6 +206,7 @@ UI 规范现在拆成三份文档：
 - 工作台 page、filter bar、sidebar、memo card、memo composer 的常见宽窄间距，已经开始统一到 [`workspace-layout-classes.ts`](../src/features/workspace/layout/workspace-layout-classes.ts)
 - `[segmented-control.tsx](../src/shared/ui/segmented-control.tsx)` 已统一日期筛选和标签视图切换的 segmented 模式
 - `memo-card` 的显示壳与覆盖层编辑壳已拆开，行为层在 `[use-memo-card-state.ts](../src/features/workspace/memos/hooks/use-memo-card-state.ts)`；**不再**提供宽屏卡片内嵌编辑或双击进入编辑，编辑统一走 `[ResponsiveEditorOverlay](../src/features/workspace/memos/components/responsive-editor-overlay.tsx)`（卡片菜单「编辑」）
+- [`prose.css`](../src/styles/prose.css) 中曾经只在窄窗生效的 `markdown-scroll-block` 底部补丁已删除；表格横向滚动只保留共享滚动容器语义
 - 标签选择器已经进一步拆成 `[tag-picker-tree.tsx](../src/features/workspace/tags/components/tag-picker-tree.tsx)`、`[tag-picker-list.tsx](../src/features/workspace/tags/components/tag-picker-list.tsx)`、`[tag-row.tsx](../src/features/workspace/tags/components/tag-row.tsx)`
 - 日期筛选面板已经进一步拆成 `[memo-date-filter-panel.tsx](../src/features/workspace/filters/components/memo-date-filter-panel.tsx)`、`[memo-date-filter-input.tsx](../src/features/workspace/filters/components/memo-date-filter-input.tsx)`、`[memo-date-filter-quick-actions.tsx](../src/features/workspace/filters/components/memo-date-filter-quick-actions.tsx)`
 
@@ -211,10 +217,8 @@ UI 规范现在拆成三份文档：
 | --- | --- | --- |
 | 交互变体仍分散 | 交互语义仍分布在 `[interactive-styles.ts](../src/shared/ui/interactive-styles.ts)`、`[tag-item-styles.ts](../src/features/workspace/tags/components/tag-item-styles.ts)`、`[workspace-ui-styles.ts](../src/features/workspace/workspace-ui-styles.ts)` 以及局部面板实现中 | 继续把树节点行项、侧栏导航项、筛选 chip、segmented control 收紧到更清晰的共享变体族 |
 | 筛选 chip 与局部行项仍偏本地实现 | segmented 已统一，但 active filter chips、memo tag chips、树节点行项等仍各自维护视觉语义 | 继续提炼更统一的 chip / 行项模式，减少业务区重复实现 |
-| editor 尺寸与 editor lib 的边界 | 壳层与高度已在 [`editor-surface-presets.ts`](../src/shared/ui/editor-surface-presets.ts)；[`editor-presentation.ts`](../src/features/editor/lib/editor-presentation.ts) 仍负责 `resolveInitialEditorContent` 与 `resolveEditorViewportVariant` | 若规则继续膨胀，再考虑把 variant 解析迁入 preset 侧，保持 `use-editor-instance` 以实例行为为主 |
 | 原始 RGBA 与局部表面写法仍零散存在 | 例如 `[input-shell.tsx](../src/shared/ui/input-shell.tsx)` 和少量业务局部样式里仍有细节写法 | 普通交互态优先走 token，保留必要阴影和遮罩细节即可 |
 | 桌面 / 触控工作流回归仍偏薄 | 当前已经补了一批覆盖层与标签编辑相关测试，但仍主要守住 hook / 组件级行为 | 为筛选、编辑、删除、标签选择和覆盖层切换补关键路径测试 |
-| 低价值宽窄分叉仍待清理 | 当前主要剩 `prose.css` 中的窄窗补丁；首页 mock 的 `768~1000px` 中间态分叉明确作为 marketing 例外保留 | 在不影响主工作流的前提下，继续评估 `prose.css` 局部补丁是否值得删除 |
 
 
 ## 8. 下一步 UI 重构任务
@@ -223,7 +227,6 @@ UI 规范现在拆成三份文档：
 2. 在 `[SegmentedControl](../src/shared/ui/segmented-control.tsx)` 之外继续提炼共享的筛选 chip / 行项模式
 3. 保持 `ResponsiveDialog`、`ResponsiveAnchoredSurface`、`ResponsiveEditorOverlay` 作为唯一标准入口，不再新增平行实现，并继续避免内容组件重新长出第二层任务头部
 4. 为桌面 / 触控两套关键流程补回归测试，避免 UI 收口时引入分支回退
-5. 在工作流风险可控时，继续评估 `prose.css` 这类低价值局部补丁；首页 mock 的 `768~1000px` 例外分叉不在本轮删减范围内
 
 ## 9. 不应继续做的事
 

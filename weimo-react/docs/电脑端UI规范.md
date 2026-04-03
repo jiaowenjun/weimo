@@ -29,7 +29,7 @@
 - 依附某个触发器的筛选器、选择器和小型表单，优先使用 `Popover`
 - 少量、无需输入、无需阅读长列表的操作集合，优先使用菜单
 - 不要为了桌面端空间更大，就把本应任务化的内容塞回 `Popover` 或菜单
-- **笔记编辑**：列表卡片不提供双击进入编辑；统一通过卡片「更多」菜单中的「编辑」打开 [`ResponsiveEditorOverlay`](../src/features/workspace/memos/components/responsive-editor-overlay.tsx)，与窄窗 / 触控路径一致
+- **笔记编辑**：列表卡片不提供双击进入编辑；统一通过卡片「更多」菜单中的「编辑」打开 [`MemoNoteEditorOverlay`](../src/features/workspace/memos/components/memo-note-editor-overlay.tsx)（内部复用 [`ResponsiveEditorOverlay`](../src/features/workspace/memos/components/responsive-editor-overlay.tsx)），与窄窗 / 触控路径一致
 
 ## 3. 对话框与锚定式弹层
 

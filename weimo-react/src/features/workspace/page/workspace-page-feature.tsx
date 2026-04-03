@@ -6,8 +6,8 @@ import { MemoFilterBar } from "@/features/workspace/filters/components/memo-filt
 import { WORKSPACE_HEADER_SKELETON_HEIGHT_CLASS } from "@/features/workspace/layout/workspace-header";
 import { WORKSPACE_PAGE_CONTENT_PADDING_CLASS } from "@/features/workspace/layout/workspace-layout-classes";
 import { WorkspaceLayout } from "@/features/workspace/layout/workspace-layout";
-import { MemoComposerOverlay } from "@/features/workspace/memos/components/memo-composer-overlay";
 import { MemoListSection } from "@/features/workspace/memos/components/memo-list";
+import { MemoNoteEditorOverlay } from "@/features/workspace/memos/components/memo-note-editor-overlay";
 import { WorkspaceSidebar } from "@/features/workspace/sidebar/components/workspace-sidebar";
 import { WorkspaceSidebarSheet } from "@/features/workspace/sidebar/components/workspace-sidebar-sheet";
 import { useWorkspacePage } from "@/features/workspace/page/use-workspace-page";
@@ -111,11 +111,24 @@ export function WorkspacePageFeature() {
         }
       />
 
-      <MemoComposerOverlay
+      <MemoNoteEditorOverlay
+        variant="create"
         open={vm.composer.dialogOpen}
         onOpenChange={vm.actions.setComposerDialogOpen}
         initialContent={vm.composer.draftMarkdown}
+        tags={vm.composer.tags}
+        saving={vm.composer.saving}
+        editorRef={vm.composer.editorRef}
+        autoFocus
+        expanded={vm.composer.expanded}
         onDraftChange={vm.actions.setComposerDraftMarkdown}
+        onExpandedChange={vm.actions.handleComposerExpandedChange}
+        onSave={vm.actions.handleComposerSave}
+        onCancel={() => vm.actions.setComposerDialogOpen(false)}
+        onSaveFromEditor={vm.actions.handleComposerSaveFromEditor}
+        onTagClick={vm.actions.setSelectedTag}
+        onAddTag={vm.actions.handleComposerAddTag}
+        onReplaceTag={vm.actions.handleComposerReplaceTag}
       />
 
       <WorkspaceSidebarSheet

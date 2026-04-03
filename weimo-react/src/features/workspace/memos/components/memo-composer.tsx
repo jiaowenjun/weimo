@@ -12,7 +12,6 @@ import { useMemoComposer } from "@/features/workspace/memos/hooks/use-memo-compo
 import { cn } from "@/infra/utils/cn";
 
 interface MemoComposerSectionProps {
-  presentation?: "inline" | "dialog";
   initialContent?: string;
   autoFocus?: boolean;
   expanded?: boolean;
@@ -26,7 +25,6 @@ interface MemoComposerSectionProps {
 }
 
 interface MemoComposerSurfaceProps {
-  presentation?: "inline" | "dialog";
   initialContent?: string;
   autoFocus?: boolean;
   expanded: boolean;
@@ -45,7 +43,6 @@ interface MemoComposerSurfaceProps {
 }
 
 export function MemoComposerSurface({
-  presentation = "inline",
   initialContent = "",
   autoFocus = false,
   expanded,
@@ -62,50 +59,6 @@ export function MemoComposerSurface({
   onAddTag,
   onReplaceTag,
 }: MemoComposerSurfaceProps) {
-  const showComposerHeader = presentation === "inline" && expanded;
-
-  const editorClassName =
-    presentation === "inline"
-      ? "border-0 rounded-none bg-transparent px-0 py-0"
-      : "border-0 rounded-none bg-transparent px-0 py-0 min-h-0 flex-1";
-
-  const editor = (
-    <MemoEditorSurface
-      editorRef={editorRef}
-      headerLabel="新建笔记"
-      initialContent={initialContent}
-      tags={tags}
-      saving={saving}
-      mode="composer"
-      scrollVariant={presentation === "dialog" ? "composer-dialog" : undefined}
-      className={editorClassName}
-      autoFocus={autoFocus}
-      expanded={expanded}
-      showHeader={showComposerHeader}
-      showFooterSaveButton={presentation !== "dialog"}
-      saveLabel="发送"
-      saveAriaLabel="发送"
-      placeholder="写点什么"
-      onSave={onSave}
-      onCancel={onCancel}
-      onSaveFromEditor={onSaveFromEditor}
-      onMarkdownChange={onDraftChange}
-      onExpandedChange={onExpandedChange}
-      onEmptyChange={onEmptyChange}
-      onTagClick={onTagClick}
-      onAddTag={onAddTag}
-      onReplaceTag={onReplaceTag}
-    />
-  );
-
-  if (presentation === "dialog") {
-    return (
-      <div className="flex min-h-0 flex-1 flex-col gap-3 max-lg:min-h-0">
-        {editor}
-      </div>
-    );
-  }
-
   return (
     <section className={WORKSPACE_INLINE_SECTION_PADDING_CLASS}>
       <article
@@ -114,14 +67,37 @@ export function MemoComposerSurface({
           WORKSPACE_CARD_PADDING_CLASS,
         )}
       >
-        {editor}
+        <MemoEditorSurface
+          editorRef={editorRef}
+          headerLabel="新建笔记"
+          initialContent={initialContent}
+          tags={tags}
+          saving={saving}
+          mode="composer"
+          className="border-0 rounded-none bg-transparent px-0 py-0"
+          autoFocus={autoFocus}
+          expanded={expanded}
+          showHeader={expanded}
+          showFooterSaveButton
+          saveLabel="发送"
+          saveAriaLabel="发送"
+          placeholder="写点什么"
+          onSave={onSave}
+          onCancel={onCancel}
+          onSaveFromEditor={onSaveFromEditor}
+          onMarkdownChange={onDraftChange}
+          onExpandedChange={onExpandedChange}
+          onEmptyChange={onEmptyChange}
+          onTagClick={onTagClick}
+          onAddTag={onAddTag}
+          onReplaceTag={onReplaceTag}
+        />
       </article>
     </section>
   );
 }
 
 export function MemoComposerSection({
-  presentation = "inline",
   initialContent = "",
   autoFocus = false,
   expanded,
@@ -143,7 +119,6 @@ export function MemoComposerSection({
 
   return (
     <MemoComposerSurface
-      presentation={presentation}
       initialContent={initialContent}
       autoFocus={autoFocus}
       expanded={composer.isExpanded}

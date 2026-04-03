@@ -95,7 +95,7 @@ UI 规范现在拆成三份文档：
 
 当前已落地的边界示例：
 
-- `[MemoEditorSurface](../src/features/workspace/memos/components/memo-editor-surface.tsx)` 在任务弹层中只保留正文与标签栏，标题、关闭、确认交给 `[ResponsiveEditorOverlay](../src/features/workspace/memos/components/responsive-editor-overlay.tsx)`
+- `[MemoEditorSurface](../src/features/workspace/memos/components/memo-editor-surface.tsx)` 在任务弹层中只保留正文与标签栏，标题、关闭、确认交给 `[MemoNoteEditorOverlay](../src/features/workspace/memos/components/memo-note-editor-overlay.tsx)`（内部继续复用 `[ResponsiveEditorOverlay](../src/features/workspace/memos/components/responsive-editor-overlay.tsx)`）
 - `[TagEditContent](../src/features/workspace/tags/components/tag-edit-content.tsx)` 通过 `presentation` 区分 `popover` 与 `modal`；`modal` 场景不再自行渲染第二层任务头部
 - `[TagEditDialog](../src/features/workspace/tags/components/tag-edit-dialog.tsx)` 复用了 `ResponsiveDialog` + `TagEditContent` 组合，统一标签重命名与 memo 标签选择的任务壳层
 
@@ -203,7 +203,7 @@ UI 规范现在拆成三份文档：
 - 编辑器型 overlay 与 editor viewport 高度策略已统一到 [`editor-surface-presets.ts`](../src/shared/ui/editor-surface-presets.ts)
 - 公开任务型 / 锚定式 wrapper 已收口为语义入口，不再向业务层暴露 `mobileContentClassName` / `desktopContentClassName` 这类外壳 class 覆写口
 - `[memo-tag-picker-dialog.tsx](../src/features/workspace/memos/components/memo-tag-picker-dialog.tsx)` 已复用 `[TagEditDialog](../src/features/workspace/tags/components/tag-edit-dialog.tsx)`，统一 memo 标签选择与标签树编辑标签对话框
-- `[memo-composer-overlay.tsx](../src/features/workspace/memos/components/memo-composer-overlay.tsx)` 和 `[memo-card-editor.tsx](../src/features/workspace/memos/components/memo-card-editor.tsx)` 已复用 `[ResponsiveEditorOverlay](../src/features/workspace/memos/components/responsive-editor-overlay.tsx)`，并把标题、关闭、确认动作统一上提到外层顶部栏
+- `[memo-note-editor-overlay.tsx](../src/features/workspace/memos/components/memo-note-editor-overlay.tsx)` 已统一笔记新建与已有笔记编辑的业务层入口，并继续复用 `[ResponsiveEditorOverlay](../src/features/workspace/memos/components/responsive-editor-overlay.tsx)` 把标题、关闭、确认动作上提到外层顶部栏
 - `[MemoEditorSurface](../src/features/workspace/memos/components/memo-editor-surface.tsx)` 与 `[TagEditContent](../src/features/workspace/tags/components/tag-edit-content.tsx)` 已收敛成“内容组件而非任务壳层”，不再在 modal 场景重复渲染第二层任务头部
 - `[memo-search-field.tsx](../src/features/workspace/filters/components/memo-search-field.tsx)` 与 `[TagEditContent](../src/features/workspace/tags/components/tag-edit-content.tsx)` 已统一到 `InputShell`
 - 工作台 page、filter bar、sidebar、memo card、memo composer 的常见宽窄间距，已经开始统一到 [`workspace-layout-classes.ts`](../src/features/workspace/layout/workspace-layout-classes.ts)

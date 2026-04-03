@@ -4,7 +4,7 @@ import { Pencil, Trash } from "lucide-react";
 
 import type { Memo } from "@/features/workspace/model/workspace.types";
 import { MemoCardDisplay } from "@/features/workspace/memos/components/memo-card-display";
-import { MemoCardEditor } from "@/features/workspace/memos/components/memo-card-editor";
+import { MemoNoteEditorOverlay } from "@/features/workspace/memos/components/memo-note-editor-overlay";
 import { useMemoCardState } from "@/features/workspace/memos/hooks/use-memo-card-state";
 import { MemoDeleteDialog } from "@/features/workspace/memos/components/memo-delete-dialog";
 import {
@@ -43,9 +43,10 @@ export function MemoCard({ memo }: MemoCardProps) {
         menuItems={menuItems}
         onTagClick={memoCard.setSelectedTag}
       />
-      <MemoCardEditor
+      <MemoNoteEditorOverlay
+        variant="edit"
         open={memoCard.editOpen}
-        draft={memoCard.currentDraft}
+        initialContent={memoCard.currentDraft}
         tags={memoCard.currentTags}
         saving={memoCard.saving}
         editorRef={memoCard.editorRef}

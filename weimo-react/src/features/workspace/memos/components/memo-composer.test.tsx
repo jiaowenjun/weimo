@@ -35,10 +35,9 @@ afterEach(() => {
 });
 
 describe("MemoComposerSection", () => {
-  it("reuses MemoEditorSurface for the dialog composer shell", () => {
+  it("reuses MemoEditorSurface for the inline composer shell", () => {
     render(
       <MemoComposerSection
-        presentation="dialog"
         autoFocus
         onCancel={() => undefined}
         onDraftChange={() => undefined}
@@ -49,23 +48,21 @@ describe("MemoComposerSection", () => {
     expect(surfaceCalls[0]).toMatchObject({
       headerLabel: "新建笔记",
       mode: "composer",
-      scrollVariant: "composer-dialog",
       autoFocus: true,
-      showHeader: false,
-      showFooterSaveButton: false,
+      showHeader: true,
+      showFooterSaveButton: true,
       saveLabel: "发送",
       saveAriaLabel: "发送",
       placeholder: "写点什么",
     });
     expect(surfaceCalls[0]).not.toHaveProperty("showTagBar");
-    expect(surfaceCalls[0].className).toContain("min-h-0");
-    expect(surfaceCalls[0].className).toContain("flex-1");
+    expect(surfaceCalls[0]).not.toHaveProperty("scrollVariant");
+    expect(surfaceCalls[0].className).toBe("border-0 rounded-none bg-transparent px-0 py-0");
   });
 
   it("keeps the inline composer collapsed by default while reusing MemoEditorSurface", () => {
     render(
       <MemoComposerSection
-        presentation="inline"
         onCancel={() => undefined}
         onDraftChange={() => undefined}
       />,

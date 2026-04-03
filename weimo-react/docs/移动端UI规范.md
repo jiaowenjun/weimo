@@ -31,7 +31,7 @@
 - 输入、长列表、多步骤选择器优先给足垂直空间，避免把复杂流程塞进狭小浮层
 - 轻量操作菜单仍然是菜单，不要为了“移动端统一”把所有东西都改成 action sheet
 - 已经归入响应式壳层的场景，优先调整壳层与内容布局，不要改成新的页面分支
-- **笔记编辑**：与桌面端一致，经卡片菜单「编辑」进入 [`ResponsiveEditorOverlay`](../src/features/workspace/memos/components/responsive-editor-overlay.tsx)（触控下为 Bottom Sheet 承载），无单独的「卡片内嵌编辑」分支
+- **笔记编辑**：与桌面端一致，经卡片菜单「编辑」进入 [`MemoNoteEditorOverlay`](../src/features/workspace/memos/components/memo-note-editor-overlay.tsx)（内部复用 [`ResponsiveEditorOverlay`](../src/features/workspace/memos/components/responsive-editor-overlay.tsx)，触控下为 Bottom Sheet 承载），无单独的「卡片内嵌编辑」分支
 
 ## 3. Bottom Sheet 标准
 

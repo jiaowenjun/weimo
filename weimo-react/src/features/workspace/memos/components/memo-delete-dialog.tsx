@@ -27,7 +27,7 @@ export function MemoDeleteDialog({
       surfacePreset={deleteDialogSurfacePreset}
       hideTopBarClose
     >
-      <DialogFooter>
+      <DialogFooter className="flex-row items-center justify-center">
         <Button variant="outline" onClick={() => onOpenChange(false)}>
           取消
         </Button>

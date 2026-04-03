@@ -8,6 +8,7 @@ export const mobileTaskSheetContentClassName = "gap-2";
 export const desktopSimpleDialogWidthPresets = {
   sm: "w-[min(92vw,26rem)]",
   md: "w-[min(92vw,28rem)]",
+  compact: "w-[min(92vw,22rem)]",
 } as const;
 
 export const desktopTaskDialogInsetClassName = "px-5 pb-5 pt-2";
@@ -19,7 +20,7 @@ export const authDialogSurfacePreset: ResponsiveDialogSurfacePreset = {
 
 export const deleteDialogSurfacePreset: ResponsiveDialogSurfacePreset = {
   mobileContentClassName: mobileTaskSheetContentClassName,
-  desktopContentClassName: desktopSimpleDialogWidthPresets.md,
+  desktopContentClassName: desktopSimpleDialogWidthPresets.compact,
 };
 
 export const filterDialogSurfacePreset: ResponsiveDialogSurfacePreset = {

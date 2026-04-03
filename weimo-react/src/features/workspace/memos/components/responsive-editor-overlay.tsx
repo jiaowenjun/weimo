@@ -3,7 +3,9 @@
 import type { ReactNode } from "react";
 
 import { ResponsiveModalSurface } from "@/shared/ui/responsive-modal-surface";
+import type { ModalTopBarAction } from "@/shared/ui/modal-top-bar";
 import { cn } from "@/infra/utils/cn";
+import { editorOverlaySurfacePreset } from "@/shared/ui/responsive-surface-presets";
 
 interface ResponsiveEditorOverlayProps {
   open: boolean;
@@ -13,6 +15,7 @@ interface ResponsiveEditorOverlayProps {
   children: ReactNode;
   mobileContentClassName?: string;
   desktopContentClassName?: string;
+  topBarAction?: ModalTopBarAction;
 }
 
 export function ResponsiveEditorOverlay({
@@ -23,6 +26,7 @@ export function ResponsiveEditorOverlay({
   children,
   mobileContentClassName,
   desktopContentClassName,
+  topBarAction,
 }: ResponsiveEditorOverlayProps) {
   return (
     <ResponsiveModalSurface
@@ -30,12 +34,13 @@ export function ResponsiveEditorOverlay({
       onOpenChange={onOpenChange}
       title={title}
       description={description}
-      hideMobileHeader
-      hideDesktopHeader
-      hideDesktopCloseButton
-      mobileContentClassName={cn("px-4 pb-4 pt-2", mobileContentClassName)}
+      topBarAction={topBarAction}
+      mobileContentClassName={cn(
+        editorOverlaySurfacePreset.mobileContentClassName,
+        mobileContentClassName,
+      )}
       desktopContentClassName={cn(
-        "!flex min-h-0 !flex-col max-h-[calc(100dvh-1rem)] w-[min(calc(100vw-1rem),44rem)] overflow-hidden rounded-[1.75rem] border-border/70 bg-panel/96 px-4 pb-4 pt-2 lg:px-5 lg:pb-5 lg:pt-2",
+        editorOverlaySurfacePreset.desktopContentClassName,
         desktopContentClassName,
       )}
     >

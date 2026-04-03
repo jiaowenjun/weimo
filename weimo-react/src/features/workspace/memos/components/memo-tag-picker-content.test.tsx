@@ -3,12 +3,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { MemoTagPickerContent } from "@/features/workspace/memos/components/memo-tag-picker-content";
 
-const mockUseDeviceCapabilities = vi.fn();
-
-vi.mock("@/shared/hooks/use-device-capabilities", () => ({
-  useDeviceCapabilities: () => mockUseDeviceCapabilities(),
-}));
-
 vi.mock("@/features/workspace/tags/components/tag-picker-tree", () => ({
   TagPickerTree: ({ onPickTag }: { onPickTag: (tag: string) => void }) => (
     <div>
@@ -21,15 +15,10 @@ vi.mock("@/features/workspace/tags/components/tag-picker-tree", () => ({
 
 afterEach(() => {
   cleanup();
-  vi.clearAllMocks();
 });
 
 describe("MemoTagPickerContent", () => {
   it("uses a shared flex scroll region", () => {
-    mockUseDeviceCapabilities.mockReturnValue({
-      prefersTouchSurface: false,
-    });
-
     render(
       <MemoTagPickerContent
         title="选择标签"
@@ -50,10 +39,6 @@ describe("MemoTagPickerContent", () => {
   });
 
   it("submits a trimmed tag when pressing Enter", () => {
-    mockUseDeviceCapabilities.mockReturnValue({
-      prefersTouchSurface: false,
-    });
-
     const onPickTag = vi.fn();
 
     render(
@@ -75,10 +60,6 @@ describe("MemoTagPickerContent", () => {
   });
 
   it("submits a trimmed tag when clicking the confirm button on desktop", () => {
-    mockUseDeviceCapabilities.mockReturnValue({
-      prefersTouchSurface: false,
-    });
-
     const onPickTag = vi.fn();
 
     render(
@@ -98,10 +79,6 @@ describe("MemoTagPickerContent", () => {
   });
 
   it("disables the confirm button when input is empty or whitespace on desktop", () => {
-    mockUseDeviceCapabilities.mockReturnValue({
-      prefersTouchSurface: false,
-    });
-
     render(
       <MemoTagPickerContent
         title="选择标签"
@@ -117,10 +94,6 @@ describe("MemoTagPickerContent", () => {
   });
 
   it("fills the input instead of submitting when clicking a tag list item", () => {
-    mockUseDeviceCapabilities.mockReturnValue({
-      prefersTouchSurface: false,
-    });
-
     const onPickTag = vi.fn();
     const onNewTagInputChange = vi.fn();
 
@@ -142,10 +115,6 @@ describe("MemoTagPickerContent", () => {
   });
 
   it("invokes onCancel when clicking the cancel button on desktop", () => {
-    mockUseDeviceCapabilities.mockReturnValue({
-      prefersTouchSurface: false,
-    });
-
     const onCancel = vi.fn();
 
     render(
@@ -164,13 +133,10 @@ describe("MemoTagPickerContent", () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
-  it("hides the inline cancel and confirm buttons on touch surfaces", () => {
-    mockUseDeviceCapabilities.mockReturnValue({
-      prefersTouchSurface: true,
-    });
-
+  it("hides the inline header, cancel, and confirm buttons in modal presentation", () => {
     render(
       <MemoTagPickerContent
+        presentation="modal"
         title="选择标签"
         newTagInput="触控标签"
         excludeTags={[]}
@@ -180,15 +146,12 @@ describe("MemoTagPickerContent", () => {
       />,
     );
 
+    expect(screen.queryByText("选择标签")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "取消" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "确认添加标签" })).not.toBeInTheDocument();
   });
 
   it("renders the title prop in the header", () => {
-    mockUseDeviceCapabilities.mockReturnValue({
-      prefersTouchSurface: false,
-    });
-
     render(
       <MemoTagPickerContent
         title={

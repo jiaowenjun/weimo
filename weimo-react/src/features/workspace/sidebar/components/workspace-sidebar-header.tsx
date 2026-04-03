@@ -8,6 +8,7 @@ import {
   WORKSPACE_HEADER_DESKTOP_MIN_HEIGHT_CLASS,
   WORKSPACE_HEADER_MOBILE_PADDING_CLASS,
 } from "@/features/workspace/layout/workspace-header";
+import { WORKSPACE_SIDEBAR_HEADER_SURFACE_CLASS_NAME } from "@/features/workspace/layout/workspace-layout-classes";
 import { cn } from "@/infra/utils/cn";
 
 interface WorkspaceSidebarHeaderProps {
@@ -32,7 +33,7 @@ export function WorkspaceSidebarHeader({
   return (
     <div
       className={cn(
-        "border-b border-border/70 lg:px-5 lg:py-0",
+        WORKSPACE_SIDEBAR_HEADER_SURFACE_CLASS_NAME,
         WORKSPACE_HEADER_MOBILE_PADDING_CLASS,
       )}
     >

@@ -3,8 +3,11 @@
 import type { RefObject } from "react";
 
 import type { MarkdownEditorHandle } from "@/features/editor/components/markdown-editor";
+import { WORKSPACE_CARD_PADDING_CLASS } from "@/features/workspace/layout/workspace-layout-classes";
 import { MemoEditorSurface } from "@/features/workspace/memos/components/memo-editor-surface";
 import { ResponsiveEditorOverlay } from "@/features/workspace/memos/components/responsive-editor-overlay";
+import { cn } from "@/infra/utils/cn";
+import { editorOverlaySurfacePreset } from "@/shared/ui/responsive-surface-presets";
 
 interface MemoCardEditorProps {
   embedded: boolean;
@@ -26,7 +29,7 @@ interface MemoCardEditorProps {
 
 function MemoCardEditorContent({
   editorRef,
-  timestamp,
+  headerLabel,
   draft,
   tags,
   saving,
@@ -39,20 +42,19 @@ function MemoCardEditorContent({
   onReplaceTag,
   className,
   scrollVariant,
-  headerVariant = "inline",
-  showHeaderConfirmButton = false,
+  showHeader = true,
   showFooterSaveButton = true,
-}: Omit<MemoCardEditorProps, "embedded" | "open" | "onOpenChange"> & {
+}: Omit<MemoCardEditorProps, "embedded" | "open" | "onOpenChange" | "timestamp"> & {
   className: string;
-  headerVariant?: "inline" | "modal";
-  showHeaderConfirmButton?: boolean;
+  headerLabel?: string;
+  showHeader?: boolean;
   showFooterSaveButton?: boolean;
   scrollVariant?: "editor-embedded";
 }) {
   return (
     <MemoEditorSurface
       editorRef={editorRef}
-      headerLabel={headerVariant === "modal" ? "编辑笔记" : timestamp}
+      headerLabel={headerLabel}
       initialContent={draft}
       tags={tags}
       saving={saving}
@@ -66,8 +68,7 @@ function MemoCardEditorContent({
       saveAriaLabel="保存修改"
       scrollVariant={scrollVariant}
       className={className}
-      headerVariant={headerVariant}
-      showHeaderConfirmButton={showHeaderConfirmButton}
+      showHeader={showHeader}
       showFooterSaveButton={showFooterSaveButton}
     />
   );
@@ -92,10 +93,15 @@ export function MemoCardEditor({
 }: MemoCardEditorProps) {
   if (embedded) {
     return (
-      <article className="content-auto-card w-full max-w-full min-w-0 overflow-hidden rounded-[1.5rem] border border-primary/25 bg-background/76 px-4 py-4 lg:px-5">
+      <article
+        className={cn(
+          "content-auto-card w-full max-w-full min-w-0 overflow-hidden rounded-[1.5rem] border border-primary/25 bg-background/76",
+          WORKSPACE_CARD_PADDING_CLASS,
+        )}
+      >
         <MemoCardEditorContent
           editorRef={editorRef}
-          timestamp={timestamp}
+          headerLabel={timestamp}
           draft={draft}
           tags={tags}
           saving={saving}
@@ -119,11 +125,15 @@ export function MemoCardEditor({
       onOpenChange={onOpenChange}
       title="编辑笔记"
       description="修改笔记正文与标签，完成后可保存。"
-      desktopContentClassName="max-lg:top-[3%] max-lg:translate-y-0 max-lg:max-h-[52dvh] max-lg:min-h-0 max-lg:flex max-lg:flex-col"
+      topBarAction={{
+        ariaLabel: "保存修改",
+        disabled: saving,
+        onAction: onSaveFromEditor,
+      }}
+      desktopContentClassName={editorOverlaySurfacePreset.compactDesktopAdjustmentClassName}
     >
       <MemoCardEditorContent
         editorRef={editorRef}
-        timestamp={timestamp}
         draft={draft}
         tags={tags}
         saving={saving}
@@ -134,8 +144,7 @@ export function MemoCardEditor({
         onTagClick={onTagClick}
         onAddTag={onAddTag}
         onReplaceTag={onReplaceTag}
-        headerVariant="modal"
-        showHeaderConfirmButton
+        showHeader={false}
         showFooterSaveButton={false}
         className="border-0 rounded-none bg-transparent px-0 py-0 min-h-0 flex-1"
       />

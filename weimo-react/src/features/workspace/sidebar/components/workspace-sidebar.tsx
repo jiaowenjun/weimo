@@ -9,6 +9,7 @@ import { WorkspaceSidebarHeader } from "@/features/workspace/sidebar/components/
 import { WorkspaceSidebarShortcuts } from "@/features/workspace/sidebar/components/workspace-sidebar-shortcuts";
 import { StatsPanel } from "@/features/workspace/stats/components/stats-panel";
 import { TagTree } from "@/features/workspace/tags/components/tag-tree";
+import { WORKSPACE_SIDEBAR_CONTENT_PADDING_CLASS } from "@/features/workspace/layout/workspace-layout-classes";
 import { useThemeStore } from "@/features/preferences/store/theme.store";
 import { useWorkspaceFilterStore } from "@/features/workspace/store/filter.store";
 import { formatLocalDateInputValue } from "@/features/workspace/filters/lib/date-filter";
@@ -66,7 +67,7 @@ export function WorkspaceSidebar({
       />
 
       <ScrollArea className="min-h-0 flex-1">
-        <div className="min-w-0 space-y-3 px-4 py-5 pr-3 lg:px-5 lg:pr-4">
+        <div className={WORKSPACE_SIDEBAR_CONTENT_PADDING_CLASS}>
           <StatsPanel activeDate={activeDate} onSelectDate={onSelectDate} />
 
           <WorkspaceSidebarShortcuts

@@ -4,6 +4,7 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { ActiveFilterChips } from "@/features/workspace/filters/components/active-filter-chips";
 import { MemoFilterBar } from "@/features/workspace/filters/components/memo-filter-bar";
 import { WORKSPACE_HEADER_SKELETON_HEIGHT_CLASS } from "@/features/workspace/layout/workspace-header";
+import { WORKSPACE_PAGE_CONTENT_PADDING_CLASS } from "@/features/workspace/layout/workspace-layout-classes";
 import { WorkspaceLayout } from "@/features/workspace/layout/workspace-layout";
 import { MemoComposerOverlay } from "@/features/workspace/memos/components/memo-composer-overlay";
 import { MemoListSection } from "@/features/workspace/memos/components/memo-list";
@@ -24,7 +25,7 @@ function WorkspaceLoadingSkeleton() {
           <Skeleton
             className={`${WORKSPACE_HEADER_SKELETON_HEIGHT_CLASS} rounded-none border-b border-border/70`}
           />
-          <div className="min-w-0 flex-1 px-4 pb-4 lg:px-6 lg:pb-6">
+          <div className={WORKSPACE_PAGE_CONTENT_PADDING_CLASS}>
             <Skeleton className="h-full min-h-[320px] rounded-[1.5rem]" />
           </div>
         </div>
@@ -77,7 +78,7 @@ export function WorkspacePageFeature() {
         }
         content={
           <div
-            className="min-w-0 flex-1 px-4 pb-4 lg:px-6 lg:pb-6"
+            className={WORKSPACE_PAGE_CONTENT_PADDING_CLASS}
             style={vm.layout.contentBottomStyle}
           >
             <div className="min-w-0">

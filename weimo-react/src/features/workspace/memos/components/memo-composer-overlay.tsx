@@ -1,6 +1,7 @@
 "use client";
 
-import { MemoComposerSection } from "@/features/workspace/memos/components/memo-composer";
+import { MemoComposerSurface } from "@/features/workspace/memos/components/memo-composer";
+import { useMemoComposer } from "@/features/workspace/memos/hooks/use-memo-composer";
 import { ResponsiveEditorOverlay } from "@/features/workspace/memos/components/responsive-editor-overlay";
 
 interface MemoComposerOverlayProps {
@@ -16,21 +17,41 @@ export function MemoComposerOverlay({
   onOpenChange,
   onDraftChange,
 }: MemoComposerOverlayProps) {
+  const composer = useMemoComposer({
+    initialExpanded: true,
+    onSaveSuccess: () => onOpenChange(false),
+    draftMarkdown: initialContent,
+    overlayOpen: open,
+  });
+
   return (
     <ResponsiveEditorOverlay
       open={open}
       onOpenChange={onOpenChange}
       title="新建笔记"
       description="在弹层中编写笔记并选择标签。"
+      topBarAction={{
+        ariaLabel: "发送",
+        disabled: composer.saving,
+        onAction: composer.handleSaveFromEditor,
+      }}
     >
-      <MemoComposerSection
+      <MemoComposerSurface
         presentation="dialog"
         initialContent={initialContent}
-        overlayOpen={open}
         autoFocus
+        expanded={composer.isExpanded}
+        saving={composer.saving}
+        tags={composer.composerTags}
+        editorRef={composer.editorRef}
         onCancel={() => onOpenChange(false)}
-        onSaveSuccess={() => onOpenChange(false)}
         onDraftChange={onDraftChange}
+        onExpandedChange={composer.handleExpandedChange}
+        onSave={composer.handleSave}
+        onSaveFromEditor={composer.handleSaveFromEditor}
+        onTagClick={composer.setSelectedTag}
+        onAddTag={composer.handleAddTag}
+        onReplaceTag={composer.handleReplaceTag}
       />
     </ResponsiveEditorOverlay>
   );

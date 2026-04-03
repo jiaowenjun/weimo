@@ -3,9 +3,9 @@
 import type { ReactNode } from "react";
 
 import { TagEditContent } from "@/features/workspace/tags/components/tag-edit-content";
-import { useDeviceCapabilities } from "@/shared/hooks/use-device-capabilities";
 
 interface MemoTagPickerContentProps {
+  presentation?: "popover" | "modal";
   title: ReactNode;
   newTagInput: string;
   excludeTags: string[];
@@ -15,6 +15,7 @@ interface MemoTagPickerContentProps {
 }
 
 export function MemoTagPickerContent({
+  presentation = "popover",
   title,
   newTagInput,
   excludeTags,
@@ -22,10 +23,9 @@ export function MemoTagPickerContent({
   onPickTag,
   onCancel,
 }: MemoTagPickerContentProps) {
-  const { prefersTouchSurface } = useDeviceCapabilities();
-
   return (
     <TagEditContent
+      presentation={presentation}
       title={title}
       draft={newTagInput}
       excludeTags={excludeTags}
@@ -33,8 +33,6 @@ export function MemoTagPickerContent({
       inputAriaLabel="新标签名称"
       confirmAriaLabel="确认添加标签"
       scrollRegionTestId="memo-tag-picker-scroll-region"
-      showInlineCloseButton={!prefersTouchSurface}
-      showInlineSubmitButton={!prefersTouchSurface}
       onDraftChange={onNewTagInputChange}
       onSubmit={onPickTag}
       onCancel={onCancel}

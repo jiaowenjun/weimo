@@ -4,6 +4,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { MemoTagBar } from "@/features/workspace/memos/components/memo-tag-bar";
 
+vi.mock("@/shared/hooks/use-device-capabilities", () => ({
+  useDeviceCapabilities: () => ({
+    prefersTouchSurface: false,
+  }),
+}));
+
 vi.mock("@/features/workspace/memos/components/memo-tag-picker-content", () => ({
   MemoTagPickerContent: () => (
     <div>

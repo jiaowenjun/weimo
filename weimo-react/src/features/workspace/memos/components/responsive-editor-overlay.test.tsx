@@ -19,13 +19,18 @@ afterEach(() => {
 });
 
 describe("ResponsiveEditorOverlay", () => {
-  it("uses the shared modal surface with hidden headers", () => {
+  it("uses the shared modal surface with the shared top bar", () => {
     const { getByTestId } = render(
       <ResponsiveEditorOverlay
         open
         onOpenChange={() => undefined}
         title="编辑笔记"
         description="描述"
+        topBarAction={{
+          ariaLabel: "保存修改",
+          disabled: true,
+          onAction: () => undefined,
+        }}
         mobileContentClassName="mobile-panel"
         desktopContentClassName="desktop-panel"
       >
@@ -38,9 +43,11 @@ describe("ResponsiveEditorOverlay", () => {
       open: true,
       title: "编辑笔记",
       description: "描述",
-      hideMobileHeader: true,
-      hideDesktopHeader: true,
-      hideDesktopCloseButton: true,
+      topBarAction: {
+        ariaLabel: "保存修改",
+        disabled: true,
+        onAction: expect.any(Function),
+      },
     });
     expect(surfaceCalls[0].mobileContentClassName).toContain("pt-2");
     expect(surfaceCalls[0].mobileContentClassName).toContain("pb-4");
@@ -52,7 +59,6 @@ describe("ResponsiveEditorOverlay", () => {
     expect(surfaceCalls[0].desktopContentClassName).toContain("min-h-0");
     expect(surfaceCalls[0].desktopContentClassName).toContain("!flex-col");
     expect(surfaceCalls[0].desktopContentClassName).toContain("pt-2");
-    expect(surfaceCalls[0].desktopContentClassName).toContain("lg:pt-2");
     expect(surfaceCalls[0].desktopContentClassName).not.toContain("p-4");
     expect(getByTestId("responsive-editor-overlay-body")).toHaveClass(
       "flex",

@@ -3,6 +3,7 @@
 import { MoreVertical } from "lucide-react";
 
 import { MarkdownPreview } from "@/features/editor/components/markdown-preview";
+import { WORKSPACE_CARD_PADDING_CLASS } from "@/features/workspace/layout/workspace-layout-classes";
 import { MemoTagBar } from "@/features/workspace/memos/components/memo-tag-bar";
 import { Button } from "@/shared/ui/button";
 import { smallIconButtonVariants } from "@/shared/ui/interactive-styles";
@@ -10,6 +11,7 @@ import {
   ResponsiveActionMenu,
   type ActionMenuItem,
 } from "@/shared/ui/responsive-action-menu";
+import { cn } from "@/infra/utils/cn";
 
 interface MemoCardDisplayProps {
   timestamp: string;
@@ -32,7 +34,10 @@ export function MemoCardDisplay({
 }: MemoCardDisplayProps) {
   return (
     <article
-      className="group content-auto-card transition-interactive-colors w-full max-w-full min-w-0 overflow-hidden rounded-[1.5rem] border border-border/60 bg-background/72 px-4 py-4 hover:bg-background/94 focus-within:bg-background/94 lg:px-5"
+      className={cn(
+        "group content-auto-card transition-interactive-colors w-full max-w-full min-w-0 overflow-hidden rounded-[1.5rem] border border-border/60 bg-background/72 hover:bg-background/94 focus-within:bg-background/94",
+        WORKSPACE_CARD_PADDING_CLASS,
+      )}
       onDoubleClick={!useOverlayEditor ? onOpenEdit : undefined}
     >
       <div className="flex min-h-8 items-center justify-between gap-3 text-xs text-muted-foreground">

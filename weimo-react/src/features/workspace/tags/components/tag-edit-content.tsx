@@ -10,6 +10,7 @@ import { Input } from "@/shared/ui/input";
 import { InputShell, inputShellFieldClassName } from "@/shared/ui/input-shell";
 
 interface TagEditContentProps {
+  presentation?: "popover" | "modal";
   title: ReactNode;
   draft: string;
   excludeTags: string[];
@@ -21,6 +22,7 @@ interface TagEditContentProps {
   submitDisabled?: boolean;
   submitting?: boolean;
   scrollRegionTestId?: string;
+  showInlineHeader?: boolean;
   showInlineCloseButton?: boolean;
   showInlineSubmitButton?: boolean;
   onDraftChange: (value: string) => void;
@@ -29,6 +31,7 @@ interface TagEditContentProps {
 }
 
 export function TagEditContent({
+  presentation = "popover",
   title,
   draft,
   excludeTags,
@@ -40,14 +43,22 @@ export function TagEditContent({
   submitDisabled,
   submitting = false,
   scrollRegionTestId,
-  showInlineCloseButton = true,
-  showInlineSubmitButton = true,
+  showInlineHeader,
+  showInlineCloseButton,
+  showInlineSubmitButton,
   onDraftChange,
   onSubmit,
   onCancel,
 }: TagEditContentProps) {
   const trimmed = draft.trim();
   const disabled = submitDisabled ?? trimmed.length === 0;
+  const resolvedShowInlineHeader = showInlineHeader ?? presentation !== "modal";
+  const resolvedShowInlineCloseButton =
+    showInlineCloseButton ?? presentation !== "modal";
+  const resolvedShowInlineSubmitButton =
+    showInlineSubmitButton ?? presentation !== "modal";
+  const shouldRenderHeaderRow =
+    resolvedShowInlineHeader || resolvedShowInlineCloseButton;
 
   function handleSubmit() {
     if (disabled) return;
@@ -56,29 +67,37 @@ export function TagEditContent({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div
-        className={cn(
-          "mb-2 flex shrink-0 items-center gap-2",
-          showInlineCloseButton ? "justify-between" : "justify-start",
-        )}
-      >
-        <p className="min-w-0 flex-1 truncate text-xs font-medium text-muted-foreground">
-          {title}
-        </p>
-        {showInlineCloseButton ? (
-          <Button
-            type="button"
-            size="icon"
-            variant="ghost"
-            className="h-8 w-8 shrink-0"
-            aria-label="取消"
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={onCancel}
-          >
-            <X className="h-4 w-4" />
-          </Button>
-        ) : null}
-      </div>
+      {shouldRenderHeaderRow ? (
+        <div
+          className={cn(
+            "mb-2 flex shrink-0 items-center gap-2",
+            resolvedShowInlineHeader && resolvedShowInlineCloseButton
+              ? "justify-between"
+              : resolvedShowInlineCloseButton
+                ? "justify-end"
+                : "justify-start",
+          )}
+        >
+          {resolvedShowInlineHeader ? (
+            <p className="min-w-0 flex-1 truncate text-xs font-medium text-muted-foreground">
+              {title}
+            </p>
+          ) : null}
+          {resolvedShowInlineCloseButton ? (
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              className="h-8 w-8 shrink-0"
+              aria-label="取消"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={onCancel}
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
 
       <div
         data-testid={scrollRegionTestId}
@@ -117,7 +136,7 @@ export function TagEditContent({
             />
           </InputShell>
 
-          {showInlineSubmitButton ? (
+          {resolvedShowInlineSubmitButton ? (
             <Button
               type="button"
               size="icon"

@@ -8,7 +8,9 @@ import {
   type MemoTagPickerState,
 } from "@/features/workspace/memos/hooks/use-memo-tag-picker-state";
 import { memoTagPickerTitleDisplay } from "@/features/workspace/memos/lib/memo-tag-picker-title-display";
+import { useDeviceCapabilities } from "@/shared/hooks/use-device-capabilities";
 import { ResponsiveAnchoredSurface } from "@/shared/ui/responsive-anchored-surface";
+import { anchoredPickerSurfacePreset } from "@/shared/ui/responsive-surface-presets";
 
 interface MemoTagPickerOverlayProps {
   anchor: ReactElement;
@@ -19,6 +21,7 @@ export function MemoTagPickerOverlay({
   anchor,
   state,
 }: MemoTagPickerOverlayProps) {
+  const { prefersTouchSurface } = useDeviceCapabilities();
   const surfaceTitle = memoTagPickerSurfaceTitle(state.pickerMode);
   const headerTitle = memoTagPickerTitleDisplay(state.pickerMode);
   const trimmedNewTagInput = state.newTagInput.trim();
@@ -30,17 +33,18 @@ export function MemoTagPickerOverlay({
       onOpenChange={state.handlePickerOpenChange}
       title={surfaceTitle}
       mobileMaxHeight={320}
-      mobileContentClassName="gap-2"
+      mobileContentClassName={anchoredPickerSurfacePreset.mobileContentClassName}
       mobileTopBarAction={{
         ariaLabel: "确认添加标签",
         disabled: trimmedNewTagInput.length === 0,
         onAction: () => state.handlePickTag(trimmedNewTagInput),
       }}
-      desktopContentClassName="flex max-h-[min(50dvh,22rem)] min-h-0 w-[min(calc(100vw-2rem),20rem)] flex-col p-3"
-      desktopAlign="start"
-      desktopSide="top"
+      desktopContentClassName={anchoredPickerSurfacePreset.desktopContentClassName}
+      desktopAlign={anchoredPickerSurfacePreset.desktopAlign}
+      desktopSide={anchoredPickerSurfacePreset.desktopSide}
     >
       <MemoTagPickerContent
+        presentation={prefersTouchSurface ? "modal" : "popover"}
         title={headerTitle}
         newTagInput={state.newTagInput}
         excludeTags={state.excludeTags}

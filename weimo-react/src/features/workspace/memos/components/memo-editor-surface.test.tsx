@@ -115,7 +115,7 @@ describe("MemoEditorSurface", () => {
     expect(memoTagBarCalls[0].onSave).toEqual(expect.any(Function));
   });
 
-  it("hides the footer save action when the modal top bar handles confirmation", () => {
+  it("hides the footer save action when confirmation is handled outside the editor", () => {
     render(
       <MemoEditorSurface
         editorRef={{ current: null }}
@@ -123,8 +123,7 @@ describe("MemoEditorSurface", () => {
         initialContent="正文"
         tags={["工作"]}
         saving={false}
-        headerVariant="modal"
-        showHeaderConfirmButton
+        showHeader={false}
         showFooterSaveButton={false}
         onSave={() => undefined}
         onCancel={() => undefined}
@@ -136,6 +135,7 @@ describe("MemoEditorSurface", () => {
       />,
     );
 
+    expect(screen.queryByText("编辑笔记")).not.toBeInTheDocument();
     expect(memoTagBarCalls).toHaveLength(1);
     expect(memoTagBarCalls[0]).toMatchObject({
       tags: ["工作"],

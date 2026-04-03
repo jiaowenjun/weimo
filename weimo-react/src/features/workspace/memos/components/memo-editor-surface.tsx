@@ -9,7 +9,6 @@ import {
 import type { MarkdownEditorProps } from "@/features/editor/model/editor.types";
 import { MemoEditorHeaderActions } from "@/features/workspace/memos/components/memo-editor-header-actions";
 import { MemoTagBar } from "@/features/workspace/memos/components/memo-tag-bar";
-import { ModalTopBar } from "@/shared/ui/modal-top-bar";
 
 interface MemoEditorSurfaceProps {
   editorRef: RefObject<MarkdownEditorHandle | null>;
@@ -24,8 +23,6 @@ interface MemoEditorSurfaceProps {
   autoFocusPosition?: MarkdownEditorProps["autoFocusPosition"];
   expanded?: boolean;
   showHeader?: boolean;
-  headerVariant?: "inline" | "modal";
-  showHeaderConfirmButton?: boolean;
   showFooterSaveButton?: boolean;
   saveLabel?: string;
   saveAriaLabel?: string;
@@ -54,8 +51,6 @@ export function MemoEditorSurface({
   autoFocusPosition,
   expanded,
   showHeader = true,
-  headerVariant = "inline",
-  showHeaderConfirmButton = false,
   showFooterSaveButton = true,
   saveLabel,
   saveAriaLabel,
@@ -76,39 +71,15 @@ export function MemoEditorSurface({
   const resolvedSaveAriaLabel =
     saveAriaLabel ?? (mode === "composer" ? "发送" : "保存修改");
   const resolvedPlaceholder = placeholder ?? (mode === "composer" ? "写点什么" : undefined);
-  const shouldRenderHeader =
-    showHeader && (headerLabel !== undefined || onCancel || showHeaderConfirmButton);
+  const shouldRenderHeader = showHeader && (headerLabel !== undefined || onCancel);
 
   return (
     <>
       {shouldRenderHeader ? (
-        headerVariant === "modal" ? (
-          <ModalTopBar
-            className="mb-2"
-            onClose={onCancel}
-            action={
-              showHeaderConfirmButton
-                ? {
-                    ariaLabel: resolvedSaveAriaLabel,
-                    disabled: saving,
-                    onAction: onSaveFromEditor,
-                  }
-                : undefined
-            }
-            title={
-              headerLabel ? (
-                <div className="truncate text-sm font-medium tracking-[-0.02em] text-foreground">
-                  {headerLabel}
-                </div>
-              ) : null
-            }
-          />
-        ) : (
-          <div className="flex min-h-8 items-center justify-between gap-3 text-xs text-muted-foreground">
-            <span>{headerLabel}</span>
-            <MemoEditorHeaderActions onCancel={onCancel} />
-          </div>
-        )
+        <div className="flex min-h-8 items-center justify-between gap-3 text-xs text-muted-foreground">
+          <span className="min-w-0 flex-1 truncate">{headerLabel}</span>
+          <MemoEditorHeaderActions onCancel={onCancel} />
+        </div>
       ) : null}
       <MarkdownEditor
         ref={editorRef}

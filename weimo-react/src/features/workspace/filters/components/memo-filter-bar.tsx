@@ -12,8 +12,13 @@ import {
   WORKSPACE_HEADER_DESKTOP_MIN_HEIGHT_CLASS,
   WORKSPACE_HEADER_MOBILE_PADDING_CLASS,
 } from "@/features/workspace/layout/workspace-header";
+import { WORKSPACE_PAGE_HEADER_SURFACE_CLASS_NAME } from "@/features/workspace/layout/workspace-layout-classes";
 import { cn } from "@/infra/utils/cn";
 import type { MemoDateFilterMode } from "@/features/workspace/store/filter.store";
+import {
+  desktopFilterDialogPreset,
+  mobileTaskSheetPreset,
+} from "@/shared/ui/responsive-surface-presets";
 
 interface MemoFilterBarProps {
   searchValue: string;
@@ -71,7 +76,7 @@ export function MemoFilterBar({
     <>
       <header
         className={cn(
-          "border-b border-border/70 bg-panel/84 lg:px-6 lg:py-0",
+          WORKSPACE_PAGE_HEADER_SURFACE_CLASS_NAME,
           WORKSPACE_HEADER_MOBILE_PADDING_CLASS,
         )}
       >
@@ -113,8 +118,8 @@ export function MemoFilterBar({
         onOpenChange={setMobileSearchOpen}
         title="搜索与筛选"
         description="按关键词或日期筛选当前列表中的笔记。"
-        mobileContentClassName="gap-2"
-        desktopContentClassName="w-[min(92vw,28rem)] gap-4 px-5 pb-5 pt-2"
+        mobileContentClassName={mobileTaskSheetPreset.contentClassName}
+        desktopContentClassName={desktopFilterDialogPreset.contentClassName}
         topBarAction={{
           ariaLabel: "完成筛选",
           onAction: () => setMobileSearchOpen(false),

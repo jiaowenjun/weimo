@@ -105,4 +105,25 @@ describe("TagEditContent", () => {
     expect(screen.getByText("重命名失败")).toBeInTheDocument();
     expect(screen.queryByText("支持使用 / 创建多级标签。")).not.toBeInTheDocument();
   });
+
+  it("supports rendering without the inline header row in modal presentation", () => {
+    render(
+      <TagEditContent
+        presentation="modal"
+        title="修改标签"
+        draft="工作"
+        excludeTags={[]}
+        placeholder="输入标签名称"
+        inputAriaLabel="标签名称"
+        confirmAriaLabel="确认修改标签"
+        onDraftChange={() => undefined}
+        onSubmit={() => undefined}
+        onCancel={() => undefined}
+      />,
+    );
+
+    expect(screen.queryByText("修改标签")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "取消" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "确认修改标签" })).not.toBeInTheDocument();
+  });
 });

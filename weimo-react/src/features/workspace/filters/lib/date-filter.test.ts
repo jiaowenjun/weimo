@@ -39,7 +39,7 @@ describe("date-filter", () => {
   it("formats labels and heatmap day correctly", () => {
     const filter = buildMemoDateFilter("day", "2026-03-09");
 
-    expect(formatMemoDateFilterLabel(filter)).toBe("日期 2026年3月9日");
+    expect(formatMemoDateFilterLabel(filter)).toBe("2026年3月9日");
     expect(getMemoDateFilterDay(filter)).toBe("2026-03-09");
   });
 

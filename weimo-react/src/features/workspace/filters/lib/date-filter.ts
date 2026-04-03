@@ -67,14 +67,14 @@ export function formatMemoDateFilterLabel(filter?: MemoDateFilter) {
   }
 
   if (filter.kind === "day") {
-    return `日期 ${filter.year}年${filter.month}月${filter.day}日`;
+    return `${filter.year}年${filter.month}月${filter.day}日`;
   }
 
   if (filter.kind === "month") {
-    return `日期 ${filter.year}年${filter.month}月`;
+    return `${filter.year}年${filter.month}月`;
   }
 
-  return `日期 ${filter.year}年`;
+  return `${filter.year}年`;
 }
 
 export function getMemoDateFilterDay(filter?: MemoDateFilter) {

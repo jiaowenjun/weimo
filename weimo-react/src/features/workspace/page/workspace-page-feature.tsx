@@ -62,8 +62,6 @@ export function WorkspacePageFeature() {
         header={
           <MemoFilterBar
             searchValue={vm.filters.searchDraft}
-            dateMode={vm.filters.dateMode}
-            dateValue={vm.filters.dateValue}
             dateLabel={vm.filters.dateLabel}
             showSidebarToggle={!vm.layout.showDesktopSidebar}
             hasComposerDraft={vm.composer.hasDraft}

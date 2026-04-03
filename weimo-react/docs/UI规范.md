@@ -64,11 +64,11 @@ UI 规范现在拆成三份文档：
 
 ### 3.1 Dialog / Bottom Sheet 顶部栏
 
-所有 `Dialog` 与 `Bottom Sheet` 统一使用三段式顶部栏：
+所有 `Dialog` 与 `Bottom Sheet` 统一使用三段式顶部栏（左 / 中 / 右三列网格，保证标题始终视觉居中）：
 
-- 左侧固定为纯图标“关闭”按钮
-- 中间放标题，标题允许省略，但布局仍保持居中
-- 输入型对话框、输入型 `Bottom Sheet`、输入型编辑器弹层右侧固定为纯图标 “OK” 按钮
+- **默认**：左侧为纯图标「关闭」按钮；中间为标题，标题允许省略，但布局仍保持居中
+- **输入型**：输入型对话框、输入型 `Bottom Sheet`、输入型编辑器弹层右侧固定为纯图标「OK」按钮
+- **确认对话框**：内容区已经提供「取消」与确认类主按钮（如「删除」「确定」）时，标题栏**不**显示左侧关闭（X），也**不**显示右侧 `OK`；关闭路径依赖内容区取消、键盘（如 Esc）与遮罩等既有约定即可。实现上在 `[ResponsiveDialog](../src/shared/ui/responsive-dialog.tsx)` 传入 `hideTopBarClose`，且不要为该场景配置 `topBarAction`（右侧保持占位格、不渲染勾选图标按钮）
 
 实现约束：
 
@@ -198,7 +198,7 @@ UI 规范现在拆成三份文档：
 
 以下内容已经落地，不应再作为下一阶段的主问题重复处理：
 
-- `[auth-dialog.tsx](../src/features/auth/components/auth-dialog.tsx)`、`[memo-delete-dialog.tsx](../src/features/workspace/memos/components/memo-delete-dialog.tsx)`、`[tag-picker-dialog.tsx](../src/features/workspace/tags/components/tag-picker-dialog.tsx)` 已统一走任务型响应式弹层
+- `[auth-dialog.tsx](../src/features/auth/components/auth-dialog.tsx)`、`[memo-delete-dialog.tsx](../src/features/workspace/memos/components/memo-delete-dialog.tsx)`、`[tag-picker-dialog.tsx](../src/features/workspace/tags/components/tag-picker-dialog.tsx)` 已统一走任务型响应式弹层；其中笔记删除确认框因内容区已有「取消 / 删除」，使用 `ResponsiveDialog` 的 `hideTopBarClose`，标题栏不重复 X 与 `OK`
 - 常见任务型弹层和锚定式选择器的宽窄窗口壳层差异，已经开始统一到 [`responsive-surface-presets.ts`](../src/shared/ui/responsive-surface-presets.ts)
 - 编辑器型 overlay 与 editor viewport 高度策略已统一到 [`editor-surface-presets.ts`](../src/shared/ui/editor-surface-presets.ts)
 - 公开任务型 / 锚定式 wrapper 已收口为语义入口，不再向业务层暴露 `mobileContentClassName` / `desktopContentClassName` 这类外壳 class 覆写口

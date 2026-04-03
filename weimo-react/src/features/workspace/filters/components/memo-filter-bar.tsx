@@ -20,6 +20,8 @@ import { filterDialogSurfacePreset } from "@/shared/ui/responsive-surface-preset
 interface MemoFilterBarProps {
   searchValue: string;
   dateLabel: string;
+  dateMode: MemoDateFilterMode;
+  dateValue: string;
   showSidebarToggle: boolean;
   hasComposerDraft: boolean;
   onSearchChange: (value: string) => void;
@@ -34,6 +36,8 @@ interface MemoFilterBarProps {
 export function MemoFilterBar({
   searchValue,
   dateLabel,
+  dateMode,
+  dateValue,
   showSidebarToggle,
   hasComposerDraft,
   onSearchChange,
@@ -120,6 +124,8 @@ export function MemoFilterBar({
           searchInputRef={mobileSearchInputRef}
           searchValue={searchValue}
           dateLabel={dateLabel}
+          dateMode={dateMode}
+          dateValue={dateValue}
           onSearchChange={onSearchChange}
           onClearSearch={onClearSearch}
           onDateModeChange={onDateModeChange}

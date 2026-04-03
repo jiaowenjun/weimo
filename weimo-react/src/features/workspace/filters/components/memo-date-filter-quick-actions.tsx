@@ -6,9 +6,11 @@ import {
   formatLocalYearInputValue,
 } from "@/features/workspace/filters/lib/date-filter";
 import type { MemoDateFilterMode } from "@/features/workspace/store/filter.store";
-import { popupChipClassName } from "@/shared/ui/popup-styles";
+import { popupChipVariants } from "@/shared/ui/popup-styles";
 
 interface MemoDateFilterQuickActionsProps {
+  dateMode: MemoDateFilterMode;
+  dateValue: string;
   onDateModeChange: (mode: MemoDateFilterMode) => void;
   onDateValueChange: (value: string) => void;
 }
@@ -32,24 +34,37 @@ const quickActions = [
 ];
 
 export function MemoDateFilterQuickActions({
+  dateMode,
+  dateValue,
   onDateModeChange,
   onDateValueChange,
 }: MemoDateFilterQuickActionsProps) {
+  const currentDate = new Date();
+  const trimmedDateValue = dateValue.trim();
+
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      {quickActions.map((action) => (
-        <button
-          key={action.label}
-          type="button"
-          onClick={() => {
-            onDateModeChange(action.mode);
-            onDateValueChange(action.resolveValue());
-          }}
-          className={popupChipClassName}
-        >
-          {action.label}
-        </button>
-      ))}
+    <div role="group" aria-label="快捷日期筛选" className="flex flex-wrap items-center gap-2">
+      {quickActions.map((action) => {
+        const resolvedValue = action.resolveValue(currentDate);
+        const isSelected = dateMode === action.mode && trimmedDateValue === resolvedValue;
+
+        return (
+          <button
+            key={action.label}
+            type="button"
+            aria-pressed={isSelected}
+            onClick={() => {
+              onDateModeChange(action.mode);
+              onDateValueChange(resolvedValue);
+            }}
+            className={popupChipVariants({
+              state: isSelected ? "selected" : "default",
+            })}
+          >
+            {action.label}
+          </button>
+        );
+      })}
     </div>
   );
 }

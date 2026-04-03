@@ -13,6 +13,8 @@ import type { MemoDateFilterMode } from "@/features/workspace/store/filter.store
 
 interface MemoDateFilterPanelProps {
   dateLabel: string;
+  dateMode: MemoDateFilterMode;
+  dateValue: string;
   onDateModeChange: (mode: MemoDateFilterMode) => void;
   onDateValueChange: (value: string) => void;
   onClearDateFilter: () => void;
@@ -20,6 +22,8 @@ interface MemoDateFilterPanelProps {
 
 export function MemoDateFilterPanel({
   dateLabel,
+  dateMode,
+  dateValue,
   onDateModeChange,
   onDateValueChange,
   onClearDateFilter,
@@ -42,6 +46,8 @@ export function MemoDateFilterPanel({
       </div>
 
       <MemoDateFilterQuickActions
+        dateMode={dateMode}
+        dateValue={dateValue}
         onDateModeChange={onDateModeChange}
         onDateValueChange={onDateValueChange}
       />

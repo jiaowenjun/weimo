@@ -50,6 +50,8 @@ describe("MemoFilterBar", () => {
       <MemoFilterBar
         searchValue="已有搜索"
         dateLabel=""
+        dateMode="day"
+        dateValue=""
         showSidebarToggle
         hasComposerDraft={false}
         onSearchChange={() => undefined}

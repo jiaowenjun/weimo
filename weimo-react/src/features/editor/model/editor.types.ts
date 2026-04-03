@@ -8,7 +8,9 @@ export type MarkdownEditorFooterSlotContext = {
   toolbarState: {
     bold: boolean;
     italic: boolean;
-    code: boolean;
+    bulletList: boolean;
+    orderedList: boolean;
+    blockquote: boolean;
   } | null;
 };
 
@@ -62,7 +64,9 @@ export interface UseWeimoEditorResult {
   toolbarState: {
     bold: boolean;
     italic: boolean;
-    code: boolean;
+    bulletList: boolean;
+    orderedList: boolean;
+    blockquote: boolean;
   } | null;
   handleSaveClick: () => void;
   setExpanded: (expanded: boolean) => void;

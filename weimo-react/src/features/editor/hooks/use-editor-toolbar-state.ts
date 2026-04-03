@@ -11,7 +11,9 @@ export function useEditorToolbarState(editor: Editor | null) {
         ? {
             bold: current.isActive("bold"),
             italic: current.isActive("italic"),
-            code: current.isActive("code"),
+            bulletList: current.isActive("bulletList"),
+            orderedList: current.isActive("orderedList"),
+            blockquote: current.isActive("blockquote"),
           }
         : null,
   });

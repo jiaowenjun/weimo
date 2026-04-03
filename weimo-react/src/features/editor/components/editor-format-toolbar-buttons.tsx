@@ -1,7 +1,7 @@
 "use client";
 
 import type { Editor } from "@tiptap/core";
-import { Bold, Code, Italic } from "lucide-react";
+import { Bold, Italic, List, ListOrdered, Quote } from "lucide-react";
 
 import { Button } from "@/shared/ui/button";
 
@@ -10,7 +10,9 @@ export interface EditorFormatToolbarButtonsProps {
   toolbarState: {
     bold: boolean;
     italic: boolean;
-    code: boolean;
+    bulletList: boolean;
+    orderedList: boolean;
+    blockquote: boolean;
   } | null;
   className?: string;
 }
@@ -24,7 +26,7 @@ export function EditorFormatToolbarButtons({
     <div
       className={className}
       role="group"
-      aria-label="文本格式"
+      aria-label="编辑器格式"
     >
       <Button
         size="icon"
@@ -50,14 +52,36 @@ export function EditorFormatToolbarButtons({
       </Button>
       <Button
         size="icon"
-        variant={toolbarState?.code ? "secondary" : "ghost"}
+        variant={toolbarState?.bulletList ? "secondary" : "ghost"}
         type="button"
         className="h-8 w-8"
         onMouseDown={(event) => event.preventDefault()}
-        onClick={() => editor.chain().focus().toggleCode().run()}
-        title="行内代码"
+        onClick={() => editor.chain().focus().toggleBulletList().run()}
+        title="无序列表"
       >
-        <Code className="h-4 w-4" />
+        <List className="h-4 w-4" />
+      </Button>
+      <Button
+        size="icon"
+        variant={toolbarState?.orderedList ? "secondary" : "ghost"}
+        type="button"
+        className="h-8 w-8"
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => editor.chain().focus().toggleOrderedList().run()}
+        title="有序列表"
+      >
+        <ListOrdered className="h-4 w-4" />
+      </Button>
+      <Button
+        size="icon"
+        variant={toolbarState?.blockquote ? "secondary" : "ghost"}
+        type="button"
+        className="h-8 w-8"
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => editor.chain().focus().toggleBlockquote().run()}
+        title="引用"
+      >
+        <Quote className="h-4 w-4" />
       </Button>
     </div>
   );

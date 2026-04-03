@@ -3,7 +3,7 @@
 import { Check } from "lucide-react";
 
 import { MemoTagChipBar } from "@/features/workspace/memos/components/memo-tag-chip-bar";
-import { MemoTagPickerOverlay } from "@/features/workspace/memos/components/memo-tag-picker-overlay";
+import { MemoTagPickerDialog } from "@/features/workspace/memos/components/memo-tag-picker-dialog";
 import { useMemoTagPickerState } from "@/features/workspace/memos/hooks/use-memo-tag-picker-state";
 import { Button } from "@/shared/ui/button";
 
@@ -69,5 +69,5 @@ export function MemoTagBar({
     return bar;
   }
 
-  return <MemoTagPickerOverlay anchor={bar} state={pickerState} />;
+  return <MemoTagPickerDialog anchor={bar} state={pickerState} />;
 }

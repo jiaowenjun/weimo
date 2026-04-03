@@ -1,9 +1,10 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { render, screen } from "@testing-library/react";
-import { memoTagPickerSurfaceTitle, useMemoTagPickerState } from "@/features/workspace/memos/hooks/use-memo-tag-picker-state";
-import { memoTagPickerTitleDisplay } from "@/features/workspace/memos/lib/memo-tag-picker-title-display";
+import {
+  memoTagPickerSurfaceTitle,
+  useMemoTagPickerState,
+} from "@/features/workspace/memos/hooks/use-memo-tag-picker-state";
 
 describe("memoTagPickerSurfaceTitle", () => {
   it("labels add vs replace flows", () => {
@@ -15,14 +16,6 @@ describe("memoTagPickerSurfaceTitle", () => {
     expect(
       memoTagPickerSurfaceTitle({ kind: "replace", oldTag: "项目/重构" }),
     ).toBe("修改旧标签 #项目/重构");
-  });
-});
-
-describe("memoTagPickerTitleDisplay", () => {
-  it("italicizes the #oldTag segment in replace mode", () => {
-    render(<div>{memoTagPickerTitleDisplay({ kind: "replace", oldTag: "工作" })}</div>);
-
-    expect(screen.getByText("#工作")).toHaveClass("italic");
   });
 });
 

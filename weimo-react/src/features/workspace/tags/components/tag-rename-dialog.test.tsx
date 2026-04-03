@@ -1,55 +1,25 @@
-import type { ReactNode } from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { TagRenameDialog } from "@/features/workspace/tags/components/tag-rename-dialog";
 
-vi.mock("@/features/workspace/tags/components/tag-picker-tree", () => ({
-  TagPickerTree: () => <div data-testid="mock-tag-picker-tree" />,
-}));
+const dialogCalls: Record<string, unknown>[] = [];
 
-vi.mock("@/shared/ui/responsive-dialog", () => ({
-  ResponsiveDialog: ({
-    open,
-    title,
-    topBarAction,
-    children,
-  }: {
-    open: boolean;
-    title: string;
-    topBarAction?: {
-      ariaLabel: string;
-      disabled?: boolean;
-      form?: string;
-      type?: "button" | "submit";
-    };
-    children: ReactNode;
-  }) =>
-    open ? (
-      <section aria-label={title}>
-        {topBarAction ? (
-          <button
-            type={topBarAction.type ?? "button"}
-            form={topBarAction.form}
-            disabled={topBarAction.disabled}
-            aria-label={topBarAction.ariaLabel}
-          >
-            ok
-          </button>
-        ) : null}
-        {children}
-      </section>
-    ) : null,
+vi.mock("@/features/workspace/tags/components/tag-edit-dialog", () => ({
+  TagEditDialog: (props: Record<string, unknown>) => {
+    dialogCalls.push(props);
+    return null;
+  },
 }));
 
 afterEach(() => {
   cleanup();
+  vi.clearAllMocks();
+  dialogCalls.length = 0;
 });
 
 describe("TagRenameDialog", () => {
-  it("submits the trimmed draft through the top-bar form action", () => {
-    const onSubmit = vi.fn();
-
+  it("reuses the shared tag edit dialog contract", () => {
     render(
       <TagRenameDialog
         open
@@ -60,17 +30,26 @@ describe("TagRenameDialog", () => {
         saveDisabled={false}
         onOpenChange={() => undefined}
         onDraftChange={() => undefined}
-        onSubmit={onSubmit}
+        onSubmit={() => undefined}
       />,
     );
 
-    expect(screen.getByRole("region", { name: "修改标签 #工作" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "确认修改标签" }));
-
-    expect(onSubmit).toHaveBeenCalledWith("归档/整理");
+    expect(dialogCalls).toHaveLength(1);
+    expect(dialogCalls[0]).toMatchObject({
+      open: true,
+      title: "修改标签 #工作",
+      draft: "  归档/整理  ",
+      excludeTags: ["工作"],
+      placeholder: "输入标签名称",
+      inputAriaLabel: "标签名称",
+      confirmAriaLabel: "确认修改标签",
+      error: "",
+      submitDisabled: false,
+      submitting: false,
+    });
   });
 
-  it("disables the top-bar submit action when saving is not allowed", () => {
+  it("forwards disabled and submitting states to the shared dialog", () => {
     render(
       <TagRenameDialog
         open
@@ -85,6 +64,9 @@ describe("TagRenameDialog", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: "确认修改标签" })).toBeDisabled();
+    expect(dialogCalls[0]).toMatchObject({
+      submitDisabled: true,
+      submitting: false,
+    });
   });
 });

@@ -4,34 +4,22 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { MemoTagBar } from "@/features/workspace/memos/components/memo-tag-bar";
 
-vi.mock("@/shared/hooks/use-device-capabilities", () => ({
-  useDeviceCapabilities: () => ({
-    prefersTouchSurface: false,
-  }),
-}));
-
-vi.mock("@/features/workspace/memos/components/memo-tag-picker-content", () => ({
-  MemoTagPickerContent: () => (
-    <div>
-      <p>选择标签</p>
-      <input aria-label="新标签名称" />
-    </div>
-  ),
-}));
-
-vi.mock("@/shared/ui/responsive-anchored-surface", () => ({
-  ResponsiveAnchoredSurface: ({
+vi.mock("@/features/workspace/memos/components/memo-tag-picker-dialog", () => ({
+  MemoTagPickerDialog: ({
     anchor,
-    open,
-    children,
+    state,
   }: {
     anchor: ReactNode;
-    open: boolean;
-    children: ReactNode;
+    state: { pickerOpen: boolean };
   }) => (
     <div>
       {anchor}
-      {open ? <section>{children}</section> : null}
+      {state.pickerOpen ? (
+        <section>
+          <p>选择标签</p>
+          <input aria-label="新标签名称" />
+        </section>
+      ) : null}
     </div>
   ),
 }));
@@ -62,7 +50,7 @@ describe("MemoTagBar", () => {
     expect(onSave).toHaveBeenCalledTimes(1);
   });
 
-  it("opens the tag picker overlay when clicking add tag", () => {
+  it("opens the tag picker dialog when clicking add tag", () => {
     render(
       <MemoTagBar
         tags={[]}
@@ -79,7 +67,7 @@ describe("MemoTagBar", () => {
     expect(screen.getByLabelText("新标签名称")).toBeInTheDocument();
   });
 
-  it("opens the tag picker overlay when replacing an existing tag", () => {
+  it("opens the tag picker dialog when replacing an existing tag", () => {
     render(
       <MemoTagBar
         tags={["工作"]}

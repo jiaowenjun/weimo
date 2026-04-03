@@ -17,8 +17,6 @@ vi.mock("@/shared/ui/responsive-dialog", () => ({
     description?: string;
     topBarAction?: {
       ariaLabel: string;
-      form?: string;
-      type?: string;
     };
     children: ReactNode;
   }) =>
@@ -26,26 +24,16 @@ vi.mock("@/shared/ui/responsive-dialog", () => ({
       <section>
         <h1>{title}</h1>
         {description ? <p>{description}</p> : null}
-        {topBarAction ? (
-          <div data-form={topBarAction.form} data-type={topBarAction.type}>
-            {topBarAction.ariaLabel}
-          </div>
-        ) : null}
+        {topBarAction ? <div>{topBarAction.ariaLabel}</div> : null}
         {children}
       </section>
     ) : null,
 }));
 
 vi.mock("@/features/auth/components/login-form", () => ({
-  LoginForm: ({
-    formId,
-    onRequestRegister,
-  }: {
-    formId?: string;
-    onRequestRegister: () => void;
-  }) => (
+  LoginForm: ({ onRequestRegister }: { onRequestRegister: () => void }) => (
     <button type="button" onClick={onRequestRegister}>
-      {formId ? `mock-login-form:${formId}` : "mock-login-form"}
+      mock-login-form
     </button>
   ),
 }));
@@ -55,15 +43,9 @@ afterEach(() => {
 });
 
 vi.mock("@/features/auth/components/register-form", () => ({
-  RegisterForm: ({
-    formId,
-    onRequestLogin,
-  }: {
-    formId?: string;
-    onRequestLogin: () => void;
-  }) => (
+  RegisterForm: ({ onRequestLogin }: { onRequestLogin: () => void }) => (
     <button type="button" onClick={onRequestLogin}>
-      {formId ? `mock-register-form:${formId}` : "mock-register-form"}
+      mock-register-form
     </button>
   ),
 }));
@@ -74,15 +56,16 @@ describe("AuthDialog", () => {
 
     expect(screen.getByRole("heading", { name: "登录" })).toBeInTheDocument();
     expect(screen.getByText("使用已有账号登录")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /mock-login-form:/ })).toBeInTheDocument();
-    expect(screen.getByText("确认登录")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "mock-login-form" })).toBeInTheDocument();
+    expect(screen.queryByText("确认登录")).not.toBeInTheDocument();
+    expect(screen.queryByText("确认注册")).not.toBeInTheDocument();
   });
 
   it("switches to register mode through the form callback", () => {
     const onModeChange = vi.fn();
 
     render(<AuthDialog mode="login" onClose={() => undefined} onModeChange={onModeChange} />);
-    fireEvent.click(screen.getByRole("button", { name: /mock-login-form:/ }));
+    fireEvent.click(screen.getByRole("button", { name: "mock-login-form" }));
 
     expect(onModeChange).toHaveBeenCalledWith("register");
   });

@@ -26,6 +26,7 @@ interface MemoEditorSurfaceProps {
   showHeader?: boolean;
   headerVariant?: "inline" | "modal";
   showHeaderConfirmButton?: boolean;
+  showFooterSaveButton?: boolean;
   saveLabel?: string;
   saveAriaLabel?: string;
   placeholder?: string;
@@ -55,6 +56,7 @@ export function MemoEditorSurface({
   showHeader = true,
   headerVariant = "inline",
   showHeaderConfirmButton = false,
+  showFooterSaveButton = true,
   saveLabel,
   saveAriaLabel,
   placeholder,
@@ -133,7 +135,7 @@ export function MemoEditorSurface({
             editable
             onAddTag={onAddTag}
             onReplaceTag={onReplaceTag}
-            onSave={onSaveFromEditor}
+            onSave={showFooterSaveButton ? onSaveFromEditor : undefined}
             saving={saving}
             saveAriaLabel={resolvedSaveAriaLabel}
           />

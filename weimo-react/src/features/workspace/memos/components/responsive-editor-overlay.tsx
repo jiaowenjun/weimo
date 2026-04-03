@@ -33,9 +33,9 @@ export function ResponsiveEditorOverlay({
       hideMobileHeader
       hideDesktopHeader
       hideDesktopCloseButton
-      mobileContentClassName={cn("p-4", mobileContentClassName)}
+      mobileContentClassName={cn("px-4 pb-4 pt-2", mobileContentClassName)}
       desktopContentClassName={cn(
-        "!flex min-h-0 !flex-col max-h-[calc(100dvh-1rem)] w-[min(calc(100vw-1rem),44rem)] overflow-hidden rounded-[1.75rem] border-border/70 bg-panel/96 p-4 lg:p-5",
+        "!flex min-h-0 !flex-col max-h-[calc(100dvh-1rem)] w-[min(calc(100vw-1rem),44rem)] overflow-hidden rounded-[1.75rem] border-border/70 bg-panel/96 px-4 pb-4 pt-2 lg:px-5 lg:pb-5 lg:pt-2",
         desktopContentClassName,
       )}
     >

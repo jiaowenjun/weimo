@@ -114,7 +114,7 @@ export function MemoFilterBar({
         title="搜索与筛选"
         description="按关键词或日期筛选当前列表中的笔记。"
         mobileContentClassName="gap-2"
-        desktopContentClassName="w-[min(92vw,28rem)] gap-4 p-5"
+        desktopContentClassName="w-[min(92vw,28rem)] gap-4 px-5 pb-5 pt-2"
         topBarAction={{
           ariaLabel: "完成筛选",
           onAction: () => setMobileSearchOpen(false),

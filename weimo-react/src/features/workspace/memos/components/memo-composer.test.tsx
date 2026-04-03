@@ -54,6 +54,7 @@ describe("MemoComposerSection", () => {
       autoFocus: true,
       showHeader: true,
       showHeaderConfirmButton: true,
+      showFooterSaveButton: false,
       saveLabel: "发送",
       saveAriaLabel: "发送",
       placeholder: "写点什么",
@@ -77,6 +78,7 @@ describe("MemoComposerSection", () => {
       headerVariant: "inline",
       mode: "composer",
       showHeader: false,
+      showFooterSaveButton: true,
     });
     expect(surfaceCalls[0]).not.toHaveProperty("showTagBar");
   });

@@ -42,13 +42,18 @@ describe("ResponsiveEditorOverlay", () => {
       hideDesktopHeader: true,
       hideDesktopCloseButton: true,
     });
-    expect(surfaceCalls[0].mobileContentClassName).toContain("p-4");
+    expect(surfaceCalls[0].mobileContentClassName).toContain("pt-2");
+    expect(surfaceCalls[0].mobileContentClassName).toContain("pb-4");
+    expect(surfaceCalls[0].mobileContentClassName).not.toContain("p-4");
     expect(surfaceCalls[0].mobileContentClassName).toContain("mobile-panel");
     expect(surfaceCalls[0].desktopContentClassName).toContain("desktop-panel");
     expect(surfaceCalls[0].desktopContentClassName).toContain("max-h-[calc(100dvh-1rem)]");
     expect(surfaceCalls[0].desktopContentClassName).toContain("!flex");
     expect(surfaceCalls[0].desktopContentClassName).toContain("min-h-0");
     expect(surfaceCalls[0].desktopContentClassName).toContain("!flex-col");
+    expect(surfaceCalls[0].desktopContentClassName).toContain("pt-2");
+    expect(surfaceCalls[0].desktopContentClassName).toContain("lg:pt-2");
+    expect(surfaceCalls[0].desktopContentClassName).not.toContain("p-4");
     expect(getByTestId("responsive-editor-overlay-body")).toHaveClass(
       "flex",
       "min-h-0",

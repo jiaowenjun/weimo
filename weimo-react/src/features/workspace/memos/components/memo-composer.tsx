@@ -61,6 +61,7 @@ export function MemoComposerSection({
       showHeader={showComposerHeader}
       headerVariant={presentation === "dialog" ? "modal" : "inline"}
       showHeaderConfirmButton={presentation === "dialog"}
+      showFooterSaveButton={presentation !== "dialog"}
       saveLabel="发送"
       saveAriaLabel="发送"
       placeholder="写点什么"

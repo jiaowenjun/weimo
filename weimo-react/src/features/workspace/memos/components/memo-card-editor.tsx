@@ -41,10 +41,12 @@ function MemoCardEditorContent({
   scrollVariant,
   headerVariant = "inline",
   showHeaderConfirmButton = false,
+  showFooterSaveButton = true,
 }: Omit<MemoCardEditorProps, "embedded" | "open" | "onOpenChange"> & {
   className: string;
   headerVariant?: "inline" | "modal";
   showHeaderConfirmButton?: boolean;
+  showFooterSaveButton?: boolean;
   scrollVariant?: "editor-embedded";
 }) {
   return (
@@ -66,6 +68,7 @@ function MemoCardEditorContent({
       className={className}
       headerVariant={headerVariant}
       showHeaderConfirmButton={showHeaderConfirmButton}
+      showFooterSaveButton={showFooterSaveButton}
     />
   );
 }
@@ -133,6 +136,7 @@ export function MemoCardEditor({
         onReplaceTag={onReplaceTag}
         headerVariant="modal"
         showHeaderConfirmButton
+        showFooterSaveButton={false}
         className="border-0 rounded-none bg-transparent px-0 py-0 min-h-0 flex-1"
       />
     </ResponsiveEditorOverlay>

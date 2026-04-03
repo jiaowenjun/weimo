@@ -80,7 +80,7 @@ const DialogContent = React.forwardRef<
                 exit={dialogContentPreset.exit}
                 transition={dialogContentPreset.transition}
                 className={cn(
-                  "fixed left-[50%] top-[50%] z-50 grid w-[min(92vw,32rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-[1.75rem] border border-border bg-panel p-6 shadow-pane",
+                  "fixed left-[50%] top-[50%] z-50 grid w-[min(92vw,32rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-[1.75rem] border border-border bg-panel px-6 pb-6 pt-2 shadow-pane",
                   className,
                 )}
               >

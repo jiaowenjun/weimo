@@ -1,7 +1,5 @@
 "use client";
 
-import { useId } from "react";
-
 import { LoginForm } from "@/features/auth/components/login-form";
 import { RegisterForm } from "@/features/auth/components/register-form";
 import { ResponsiveDialog } from "@/shared/ui/responsive-dialog";
@@ -21,10 +19,8 @@ export function AuthDialog({
 }: AuthDialogProps) {
   const open = mode !== null;
   const activeMode = mode ?? "login";
-  const formIdPrefix = useId();
   const title = activeMode === "login" ? "登录" : "注册";
   const description = activeMode === "login" ? "使用已有账号登录" : "创建新账号";
-  const formId = `${formIdPrefix}-${activeMode}-form`;
 
   function handleOpenChange(nextOpen: boolean) {
     if (!nextOpen) {
@@ -34,15 +30,9 @@ export function AuthDialog({
 
   const form =
     activeMode === "login" ? (
-      <LoginForm
-        formId={formId}
-        onRequestRegister={() => onModeChange("register")}
-      />
+      <LoginForm onRequestRegister={() => onModeChange("register")} />
     ) : (
-      <RegisterForm
-        formId={formId}
-        onRequestLogin={() => onModeChange("login")}
-      />
+      <RegisterForm onRequestLogin={() => onModeChange("login")} />
     );
 
   return (
@@ -53,11 +43,6 @@ export function AuthDialog({
       description={description}
       mobileContentClassName="gap-2"
       desktopContentClassName="w-[min(92vw,26rem)]"
-      topBarAction={{
-        ariaLabel: activeMode === "login" ? "确认登录" : "确认注册",
-        form: formId,
-        type: "submit",
-      }}
     >
       {form}
     </ResponsiveDialog>

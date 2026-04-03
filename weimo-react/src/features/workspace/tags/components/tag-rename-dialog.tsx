@@ -38,7 +38,7 @@ export function TagRenameDialog({
       title={surfaceTitle}
       description="使用标签层级格式创建多级标签。"
       mobileContentClassName="gap-2"
-      desktopContentClassName="flex max-h-[min(50dvh,26rem,calc(100dvh-2rem))] min-h-0 w-[min(calc(100vw-1rem),32rem)] flex-col overflow-hidden rounded-[1.7rem] border-border/70 bg-panel/96 p-4 lg:p-5"
+      desktopContentClassName="flex max-h-[min(50dvh,26rem,calc(100dvh-2rem))] min-h-0 w-[min(calc(100vw-1rem),32rem)] flex-col overflow-hidden rounded-[1.7rem] border-border/70 bg-panel/96 px-4 pb-4 pt-2 lg:px-5 lg:pb-5 lg:pt-2"
       topBarAction={{
         ariaLabel: "确认修改标签",
         disabled: saveDisabled,

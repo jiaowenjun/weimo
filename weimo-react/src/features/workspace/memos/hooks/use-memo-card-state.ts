@@ -28,7 +28,18 @@ export function useMemoCardState({
   const editorRef = useRef<MarkdownEditorHandle>(null);
   const draftState = useMemoCardDraftState(memo);
   const timestamp = formatMemoTimestamp(memo.createdAt);
-  const useOverlayEditor = isCompactWorkspace || prefersTouchSurface;
+  const useOverlayEditor =
+    isCompactWorkspace ||
+    prefersTouchSurface ||
+    draftState.editPresentation === "overlay";
+
+  function handleOpenEdit() {
+    draftState.handleOpenEdit(useOverlayEditor ? "overlay" : "embedded");
+  }
+
+  function handleOpenEditDialog() {
+    draftState.handleOpenEdit("overlay");
+  }
 
   async function handleSave(markdown: string) {
     try {
@@ -73,7 +84,8 @@ export function useMemoCardState({
     setSelectedTag,
     setDeleteOpen: draftState.setDeleteOpen,
     setEditDraft: draftState.setEditDraft,
-    handleOpenEdit: draftState.handleOpenEdit,
+    handleOpenEdit,
+    handleOpenEditDialog,
     handleCloseEdit: draftState.handleCloseEdit,
     handleOverlayEditorOpenChange: draftState.handleOverlayEditorOpenChange,
     handleAddTag: draftState.handleAddTag,

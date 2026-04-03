@@ -51,6 +51,33 @@ beforeEach(() => {
 });
 
 describe("useMemoCardState", () => {
+  it("uses embedded edit on desktop card double click and dialog edit for action menu", () => {
+    const { result } = renderHook(() =>
+      useMemoCardState({
+        memo,
+        isCompactWorkspace: false,
+        prefersTouchSurface: false,
+      }),
+    );
+
+    expect(result.current.useOverlayEditor).toBe(false);
+
+    act(() => {
+      result.current.handleOpenEdit();
+    });
+
+    expect(result.current.editOpen).toBe(true);
+    expect(result.current.useOverlayEditor).toBe(false);
+
+    act(() => {
+      result.current.handleCloseEdit();
+      result.current.handleOpenEditDialog();
+    });
+
+    expect(result.current.editOpen).toBe(true);
+    expect(result.current.useOverlayEditor).toBe(true);
+  });
+
   it("saves the edited draft and tag draft through the memo mutation", async () => {
     updateMutateAsync.mockResolvedValue(undefined);
 

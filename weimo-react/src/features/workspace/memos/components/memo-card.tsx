@@ -63,7 +63,7 @@ export function MemoCard({
       key: "edit",
       label: "编辑",
       icon: <Pencil />,
-      onSelect: memoCard.handleOpenEdit,
+      onSelect: memoCard.handleOpenEditDialog,
     },
     {
       key: "delete",

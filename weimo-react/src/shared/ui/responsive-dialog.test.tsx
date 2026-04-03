@@ -20,7 +20,7 @@ afterEach(() => {
 });
 
 describe("ResponsiveDialog", () => {
-  it("forwards dialog props to the shared modal surface", () => {
+  it("forwards semantic dialog props to the shared modal surface", () => {
     const surfacePreset: ResponsiveDialogSurfacePreset = {
       mobileContentClassName: "preset-gap",
       desktopContentClassName: "preset-panel",
@@ -34,8 +34,6 @@ describe("ResponsiveDialog", () => {
         title="标题"
         description="描述"
         surfacePreset={surfacePreset}
-        mobileContentClassName="gap-2"
-        desktopContentClassName="desktop-panel"
         titleClassName="title-class"
         descriptionClassName="description-class"
         topBarAction={{
@@ -53,8 +51,6 @@ describe("ResponsiveDialog", () => {
       title: "标题",
       description: "描述",
       surfacePreset,
-      mobileContentClassName: "gap-2",
-      desktopContentClassName: "desktop-panel",
       titleClassName: "title-class",
       descriptionClassName: "description-class",
       topBarAction: expect.objectContaining({

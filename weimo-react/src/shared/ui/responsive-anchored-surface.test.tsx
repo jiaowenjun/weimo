@@ -91,7 +91,6 @@ describe("ResponsiveAnchoredSurface", () => {
         onOpenChange={() => undefined}
         title="选择标签"
         surfacePreset={surfacePreset}
-        desktopContentClassName="desktop-panel"
       >
         <div>picker-body</div>
       </ResponsiveAnchoredSurface>,
@@ -102,7 +101,7 @@ describe("ResponsiveAnchoredSurface", () => {
     const content = screen.getByTestId("popover-content");
 
     expect(content).toHaveAttribute("data-align", "start");
-    expect(content).toHaveAttribute("data-class-name", "preset-panel desktop-panel");
+    expect(content).toHaveAttribute("data-class-name", "preset-panel");
     expect(content).toHaveAttribute("data-kind", "form");
     expect(content).toHaveAttribute("data-side", "top");
     expect(screen.getByText("picker-body")).toBeInTheDocument();
@@ -124,7 +123,6 @@ describe("ResponsiveAnchoredSurface", () => {
         onOpenChange={() => undefined}
         title="选择标签"
         surfacePreset={surfacePreset}
-        mobileContentClassName="gap-2"
         mobileTopBarAction={{
           ariaLabel: "确认添加标签",
           onAction: () => undefined,
@@ -138,7 +136,7 @@ describe("ResponsiveAnchoredSurface", () => {
 
     const sheet = screen.getByTestId("responsive-bottom-sheet");
 
-    expect(sheet).toHaveAttribute("data-class-name", "preset-gap gap-2");
+    expect(sheet).toHaveAttribute("data-class-name", "preset-gap");
     expect(sheet).toHaveAttribute("data-max-height", "320");
     expect(sheet).toHaveAttribute("data-title", "选择标签");
     expect(screen.getByText("picker-body")).toBeInTheDocument();

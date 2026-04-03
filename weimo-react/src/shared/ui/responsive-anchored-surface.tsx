@@ -7,7 +7,6 @@ import type { ModalTopBarAction } from "@/shared/ui/modal-top-bar";
 import { Popover, PopoverAnchor, PopoverContent } from "@/shared/ui/popover";
 import { ResponsiveBottomSheet } from "@/shared/ui/responsive-sheet-content";
 import type { ResponsiveAnchoredSurfacePreset } from "@/shared/ui/surface-preset-types";
-import { cn } from "@/infra/utils/cn";
 
 type PopoverContentProps = ComponentPropsWithoutRef<typeof PopoverContent>;
 
@@ -19,9 +18,7 @@ export interface ResponsiveAnchoredSurfaceProps {
   children: ReactNode;
   surfacePreset?: ResponsiveAnchoredSurfacePreset;
   mobileMaxHeight?: number;
-  mobileContentClassName?: string;
   mobileTopBarAction?: ModalTopBarAction;
-  desktopContentClassName?: string;
   desktopAlign?: PopoverContentProps["align"];
   desktopSide?: PopoverContentProps["side"];
   desktopSideOffset?: PopoverContentProps["sideOffset"];
@@ -36,9 +33,7 @@ export function ResponsiveAnchoredSurface({
   children,
   surfacePreset,
   mobileMaxHeight,
-  mobileContentClassName,
   mobileTopBarAction,
-  desktopContentClassName,
   desktopAlign = "center",
   desktopSide = "bottom",
   desktopSideOffset = 8,
@@ -47,14 +42,9 @@ export function ResponsiveAnchoredSurface({
   const { prefersTouchSurface } = useDeviceCapabilities();
   const resolvedMobileMaxHeight =
     surfacePreset?.mobileMaxHeight ?? mobileMaxHeight;
-  const resolvedMobileContentClassName = cn(
-    surfacePreset?.mobileContentClassName,
-    mobileContentClassName,
-  );
-  const resolvedDesktopContentClassName = cn(
-    surfacePreset?.desktopContentClassName,
-    desktopContentClassName,
-  );
+  const resolvedMobileContentClassName = surfacePreset?.mobileContentClassName;
+  const resolvedDesktopContentClassName =
+    surfacePreset?.desktopContentClassName;
   const resolvedDesktopAlign = surfacePreset?.desktopAlign ?? desktopAlign;
   const resolvedDesktopSide = surfacePreset?.desktopSide ?? desktopSide;
   const resolvedDesktopSideOffset =

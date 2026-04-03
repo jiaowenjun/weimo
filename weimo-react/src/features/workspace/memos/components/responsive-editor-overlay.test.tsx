@@ -32,8 +32,6 @@ describe("ResponsiveEditorOverlay", () => {
           disabled: true,
           onAction: () => undefined,
         }}
-        mobileContentClassName="mobile-panel"
-        desktopContentClassName="desktop-panel"
       >
         <div>body</div>
       </ResponsiveEditorOverlay>,
@@ -51,8 +49,6 @@ describe("ResponsiveEditorOverlay", () => {
         onAction: expect.any(Function),
       },
     });
-    expect(surfaceCalls[0].mobileContentClassName).toBe("mobile-panel");
-    expect(surfaceCalls[0].desktopContentClassName).toBe("desktop-panel");
     expect(getByTestId("responsive-editor-overlay-body")).toHaveClass(
       "flex",
       "min-h-0",

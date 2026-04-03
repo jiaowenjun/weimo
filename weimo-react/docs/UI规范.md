@@ -58,7 +58,8 @@ UI 规范现在拆成三份文档：
 - 导航型侧栏不属于任务型对话框，继续使用 `Sheet` / `Drawer`
 - 业务层调用这些响应式壳层时，优先传 `surfacePreset`
 - 常见的任务型 / 锚定式弹层 preset 统一放在 [`responsive-surface-presets.ts`](../src/shared/ui/responsive-surface-presets.ts)，编辑器 overlay 的壳层和 viewport 高度统一放在 [`editor-surface-presets.ts`](../src/shared/ui/editor-surface-presets.ts)
-- `mobileContentClassName` / `desktopContentClassName` 只保留给极少数 escape hatch，不再作为业务层默认入口
+- 公开入口 `ResponsiveDialog`、`ResponsiveAnchoredSurface`、`ResponsiveEditorOverlay` 不再暴露 `mobileContentClassName` / `desktopContentClassName` 这类外壳 class 覆写口
+- 业务层若需要新的壳层差异，先补 `surfacePreset`；若 preset 仍不足，再评估是否需要新增更明确的语义入口或内部装配点
 - 平台差异应由响应式壳层吸收，不要重新引入“桌面一套、移动一套”的重复实现树
 
 ### 3.1 Dialog / Bottom Sheet 顶部栏
@@ -77,7 +78,7 @@ UI 规范现在拆成三份文档：
 - 登录 / 注册这类已经在内容区内提供清晰主提交按钮的弹层，不额外显示顶部栏 `OK`
 - 笔记新建 / 编辑这类由顶部栏 `OK` 承担提交职责的弹层，内容区不要再重复放保存按钮
 - 所有任务型 `Dialog` 与 `Bottom Sheet` 外层壳的 `padding-top` 统一为 `pt-2`（8px），顶部栏应贴近上边框，且顶部内边距小于左右与底部内边距
-- 不要在 `desktopContentClassName` 或 `mobileContentClassName` 的外层壳上再写整块 `p-*`，否则会把共享壳层的顶部内边距规则整体覆盖回去；确有必要微调时只写 `px-*`、`pb-*`、`pt-*`，并优先评估是否应先沉到 `surfacePreset`
+- 不要在业务层重新拼一整块外壳 `p-*`、`w-[min(...)]` 或同类壳层 class；确有必要微调时，优先把差异沉到 `surfacePreset`，而不是重新打开公开 escape hatch
 - 需要复用的桌面宽度、inset 和常见触控 sheet 间距，优先沉到 [`responsive-surface-presets.ts`](../src/shared/ui/responsive-surface-presets.ts)；**笔记 / composer 所用编辑器 overlay** 的壳层、紧凑屏补丁与 viewport 高度，优先沉到 [`editor-surface-presets.ts`](../src/shared/ui/editor-surface-presets.ts)（如 `editorOverlaySurfacePreset`、`resolveEditorViewportHeightClass`），不要继续分散在 editor hook 或业务组件里
 - 内容区里若已接入统一顶部栏，不要再重复放一组同义的顶部取消 / 确认图标按钮
 
@@ -200,6 +201,7 @@ UI 规范现在拆成三份文档：
 - `[auth-dialog.tsx](../src/features/auth/components/auth-dialog.tsx)`、`[memo-delete-dialog.tsx](../src/features/workspace/memos/components/memo-delete-dialog.tsx)`、`[tag-rename-dialog.tsx](../src/features/workspace/tags/components/tag-rename-dialog.tsx)` 已统一走任务型响应式弹层
 - 常见任务型弹层和锚定式选择器的宽窄窗口壳层差异，已经开始统一到 [`responsive-surface-presets.ts`](../src/shared/ui/responsive-surface-presets.ts)
 - 编辑器型 overlay 与 editor viewport 高度策略已统一到 [`editor-surface-presets.ts`](../src/shared/ui/editor-surface-presets.ts)
+- 公开任务型 / 锚定式 wrapper 已收口为语义入口，不再向业务层暴露 `mobileContentClassName` / `desktopContentClassName` 这类外壳 class 覆写口
 - `[memo-tag-picker-overlay.tsx](../src/features/workspace/memos/components/memo-tag-picker-overlay.tsx)` 已通过 `[ResponsiveAnchoredSurface](../src/shared/ui/responsive-anchored-surface.tsx)` 统一桌面与触控选择器
 - `[memo-composer-overlay.tsx](../src/features/workspace/memos/components/memo-composer-overlay.tsx)` 和 `[memo-card-editor.tsx](../src/features/workspace/memos/components/memo-card-editor.tsx)` 已复用 `[ResponsiveEditorOverlay](../src/features/workspace/memos/components/responsive-editor-overlay.tsx)`，并把标题、关闭、确认动作统一上提到外层顶部栏
 - `[MemoEditorSurface](../src/features/workspace/memos/components/memo-editor-surface.tsx)` 与 `[TagEditContent](../src/features/workspace/tags/components/tag-edit-content.tsx)` 已收敛成“内容组件而非任务壳层”，不再在 modal 场景重复渲染第二层任务头部
@@ -211,6 +213,7 @@ UI 规范现在拆成三份文档：
 - [`prose.css`](../src/styles/prose.css) 中曾经只在窄窗生效的 `markdown-scroll-block` 底部补丁已删除；表格横向滚动只保留共享滚动容器语义
 - 标签选择器已经进一步拆成 `[tag-picker-tree.tsx](../src/features/workspace/tags/components/tag-picker-tree.tsx)`、`[tag-picker-list.tsx](../src/features/workspace/tags/components/tag-picker-list.tsx)`、`[tag-row.tsx](../src/features/workspace/tags/components/tag-row.tsx)`
 - 日期筛选面板已经进一步拆成 `[memo-date-filter-panel.tsx](../src/features/workspace/filters/components/memo-date-filter-panel.tsx)`、`[memo-date-filter-input.tsx](../src/features/workspace/filters/components/memo-date-filter-input.tsx)`、`[memo-date-filter-quick-actions.tsx](../src/features/workspace/filters/components/memo-date-filter-quick-actions.tsx)`
+- overlay 基线回归已覆盖 shared chrome、preset 合同，以及筛选弹层、标签重命名、标签选择器、编辑器 overlay 等关键路径
 
 ## 7. 当前仍需收敛的问题
 
@@ -220,7 +223,7 @@ UI 规范现在拆成三份文档：
 | 交互变体仍分散 | 交互语义仍分布在 `[interactive-styles.ts](../src/shared/ui/interactive-styles.ts)`、`[tag-item-styles.ts](../src/features/workspace/tags/components/tag-item-styles.ts)`、`[workspace-ui-styles.ts](../src/features/workspace/workspace-ui-styles.ts)` 以及局部面板实现中 | 继续把树节点行项、侧栏导航项、筛选 chip、segmented control 收紧到更清晰的共享变体族 |
 | 筛选 chip 与局部行项仍偏本地实现 | segmented 已统一，但 active filter chips、memo tag chips、树节点行项等仍各自维护视觉语义 | 继续提炼更统一的 chip / 行项模式，减少业务区重复实现 |
 | 原始 RGBA 与局部表面写法仍零散存在 | 例如 `[input-shell.tsx](../src/shared/ui/input-shell.tsx)` 和少量业务局部样式里仍有细节写法 | 普通交互态优先走 token，保留必要阴影和遮罩细节即可 |
-| 桌面 / 触控工作流回归仍偏薄 | 当前已经补了一批覆盖层与标签编辑相关测试，但仍主要守住 hook / 组件级行为 | 为筛选、编辑、删除、标签选择和覆盖层切换补关键路径测试 |
+| 更大范围桌面 / 触控工作流回归仍可继续增强 | 当前已经补到 overlay 关键路径 baseline，但仍以组件 / 页面级回归为主 | 若后续再改动复杂交互链路，再按真实用户流补更高层回归 |
 
 
 ## 8. 下一步 UI 重构任务
@@ -228,7 +231,7 @@ UI 规范现在拆成三份文档：
 1. 继续收紧共享交互变体与表面 token，减少业务文件里的局部状态样式
 2. 在 `[SegmentedControl](../src/shared/ui/segmented-control.tsx)` 之外继续提炼共享的筛选 chip / 行项模式
 3. 保持 `ResponsiveDialog`、`ResponsiveAnchoredSurface`、`ResponsiveEditorOverlay` 作为唯一标准入口，不再新增平行实现，并继续避免内容组件重新长出第二层任务头部
-4. 为桌面 / 触控两套关键流程补回归测试，避免 UI 收口时引入分支回退
+4. 在未来新增复杂交互链路或跨设备行为变化时，继续按真实用户流补更高层回归测试
 
 ## 9. 不应继续做的事
 

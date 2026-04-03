@@ -3,6 +3,7 @@
 import type { ComponentPropsWithoutRef, ReactElement, ReactNode } from "react";
 
 import { useDeviceCapabilities } from "@/shared/hooks/use-device-capabilities";
+import type { ModalTopBarAction } from "@/shared/ui/modal-top-bar";
 import { Popover, PopoverAnchor, PopoverContent } from "@/shared/ui/popover";
 import { ResponsiveBottomSheet } from "@/shared/ui/responsive-sheet-content";
 
@@ -16,6 +17,7 @@ export interface ResponsiveAnchoredSurfaceProps {
   children: ReactNode;
   mobileMaxHeight?: number;
   mobileContentClassName?: string;
+  mobileTopBarAction?: ModalTopBarAction;
   desktopContentClassName?: string;
   desktopAlign?: PopoverContentProps["align"];
   desktopSide?: PopoverContentProps["side"];
@@ -31,6 +33,7 @@ export function ResponsiveAnchoredSurface({
   children,
   mobileMaxHeight,
   mobileContentClassName,
+  mobileTopBarAction,
   desktopContentClassName,
   desktopAlign = "center",
   desktopSide = "bottom",
@@ -49,6 +52,7 @@ export function ResponsiveAnchoredSurface({
           title={title}
           maxHeight={mobileMaxHeight}
           className={mobileContentClassName}
+          topBarAction={mobileTopBarAction}
         >
           {children}
         </ResponsiveBottomSheet>

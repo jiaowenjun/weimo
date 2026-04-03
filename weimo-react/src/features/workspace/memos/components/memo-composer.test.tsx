@@ -48,10 +48,12 @@ describe("MemoComposerSection", () => {
     expect(surfaceCalls).toHaveLength(1);
     expect(surfaceCalls[0]).toMatchObject({
       headerLabel: "新建笔记",
+      headerVariant: "modal",
       mode: "composer",
       scrollVariant: "composer-dialog",
       autoFocus: true,
       showHeader: true,
+      showHeaderConfirmButton: true,
       saveLabel: "发送",
       saveAriaLabel: "发送",
       placeholder: "写点什么",
@@ -72,6 +74,7 @@ describe("MemoComposerSection", () => {
 
     expect(surfaceCalls).toHaveLength(1);
     expect(surfaceCalls[0]).toMatchObject({
+      headerVariant: "inline",
       mode: "composer",
       showHeader: false,
     });

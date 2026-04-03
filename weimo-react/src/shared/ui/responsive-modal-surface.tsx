@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 
 import { useDeviceCapabilities } from "@/shared/hooks/use-device-capabilities";
+import { ModalTopBar, type ModalTopBarAction } from "@/shared/ui/modal-top-bar";
 import {
   Dialog,
   DialogContent,
@@ -26,6 +27,7 @@ export interface ResponsiveModalSurfaceProps {
   descriptionClassName?: string;
   hideMobileHeader?: boolean;
   hideDesktopHeader?: boolean;
+  topBarAction?: ModalTopBarAction;
 }
 
 export function ResponsiveModalSurface({
@@ -37,11 +39,11 @@ export function ResponsiveModalSurface({
   mobileMaxHeight,
   mobileContentClassName,
   desktopContentClassName,
-  hideDesktopCloseButton = false,
   titleClassName,
   descriptionClassName,
   hideMobileHeader = false,
   hideDesktopHeader = false,
+  topBarAction,
 }: ResponsiveModalSurfaceProps) {
   const { prefersTouchSurface } = useDeviceCapabilities();
 
@@ -51,34 +53,15 @@ export function ResponsiveModalSurface({
         open={open}
         onOpenChange={onOpenChange}
         title={title}
+        description={description}
         maxHeight={mobileMaxHeight}
         className={mobileContentClassName}
+        titleClassName={titleClassName}
+        descriptionClassName={descriptionClassName}
+        hideHeader={hideMobileHeader}
+        topBarAction={topBarAction}
       >
-        {hideMobileHeader ? (
-          description ? <p className="sr-only">{description}</p> : null
-        ) : (
-          <div className="space-y-1 px-2">
-            <p
-              className={cn(
-                "text-lg font-semibold tracking-[-0.03em] text-foreground",
-                titleClassName,
-              )}
-            >
-              {title}
-            </p>
-            {description ? (
-              <p
-                className={cn(
-                  "text-sm leading-6 text-muted-foreground",
-                  descriptionClassName,
-                )}
-              >
-                {description}
-              </p>
-            ) : null}
-          </div>
-        )}
-        <div className={cn(!hideMobileHeader && "mt-4")}>{children}</div>
+        {children}
       </ResponsiveBottomSheet>
     );
   }
@@ -86,7 +69,7 @@ export function ResponsiveModalSurface({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        hideCloseButton={hideDesktopCloseButton}
+        hideCloseButton
         className={desktopContentClassName}
       >
         {hideDesktopHeader ? (
@@ -98,19 +81,24 @@ export function ResponsiveModalSurface({
           </>
         ) : (
           <>
-            <DialogTitle
-              className={cn(
-                "pr-8 text-lg font-semibold tracking-[-0.03em] text-foreground",
-                titleClassName,
-              )}
-            >
-              {title}
-            </DialogTitle>
+            <ModalTopBar
+              onClose={() => onOpenChange(false)}
+              action={topBarAction}
+              title={
+                <DialogTitle
+                  className={cn(
+                    "truncate text-sm font-medium tracking-[-0.02em] text-foreground",
+                    titleClassName,
+                  )}
+                >
+                  {title}
+                </DialogTitle>
+              }
+            />
             {description ? (
               <DialogDescription
                 className={cn(
-                  "pr-8",
-                  !hideDesktopCloseButton && "-mt-2",
+                  "text-center",
                   descriptionClassName,
                 )}
               >

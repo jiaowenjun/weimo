@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 
 import { TagEditContent } from "@/features/workspace/tags/components/tag-edit-content";
+import { useDeviceCapabilities } from "@/shared/hooks/use-device-capabilities";
 
 interface MemoTagPickerContentProps {
   title: ReactNode;
@@ -21,6 +22,8 @@ export function MemoTagPickerContent({
   onPickTag,
   onCancel,
 }: MemoTagPickerContentProps) {
+  const { prefersTouchSurface } = useDeviceCapabilities();
+
   return (
     <TagEditContent
       title={title}
@@ -30,6 +33,8 @@ export function MemoTagPickerContent({
       inputAriaLabel="新标签名称"
       confirmAriaLabel="确认添加标签"
       scrollRegionTestId="memo-tag-picker-scroll-region"
+      showInlineCloseButton={!prefersTouchSurface}
+      showInlineSubmitButton={!prefersTouchSurface}
       onDraftChange={onNewTagInputChange}
       onSubmit={onPickTag}
       onCancel={onCancel}

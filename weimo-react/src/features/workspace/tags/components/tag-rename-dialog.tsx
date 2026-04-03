@@ -1,5 +1,7 @@
 "use client";
 
+import { useId } from "react";
+
 import { TagEditContent } from "@/features/workspace/tags/components/tag-edit-content";
 import { ResponsiveModalSurface } from "@/shared/ui/responsive-modal-surface";
 
@@ -26,7 +28,8 @@ export function TagRenameDialog({
   onDraftChange,
   onSubmit,
 }: TagRenameDialogProps) {
-  const surfaceTitle = oldTag ? `修改旧标签 #${oldTag}` : "修改标签";
+  const formId = useId();
+  const surfaceTitle = oldTag ? `修改标签 #${oldTag}` : "修改标签";
 
   return (
     <ResponsiveModalSurface
@@ -34,13 +37,17 @@ export function TagRenameDialog({
       onOpenChange={onOpenChange}
       title={surfaceTitle}
       description="使用标签层级格式创建多级标签。"
-      hideDesktopHeader
-      hideDesktopCloseButton
-      hideMobileHeader
       mobileContentClassName="gap-2"
       desktopContentClassName="flex max-h-[min(50dvh,26rem,calc(100dvh-2rem))] min-h-0 w-[min(calc(100vw-1rem),32rem)] flex-col overflow-hidden rounded-[1.7rem] border-border/70 bg-panel/96 p-4 lg:p-5"
+      topBarAction={{
+        ariaLabel: "确认修改标签",
+        disabled: saveDisabled,
+        form: formId,
+        type: "submit",
+      }}
     >
       <form
+        id={formId}
         className="flex min-h-0 flex-1 flex-col"
         onSubmit={(event) => {
           event.preventDefault();
@@ -50,7 +57,7 @@ export function TagRenameDialog({
         <TagEditContent
           title={
             <>
-              修改标签 <span className="italic">#{oldTag}</span>
+              当前标签 <span className="italic">#{oldTag}</span>
             </>
           }
           draft={draft}
@@ -66,6 +73,8 @@ export function TagRenameDialog({
           }
           submitDisabled={saveDisabled}
           submitting={saving}
+          showInlineCloseButton={false}
+          showInlineSubmitButton={false}
           onDraftChange={onDraftChange}
           onSubmit={onSubmit}
           onCancel={() => onOpenChange(false)}

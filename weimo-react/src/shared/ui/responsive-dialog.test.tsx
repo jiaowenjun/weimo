@@ -28,10 +28,14 @@ describe("ResponsiveDialog", () => {
         description="描述"
         mobileMaxHeight={320}
         mobileContentClassName="gap-2"
-        desktopContentClassName="desktop-panel"
-        hideDesktopCloseButton
-        titleClassName="title-class"
-        descriptionClassName="description-class"
+      desktopContentClassName="desktop-panel"
+      hideDesktopCloseButton
+      titleClassName="title-class"
+      descriptionClassName="description-class"
+      topBarAction={{
+        ariaLabel: "确认",
+        onAction: () => undefined,
+      }}
       >
         <div>body</div>
       </ResponsiveDialog>,
@@ -48,6 +52,9 @@ describe("ResponsiveDialog", () => {
       hideDesktopCloseButton: true,
       titleClassName: "title-class",
       descriptionClassName: "description-class",
+      topBarAction: expect.objectContaining({
+        ariaLabel: "确认",
+      }),
     });
   });
 });

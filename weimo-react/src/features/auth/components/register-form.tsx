@@ -19,10 +19,11 @@ import { Input } from "@/shared/ui/input";
 import { toUserMessage } from "@/infra/utils/error";
 
 interface RegisterFormProps {
+  formId?: string;
   onRequestLogin: () => void;
 }
 
-export function RegisterForm({ onRequestLogin }: RegisterFormProps) {
+export function RegisterForm({ formId, onRequestLogin }: RegisterFormProps) {
   const router = useRouter();
   const hydrated = useSessionStore((state) => state.hydrated);
   const accessToken = useSessionStore((state) => state.accessToken);
@@ -73,7 +74,7 @@ export function RegisterForm({ onRequestLogin }: RegisterFormProps) {
   });
 
   return (
-    <form className="space-y-4" onSubmit={onSubmit}>
+    <form id={formId} className="space-y-4" onSubmit={onSubmit}>
       <div className="space-y-2">
         <label className="text-sm font-medium" htmlFor={usernameFieldId}>
           用户名

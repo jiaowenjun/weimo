@@ -105,7 +105,8 @@ describe("ResponsiveModalSurface", () => {
     const content = screen.getByTestId("dialog-content");
 
     expect(content).toHaveAttribute("data-class-name", "desktop-panel");
-    expect(content).toHaveAttribute("data-hide-close-button", "false");
+    expect(content).toHaveAttribute("data-hide-close-button", "true");
+    expect(screen.getByRole("button", { name: "关闭" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "标题" })).toBeInTheDocument();
     expect(screen.getByText("描述")).toBeInTheDocument();
     expect(screen.getByText("body")).toBeInTheDocument();
@@ -135,6 +136,7 @@ describe("ResponsiveModalSurface", () => {
       "data-hide-close-button",
       "true",
     );
+    expect(screen.queryByRole("button", { name: "关闭" })).not.toBeInTheDocument();
   });
 
   it("renders the mobile bottom sheet shell", () => {
@@ -160,8 +162,6 @@ describe("ResponsiveModalSurface", () => {
     expect(sheet).toHaveAttribute("data-class-name", "gap-2");
     expect(sheet).toHaveAttribute("data-max-height", "320");
     expect(sheet).toHaveAttribute("data-title", "标题");
-    expect(screen.getByText("标题")).toBeInTheDocument();
-    expect(screen.getByText("描述")).toBeInTheDocument();
     expect(screen.getByText("body")).toBeInTheDocument();
   });
 });

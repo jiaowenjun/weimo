@@ -116,6 +116,10 @@ describe("ResponsiveAnchoredSurface", () => {
         title="选择标签"
         mobileContentClassName="gap-2"
         mobileMaxHeight={320}
+        mobileTopBarAction={{
+          ariaLabel: "确认添加标签",
+          onAction: () => undefined,
+        }}
       >
         <div>picker-body</div>
       </ResponsiveAnchoredSurface>,

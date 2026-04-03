@@ -115,7 +115,10 @@ export function MemoFilterBar({
         description="按关键词或日期筛选当前列表中的笔记。"
         mobileContentClassName="gap-2"
         desktopContentClassName="w-[min(92vw,28rem)] gap-4 p-5"
-        hideDesktopCloseButton
+        topBarAction={{
+          ariaLabel: "完成筛选",
+          onAction: () => setMobileSearchOpen(false),
+        }}
       >
         <MemoFilterDialogContent
           searchInputRef={mobileSearchInputRef}

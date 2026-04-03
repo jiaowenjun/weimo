@@ -65,14 +65,33 @@ vi.mock("@/shared/ui/responsive-modal-surface", () => ({
   ResponsiveModalSurface: ({
     open,
     title,
+    topBarAction,
     children,
   }: {
     open: boolean;
     title: string;
+    topBarAction?: {
+      ariaLabel: string;
+      disabled?: boolean;
+      form?: string;
+      onAction?: () => void;
+      type?: "button" | "submit";
+    };
     children: ReactNode;
   }) => (
     (open ? (
       <section data-testid="responsive-modal-surface" aria-label={title}>
+        {topBarAction ? (
+          <button
+            type={topBarAction.type ?? "button"}
+            form={topBarAction.form}
+            disabled={topBarAction.disabled}
+            aria-label={topBarAction.ariaLabel}
+            onClick={topBarAction.onAction}
+          >
+            ok
+          </button>
+        ) : null}
         {children}
       </section>
     ) : null)
@@ -127,9 +146,9 @@ describe("TagTree", () => {
 
     expect(screen.getByTestId("responsive-modal-surface")).toHaveAttribute(
       "aria-label",
-      "修改旧标签 #甜",
+      "修改标签 #甜",
     );
-    expect(screen.getByText("修改标签")).toBeInTheDocument();
+    expect(screen.getByText("当前标签")).toBeInTheDocument();
     expect(screen.getByText("#甜")).toBeInTheDocument();
     expect(screen.getByLabelText("标签名称")).toHaveValue("甜");
   });

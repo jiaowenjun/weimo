@@ -38,8 +38,8 @@ UI 规范现在拆成三份文档：
 | 场景          | 当前标准实现                                                                                                | 说明                                                    |
 | ----------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
 | 任务型对话框      | `[ResponsiveDialog](../src/shared/ui/responsive-dialog.tsx)`                                          | 用于有明确标题、描述、提交或取消路径的任务型内容                              |
-| 自定义任务型弹层    | `[ResponsiveModalSurface](../src/shared/ui/responsive-modal-surface.tsx)`                             | 对“桌面对话框 / 触控 Bottom Sheet”做底层统一                       |
-| 编辑器型任务弹层    | `[ResponsiveEditorOverlay](../src/features/workspace/memos/components/responsive-editor-overlay.tsx)` | 基于 `ResponsiveModalSurface`，隐藏默认头部与关闭按钮，供编辑器内容自己接管操作区 |
+| 自定义任务型弹层    | `[ResponsiveModalSurface](../src/shared/ui/responsive-modal-surface.tsx)`                             | 对“桌面对话框 / 触控 Bottom Sheet”做底层统一，并统一顶部栏结构         |
+| 编辑器型任务弹层    | `[ResponsiveEditorOverlay](../src/features/workspace/memos/components/responsive-editor-overlay.tsx)` | 基于 `ResponsiveModalSurface`，默认头部隐藏，但编辑器内容必须接管同款顶部栏 |
 | 锚定式选择器 / 表单 | `[ResponsiveAnchoredSurface](../src/shared/ui/responsive-anchored-surface.tsx)`                       | 用于依附触发器的选择器、筛选器或轻量表单                                  |
 | 轻量操作菜单      | `[ResponsiveActionMenu](../src/shared/ui/responsive-action-menu.tsx)`                                 | 用于少量、无需输入、无需长列表阅读的轻量操作                                |
 
@@ -52,6 +52,21 @@ UI 规范现在拆成三份文档：
 - 操作数少、无需输入、无需长列表阅读的轻量菜单，统一使用 `ResponsiveActionMenu`
 - 导航型侧栏不属于任务型对话框，继续使用 `Sheet` / `Drawer`
 - 平台差异应由响应式壳层吸收，不要重新引入“桌面一套、移动一套”的重复实现树
+
+### 3.1 Dialog / Bottom Sheet 顶部栏
+
+所有 `Dialog` 与 `Bottom Sheet` 统一使用三段式顶部栏：
+
+- 左侧固定为纯图标“关闭”按钮
+- 中间放标题，标题允许省略，但布局仍保持居中
+- 输入型对话框、输入型 `Bottom Sheet`、输入型编辑器弹层右侧固定为纯图标 “OK” 按钮
+
+实现约束：
+
+- 标准任务弹层统一复用 `[ModalTopBar](../src/shared/ui/modal-top-bar.tsx)` 或与其同款的三列布局
+- 桌面 `Dialog` 与移动 `Bottom Sheet` 的顶部栏按钮尺寸、圆角、边框和图标语义必须保持一致
+- 输入型弹层的确认按钮优先挂接到表单提交或显式确认动作，不要只做视觉占位
+- 内容区里若已接入统一顶部栏，不要再重复放一组同义的顶部取消 / 确认图标按钮
 
 ## 4. 跨平台共享规范
 
@@ -162,4 +177,3 @@ UI 规范现在拆成三份文档：
 - 不要重新引入“桌面一套、移动一套”的重复实现树
 - 不要把关键操作藏到仅 hover 可见的交互里
 - 不要在业务组件里发明新的圆角、阴影和表面层级
-

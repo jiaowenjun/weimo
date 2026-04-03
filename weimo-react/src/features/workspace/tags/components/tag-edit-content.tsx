@@ -21,6 +21,8 @@ interface TagEditContentProps {
   submitDisabled?: boolean;
   submitting?: boolean;
   scrollRegionTestId?: string;
+  showInlineCloseButton?: boolean;
+  showInlineSubmitButton?: boolean;
   onDraftChange: (value: string) => void;
   onSubmit: (tag: string) => void;
   onCancel: () => void;
@@ -38,6 +40,8 @@ export function TagEditContent({
   submitDisabled,
   submitting = false,
   scrollRegionTestId,
+  showInlineCloseButton = true,
+  showInlineSubmitButton = true,
   onDraftChange,
   onSubmit,
   onCancel,
@@ -52,21 +56,28 @@ export function TagEditContent({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
+      <div
+        className={cn(
+          "mb-2 flex shrink-0 items-center gap-2",
+          showInlineCloseButton ? "justify-between" : "justify-start",
+        )}
+      >
         <p className="min-w-0 flex-1 truncate text-xs font-medium text-muted-foreground">
           {title}
         </p>
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          className="h-8 w-8 shrink-0"
-          aria-label="取消"
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={onCancel}
-        >
-          <X className="h-4 w-4" />
-        </Button>
+        {showInlineCloseButton ? (
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className="h-8 w-8 shrink-0"
+            aria-label="取消"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={onCancel}
+          >
+            <X className="h-4 w-4" />
+          </Button>
+        ) : null}
       </div>
 
       <div
@@ -106,19 +117,21 @@ export function TagEditContent({
             />
           </InputShell>
 
-          <Button
-            type="button"
-            size="icon"
-            variant="ghost"
-            className="h-8 w-8"
-            disabled={disabled}
-            aria-label={confirmAriaLabel}
-            aria-busy={submitting}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={handleSubmit}
-          >
-            <Check className="h-4 w-4" />
-          </Button>
+          {showInlineSubmitButton ? (
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              className="h-8 w-8"
+              disabled={disabled}
+              aria-label={confirmAriaLabel}
+              aria-busy={submitting}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={handleSubmit}
+            >
+              <Check className="h-4 w-4" />
+            </Button>
+          ) : null}
         </div>
 
         {error ? (

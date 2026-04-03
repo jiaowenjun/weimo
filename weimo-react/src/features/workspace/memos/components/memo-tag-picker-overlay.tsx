@@ -21,6 +21,7 @@ export function MemoTagPickerOverlay({
 }: MemoTagPickerOverlayProps) {
   const surfaceTitle = memoTagPickerSurfaceTitle(state.pickerMode);
   const headerTitle = memoTagPickerTitleDisplay(state.pickerMode);
+  const trimmedNewTagInput = state.newTagInput.trim();
 
   return (
     <ResponsiveAnchoredSurface
@@ -30,6 +31,11 @@ export function MemoTagPickerOverlay({
       title={surfaceTitle}
       mobileMaxHeight={320}
       mobileContentClassName="gap-2"
+      mobileTopBarAction={{
+        ariaLabel: "确认添加标签",
+        disabled: trimmedNewTagInput.length === 0,
+        onAction: () => state.handlePickTag(trimmedNewTagInput),
+      }}
       desktopContentClassName="flex max-h-[min(50dvh,22rem)] min-h-0 w-[min(calc(100vw-2rem),20rem)] flex-col p-3"
       desktopAlign="start"
       desktopSide="top"

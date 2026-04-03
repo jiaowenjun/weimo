@@ -39,14 +39,18 @@ function MemoCardEditorContent({
   onReplaceTag,
   className,
   scrollVariant,
+  headerVariant = "inline",
+  showHeaderConfirmButton = false,
 }: Omit<MemoCardEditorProps, "embedded" | "open" | "onOpenChange"> & {
   className: string;
+  headerVariant?: "inline" | "modal";
+  showHeaderConfirmButton?: boolean;
   scrollVariant?: "editor-embedded";
 }) {
   return (
     <MemoEditorSurface
       editorRef={editorRef}
-      headerLabel={timestamp}
+      headerLabel={headerVariant === "modal" ? "编辑笔记" : timestamp}
       initialContent={draft}
       tags={tags}
       saving={saving}
@@ -60,6 +64,8 @@ function MemoCardEditorContent({
       saveAriaLabel="保存修改"
       scrollVariant={scrollVariant}
       className={className}
+      headerVariant={headerVariant}
+      showHeaderConfirmButton={showHeaderConfirmButton}
     />
   );
 }
@@ -125,6 +131,8 @@ export function MemoCardEditor({
         onTagClick={onTagClick}
         onAddTag={onAddTag}
         onReplaceTag={onReplaceTag}
+        headerVariant="modal"
+        showHeaderConfirmButton
         className="border-0 rounded-none bg-transparent px-0 py-0 min-h-0 flex-1"
       />
     </ResponsiveEditorOverlay>

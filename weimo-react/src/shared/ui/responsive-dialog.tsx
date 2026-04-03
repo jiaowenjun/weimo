@@ -27,6 +27,7 @@ export function ResponsiveDialog({
   hideDesktopCloseButton = false,
   titleClassName,
   descriptionClassName,
+  topBarAction,
 }: ResponsiveDialogProps) {
   return (
     <ResponsiveModalSurface
@@ -40,6 +41,7 @@ export function ResponsiveDialog({
       hideDesktopCloseButton={hideDesktopCloseButton}
       titleClassName={titleClassName}
       descriptionClassName={descriptionClassName}
+      topBarAction={topBarAction}
     >
       {children}
     </ResponsiveModalSurface>

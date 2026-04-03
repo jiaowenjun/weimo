@@ -54,61 +54,51 @@
   @apply overflow-hidden;
 }
 
-:where(.markdown-body, .tiptap)
-  :where(
-    h1,
-    h2,
-    h3,
-    h4,
-    h5,
-    h6,
-    p,
-    ul,
-    ol,
-    blockquote,
-    table,
-    pre,
-    hr,
-    figure,
-    .markdown-scroll-block,
-    .katex-display,
-    .tiptap-mathematics-render[data-type="block-math"]
-  ) {
+:where(.markdown-body, .tiptap) :where(h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  p,
+  ul,
+  ol,
+  blockquote,
+  table,
+  pre,
+  hr,
+  figure,
+  .markdown-scroll-block,
+  .katex-display,
+  .tiptap-mathematics-render[data-type="block-math"]) {
   margin: 0;
 }
 
-:where(.markdown-body, .tiptap) > * + * {
+:where(.markdown-body, .tiptap)>*+* {
   margin-top: var(--md-flow-gap);
 }
 
-:where(.markdown-body, .tiptap) > :where(p, blockquote, ul, ol) + :where(p, blockquote, ul, ol) {
+:where(.markdown-body, .tiptap)> :where(p, blockquote, ul, ol)+ :where(p, blockquote, ul, ol) {
   margin-top: var(--md-flow-gap);
 }
 
-:where(.markdown-body, .tiptap)
-  > :where(
-    pre,
-    table,
-    hr,
-    img,
-    .markdown-scroll-block,
-    .katex-display,
-    .tiptap-mathematics-render[data-type="block-math"]
-  ):not(:first-child) {
+:where(.markdown-body, .tiptap)> :where(pre,
+  table,
+  hr,
+  img,
+  .markdown-scroll-block,
+  .katex-display,
+  .tiptap-mathematics-render[data-type="block-math"]):not(:first-child) {
   margin-top: var(--md-heavy-gap);
 }
 
-:where(.markdown-body, .tiptap)
-  > :where(
-    pre,
-    table,
-    hr,
-    img,
-    .markdown-scroll-block,
-    .katex-display,
-    .tiptap-mathematics-render[data-type="block-math"]
-  )
-  + * {
+:where(.markdown-body, .tiptap)> :where(pre,
+  table,
+  hr,
+  img,
+  .markdown-scroll-block,
+  .katex-display,
+  .tiptap-mathematics-render[data-type="block-math"])+* {
   margin-top: var(--md-heavy-gap);
 }
 
@@ -149,77 +139,65 @@
   letter-spacing: -0.018em;
 }
 
-:where(.markdown-body, .tiptap) > h1:not(:first-child) {
+:where(.markdown-body, .tiptap)>h1:not(:first-child) {
   margin-top: var(--md-heading-gap-top-1);
 }
 
-:where(.markdown-body, .tiptap) > h2:not(:first-child) {
+:where(.markdown-body, .tiptap)>h2:not(:first-child) {
   margin-top: var(--md-heading-gap-top-2);
 }
 
-:where(.markdown-body, .tiptap) > h3:not(:first-child) {
+:where(.markdown-body, .tiptap)>h3:not(:first-child) {
   margin-top: var(--md-heading-gap-top-3);
 }
 
-:where(.markdown-body, .tiptap)
-  > h1
-  + :where(
-    p,
-    ul,
-    ol,
-    blockquote,
-    pre,
-    table,
-    hr,
-    img,
-    .markdown-scroll-block,
-    .katex-display,
-    .tiptap-mathematics-render[data-type="block-math"]
-  ) {
+:where(.markdown-body, .tiptap)>h1+ :where(p,
+  ul,
+  ol,
+  blockquote,
+  pre,
+  table,
+  hr,
+  img,
+  .markdown-scroll-block,
+  .katex-display,
+  .tiptap-mathematics-render[data-type="block-math"]) {
   margin-top: var(--md-heading-gap-bottom-1);
 }
 
-:where(.markdown-body, .tiptap)
-  > h2
-  + :where(
-    p,
-    ul,
-    ol,
-    blockquote,
-    pre,
-    table,
-    hr,
-    img,
-    .markdown-scroll-block,
-    .katex-display,
-    .tiptap-mathematics-render[data-type="block-math"]
-  ) {
+:where(.markdown-body, .tiptap)>h2+ :where(p,
+  ul,
+  ol,
+  blockquote,
+  pre,
+  table,
+  hr,
+  img,
+  .markdown-scroll-block,
+  .katex-display,
+  .tiptap-mathematics-render[data-type="block-math"]) {
   margin-top: var(--md-heading-gap-bottom-2);
 }
 
-:where(.markdown-body, .tiptap)
-  > h3
-  + :where(
-    p,
-    ul,
-    ol,
-    blockquote,
-    pre,
-    table,
-    hr,
-    img,
-    .markdown-scroll-block,
-    .katex-display,
-    .tiptap-mathematics-render[data-type="block-math"]
-  ) {
+:where(.markdown-body, .tiptap)>h3+ :where(p,
+  ul,
+  ol,
+  blockquote,
+  pre,
+  table,
+  hr,
+  img,
+  .markdown-scroll-block,
+  .katex-display,
+  .tiptap-mathematics-render[data-type="block-math"]) {
   margin-top: var(--md-heading-gap-bottom-3);
 }
 
-:where(.markdown-body, .tiptap) > :first-child {
+:where(.markdown-body, .tiptap)> :first-child {
   margin-top: 0;
 }
 
-:where(.markdown-body, .tiptap) > :last-child {
+:where(.markdown-body, .tiptap)> :last-child {
   margin-bottom: 0;
 }
 
@@ -269,7 +247,7 @@
   background: linear-gradient(90deg, var(--md-quote-wash), transparent 72%);
 }
 
-:where(.markdown-body, .tiptap) blockquote > * + * {
+:where(.markdown-body, .tiptap) blockquote>*+* {
   margin-top: 0.68rem;
 }
 
@@ -277,9 +255,9 @@
   font-size: 0.92em;
 }
 
-:where(.markdown-body, .tiptap) :not(pre) > code {
+:where(.markdown-body, .tiptap) :not(pre)>code {
   border: 1px solid var(--md-inline-code-border);
-  border-radius: 0.72rem;
+  border-radius: 0.35rem;
   background: var(--md-inline-code-bg);
   padding: 0.14rem 0.42rem;
   color: var(--md-inline-code-text);
@@ -317,17 +295,12 @@
   list-style-type: disc;
 }
 
-:where(.markdown-body, .tiptap)
-  ul:not([data-type="taskList"]):not(.contains-task-list)
-  ul:not([data-type="taskList"]):not(.contains-task-list) {
+:where(.markdown-body, .tiptap) ul:not([data-type="taskList"]):not(.contains-task-list) ul:not([data-type="taskList"]):not(.contains-task-list) {
   margin-top: 0.45rem;
   list-style-type: circle;
 }
 
-:where(.markdown-body, .tiptap)
-  ul:not([data-type="taskList"]):not(.contains-task-list)
-  ul:not([data-type="taskList"]):not(.contains-task-list)
-  ul:not([data-type="taskList"]):not(.contains-task-list) {
+:where(.markdown-body, .tiptap) ul:not([data-type="taskList"]):not(.contains-task-list) ul:not([data-type="taskList"]):not(.contains-task-list) ul:not([data-type="taskList"]):not(.contains-task-list) {
   list-style-type: square;
 }
 
@@ -335,17 +308,12 @@
   list-style-type: decimal;
 }
 
-:where(.markdown-body, .tiptap)
-  ol:not([data-type="taskList"]):not(.contains-task-list)
-  ol:not([data-type="taskList"]):not(.contains-task-list) {
+:where(.markdown-body, .tiptap) ol:not([data-type="taskList"]):not(.contains-task-list) ol:not([data-type="taskList"]):not(.contains-task-list) {
   margin-top: 0.45rem;
   list-style-type: lower-alpha;
 }
 
-:where(.markdown-body, .tiptap)
-  ol:not([data-type="taskList"]):not(.contains-task-list)
-  ol:not([data-type="taskList"]):not(.contains-task-list)
-  ol:not([data-type="taskList"]):not(.contains-task-list) {
+:where(.markdown-body, .tiptap) ol:not([data-type="taskList"]):not(.contains-task-list) ol:not([data-type="taskList"]):not(.contains-task-list) ol:not([data-type="taskList"]):not(.contains-task-list) {
   list-style-type: lower-roman;
 }
 
@@ -358,30 +326,24 @@
   color: var(--md-marker);
 }
 
-:where(.markdown-body, .tiptap)
-  ol:not([data-type="taskList"]):not(.contains-task-list)
-  > li::marker {
+:where(.markdown-body, .tiptap) ol:not([data-type="taskList"]):not(.contains-task-list)>li::marker {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
 
-:where(.markdown-body, .tiptap) li > :where(p, blockquote, pre, table, ul, ol, .markdown-scroll-block) {
+:where(.markdown-body, .tiptap) li> :where(p, blockquote, pre, table, ul, ol, .markdown-scroll-block) {
   margin-block: 0.56rem;
 }
 
-:where(.markdown-body, .tiptap) li > :where(p, blockquote, ul, ol) + :where(p, blockquote, ul, ol) {
+:where(.markdown-body, .tiptap) li> :where(p, blockquote, ul, ol)+ :where(p, blockquote, ul, ol) {
   margin-top: 0.56rem;
 }
 
-:where(.markdown-body, .tiptap)
-  li
-  > :where(p, blockquote, pre, table, ul, ol, .markdown-scroll-block):first-child {
+:where(.markdown-body, .tiptap) li> :where(p, blockquote, pre, table, ul, ol, .markdown-scroll-block):first-child {
   margin-top: 0;
 }
 
-:where(.markdown-body, .tiptap)
-  li
-  > :where(p, blockquote, pre, table, ul, ol, .markdown-scroll-block):last-child {
+:where(.markdown-body, .tiptap) li> :where(p, blockquote, pre, table, ul, ol, .markdown-scroll-block):last-child {
   margin-bottom: 0;
 }
 
@@ -409,13 +371,13 @@
   padding-left: 0;
 }
 
-.markdown-body .task-list-item > input,
-.tiptap ul[data-type="taskList"] li > label input {
+.markdown-body .task-list-item>input,
+.tiptap ul[data-type="taskList"] li>label input {
   margin-top: 0.42rem;
   accent-color: hsl(var(--primary));
 }
 
-.markdown-body .task-list-item > input {
+.markdown-body .task-list-item>input {
   flex: none;
 }
 
@@ -429,7 +391,7 @@
   background: var(--md-table-fill);
 }
 
-.markdown-scroll-block > table {
+.markdown-scroll-block>table {
   width: max-content;
   min-width: 100%;
 }
@@ -446,8 +408,8 @@
   vertical-align: top;
 }
 
-:where(.markdown-body, .tiptap) th + th,
-:where(.markdown-body, .tiptap) td + td {
+:where(.markdown-body, .tiptap) th+th,
+:where(.markdown-body, .tiptap) td+td {
   border-left: 1px solid var(--md-rule);
 }
 

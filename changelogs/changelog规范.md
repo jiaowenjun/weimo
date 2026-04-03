@@ -14,6 +14,12 @@
 
 ## 子项目标签
 - 允许使用的标签：`workspace`、`weimo-server`、`weimo-react`、`weimo-cli`、`weimo-mac`
+- 所有涉及“按项目名排序”的场景，都使用以下固定顺序：
+- `workspace`
+- `weimo-cli`
+- `weimo-mac`
+- `weimo-react`
+- `weimo-server`
 - 历史名称统一映射到当前主子项目名：
 - `weimo-web` 统一记为 `weimo-react`
 - `weimo-tui`、`ratatui-tree`、`ratatui-command-palette`、`treebag` 统一记为 `weimo-cli`
@@ -42,7 +48,8 @@
 
 - `## 摘要` 只写归纳结果，不逐条复述 commit；建议 2 到 6 条
 - `## 摘要` 的每一条都必须以 `[子项目名]` 开头
-- `## 提交记录` 按目标日期内 Git 提交的时间顺序记录
+- `## 摘要` 按项目名排序；同一项目下的多条摘要保持原有归纳顺序
+- `## 提交记录` 先按项目名排序，再按目标日期内 Git 提交时间顺序记录
 - `## 提交记录` 中的每条消息都必须改写成中文，并使用统一格式：
 - ``- `hash` - [子项目名] - commit message``
 - commit message 要保留动作和结果，不做机械直译，不补造仓库中不存在的事实
@@ -63,10 +70,7 @@
 - [子项目名] 本周最重要的推进
 
 ## 按模块进展
-### weimo-server
-- ...
-
-### weimo-react
+### workspace
 - ...
 
 ### weimo-cli
@@ -75,17 +79,24 @@
 ### weimo-mac
 - ...
 
+### weimo-react
+- ...
+
+### weimo-server
+- ...
+
 ## 关联日更
 - [yyyyMMdd](../daily/yyyyMMdd.md)
 ```
 
-- `## 本周重点` 建议 3 到 6 条，每条都必须以 `[子项目名]` 开头
+- `## 本周重点` 建议 3 到 6 条，每条都必须以 `[子项目名]` 开头，并按项目名排序
 - `## 按模块进展` 的子标题必须且只能按以下固定顺序出现：
-- `weimo-server`
-- `weimo-react`
+- `workspace`
 - `weimo-cli`
 - `weimo-mac`
-- 若某个子项目该周没有独立进展，也保留该小节，并写 `- 本周无独立进展`
+- `weimo-react`
+- `weimo-server`
+- 若某个项目该周没有独立进展，也保留该小节，并写 `- 本周无独立进展`
 - 周更以日更为主要输入来源，不直接把整周 commit message 重新抄一遍
 
 ## 语言与风格

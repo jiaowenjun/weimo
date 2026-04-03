@@ -3,6 +3,15 @@ import type { Extension, Editor as TiptapEditor } from "@tiptap/core";
 
 import type { EditorViewportVariant } from "@/shared/ui/editor-surface-presets";
 
+export type MarkdownEditorFooterSlotContext = {
+  editor: TiptapEditor;
+  toolbarState: {
+    bold: boolean;
+    italic: boolean;
+    code: boolean;
+  } | null;
+};
+
 export interface MarkdownEditorHandle {
   getMarkdown: () => string;
   clear: () => void;
@@ -34,7 +43,9 @@ export interface MarkdownEditorProps {
   saveLabel?: string;
   extensions?: Extension[];
   /** Rendered after the editor viewport (and completion) and before the bottom toolbar. */
-  footerSlotBeforeControls?: ReactNode;
+  footerSlotBeforeControls?:
+    | ReactNode
+    | ((ctx: MarkdownEditorFooterSlotContext) => ReactNode);
   /** When true, bottom toolbar (cancel/save) is not rendered; parent can use ref + header actions. */
   hideBottomActions?: boolean;
 }

@@ -4,7 +4,6 @@ import { forwardRef, useImperativeHandle } from "react";
 import { Check, X } from "lucide-react";
 
 import { Button } from "@/shared/ui/button";
-import { EditorBubbleMenu } from "@/features/editor/components/editor-bubble-menu";
 import { EditorShell } from "@/features/editor/components/editor-shell";
 import { useWeimoEditor } from "@/features/editor/hooks/use-editor-instance";
 import type {
@@ -68,6 +67,11 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
       );
     }
 
+    const resolvedFooterSlotBeforeControls =
+      typeof footerSlotBeforeControls === "function"
+        ? footerSlotBeforeControls({ editor, toolbarState })
+        : footerSlotBeforeControls;
+
     const effectiveShowControls = hideBottomActions ? false : showControls;
 
     const controls = hideBottomActions ? undefined : (
@@ -114,8 +118,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
         showControls={effectiveShowControls}
         viewportHeightClass={viewportHeightClass}
         className={className}
-        bubbleMenu={<EditorBubbleMenu editor={editor} toolbarState={toolbarState} />}
-        footerBeforeControls={footerSlotBeforeControls}
+        footerBeforeControls={resolvedFooterSlotBeforeControls}
         controls={controls}
       />
     );

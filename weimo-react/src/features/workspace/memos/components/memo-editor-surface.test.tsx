@@ -8,13 +8,23 @@ const markdownEditorCalls: Record<string, unknown>[] = [];
 const memoTagBarCalls: Record<string, unknown>[] = [];
 
 vi.mock("@/features/editor/components/markdown-editor", () => ({
-  MarkdownEditor: (props: Record<string, unknown> & { footerSlotBeforeControls?: ReactNode }) => {
+  MarkdownEditor: (props: Record<string, unknown> & { footerSlotBeforeControls?: unknown }) => {
     markdownEditorCalls.push(props);
+
+    const footer =
+      typeof props.footerSlotBeforeControls === "function"
+        ? (
+            props.footerSlotBeforeControls as (ctx: {
+              editor: object;
+              toolbarState: null;
+            }) => ReactNode
+          )({ editor: {}, toolbarState: null })
+        : (props.footerSlotBeforeControls as ReactNode | undefined);
 
     return (
       <section data-testid="markdown-editor">
         <div data-testid="markdown-editor-mode">{String(props.mode)}</div>
-        {props.footerSlotBeforeControls}
+        {footer}
       </section>
     );
   },
@@ -72,6 +82,7 @@ describe("MemoEditorSurface", () => {
       saveAriaLabel: "保存修改",
     });
     expect(memoTagBarCalls[0].onSave).toEqual(expect.any(Function));
+    expect(memoTagBarCalls[0].formatToolbar).toBeDefined();
   });
 
   it("supports composer-specific shell options", () => {
@@ -113,6 +124,7 @@ describe("MemoEditorSurface", () => {
       saveAriaLabel: "发送",
     });
     expect(memoTagBarCalls[0].onSave).toEqual(expect.any(Function));
+    expect(memoTagBarCalls[0].formatToolbar).toBeDefined();
   });
 
   it("hides the footer save action when confirmation is handled outside the editor", () => {
@@ -144,5 +156,6 @@ describe("MemoEditorSurface", () => {
       saveAriaLabel: "保存修改",
     });
     expect(memoTagBarCalls[0].onSave).toBeUndefined();
+    expect(memoTagBarCalls[0].formatToolbar).toBeDefined();
   });
 });

@@ -1,28 +1,30 @@
 "use client";
 
-import { type Editor } from "@tiptap/core";
-import { BubbleMenu } from "@tiptap/react/menus";
+import type { Editor } from "@tiptap/core";
 import { Bold, Code, Italic } from "lucide-react";
 
 import { Button } from "@/shared/ui/button";
 
-interface EditorBubbleMenuProps {
+export interface EditorFormatToolbarButtonsProps {
   editor: Editor;
   toolbarState: {
     bold: boolean;
     italic: boolean;
     code: boolean;
   } | null;
+  className?: string;
 }
 
-export function EditorBubbleMenu({
+export function EditorFormatToolbarButtons({
   editor,
   toolbarState,
-}: EditorBubbleMenuProps) {
+  className,
+}: EditorFormatToolbarButtonsProps) {
   return (
-    <BubbleMenu
-      editor={editor}
-      className="bubble-menu flex items-center gap-0.5 rounded-[1rem] border border-border/80 bg-panel/95 p-1 shadow-md backdrop-blur-sm"
+    <div
+      className={className}
+      role="group"
+      aria-label="文本格式"
     >
       <Button
         size="icon"
@@ -57,6 +59,6 @@ export function EditorBubbleMenu({
       >
         <Code className="h-4 w-4" />
       </Button>
-    </BubbleMenu>
+    </div>
   );
 }

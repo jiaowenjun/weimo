@@ -16,7 +16,6 @@ interface EditorShellProps {
   showControls: boolean;
   viewportHeightClass: string;
   className?: string;
-  bubbleMenu?: ReactNode;
   /** Inserted after the editor viewport and before the animated controls block. */
   footerBeforeControls?: ReactNode;
   controls?: ReactNode;
@@ -30,7 +29,6 @@ export function EditorShell({
   showControls,
   viewportHeightClass,
   className,
-  bubbleMenu,
   footerBeforeControls,
   controls,
 }: EditorShellProps) {
@@ -43,8 +41,6 @@ export function EditorShell({
         className,
       )}
     >
-      {bubbleMenu}
-
       <div
         ref={editorViewportRef}
         className={cn(

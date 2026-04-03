@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Check } from "lucide-react";
 
 import { MemoTagChipBar } from "@/features/workspace/memos/components/memo-tag-chip-bar";
@@ -16,6 +17,7 @@ export function MemoTagBar({
   onSave,
   saving = false,
   saveAriaLabel = "保存",
+  formatToolbar,
 }: {
   tags: string[];
   onTagClick: (tag: string) => void;
@@ -25,6 +27,7 @@ export function MemoTagBar({
   onSave?: () => void;
   saving?: boolean;
   saveAriaLabel?: string;
+  formatToolbar?: ReactNode;
 }) {
   const pickerState = useMemoTagPickerState({
     tags,
@@ -53,6 +56,7 @@ export function MemoTagBar({
     <MemoTagChipBar
       tags={tags}
       editable={editable}
+      formatToolbar={formatToolbar}
       onAddTagClick={() => pickerState.openPicker({ kind: "add" })}
       onTagActivate={(tag) => {
         if (editable) {

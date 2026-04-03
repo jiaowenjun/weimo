@@ -2,6 +2,7 @@
 
 import type { ReactNode, RefObject } from "react";
 
+import { EditorFormatToolbarButtons } from "@/features/editor/components/editor-format-toolbar-buttons";
 import {
   MarkdownEditor,
   type MarkdownEditorHandle,
@@ -99,18 +100,25 @@ export function MemoEditorSurface({
         placeholder={resolvedPlaceholder}
         hideBottomActions
         className={className}
-        footerSlotBeforeControls={
+        footerSlotBeforeControls={({ editor, toolbarState }) => (
           <MemoTagBar
             tags={tags}
             onTagClick={onTagClick}
             editable
             onAddTag={onAddTag}
             onReplaceTag={onReplaceTag}
+            formatToolbar={
+              <EditorFormatToolbarButtons
+                editor={editor}
+                toolbarState={toolbarState}
+                className="flex items-center gap-0.5"
+              />
+            }
             onSave={showFooterSaveButton ? onSaveFromEditor : undefined}
             saving={saving}
             saveAriaLabel={resolvedSaveAriaLabel}
           />
-        }
+        )}
       />
     </>
   );

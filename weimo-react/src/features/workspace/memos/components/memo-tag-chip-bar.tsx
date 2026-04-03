@@ -11,6 +11,8 @@ type MemoTagChipBarProps = React.ComponentPropsWithoutRef<"div"> & {
   editable: boolean;
   onTagActivate: (tag: string) => void;
   onAddTagClick: () => void;
+  /** 靠右显示在标签 chip 与 trailingAction 之间，例如编辑器格式按钮。 */
+  formatToolbar?: React.ReactNode;
   trailingAction?: React.ReactNode;
 };
 
@@ -21,6 +23,7 @@ export const MemoTagChipBar = React.forwardRef<HTMLDivElement, MemoTagChipBarPro
       editable,
       onTagActivate,
       onAddTagClick,
+      formatToolbar,
       trailingAction,
       className,
       ...props
@@ -70,8 +73,11 @@ export const MemoTagChipBar = React.forwardRef<HTMLDivElement, MemoTagChipBarPro
             </button>
           ) : null}
         </div>
-        {trailingAction ? (
-          <div className="ml-auto flex shrink-0 items-center">{trailingAction}</div>
+        {formatToolbar != null || trailingAction != null ? (
+          <div className="ml-auto flex shrink-0 items-center gap-0.5">
+            {formatToolbar}
+            {trailingAction}
+          </div>
         ) : null}
       </div>
     );

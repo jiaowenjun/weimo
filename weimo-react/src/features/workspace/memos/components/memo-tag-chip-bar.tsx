@@ -27,6 +27,8 @@ export const MemoTagChipBar = React.forwardRef<HTMLDivElement, MemoTagChipBarPro
     },
     ref,
   ) => {
+    const hasTagChips = tags.length > 0;
+
     return (
       <div
         ref={ref}
@@ -55,13 +57,16 @@ export const MemoTagChipBar = React.forwardRef<HTMLDivElement, MemoTagChipBarPro
               type="button"
               className={cn(
                 pillButtonVariants({ size: "sm", surface: "muted" }),
-                "inline-flex shrink-0 items-center justify-center px-3 text-sm",
+                "inline-flex shrink-0 items-center justify-center text-sm",
+                hasTagChips
+                  ? "size-8 gap-0 p-0 [&_svg]:size-4"
+                  : "gap-2 px-3 [&_svg]:size-3.5",
               )}
               aria-label="添加标签"
               onClick={onAddTagClick}
             >
-              <Plus className="size-3.5 shrink-0" aria-hidden />
-              标签
+              <Plus className="shrink-0" aria-hidden />
+              {hasTagChips ? null : "标签"}
             </button>
           ) : null}
         </div>

@@ -71,6 +71,36 @@ describe("MemoTagBar", () => {
     expect(screen.getByLabelText("新标签名称")).toBeInTheDocument();
   });
 
+  it("shows add-tag label when there are no tags, icon-only when tags exist", () => {
+    const { rerender } = render(
+      <MemoTagBar
+        tags={[]}
+        onTagClick={() => undefined}
+        editable
+        onAddTag={() => undefined}
+        onReplaceTag={() => undefined}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "添加标签" })).toHaveTextContent(
+      "标签",
+    );
+
+    rerender(
+      <MemoTagBar
+        tags={["工作"]}
+        onTagClick={() => undefined}
+        editable
+        onAddTag={() => undefined}
+        onReplaceTag={() => undefined}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "添加标签" })).not.toHaveTextContent(
+      "标签",
+    );
+  });
+
   it("opens the tag picker dialog when replacing an existing tag", () => {
     render(
       <MemoTagBar

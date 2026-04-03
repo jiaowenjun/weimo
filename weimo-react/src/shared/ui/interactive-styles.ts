@@ -58,7 +58,7 @@ export const pillButtonVariants = cva(
       },
       surface: {
         muted:
-          "bg-panel text-muted-foreground hover:bg-accent/80 hover:text-foreground",
+          "border border-border/60 bg-panel text-muted-foreground hover:bg-accent/80 hover:text-foreground",
         soft: "bg-panel-soft text-foreground hover:bg-accent/80 hover:text-foreground",
       },
     },

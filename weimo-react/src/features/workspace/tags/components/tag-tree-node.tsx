@@ -16,7 +16,10 @@ import type { TagTree } from "@/features/workspace/model/workspace.types";
 import { useWorkspaceFilterStore } from "@/features/workspace/store/filter.store";
 import { collapsePreset } from "@/shared/motion/presets";
 import { containsTagInTree, resolveTagLabel } from "@/features/workspace/tags/lib/tag-tree";
-import { tagInlineControlClassName } from "@/features/workspace/tags/components/tag-item-styles";
+import {
+  tagInlineControlClassName,
+  tagInlineControlOnPrimaryClassName,
+} from "@/features/workspace/tags/components/tag-item-styles";
 import { TagRow } from "@/features/workspace/tags/components/tag-row";
 import { cn } from "@/infra/utils/cn";
 
@@ -44,7 +47,9 @@ export function TagTreeNodeItem({
 
   const label = resolveTagLabel(node);
   const isSelected = selectedTag === node.tag;
-  const forcedExpanded = hasChildren && containsTagInTree(node, selectedTag);
+  const forcedExpanded =
+    hasChildren &&
+    node.children.some((child) => containsTagInTree(child, selectedTag));
   const isExpanded = expanded || forcedExpanded;
 
   return (
@@ -58,6 +63,9 @@ export function TagTreeNodeItem({
         onToggle={() => setExpanded((current) => !current)}
         onSelect={() => {
           setSelectedTag(node.tag);
+          if (hasChildren && !isExpanded) {
+            setExpanded(true);
+          }
           onSelectTag?.();
         }}
         trailingAction={
@@ -70,7 +78,9 @@ export function TagTreeNodeItem({
                 variant="ghost"
                 className={cn(
                   smallIconButtonVariants(),
-                  tagInlineControlClassName,
+                  isSelected
+                    ? tagInlineControlOnPrimaryClassName
+                    : tagInlineControlClassName,
                 )}
                 aria-label={`打开标签 ${label} 的菜单`}
                 onClick={(event) => event.stopPropagation()}

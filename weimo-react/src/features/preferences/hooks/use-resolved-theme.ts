@@ -2,19 +2,14 @@
 
 import { useEffect, useState } from "react";
 
-import { useThemeStore } from "@/features/preferences/store/theme.store";
-
 export function useResolvedTheme() {
-  const theme = useThemeStore((state) => state.theme);
   const [resolvedTheme, setResolvedTheme] = useState<"light" | "dark">("light");
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
 
     const updateTheme = () => {
-      setResolvedTheme(
-        theme === "system" ? (media.matches ? "dark" : "light") : theme,
-      );
+      setResolvedTheme(media.matches ? "dark" : "light");
     };
 
     updateTheme();
@@ -23,7 +18,7 @@ export function useResolvedTheme() {
     return () => {
       media.removeEventListener("change", updateTheme);
     };
-  }, [theme]);
+  }, []);
 
   return resolvedTheme;
 }

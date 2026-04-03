@@ -1,7 +1,3 @@
-import type { ThemePreference } from "@/features/preferences/model/theme.types";
-
-export type { ThemePreference };
-
 export type Tag = string;
 export type MemoId = number;
 

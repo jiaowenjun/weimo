@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut, Moon, PanelLeftClose, Sun, X } from "lucide-react";
+import { LogOut, PanelLeftClose, X } from "lucide-react";
 
 import { Button } from "@/shared/ui/button";
 import { smallIconButtonVariants } from "@/shared/ui/interactive-styles";
@@ -14,8 +14,6 @@ import { cn } from "@/infra/utils/cn";
 interface WorkspaceSidebarHeaderProps {
   userName?: string;
   userLoading: boolean;
-  resolvedTheme: "light" | "dark";
-  onToggleTheme: () => void;
   onLogout: () => void;
   onCollapse?: () => void;
   onClose?: () => void;
@@ -24,8 +22,6 @@ interface WorkspaceSidebarHeaderProps {
 export function WorkspaceSidebarHeader({
   userName,
   userLoading,
-  resolvedTheme,
-  onToggleTheme,
   onLogout,
   onCollapse,
   onClose,
@@ -48,15 +44,6 @@ export function WorkspaceSidebarHeader({
             {userLoading ? "正在加载…" : userName || "匿名用户"}
           </p>
           <div className="flex shrink-0 items-center gap-1">
-            <Button
-              variant="ghost"
-              size="icon"
-              className={smallIconButtonVariants()}
-              onClick={onToggleTheme}
-              aria-label="切换主题"
-            >
-              {resolvedTheme === "dark" ? <Sun /> : <Moon />}
-            </Button>
             <Button
               variant="ghost"
               size="icon"

@@ -80,6 +80,7 @@ export function ResponsiveModalSurface({
       <DialogContent
         hideCloseButton
         className={resolvedDesktopContentClassName}
+        {...(!description ? { "aria-describedby": undefined } : {})}
       >
         <ModalSurfaceChrome
           onClose={() => onOpenChange(false)}

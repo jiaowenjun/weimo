@@ -79,6 +79,7 @@ export function ResponsiveBottomSheet({
         side="bottom"
         hideCloseButton
         motionPreset={bottomSheetMotion}
+        {...(!description ? { "aria-describedby": undefined } : {})}
         className={cn(
           "box-border flex min-w-0 w-full max-w-[100vw] flex-col overflow-hidden rounded-t-[1.75rem] px-4 pt-2 transition-[max-height,padding-bottom] duration-200 ease-out",
           keyboardOpen ? "max-h-dvh" : "max-h-[70dvh] pb-[calc(env(safe-area-inset-bottom,0px)+1rem)]",

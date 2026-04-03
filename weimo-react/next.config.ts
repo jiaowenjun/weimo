@@ -10,6 +10,10 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [
       {
+        source: "/favicon.ico",
+        destination: "/icon",
+      },
+      {
         source: "/api/:path*",
         destination: `${backendOrigin}/:path*`,
       },

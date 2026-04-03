@@ -27,11 +27,12 @@ UI 规范现在拆成三份文档：
 - 响应式覆盖层已经稳定，重点不再是“到底该用哪种弹层”
 - 任务型弹层的标题、关闭和确认职责已经开始稳定收敛到外层响应式壳层
 - 任务型弹层和锚定式选择器的常见宽窄壳层差异，已经开始统一到 [`responsive-surface-presets.ts`](../src/shared/ui/responsive-surface-presets.ts)
+- **编辑器型 overlay 壳层**与 **editor viewport 高度 preset** 已统一到 [`editor-surface-presets.ts`](../src/shared/ui/editor-surface-presets.ts)，与上述任务弹层 preset 分列，避免 editor 尺寸规则与通用 dialog 预设缠在一起
 - 组合输入壳层已经稳定开始统一到 `[InputShell](../src/shared/ui/input-shell.tsx)`
 - 工作台 header / content / sidebar / card 的常见宽窄间距，已经开始统一到 [`workspace-layout-classes.ts`](../src/features/workspace/layout/workspace-layout-classes.ts)
 - 第二轮 UI 拆分已经继续推进，`memo-card`、标签选择器树和日期筛选都不再是未拆开的单体热点
 - `[SegmentedControl](../src/shared/ui/segmented-control.tsx)` 已经落地，日期筛选和标签视图切换不再各自维护一套 segmented 语义
-- 当前 UI 最需要继续收敛的，不是结构大方向，而是共享交互变体、筛选 chip 语义、editor viewport 高度策略和桌面 / 触控关键流程回归
+- 当前 UI 最需要继续收敛的，不是结构大方向，而是共享交互变体、筛选 chip 语义、editor 相关 preset 与 `editor-presentation` 的职责边界，以及桌面 / 触控关键流程回归
 
 ## 3. 标准入口规范
 
@@ -54,7 +55,7 @@ UI 规范现在拆成三份文档：
 - 依附触发器、但可能因设备差异切换承载方式的选择器，优先使用 `ResponsiveAnchoredSurface`
 - 操作数少、无需输入、无需长列表阅读的轻量菜单，统一使用 `ResponsiveActionMenu`
 - 导航型侧栏不属于任务型对话框，继续使用 `Sheet` / `Drawer`
-- 调用这些响应式壳层时，常见的宽窄窗口壳层样式优先复用 [`responsive-surface-presets.ts`](../src/shared/ui/responsive-surface-presets.ts)，不要在业务组件里重复拼大段 `w-*`、`gap-*`、`px-*`、`pb-*`、`pt-*`
+- 调用这些响应式壳层时，常见的宽窄窗口壳层样式优先复用 [`responsive-surface-presets.ts`](../src/shared/ui/responsive-surface-presets.ts)（通用任务 / 锚定场景），**长文本编辑器 overlay** 另复用 [`editor-surface-presets.ts`](../src/shared/ui/editor-surface-presets.ts)，不要在业务组件里重复拼大段 `w-*`、`gap-*`、`px-*`、`pb-*`、`pt-*`
 - 平台差异应由响应式壳层吸收，不要重新引入“桌面一套、移动一套”的重复实现树
 
 ### 3.1 Dialog / Bottom Sheet 顶部栏
@@ -74,7 +75,7 @@ UI 规范现在拆成三份文档：
 - 笔记新建 / 编辑这类由顶部栏 `OK` 承担提交职责的弹层，内容区不要再重复放保存按钮
 - 所有任务型 `Dialog` 与 `Bottom Sheet` 外层壳的 `padding-top` 统一为 `pt-2`（8px），顶部栏应贴近上边框，且顶部内边距小于左右与底部内边距
 - 不要在 `desktopContentClassName` 或 `mobileContentClassName` 的外层壳上再写整块 `p-*`，否则会把共享壳层的顶部内边距规则整体覆盖回去；需要微调时只写 `px-*`、`pb-*`、`pt-*`
-- 需要复用的桌面宽度、inset 和常见触控 sheet 间距，优先沉到 [`responsive-surface-presets.ts`](../src/shared/ui/responsive-surface-presets.ts)，不要继续分散在业务调用点
+- 需要复用的桌面宽度、inset 和常见触控 sheet 间距，优先沉到 [`responsive-surface-presets.ts`](../src/shared/ui/responsive-surface-presets.ts)；**笔记 / composer 所用编辑器 overlay** 的壳层、紧凑屏补丁与 viewport 高度，优先沉到 [`editor-surface-presets.ts`](../src/shared/ui/editor-surface-presets.ts)（如 `editorOverlaySurfacePreset`、`resolveEditorViewportHeightClass`），不要继续分散在 editor hook 或业务组件里
 - 内容区里若已接入统一顶部栏，不要再重复放一组同义的顶部取消 / 确认图标按钮
 
 ### 3.2 内容组件与任务头部的责任边界
@@ -168,7 +169,8 @@ UI 规范现在拆成三份文档：
 
 优先级规则：
 
-- 响应式任务弹层、锚定式选择器和 editor overlay 的常见 desktop / mobile 壳层差异，优先收进 [`responsive-surface-presets.ts`](../src/shared/ui/responsive-surface-presets.ts)
+- 响应式任务弹层与锚定式选择器的常见 desktop / mobile 壳层差异，优先收进 [`responsive-surface-presets.ts`](../src/shared/ui/responsive-surface-presets.ts)
+- editor overlay 的壳层尺寸和 viewport 高度策略，优先收进 [`editor-surface-presets.ts`](../src/shared/ui/editor-surface-presets.ts)
 - 工作台 header、content、sidebar、card 等常见密度差异，优先收进 [`workspace-layout-classes.ts`](../src/features/workspace/layout/workspace-layout-classes.ts)
 - 业务组件优先“选择 preset / 常量”，而不是重新拼同一套宽窄 class
 - 内容组件若要同时支持 `popover` 与 `modal`，优先接显式 `presentation`，不要再自己根据 viewport 或设备能力推断
@@ -190,6 +192,7 @@ UI 规范现在拆成三份文档：
 
 - `[auth-dialog.tsx](../src/features/auth/components/auth-dialog.tsx)`、`[memo-delete-dialog.tsx](../src/features/workspace/memos/components/memo-delete-dialog.tsx)`、`[tag-rename-dialog.tsx](../src/features/workspace/tags/components/tag-rename-dialog.tsx)` 已统一走任务型响应式弹层
 - 常见任务型弹层和锚定式选择器的宽窄窗口壳层差异，已经开始统一到 [`responsive-surface-presets.ts`](../src/shared/ui/responsive-surface-presets.ts)
+- 编辑器型 overlay 与 editor viewport 高度策略已统一到 [`editor-surface-presets.ts`](../src/shared/ui/editor-surface-presets.ts)
 - `[memo-tag-picker-overlay.tsx](../src/features/workspace/memos/components/memo-tag-picker-overlay.tsx)` 已通过 `[ResponsiveAnchoredSurface](../src/shared/ui/responsive-anchored-surface.tsx)` 统一桌面与触控选择器
 - `[memo-composer-overlay.tsx](../src/features/workspace/memos/components/memo-composer-overlay.tsx)` 和 `[memo-card-editor.tsx](../src/features/workspace/memos/components/memo-card-editor.tsx)` 已复用 `[ResponsiveEditorOverlay](../src/features/workspace/memos/components/responsive-editor-overlay.tsx)`，并把标题、关闭、确认动作统一上提到外层顶部栏
 - `[MemoEditorSurface](../src/features/workspace/memos/components/memo-editor-surface.tsx)` 与 `[TagEditContent](../src/features/workspace/tags/components/tag-edit-content.tsx)` 已收敛成“内容组件而非任务壳层”，不再在 modal 场景重复渲染第二层任务头部
@@ -197,7 +200,7 @@ UI 规范现在拆成三份文档：
 - `[memo-tag-picker-content.tsx](../src/features/workspace/memos/components/memo-tag-picker-content.tsx)` 已改为由外层显式传入 `presentation`，不再在内容组件内部根据设备能力判断任务头部责任
 - 工作台 page、filter bar、sidebar、memo card、memo composer 的常见宽窄间距，已经开始统一到 [`workspace-layout-classes.ts`](../src/features/workspace/layout/workspace-layout-classes.ts)
 - `[segmented-control.tsx](../src/shared/ui/segmented-control.tsx)` 已统一日期筛选和标签视图切换的 segmented 模式
-- `memo-card` 的显示壳和编辑壳已经继续拆开，行为层下沉到了 `[use-memo-card-state.ts](../src/features/workspace/memos/hooks/use-memo-card-state.ts)`
+- `memo-card` 的显示壳与覆盖层编辑壳已拆开，行为层在 `[use-memo-card-state.ts](../src/features/workspace/memos/hooks/use-memo-card-state.ts)`；**不再**提供宽屏卡片内嵌编辑或双击进入编辑，编辑统一走 `[ResponsiveEditorOverlay](../src/features/workspace/memos/components/responsive-editor-overlay.tsx)`（卡片菜单「编辑」）
 - 标签选择器已经进一步拆成 `[tag-picker-tree.tsx](../src/features/workspace/tags/components/tag-picker-tree.tsx)`、`[tag-picker-list.tsx](../src/features/workspace/tags/components/tag-picker-list.tsx)`、`[tag-row.tsx](../src/features/workspace/tags/components/tag-row.tsx)`
 - 日期筛选面板已经进一步拆成 `[memo-date-filter-panel.tsx](../src/features/workspace/filters/components/memo-date-filter-panel.tsx)`、`[memo-date-filter-input.tsx](../src/features/workspace/filters/components/memo-date-filter-input.tsx)`、`[memo-date-filter-quick-actions.tsx](../src/features/workspace/filters/components/memo-date-filter-quick-actions.tsx)`
 
@@ -208,20 +211,19 @@ UI 规范现在拆成三份文档：
 | --- | --- | --- |
 | 交互变体仍分散 | 交互语义仍分布在 `[interactive-styles.ts](../src/shared/ui/interactive-styles.ts)`、`[tag-item-styles.ts](../src/features/workspace/tags/components/tag-item-styles.ts)`、`[workspace-ui-styles.ts](../src/features/workspace/workspace-ui-styles.ts)` 以及局部面板实现中 | 继续把树节点行项、侧栏导航项、筛选 chip、segmented control 收紧到更清晰的共享变体族 |
 | 筛选 chip 与局部行项仍偏本地实现 | segmented 已统一，但 active filter chips、memo tag chips、树节点行项等仍各自维护视觉语义 | 继续提炼更统一的 chip / 行项模式，减少业务区重复实现 |
-| editor viewport 高度策略仍有双落点 | editor overlay 的外层壳层样式已进入 [`responsive-surface-presets.ts`](../src/shared/ui/responsive-surface-presets.ts)，但高度策略仍主要留在 `[editor-presentation.ts](../src/features/editor/lib/editor-presentation.ts)` | 继续把 editor 的宽窄高度策略下沉到更清晰的 shared preset 或 editor surface 配置 |
+| editor 尺寸与 editor lib 的边界 | 壳层与高度已在 [`editor-surface-presets.ts`](../src/shared/ui/editor-surface-presets.ts)；[`editor-presentation.ts`](../src/features/editor/lib/editor-presentation.ts) 仍负责 `resolveInitialEditorContent` 与 `resolveEditorViewportVariant` | 若规则继续膨胀，再考虑把 variant 解析迁入 preset 侧，保持 `use-editor-instance` 以实例行为为主 |
 | 原始 RGBA 与局部表面写法仍零散存在 | 例如 `[input-shell.tsx](../src/shared/ui/input-shell.tsx)` 和少量业务局部样式里仍有细节写法 | 普通交互态优先走 token，保留必要阴影和遮罩细节即可 |
 | 桌面 / 触控工作流回归仍偏薄 | 当前已经补了一批覆盖层与标签编辑相关测试，但仍主要守住 hook / 组件级行为 | 为筛选、编辑、删除、标签选择和覆盖层切换补关键路径测试 |
-| 低价值宽窄分叉仍未清理 | 首页 mock 的 `768~1000px` 中间态和 `prose.css` 中的窄窗补丁仍保留 | 在不影响主工作流的前提下，作为最后一批样式收口项处理 |
+| 低价值宽窄分叉仍待清理 | 当前主要剩 `prose.css` 中的窄窗补丁；首页 mock 的 `768~1000px` 中间态分叉明确作为 marketing 例外保留 | 在不影响主工作流的前提下，继续评估 `prose.css` 局部补丁是否值得删除 |
 
 
 ## 8. 下一步 UI 重构任务
 
 1. 继续收紧共享交互变体与表面 token，减少业务文件里的局部状态样式
 2. 在 `[SegmentedControl](../src/shared/ui/segmented-control.tsx)` 之外继续提炼共享的筛选 chip / 行项模式
-3. 继续把 editor 的 viewport 高度策略从局部实现下沉到更清晰的共享 preset / surface 配置
-4. 保持 `ResponsiveDialog`、`ResponsiveAnchoredSurface`、`ResponsiveEditorOverlay` 作为唯一标准入口，不再新增平行实现，并继续避免内容组件重新长出第二层任务头部
-5. 为桌面 / 触控两套关键流程补回归测试，避免 UI 收口时引入分支回退
-6. 在工作流风险可控时，再处理首页 mock 中间态和 `prose.css` 这类低价值宽窄分叉
+3. 保持 `ResponsiveDialog`、`ResponsiveAnchoredSurface`、`ResponsiveEditorOverlay` 作为唯一标准入口，不再新增平行实现，并继续避免内容组件重新长出第二层任务头部
+4. 为桌面 / 触控两套关键流程补回归测试，避免 UI 收口时引入分支回退
+5. 在工作流风险可控时，继续评估 `prose.css` 这类低价值局部补丁；首页 mock 的 `768~1000px` 例外分叉不在本轮删减范围内
 
 ## 9. 不应继续做的事
 

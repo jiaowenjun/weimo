@@ -31,8 +31,12 @@ export const filterDialogSurfacePreset: ResponsiveDialogSurfacePreset = {
   ),
 };
 
+/** 移动端标签选择器底部 sheet 最大高度（px），与桌面 `max-h` 约 50dvh/26rem 同量级，避免长列表撑满视口 */
+const tagPickerDialogMobileMaxHeightPx = 480;
+
 export const tagPickerDialogSurfacePreset: ResponsiveDialogSurfacePreset = {
-  mobileContentClassName: mobileTaskSheetContentClassName,
+  mobileMaxHeight: tagPickerDialogMobileMaxHeightPx,
+  mobileContentClassName: cn(mobileTaskSheetContentClassName, "min-h-0"),
   desktopContentClassName: cn(
     "flex max-h-[min(50dvh,26rem,calc(100dvh-2rem))] min-h-0 w-[min(calc(100vw-1rem),32rem)] flex-col overflow-hidden rounded-[1.7rem] border-border/70 bg-panel/96",
     desktopTaskDialogInsetClassName,

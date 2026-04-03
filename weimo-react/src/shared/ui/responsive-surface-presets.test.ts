@@ -16,6 +16,7 @@ describe("responsiveSurfacePresets", () => {
     expect(authDialogSurfacePreset.desktopContentClassName).toContain("26rem");
     expect(deleteDialogSurfacePreset.desktopContentClassName).toContain("28rem");
     expect(filterDialogSurfacePreset.desktopContentClassName).toContain("gap-4");
+    expect(tagPickerDialogSurfacePreset.mobileMaxHeight).toBe(480);
     expect(tagPickerDialogSurfacePreset.desktopContentClassName).toContain(
       "max-h-[min(50dvh,26rem,calc(100dvh-2rem))]",
     );

@@ -5,24 +5,19 @@ import { useState } from "react";
 import { appendMemoTag, replaceMemoTag } from "@/features/workspace/memos/lib/memo-tag-draft";
 import type { Memo } from "@/features/workspace/model/workspace.types";
 
-type MemoCardEditPresentation = "embedded" | "overlay";
-
 export function useMemoCardDraftState(memo: Memo) {
   const [editOpen, setEditOpen] = useState(false);
   const [editDraft, setEditDraft] = useState<string | null>(null);
   const [editTags, setEditTags] = useState<string[] | null>(null);
-  const [editPresentation, setEditPresentation] =
-    useState<MemoCardEditPresentation>("embedded");
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   const baseDraft = memo.content.trim();
   const currentDraft = editDraft ?? baseDraft;
   const currentTags = editTags ?? memo.tags;
 
-  function handleOpenEdit(presentation: MemoCardEditPresentation = "embedded") {
+  function handleOpenEdit() {
     setEditDraft(baseDraft);
     setEditTags([...memo.tags]);
-    setEditPresentation(presentation);
     setEditOpen(true);
   }
 
@@ -30,7 +25,6 @@ export function useMemoCardDraftState(memo: Memo) {
     setEditOpen(false);
     setEditDraft(null);
     setEditTags(null);
-    setEditPresentation("embedded");
   }
 
   function handleOverlayEditorOpenChange(nextOpen: boolean) {
@@ -52,7 +46,6 @@ export function useMemoCardDraftState(memo: Memo) {
     currentTags,
     deleteOpen,
     editOpen,
-    editPresentation,
     setDeleteOpen,
     setEditDraft,
     handleAddTag,

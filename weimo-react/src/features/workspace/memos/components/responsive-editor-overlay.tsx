@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { ResponsiveModalSurface } from "@/shared/ui/responsive-modal-surface";
 import type { ModalTopBarAction } from "@/shared/ui/modal-top-bar";
 import { cn } from "@/infra/utils/cn";
-import { editorOverlaySurfacePreset } from "@/shared/ui/responsive-surface-presets";
+import { editorOverlaySurfacePreset } from "@/shared/ui/editor-surface-presets";
 
 interface ResponsiveEditorOverlayProps {
   open: boolean;

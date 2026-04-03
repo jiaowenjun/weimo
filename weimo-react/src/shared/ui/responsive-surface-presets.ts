@@ -33,13 +33,3 @@ export const anchoredPickerSurfacePreset = {
   desktopAlign: "start" as const,
   desktopSide: "top" as const,
 } as const;
-
-export const editorOverlaySurfacePreset = {
-  mobileContentClassName: "px-4 pb-4 pt-2",
-  desktopContentClassName: cn(
-    "!flex min-h-0 !flex-col max-h-[calc(100dvh-1rem)] w-[min(calc(100vw-1rem),44rem)] overflow-hidden rounded-[1.75rem] border-border/70 bg-panel/96",
-    desktopTaskDialogInsetClassName,
-  ),
-  compactDesktopAdjustmentClassName:
-    "max-lg:top-[3%] max-lg:translate-y-0 max-lg:max-h-[52dvh] max-lg:min-h-0 max-lg:flex max-lg:flex-col",
-} as const;

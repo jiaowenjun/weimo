@@ -21,8 +21,6 @@ interface MemoListSectionProps {
   searchTerm: string;
   selectedTag: string;
   dateLabel: string;
-  isCompactWorkspace: boolean;
-  prefersTouchSurface: boolean;
   composerEntryMode?: "inline" | "header";
   onClearSearch: () => void;
   onClearDateFilter: () => void;
@@ -41,8 +39,6 @@ export function MemoListSection({
   searchTerm,
   selectedTag,
   dateLabel,
-  isCompactWorkspace,
-  prefersTouchSurface,
   composerEntryMode = "inline",
   onClearSearch,
   onClearDateFilter,
@@ -110,12 +106,7 @@ export function MemoListSection({
         >
           <div className="content-auto-list space-y-3">
             {memos.map((memo) => (
-              <MemoCard
-                key={memo.id}
-                memo={memo}
-                isCompactWorkspace={isCompactWorkspace}
-                prefersTouchSurface={prefersTouchSurface}
-              />
+              <MemoCard key={memo.id} memo={memo} />
             ))}
           </div>
         </InfiniteScroll>

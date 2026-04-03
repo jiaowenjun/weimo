@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import type { Extension, Editor as TiptapEditor } from "@tiptap/core";
 
+import type { EditorViewportVariant } from "@/shared/ui/editor-surface-presets";
+
 export interface MarkdownEditorHandle {
   getMarkdown: () => string;
   clear: () => void;
@@ -26,7 +28,7 @@ export interface MarkdownEditorProps {
   saving?: boolean;
   className?: string;
   mode?: "composer" | "editor";
-  scrollVariant?: "composer-inline" | "composer-dialog" | "editor" | "editor-embedded";
+  scrollVariant?: EditorViewportVariant;
   expanded?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
   saveLabel?: string;

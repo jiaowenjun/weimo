@@ -96,8 +96,6 @@ describe("WorkspacePageFeature", () => {
         hasDateFilter: true,
       },
       layout: {
-        isCompactWorkspace: false,
-        prefersTouchSurface: false,
         showDesktopSidebar: true,
         sidebarOpen: false,
         contentBottomStyle: undefined,

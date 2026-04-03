@@ -37,8 +37,6 @@ export function useWorkspacePage() {
       hasDateFilter: filters.hasDateFilter,
     },
     layout: {
-      isCompactWorkspace: layout.isCompactWorkspace,
-      prefersTouchSurface: layout.prefersTouchSurface,
       showDesktopSidebar: layout.showDesktopSidebar,
       sidebarOpen: layout.sidebarOpen,
       contentBottomStyle: layout.contentBottomStyle,

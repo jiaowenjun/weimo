@@ -11,35 +11,13 @@ import type { Memo } from "@/features/workspace/model/workspace.types";
 import { useWorkspaceFilterStore } from "@/features/workspace/store/filter.store";
 import { toUserMessage } from "@/infra/utils/error";
 
-interface UseMemoCardStateOptions {
-  memo: Memo;
-  isCompactWorkspace: boolean;
-  prefersTouchSurface: boolean;
-}
-
-export function useMemoCardState({
-  memo,
-  isCompactWorkspace,
-  prefersTouchSurface,
-}: UseMemoCardStateOptions) {
+export function useMemoCardState({ memo }: { memo: Memo }) {
   const updateMemoMutation = useUpdateMemoMutation(memo);
   const deleteMemoMutation = useDeleteMemoMutation(memo);
   const setSelectedTag = useWorkspaceFilterStore((state) => state.setSelectedTag);
   const editorRef = useRef<MarkdownEditorHandle>(null);
   const draftState = useMemoCardDraftState(memo);
   const timestamp = formatMemoTimestamp(memo.createdAt);
-  const useOverlayEditor =
-    isCompactWorkspace ||
-    prefersTouchSurface ||
-    draftState.editPresentation === "overlay";
-
-  function handleOpenEdit() {
-    draftState.handleOpenEdit(useOverlayEditor ? "overlay" : "embedded");
-  }
-
-  function handleOpenEditDialog() {
-    draftState.handleOpenEdit("overlay");
-  }
 
   async function handleSave(markdown: string) {
     try {
@@ -74,7 +52,6 @@ export function useMemoCardState({
   return {
     editorRef,
     timestamp,
-    useOverlayEditor,
     editOpen: draftState.editOpen,
     currentDraft: draftState.currentDraft,
     currentTags: draftState.currentTags,
@@ -84,8 +61,7 @@ export function useMemoCardState({
     setSelectedTag,
     setDeleteOpen: draftState.setDeleteOpen,
     setEditDraft: draftState.setEditDraft,
-    handleOpenEdit,
-    handleOpenEditDialog,
+    handleOpenEdit: draftState.handleOpenEdit,
     handleCloseEdit: draftState.handleCloseEdit,
     handleOverlayEditorOpenChange: draftState.handleOverlayEditorOpenChange,
     handleAddTag: draftState.handleAddTag,

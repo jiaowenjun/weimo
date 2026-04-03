@@ -102,8 +102,6 @@ export function WorkspacePageFeature() {
                 searchTerm={vm.filters.searchTerm}
                 selectedTag={vm.filters.selectedTag}
                 dateLabel={vm.filters.dateLabel}
-                isCompactWorkspace={vm.layout.isCompactWorkspace}
-                prefersTouchSurface={vm.layout.prefersTouchSurface}
                 composerEntryMode="header"
                 onClearSearch={vm.actions.clearSearch}
                 onClearDateFilter={vm.actions.clearDateFilter}

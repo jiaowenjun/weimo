@@ -18,8 +18,6 @@ interface MemoCardDisplayProps {
   content: string;
   tags: string[];
   menuItems: ActionMenuItem[];
-  useOverlayEditor: boolean;
-  onOpenEdit: () => void;
   onTagClick: (tag: string) => void;
 }
 
@@ -28,8 +26,6 @@ export function MemoCardDisplay({
   content,
   tags,
   menuItems,
-  useOverlayEditor,
-  onOpenEdit,
   onTagClick,
 }: MemoCardDisplayProps) {
   return (
@@ -38,7 +34,6 @@ export function MemoCardDisplay({
         "group content-auto-card transition-interactive-colors w-full max-w-full min-w-0 overflow-hidden rounded-[1.5rem] border border-border/60 bg-background/72 hover:bg-background/94 focus-within:bg-background/94",
         WORKSPACE_CARD_PADDING_CLASS,
       )}
-      onDoubleClick={!useOverlayEditor ? onOpenEdit : undefined}
     >
       <div className="flex min-h-8 items-center justify-between gap-3 text-xs text-muted-foreground">
         <span>{timestamp}</span>

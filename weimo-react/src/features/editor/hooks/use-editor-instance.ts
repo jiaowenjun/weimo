@@ -13,14 +13,14 @@ import { useEditorInteractionStore } from "@/features/editor/hooks/use-editor-in
 import { useEditorToolbarState } from "@/features/editor/hooks/use-editor-toolbar-state";
 import { createEditorExtensions } from "@/features/editor/extensions/create-extensions";
 import {
-  editorViewportHeightClass,
+  resolveEditorViewportVariant,
   resolveInitialEditorContent,
-  resolveScrollVariant,
 } from "@/features/editor/lib/editor-presentation";
 import type {
   MarkdownEditorProps,
   UseWeimoEditorResult,
 } from "@/features/editor/model/editor.types";
+import { resolveEditorViewportHeightClass } from "@/shared/ui/editor-surface-presets";
 
 export function useWeimoEditor({
   initialContent = "",
@@ -72,9 +72,9 @@ export function useWeimoEditor({
     syncEmptyState,
     syncMarkdownState,
   });
-  const resolvedScrollVariant = resolveScrollVariant(mode, scrollVariant);
-  const viewportHeightClass = editorViewportHeightClass(
-    resolvedScrollVariant,
+  const viewportVariant = resolveEditorViewportVariant(mode, scrollVariant);
+  const viewportHeightClass = resolveEditorViewportHeightClass(
+    viewportVariant,
     showControls,
   );
 

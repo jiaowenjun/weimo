@@ -55,7 +55,6 @@ describe("AuthDialog", () => {
     render(<AuthDialog mode="login" onClose={() => undefined} onModeChange={() => undefined} />);
 
     expect(screen.getByRole("heading", { name: "登录" })).toBeInTheDocument();
-    expect(screen.getByText("使用已有账号登录")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "mock-login-form" })).toBeInTheDocument();
     expect(screen.queryByText("确认登录")).not.toBeInTheDocument();
     expect(screen.queryByText("确认注册")).not.toBeInTheDocument();

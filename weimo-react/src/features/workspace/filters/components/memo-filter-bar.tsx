@@ -117,7 +117,6 @@ export function MemoFilterBar({
         open={mobileSearchOpen}
         onOpenChange={setMobileSearchOpen}
         title="搜索与筛选"
-        description="按关键词或日期筛选当前列表中的笔记。"
         mobileContentClassName={mobileTaskSheetPreset.contentClassName}
         desktopContentClassName={desktopFilterDialogPreset.contentClassName}
         topBarAction={{

@@ -40,7 +40,6 @@ export function TagRenameDialog({
       open={open}
       onOpenChange={onOpenChange}
       title={surfaceTitle}
-      description="使用标签层级格式创建多级标签。"
       mobileContentClassName={mobileTaskSheetPreset.contentClassName}
       desktopContentClassName={desktopTagEditDialogPreset.contentClassName}
       topBarAction={{
@@ -66,15 +65,6 @@ export function TagRenameDialog({
           inputAriaLabel="标签名称"
           confirmAriaLabel="确认修改标签"
           error={error}
-          helperText={
-            <>
-              <span>当前标签</span>{" "}
-              <span className="italic">#{oldTag}</span>
-              <span>，支持使用 </span>
-              <span className="font-medium text-foreground">/</span>
-              <span> 创建多级标签。</span>
-            </>
-          }
           submitDisabled={saveDisabled}
           submitting={saving}
           presentation="modal"

@@ -29,7 +29,6 @@ export function MemoComposerOverlay({
       open={open}
       onOpenChange={onOpenChange}
       title="新建笔记"
-      description="在弹层中编写笔记并选择标签。"
       topBarAction={{
         ariaLabel: "发送",
         disabled: composer.saving,

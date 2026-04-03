@@ -148,8 +148,6 @@ describe("TagTree", () => {
       "aria-label",
       "修改标签 #甜",
     );
-    expect(screen.getByText("当前标签")).toBeInTheDocument();
-    expect(screen.getByText("#甜")).toBeInTheDocument();
     expect(screen.getByLabelText("标签名称")).toHaveValue("甜");
   });
 

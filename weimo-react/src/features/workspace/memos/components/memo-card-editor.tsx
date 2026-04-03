@@ -124,7 +124,6 @@ export function MemoCardEditor({
       open={open}
       onOpenChange={onOpenChange}
       title="编辑笔记"
-      description="修改笔记正文与标签，完成后可保存。"
       topBarAction={{
         ariaLabel: "保存修改",
         disabled: saving,

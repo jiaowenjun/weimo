@@ -24,7 +24,6 @@ export function AuthDialog({
   const open = mode !== null;
   const activeMode = mode ?? "login";
   const title = activeMode === "login" ? "登录" : "注册";
-  const description = activeMode === "login" ? "使用已有账号登录" : "创建新账号";
 
   function handleOpenChange(nextOpen: boolean) {
     if (!nextOpen) {
@@ -44,7 +43,6 @@ export function AuthDialog({
       open={open}
       onOpenChange={handleOpenChange}
       title={title}
-      description={description}
       mobileContentClassName={mobileTaskSheetPreset.contentClassName}
       desktopContentClassName={desktopSimpleDialogWidthPresets.sm}
     >

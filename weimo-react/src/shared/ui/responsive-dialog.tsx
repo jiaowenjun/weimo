@@ -15,6 +15,7 @@ export interface ResponsiveDialogProps {
   titleClassName?: string;
   descriptionClassName?: string;
   topBarAction?: ModalTopBarAction;
+  hideTopBarClose?: boolean;
   children: ReactNode;
 }
 
@@ -28,6 +29,7 @@ export function ResponsiveDialog({
   titleClassName,
   descriptionClassName,
   topBarAction,
+  hideTopBarClose,
 }: ResponsiveDialogProps) {
   return (
     <ResponsiveModalSurface
@@ -39,6 +41,7 @@ export function ResponsiveDialog({
       titleClassName={titleClassName}
       descriptionClassName={descriptionClassName}
       topBarAction={topBarAction}
+      hideTopBarClose={hideTopBarClose}
     >
       {children}
     </ResponsiveModalSurface>

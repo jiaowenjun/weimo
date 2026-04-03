@@ -25,6 +25,7 @@ export function MemoDeleteDialog({
       title="删除笔记"
       description="确定删除这条笔记？这个操作无法撤销。"
       surfacePreset={deleteDialogSurfacePreset}
+      hideTopBarClose
     >
       <DialogFooter>
         <Button variant="outline" onClick={() => onOpenChange(false)}>

@@ -4,7 +4,10 @@ import type { ReactNode } from "react";
 
 import { useDeviceCapabilities } from "@/shared/hooks/use-device-capabilities";
 import { ModalSurfaceChrome } from "@/shared/ui/modal-surface-chrome";
-import type { ModalTopBarAction } from "@/shared/ui/modal-top-bar";
+import {
+  modalTopBarIconButtonClassNameDesktop,
+  type ModalTopBarAction,
+} from "@/shared/ui/modal-top-bar";
 import {
   Dialog,
   DialogContent,
@@ -28,6 +31,8 @@ export interface ResponsiveModalSurfaceProps {
   titleClassName?: string;
   descriptionClassName?: string;
   topBarAction?: ModalTopBarAction;
+  /** Hide the title-bar X when the surface already provides dismissal (e.g. Cancel). */
+  hideTopBarClose?: boolean;
 }
 
 /** Internal responsive task-surface assembly for dialog and bottom-sheet wrappers. */
@@ -44,6 +49,7 @@ export function ResponsiveModalSurface({
   titleClassName,
   descriptionClassName,
   topBarAction,
+  hideTopBarClose,
 }: ResponsiveModalSurfaceProps) {
   const { prefersTouchSurface } = useDeviceCapabilities();
   const resolvedMobileMaxHeight =
@@ -69,6 +75,7 @@ export function ResponsiveModalSurface({
         titleClassName={titleClassName}
         descriptionClassName={descriptionClassName}
         topBarAction={topBarAction}
+        hideTopBarClose={hideTopBarClose}
       >
         {children}
       </ResponsiveBottomSheet>
@@ -83,8 +90,11 @@ export function ResponsiveModalSurface({
         {...(!description ? { "aria-describedby": undefined } : {})}
       >
         <ModalSurfaceChrome
-          onClose={() => onOpenChange(false)}
+          onClose={
+            hideTopBarClose ? undefined : () => onOpenChange(false)
+          }
           topBarAction={topBarAction}
+          topBarIconButtonClassName={modalTopBarIconButtonClassNameDesktop}
           title={
             <DialogTitle
               className={cn(

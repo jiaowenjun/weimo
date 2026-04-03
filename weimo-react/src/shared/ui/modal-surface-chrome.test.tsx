@@ -50,4 +50,16 @@ describe("ModalSurfaceChrome", () => {
     expect(screen.queryByText("描述")).not.toBeInTheDocument();
     expect(screen.getByText("body")).toBeInTheDocument();
   });
+
+  it("omits the close control when onClose is not provided", () => {
+    render(
+      <ModalSurfaceChrome title={<h1>标题</h1>}>
+        <div>body</div>
+      </ModalSurfaceChrome>,
+    );
+
+    expect(
+      screen.queryByRole("button", { name: "关闭" }),
+    ).not.toBeInTheDocument();
+  });
 });

@@ -30,6 +30,7 @@ interface ResponsiveBottomSheetProps {
   titleClassName?: string;
   descriptionClassName?: string;
   topBarAction?: ModalTopBarAction;
+  hideTopBarClose?: boolean;
   children: React.ReactNode;
 }
 
@@ -50,6 +51,7 @@ export function ResponsiveBottomSheet({
   titleClassName,
   descriptionClassName,
   topBarAction,
+  hideTopBarClose,
   children,
 }: ResponsiveBottomSheetProps) {
   const { availableHeight, keyboardInsetBottom } = useKeyboardAvoidance(open);
@@ -93,7 +95,9 @@ export function ResponsiveBottomSheet({
         }}
       >
         <ModalSurfaceChrome
-          onClose={() => onOpenChange(false)}
+          onClose={
+            hideTopBarClose ? undefined : () => onOpenChange(false)
+          }
           topBarAction={topBarAction}
           title={
             <SheetTitle

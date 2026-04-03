@@ -1,10 +1,17 @@
 "use client";
 
+import type { RefObject } from "react";
+
+import type { MarkdownEditorHandle } from "@/features/editor/components/markdown-editor";
+import {
+  WORKSPACE_CARD_PADDING_CLASS,
+  WORKSPACE_INLINE_SECTION_PADDING_CLASS,
+} from "@/features/workspace/layout/workspace-layout-classes";
 import { MemoEditorSurface } from "@/features/workspace/memos/components/memo-editor-surface";
 import { useMemoComposer } from "@/features/workspace/memos/hooks/use-memo-composer";
+import { cn } from "@/infra/utils/cn";
 
 interface MemoComposerSectionProps {
-  presentation?: "inline" | "dialog";
   initialContent?: string;
   autoFocus?: boolean;
   expanded?: boolean;
@@ -17,8 +24,80 @@ interface MemoComposerSectionProps {
   onDraftChange?: (markdown: string) => void;
 }
 
+interface MemoComposerSurfaceProps {
+  initialContent?: string;
+  autoFocus?: boolean;
+  expanded: boolean;
+  saving: boolean;
+  tags: string[];
+  editorRef: RefObject<MarkdownEditorHandle | null>;
+  onCancel?: () => void;
+  onEmptyChange?: (isEmpty: boolean) => void;
+  onDraftChange?: (markdown: string) => void;
+  onExpandedChange?: (expanded: boolean) => void;
+  onSave: (markdown: string) => void;
+  onSaveFromEditor: () => void;
+  onTagClick: (tag: string) => void;
+  onAddTag: (tag: string) => void;
+  onReplaceTag: (oldTag: string, newTag: string) => void;
+}
+
+export function MemoComposerSurface({
+  initialContent = "",
+  autoFocus = false,
+  expanded,
+  saving,
+  tags,
+  editorRef,
+  onCancel,
+  onEmptyChange,
+  onDraftChange,
+  onExpandedChange,
+  onSave,
+  onSaveFromEditor,
+  onTagClick,
+  onAddTag,
+  onReplaceTag,
+}: MemoComposerSurfaceProps) {
+  return (
+    <section className={WORKSPACE_INLINE_SECTION_PADDING_CLASS}>
+      <article
+        className={cn(
+          "content-auto-card w-full max-w-full min-w-0 overflow-hidden rounded-[1.5rem] border border-primary/25 bg-background/76",
+          WORKSPACE_CARD_PADDING_CLASS,
+        )}
+      >
+        <MemoEditorSurface
+          editorRef={editorRef}
+          headerLabel="新建笔记"
+          initialContent={initialContent}
+          tags={tags}
+          saving={saving}
+          mode="composer"
+          className="border-0 rounded-none bg-transparent px-0 py-0"
+          autoFocus={autoFocus}
+          expanded={expanded}
+          showHeader={expanded}
+          showFooterSaveButton
+          saveLabel="发送"
+          saveAriaLabel="发送"
+          placeholder="写点什么"
+          onSave={onSave}
+          onCancel={onCancel}
+          onSaveFromEditor={onSaveFromEditor}
+          onMarkdownChange={onDraftChange}
+          onExpandedChange={onExpandedChange}
+          onEmptyChange={onEmptyChange}
+          onTagClick={onTagClick}
+          onAddTag={onAddTag}
+          onReplaceTag={onReplaceTag}
+        />
+      </article>
+    </section>
+  );
+}
+
 export function MemoComposerSection({
-  presentation = "inline",
   initialContent = "",
   autoFocus = false,
   expanded,
@@ -37,56 +116,24 @@ export function MemoComposerSection({
     draftMarkdown: initialContent,
     overlayOpen: overlayOpen ?? true,
   });
-  const isExpanded = composer.isExpanded;
 
-  const showComposerHeader = presentation === "dialog" || isExpanded;
-
-  const editorClassName =
-    presentation === "inline"
-      ? "border-0 rounded-none bg-transparent px-0 py-0"
-      : "border-0 rounded-none bg-transparent px-0 py-0 min-h-0 flex-1";
-
-  const editor = (
-    <MemoEditorSurface
-      editorRef={composer.editorRef}
-      headerLabel="新建笔记"
+  return (
+    <MemoComposerSurface
       initialContent={initialContent}
-      tags={composer.composerTags}
-      saving={composer.saving}
-      mode="composer"
-      scrollVariant={presentation === "dialog" ? "composer-dialog" : undefined}
-      className={editorClassName}
       autoFocus={autoFocus}
-      expanded={isExpanded}
-      showHeader={showComposerHeader}
-      saveLabel="发送"
-      saveAriaLabel="发送"
-      placeholder="写点什么"
-      onSave={composer.handleSave}
+      expanded={composer.isExpanded}
+      saving={composer.saving}
+      tags={composer.composerTags}
+      editorRef={composer.editorRef}
       onCancel={onCancel}
-      onSaveFromEditor={composer.handleSaveFromEditor}
-      onMarkdownChange={onDraftChange}
-      onExpandedChange={composer.handleExpandedChange}
       onEmptyChange={onEmptyChange}
+      onDraftChange={onDraftChange}
+      onExpandedChange={composer.handleExpandedChange}
+      onSave={composer.handleSave}
+      onSaveFromEditor={composer.handleSaveFromEditor}
       onTagClick={composer.setSelectedTag}
       onAddTag={composer.handleAddTag}
       onReplaceTag={composer.handleReplaceTag}
     />
-  );
-
-  if (presentation === "dialog") {
-    return (
-      <div className="flex min-h-0 flex-1 flex-col gap-3 max-lg:min-h-0">
-        {editor}
-      </div>
-    );
-  }
-
-  return (
-    <section className="border-b border-border/70 px-4 py-5 lg:px-6">
-      <article className="content-auto-card w-full max-w-full min-w-0 overflow-hidden rounded-[1.5rem] border border-primary/25 bg-background/76 px-4 py-4 lg:px-5">
-        {editor}
-      </article>
-    </section>
   );
 }

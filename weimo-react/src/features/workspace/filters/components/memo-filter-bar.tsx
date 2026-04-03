@@ -12,14 +12,16 @@ import {
   WORKSPACE_HEADER_DESKTOP_MIN_HEIGHT_CLASS,
   WORKSPACE_HEADER_MOBILE_PADDING_CLASS,
 } from "@/features/workspace/layout/workspace-header";
+import { WORKSPACE_PAGE_HEADER_SURFACE_CLASS_NAME } from "@/features/workspace/layout/workspace-layout-classes";
 import { cn } from "@/infra/utils/cn";
 import type { MemoDateFilterMode } from "@/features/workspace/store/filter.store";
+import { filterDialogSurfacePreset } from "@/shared/ui/responsive-surface-presets";
 
 interface MemoFilterBarProps {
   searchValue: string;
+  dateLabel: string;
   dateMode: MemoDateFilterMode;
   dateValue: string;
-  dateLabel: string;
   showSidebarToggle: boolean;
   hasComposerDraft: boolean;
   onSearchChange: (value: string) => void;
@@ -33,9 +35,9 @@ interface MemoFilterBarProps {
 
 export function MemoFilterBar({
   searchValue,
+  dateLabel,
   dateMode,
   dateValue,
-  dateLabel,
   showSidebarToggle,
   hasComposerDraft,
   onSearchChange,
@@ -71,7 +73,7 @@ export function MemoFilterBar({
     <>
       <header
         className={cn(
-          "border-b border-border/70 bg-panel/84 lg:px-6 lg:py-0",
+          WORKSPACE_PAGE_HEADER_SURFACE_CLASS_NAME,
           WORKSPACE_HEADER_MOBILE_PADDING_CLASS,
         )}
       >
@@ -112,17 +114,18 @@ export function MemoFilterBar({
         open={mobileSearchOpen}
         onOpenChange={setMobileSearchOpen}
         title="搜索与筛选"
-        description="按关键词或日期筛选当前列表中的笔记。"
-        mobileContentClassName="gap-2"
-        desktopContentClassName="w-[min(92vw,28rem)] gap-4 p-5"
-        hideDesktopCloseButton
+        surfacePreset={filterDialogSurfacePreset}
+        topBarAction={{
+          ariaLabel: "完成筛选",
+          onAction: () => setMobileSearchOpen(false),
+        }}
       >
         <MemoFilterDialogContent
           searchInputRef={mobileSearchInputRef}
           searchValue={searchValue}
+          dateLabel={dateLabel}
           dateMode={dateMode}
           dateValue={dateValue}
-          dateLabel={dateLabel}
           onSearchChange={onSearchChange}
           onClearSearch={onClearSearch}
           onDateModeChange={onDateModeChange}

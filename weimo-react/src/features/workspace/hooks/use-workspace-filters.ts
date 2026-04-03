@@ -31,6 +31,7 @@ export function useWorkspaceFilters() {
   );
   const dateLabel = useMemo(() => formatMemoDateFilterLabel(dateFilter), [dateFilter]);
   const activeHeatmapDate = useMemo(() => getMemoDateFilterDay(dateFilter), [dateFilter]);
+  const hasDateFilter = Boolean(dateFilter);
 
   const memoSearch = useMemo<MemoSearchQuery>(
     () => ({
@@ -54,6 +55,7 @@ export function useWorkspaceFilters() {
     dateValue,
     dateLabel,
     activeHeatmapDate,
+    hasDateFilter,
     memoSearch,
     setSelectedTag,
     setSearchDraft,

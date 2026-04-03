@@ -1,7 +1,7 @@
 use anyhow::Result;
 use crossterm::event::{KeyCode, KeyEvent};
 
-use ratatui_vi::ViMode;
+use crate::tui::ratatui_vi::ViMode;
 
 use crate::domain::tag_completion;
 
@@ -179,7 +179,7 @@ mod tests {
         }
     }
 
-    fn enter_insert_end(vim: &mut ratatui_vi::ViEditor) {
+    fn enter_insert_end(vim: &mut crate::tui::ratatui_vi::ViEditor) {
         let _ = vim.handle_key(key(KeyCode::Char('A')).into());
         assert_eq!(vim.mode(), ViMode::Insert);
     }
@@ -189,7 +189,7 @@ mod tests {
         let mut app = app_for_test();
         show_editor(&mut app);
         app.state.main.tag_meta = Some(sample_tag_meta());
-        app.state.editor.vim = ratatui_vi::ViEditor::from_text("#do");
+        app.state.editor.vim = crate::tui::ratatui_vi::ViEditor::from_text("#do");
         enter_insert_end(&mut app.state.editor.vim);
 
         on_key(&mut app, key(KeyCode::Enter)).unwrap();
@@ -220,7 +220,7 @@ mod tests {
         let mut app = app_for_test();
         show_editor(&mut app);
         app.state.main.tag_meta = Some(sample_tag_meta());
-        app.state.editor.vim = ratatui_vi::ViEditor::from_text("#do");
+        app.state.editor.vim = crate::tui::ratatui_vi::ViEditor::from_text("#do");
         enter_insert_end(&mut app.state.editor.vim);
 
         on_key(&mut app, key(KeyCode::Enter)).unwrap();
@@ -238,7 +238,7 @@ mod tests {
         let mut app = app_for_test();
         show_editor(&mut app);
         app.state.main.tag_meta = Some(sample_tag_meta());
-        app.state.editor.vim = ratatui_vi::ViEditor::from_text("#d");
+        app.state.editor.vim = crate::tui::ratatui_vi::ViEditor::from_text("#d");
         enter_insert_end(&mut app.state.editor.vim);
 
         on_key(&mut app, key(KeyCode::Tab)).unwrap();
@@ -264,7 +264,7 @@ mod tests {
         let mut app = app_for_test();
         show_editor(&mut app);
         app.state.main.tag_meta = Some(sample_tag_meta());
-        app.state.editor.vim = ratatui_vi::ViEditor::from_text("#docs/se");
+        app.state.editor.vim = crate::tui::ratatui_vi::ViEditor::from_text("#docs/se");
         enter_insert_end(&mut app.state.editor.vim);
 
         on_key(&mut app, key(KeyCode::Enter)).unwrap();
@@ -289,7 +289,7 @@ mod tests {
         let mut app = app_for_test();
         show_editor(&mut app);
         app.state.main.tag_meta = Some(sample_tag_meta());
-        app.state.editor.vim = ratatui_vi::ViEditor::from_text("#d");
+        app.state.editor.vim = crate::tui::ratatui_vi::ViEditor::from_text("#d");
         enter_insert_end(&mut app.state.editor.vim);
 
         on_key(&mut app, key(KeyCode::BackTab)).unwrap();
@@ -306,7 +306,7 @@ mod tests {
     fn up_down_arrows_no_longer_move_editor_cursor() {
         let mut app = app_for_test();
         show_editor(&mut app);
-        app.state.editor.vim = ratatui_vi::ViEditor::from_text("a\nb");
+        app.state.editor.vim = crate::tui::ratatui_vi::ViEditor::from_text("a\nb");
         let initial_cursor = app.state.editor.vim.buffer().cursor();
 
         on_key(&mut app, key(KeyCode::Down)).unwrap();

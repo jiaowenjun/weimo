@@ -1,6 +1,6 @@
 use crate::data::{Db, MemoDb, MemoId, TreeMeta, UserDb};
 use crate::error::WeimoResult;
-use treebag::Tree;
+use crate::treebag::Tree;
 
 #[cfg(test)]
 use crate::data::MemoUpdate;

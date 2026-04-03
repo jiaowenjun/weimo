@@ -2,16 +2,19 @@
 
 import type { ReactNode } from "react";
 
-import {
-  ResponsiveModalSurface,
-  type ResponsiveModalSurfaceProps,
-} from "@/shared/ui/responsive-modal-surface";
+import type { ModalTopBarAction } from "@/shared/ui/modal-top-bar";
+import { ResponsiveModalSurface } from "@/shared/ui/responsive-modal-surface";
+import type { ResponsiveDialogSurfacePreset } from "@/shared/ui/surface-preset-types";
 
-export interface ResponsiveDialogProps
-  extends Omit<
-    ResponsiveModalSurfaceProps,
-    "hideMobileHeader" | "hideDesktopHeader"
-  > {
+export interface ResponsiveDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  description?: string;
+  surfacePreset?: ResponsiveDialogSurfacePreset;
+  titleClassName?: string;
+  descriptionClassName?: string;
+  topBarAction?: ModalTopBarAction;
   children: ReactNode;
 }
 
@@ -21,12 +24,10 @@ export function ResponsiveDialog({
   title,
   description,
   children,
-  mobileMaxHeight,
-  mobileContentClassName,
-  desktopContentClassName,
-  hideDesktopCloseButton = false,
+  surfacePreset,
   titleClassName,
   descriptionClassName,
+  topBarAction,
 }: ResponsiveDialogProps) {
   return (
     <ResponsiveModalSurface
@@ -34,12 +35,10 @@ export function ResponsiveDialog({
       onOpenChange={onOpenChange}
       title={title}
       description={description}
-      mobileMaxHeight={mobileMaxHeight}
-      mobileContentClassName={mobileContentClassName}
-      desktopContentClassName={desktopContentClassName}
-      hideDesktopCloseButton={hideDesktopCloseButton}
+      surfacePreset={surfacePreset}
       titleClassName={titleClassName}
       descriptionClassName={descriptionClassName}
+      topBarAction={topBarAction}
     >
       {children}
     </ResponsiveModalSurface>

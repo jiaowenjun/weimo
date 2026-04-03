@@ -1,73 +1,97 @@
 use anyhow::Result;
-use crossterm::event::{KeyCode, KeyEvent};
+use crossterm::event::KeyEvent;
 
-use super::super::{App, Focus};
+use super::super::{Action, App, Focus};
 
 pub(crate) fn on_key(app: &mut App, key: KeyEvent) -> Result<()> {
-    if app.state.main.focus == Focus::MemoList {
-        let keep = app
-            .config
-            .keymap
-            .main
-            .memos
-            .jump_top
-            .repeated_double_press_chord()
-            .map(|ch| ch.matches(key))
-            .unwrap_or(false);
-        if !keep {
-            app.state.main.pending_g_at = None;
-        }
-
-        if app.state.main.memo_search.editing {
-            return app.on_key_memo_search(key);
-        }
-
-        if matches!(key.code, KeyCode::Esc)
-            && key.modifiers.is_empty()
-            && app.state.main.memo_search.applied.is_some()
-        {
-            app.clear_memo_search();
-            return Ok(());
-        }
+    if app.preprocess_workspace_key(key)? {
+        return Ok(());
     }
 
-    if app.state.main.focus == Focus::Sidebar && app.ui.main.tag_state.is_search_active() {
-        return app.on_key_tags(key);
+    if let Some(shortcut) = translate_main_screen_shortcut(app, key) {
+        return app.apply_main_screen_shortcut(shortcut);
     }
 
+    app.route_workspace_focus_key(key)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum MainScreenShortcut {
+    Quit,
+    ToggleSidebar,
+    SelectTag,
+    FocusMemos,
+    RefreshAll,
+    StartCreateMemo,
+    StartEditMemo,
+    PromptDeleteSelected,
+    Logout,
+}
+
+fn translate_main_screen_shortcut(app: &App, key: KeyEvent) -> Option<MainScreenShortcut> {
     let km = &app.config.keymap.screen.main;
     if km.quit.matches_any_chord(key) {
-        app.state.global.should_quit = true;
+        Some(MainScreenShortcut::Quit)
     } else if km.toggle_sidebar.matches_any_chord(key) {
-        app.dispatch([crate::app::Action::ToggleSidebar])?;
+        Some(MainScreenShortcut::ToggleSidebar)
     } else if km.select_tag.matches_any_chord(key) {
-        app.dispatch([crate::app::Action::SelectTag])?;
+        Some(MainScreenShortcut::SelectTag)
     } else if km.focus_memos.matches_any_chord(key) {
-        if app.state.main.focus == Focus::Sidebar {
-            app.restore_tag_highlight_to_selected();
-        }
-        app.focus_memo_list();
+        Some(MainScreenShortcut::FocusMemos)
     } else if km.refresh.matches_any_chord(key) {
-        app.refresh_all()?;
+        Some(MainScreenShortcut::RefreshAll)
     } else if km.new_memo.matches_any_chord(key) {
-        app.start_create_memo();
+        Some(MainScreenShortcut::StartCreateMemo)
     } else if km.edit_memo.matches_any_chord(key) {
-        if app.state.main.memo.is_none() {
-            let _ = app.open_selected_memo();
-        }
-        app.start_edit_memo();
+        Some(MainScreenShortcut::StartEditMemo)
     } else if km.delete_memo.matches_any_chord(key) {
-        app.prompt_delete_selected();
+        Some(MainScreenShortcut::PromptDeleteSelected)
     } else if km.logout.matches_any_chord(key) {
-        app.logout();
+        Some(MainScreenShortcut::Logout)
     } else {
-        match app.state.main.focus {
-            Focus::Sidebar => app.on_key_tags(key)?,
-            Focus::MemoList => app.on_key_memos(key)?,
-            Focus::Preview => {}
-        }
+        None
     }
-    Ok(())
+}
+
+impl App {
+    fn apply_main_screen_shortcut(&mut self, shortcut: MainScreenShortcut) -> Result<()> {
+        match shortcut {
+            MainScreenShortcut::Quit => {
+                self.state.global.should_quit = true;
+            }
+            MainScreenShortcut::ToggleSidebar => {
+                self.dispatch([Action::ToggleSidebar])?;
+            }
+            MainScreenShortcut::SelectTag => {
+                self.dispatch([Action::SelectTag])?;
+            }
+            MainScreenShortcut::FocusMemos => {
+                if self.state.main.focus == Focus::Sidebar {
+                    self.restore_tag_highlight_to_selected();
+                }
+                self.focus_memo_list();
+            }
+            MainScreenShortcut::RefreshAll => {
+                self.refresh_all()?;
+            }
+            MainScreenShortcut::StartCreateMemo => {
+                self.start_create_memo();
+            }
+            MainScreenShortcut::StartEditMemo => {
+                if self.state.main.memo.is_none() {
+                    let _ = self.open_selected_memo();
+                }
+                self.start_edit_memo();
+            }
+            MainScreenShortcut::PromptDeleteSelected => {
+                self.prompt_delete_selected();
+            }
+            MainScreenShortcut::Logout => {
+                self.logout();
+            }
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]
@@ -75,6 +99,7 @@ mod tests {
     use crossterm::event::KeyCode;
 
     use crate::app::Effect;
+    use crate::app::MemoListEntry;
     use crate::app::test_support::{app_for_test, key};
     use crate::model::TreeMeta;
 
@@ -111,6 +136,18 @@ mod tests {
             Some("refresh".to_string()),
         );
         app.state.main.focus = Focus::Sidebar;
+    }
+
+    fn fill_memos(app: &mut App, len: usize) {
+        app.state.main.memos = (0..len)
+            .map(|i| MemoListEntry {
+                id: i as i64,
+                date: String::new(),
+                preview: String::new(),
+            })
+            .collect();
+        app.state.main.selected_memo_row = Some(0);
+        app.ui.main.memos_state.select(Some(0));
     }
 
     #[test]
@@ -281,6 +318,22 @@ mod tests {
 
         on_key(&mut app, key(KeyCode::BackTab)).unwrap();
         assert_eq!(app.state.main.focus, Focus::MemoList);
+    }
+
+    #[test]
+    fn memo_list_screen_route_preserves_double_g_navigation() {
+        let mut app = app_for_test();
+        app.state.main.focus = Focus::MemoList;
+        fill_memos(&mut app, 20);
+        app.state.main.selected_memo_row = Some(7);
+        app.ui.main.memos_state.select(Some(7));
+
+        on_key(&mut app, key(KeyCode::Char('g'))).unwrap();
+        assert_eq!(app.state.main.selected_memo_row, Some(7));
+
+        on_key(&mut app, key(KeyCode::Char('g'))).unwrap();
+        assert_eq!(app.state.main.selected_memo_row, Some(0));
+        assert!(app.state.main.pending_g_at.is_none());
     }
 
     #[test]

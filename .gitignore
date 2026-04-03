@@ -17,3 +17,4 @@ tsconfig.tsbuildinfo
 .playwright-cli/
 output/
 weimo-mac/build/
+next-env.d.ts

@@ -3,8 +3,10 @@
 import type { ComponentPropsWithoutRef, ReactElement, ReactNode } from "react";
 
 import { useDeviceCapabilities } from "@/shared/hooks/use-device-capabilities";
+import type { ModalTopBarAction } from "@/shared/ui/modal-top-bar";
 import { Popover, PopoverAnchor, PopoverContent } from "@/shared/ui/popover";
 import { ResponsiveBottomSheet } from "@/shared/ui/responsive-sheet-content";
+import type { ResponsiveAnchoredSurfacePreset } from "@/shared/ui/surface-preset-types";
 
 type PopoverContentProps = ComponentPropsWithoutRef<typeof PopoverContent>;
 
@@ -14,9 +16,9 @@ export interface ResponsiveAnchoredSurfaceProps {
   onOpenChange: (open: boolean) => void;
   title: string;
   children: ReactNode;
+  surfacePreset?: ResponsiveAnchoredSurfacePreset;
   mobileMaxHeight?: number;
-  mobileContentClassName?: string;
-  desktopContentClassName?: string;
+  mobileTopBarAction?: ModalTopBarAction;
   desktopAlign?: PopoverContentProps["align"];
   desktopSide?: PopoverContentProps["side"];
   desktopSideOffset?: PopoverContentProps["sideOffset"];
@@ -29,15 +31,25 @@ export function ResponsiveAnchoredSurface({
   onOpenChange,
   title,
   children,
+  surfacePreset,
   mobileMaxHeight,
-  mobileContentClassName,
-  desktopContentClassName,
+  mobileTopBarAction,
   desktopAlign = "center",
   desktopSide = "bottom",
   desktopSideOffset = 8,
   desktopKind = "form",
 }: ResponsiveAnchoredSurfaceProps) {
   const { prefersTouchSurface } = useDeviceCapabilities();
+  const resolvedMobileMaxHeight =
+    surfacePreset?.mobileMaxHeight ?? mobileMaxHeight;
+  const resolvedMobileContentClassName = surfacePreset?.mobileContentClassName;
+  const resolvedDesktopContentClassName =
+    surfacePreset?.desktopContentClassName;
+  const resolvedDesktopAlign = surfacePreset?.desktopAlign ?? desktopAlign;
+  const resolvedDesktopSide = surfacePreset?.desktopSide ?? desktopSide;
+  const resolvedDesktopSideOffset =
+    surfacePreset?.desktopSideOffset ?? desktopSideOffset;
+  const resolvedDesktopKind = surfacePreset?.desktopKind ?? desktopKind;
 
   if (prefersTouchSurface) {
     return (
@@ -47,8 +59,9 @@ export function ResponsiveAnchoredSurface({
           open={open}
           onOpenChange={onOpenChange}
           title={title}
-          maxHeight={mobileMaxHeight}
-          className={mobileContentClassName}
+          maxHeight={resolvedMobileMaxHeight}
+          className={resolvedMobileContentClassName}
+          topBarAction={mobileTopBarAction}
         >
           {children}
         </ResponsiveBottomSheet>
@@ -61,11 +74,11 @@ export function ResponsiveAnchoredSurface({
       <PopoverAnchor asChild>{anchor}</PopoverAnchor>
       <PopoverContent
         aria-label={title}
-        align={desktopAlign}
-        side={desktopSide}
-        sideOffset={desktopSideOffset}
-        kind={desktopKind}
-        className={desktopContentClassName}
+        align={resolvedDesktopAlign}
+        side={resolvedDesktopSide}
+        sideOffset={resolvedDesktopSideOffset}
+        kind={resolvedDesktopKind}
+        className={resolvedDesktopContentClassName}
       >
         {children}
       </PopoverContent>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { useMemoComposer } from "@/features/workspace/memos/hooks/use-memo-composer";
 import { useWorkspaceUiStore } from "@/features/workspace/store/ui.store";
 import { useDeviceCapabilities } from "@/shared/hooks/use-device-capabilities";
 
@@ -28,6 +29,12 @@ export function useWorkspaceLayout() {
 
   const [composerDraftMarkdown, setComposerDraftMarkdown] = useState("");
   const hasComposerDraft = composerDraftMarkdown.trim().length > 0;
+  const composer = useMemoComposer({
+    initialExpanded: true,
+    onSaveSuccess: () => setComposerDialogOpen(false),
+    draftMarkdown: composerDraftMarkdown,
+    overlayOpen: composerDialogOpen,
+  });
 
   const contentBottomStyle = isCompactWorkspace
     ? { paddingBottom: COMPACT_WORKSPACE_BOTTOM_PADDING }
@@ -73,11 +80,20 @@ export function useWorkspaceLayout() {
     composerDialogOpen,
     composerDraftMarkdown,
     hasComposerDraft,
+    composerExpanded: composer.isExpanded,
+    composerTags: composer.composerTags,
+    composerSaving: composer.saving,
+    composerEditorRef: composer.editorRef,
     contentBottomStyle,
     setDesktopSidebarCollapsed,
     setSidebarOpen,
     setComposerDialogOpen,
     setComposerDraftMarkdown,
+    handleComposerExpandedChange: composer.handleExpandedChange,
+    handleComposerSave: composer.handleSave,
+    handleComposerSaveFromEditor: composer.handleSaveFromEditor,
+    handleComposerAddTag: composer.handleAddTag,
+    handleComposerReplaceTag: composer.handleReplaceTag,
     handleHeatmapDateSelect,
     handleOpenSidebar,
     handleOpenComposer,

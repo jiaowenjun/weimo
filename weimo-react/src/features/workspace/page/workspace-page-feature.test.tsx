@@ -57,9 +57,9 @@ vi.mock("@/features/workspace/memos/components/memo-list", () => ({
   ),
 }));
 
-vi.mock("@/features/workspace/memos/components/memo-composer-overlay", () => ({
-  MemoComposerOverlay: ({ open }: { open: boolean }) => (
-    <div>memo-composer-overlay:{String(open)}</div>
+vi.mock("@/features/workspace/memos/components/memo-note-editor-overlay", () => ({
+  MemoNoteEditorOverlay: ({ open, variant }: { open: boolean; variant: string }) => (
+    <div>memo-note-editor-overlay:{String(open)}:{variant}</div>
   ),
 }));
 
@@ -93,10 +93,9 @@ describe("WorkspacePageFeature", () => {
         dateValue: "2026-03-31",
         dateLabel: "",
         activeHeatmapDate: "2026-03-31",
+        hasDateFilter: true,
       },
       layout: {
-        isCompactWorkspace: false,
-        prefersTouchSurface: false,
         showDesktopSidebar: true,
         sidebarOpen: false,
         contentBottomStyle: undefined,
@@ -105,6 +104,10 @@ describe("WorkspacePageFeature", () => {
         dialogOpen: true,
         draftMarkdown: "草稿",
         hasDraft: true,
+        expanded: true,
+        tags: ["项目/重构"],
+        saving: false,
+        editorRef: { current: null },
       },
       memos: {
         listQuery: {
@@ -132,6 +135,12 @@ describe("WorkspacePageFeature", () => {
         setComposerDraftMarkdown: vi.fn(),
         setSidebarOpen: vi.fn(),
         handleHeatmapDateSelect: vi.fn(),
+        handleComposerExpandedChange: vi.fn(),
+        handleComposerSave: vi.fn(),
+        handleComposerSaveFromEditor: vi.fn(),
+        handleComposerAddTag: vi.fn(),
+        handleComposerReplaceTag: vi.fn(),
+        setSelectedTag: vi.fn(),
       },
     });
 
@@ -141,7 +150,7 @@ describe("WorkspacePageFeature", () => {
     expect(screen.getByText("memo-filter-bar:false")).toBeInTheDocument();
     expect(screen.getByText("active-filter-chips:项目/重构")).toBeInTheDocument();
     expect(screen.getByText("memo-list:2")).toBeInTheDocument();
-    expect(screen.getByText("memo-composer-overlay:true")).toBeInTheDocument();
+    expect(screen.getByText("memo-note-editor-overlay:true:create")).toBeInTheDocument();
     expect(screen.getByText("workspace-sidebar-sheet:false")).toBeInTheDocument();
   });
 });

@@ -1,10 +1,10 @@
+use crate::tui::ratatui_expanded_clear::ExpandedClear;
 use ratatui::{
     layout::{Alignment, Constraint, Direction, Layout},
     prelude::Frame,
     text::{Line, Span},
     widgets::{Clear, Padding, Paragraph},
 };
-use ratatui_expanded_clear::ExpandedClear;
 
 use crate::config::UiConfig;
 
@@ -13,7 +13,7 @@ use super::shared::centered_rect;
 
 pub(crate) fn draw_tag_picker(
     f: &mut Frame<'_>,
-    tag_state: &mut ratatui_tree::TreeState<String, ()>,
+    tag_state: &mut crate::tui::ratatui_tree::TreeState<String>,
     ui: &UiConfig,
     focused: bool,
 ) {
@@ -42,7 +42,7 @@ pub(crate) fn draw_tag_picker(
         .split(inner);
 
     f.render_stateful_widget(
-        ratatui_tree::TreeWidget::default().highlight_style(chrome::selected_style()),
+        crate::tui::ratatui_tree::TreeWidget::default().highlight_style(chrome::selected_style()),
         chunks[0],
         tag_state,
     );
@@ -58,8 +58,8 @@ pub(crate) fn draw_tag_picker(
 
 #[cfg(test)]
 mod tests {
+    use crate::tui::ratatui_tree::{TreeNode, TreeState};
     use ratatui::{Terminal, backend::TestBackend, buffer::Buffer, layout::Rect, style::Color};
-    use ratatui_tree::{TreeNode, TreeState};
 
     use crate::config::AppConfig;
 
@@ -94,13 +94,9 @@ mod tests {
         terminal.backend().buffer().clone()
     }
 
-    fn sample_tag_state() -> TreeState<String, ()> {
-        let tree =
-            TreeNode::new(String::new(), "全部".to_string(), ()).children(vec![TreeNode::new(
-                "docs".to_string(),
-                "文档".to_string(),
-                (),
-            )]);
+    fn sample_tag_state() -> TreeState<String> {
+        let tree = TreeNode::new(String::new(), "全部")
+            .children(vec![TreeNode::new("docs".to_string(), "文档")]);
         let mut state = TreeState::new(tree);
         state.expand(&String::new());
         let _ = state.select_id(&"docs".to_string());

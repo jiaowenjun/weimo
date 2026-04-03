@@ -23,6 +23,7 @@ interface MemoEditorSurfaceProps {
   autoFocusPosition?: MarkdownEditorProps["autoFocusPosition"];
   expanded?: boolean;
   showHeader?: boolean;
+  showFooterSaveButton?: boolean;
   saveLabel?: string;
   saveAriaLabel?: string;
   placeholder?: string;
@@ -50,6 +51,7 @@ export function MemoEditorSurface({
   autoFocusPosition,
   expanded,
   showHeader = true,
+  showFooterSaveButton = true,
   saveLabel,
   saveAriaLabel,
   placeholder,
@@ -75,7 +77,7 @@ export function MemoEditorSurface({
     <>
       {shouldRenderHeader ? (
         <div className="flex min-h-8 items-center justify-between gap-3 text-xs text-muted-foreground">
-          <span>{headerLabel}</span>
+          <span className="min-w-0 flex-1 truncate">{headerLabel}</span>
           <MemoEditorHeaderActions onCancel={onCancel} />
         </div>
       ) : null}
@@ -104,7 +106,7 @@ export function MemoEditorSurface({
             editable
             onAddTag={onAddTag}
             onReplaceTag={onReplaceTag}
-            onSave={onSaveFromEditor}
+            onSave={showFooterSaveButton ? onSaveFromEditor : undefined}
             saving={saving}
             saveAriaLabel={resolvedSaveAriaLabel}
           />

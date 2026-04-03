@@ -3,6 +3,7 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ResponsiveEditorOverlay } from "@/features/workspace/memos/components/responsive-editor-overlay";
+import { editorOverlaySurfacePreset } from "@/shared/ui/editor-surface-presets";
 
 const surfaceCalls: Record<string, unknown>[] = [];
 
@@ -19,15 +20,18 @@ afterEach(() => {
 });
 
 describe("ResponsiveEditorOverlay", () => {
-  it("uses the shared modal surface with hidden headers", () => {
+  it("uses the shared modal surface with the shared top bar", () => {
     const { getByTestId } = render(
       <ResponsiveEditorOverlay
         open
         onOpenChange={() => undefined}
         title="编辑笔记"
         description="描述"
-        mobileContentClassName="mobile-panel"
-        desktopContentClassName="desktop-panel"
+        topBarAction={{
+          ariaLabel: "保存修改",
+          disabled: true,
+          onAction: () => undefined,
+        }}
       >
         <div>body</div>
       </ResponsiveEditorOverlay>,
@@ -38,17 +42,13 @@ describe("ResponsiveEditorOverlay", () => {
       open: true,
       title: "编辑笔记",
       description: "描述",
-      hideMobileHeader: true,
-      hideDesktopHeader: true,
-      hideDesktopCloseButton: true,
+      surfacePreset: editorOverlaySurfacePreset,
+      topBarAction: {
+        ariaLabel: "保存修改",
+        disabled: true,
+        onAction: expect.any(Function),
+      },
     });
-    expect(surfaceCalls[0].mobileContentClassName).toContain("p-4");
-    expect(surfaceCalls[0].mobileContentClassName).toContain("mobile-panel");
-    expect(surfaceCalls[0].desktopContentClassName).toContain("desktop-panel");
-    expect(surfaceCalls[0].desktopContentClassName).toContain("max-h-[calc(100dvh-1rem)]");
-    expect(surfaceCalls[0].desktopContentClassName).toContain("!flex");
-    expect(surfaceCalls[0].desktopContentClassName).toContain("min-h-0");
-    expect(surfaceCalls[0].desktopContentClassName).toContain("!flex-col");
     expect(getByTestId("responsive-editor-overlay-body")).toHaveClass(
       "flex",
       "min-h-0",

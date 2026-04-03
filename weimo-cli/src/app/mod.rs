@@ -8,9 +8,9 @@ use crate::domain::memo;
 use crate::model::MemoCreate;
 use crate::model::{Memo, MemoId};
 use crate::persist::FsSessionStore;
-use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 #[cfg(test)]
-use ratatui_vi::ViEditor;
+use crate::tui::ratatui_vi::ViEditor;
+use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 
 pub(crate) mod command;
 mod editing;
@@ -253,14 +253,14 @@ impl App {
         }
     }
 
-    pub(crate) fn palette_commands(&self) -> Vec<ratatui_command_palette::Command> {
+    pub(crate) fn palette_commands(&self) -> Vec<crate::tui::ratatui_command_palette::Command> {
         command::all_commands()
             .iter()
             .filter(|cmd| command::command_available(cmd.id.as_ref(), &self.state))
             .map(|cmd| {
                 let shortcut =
                     command::shortcuts_text_for_command(cmd.id.as_ref(), &self.config.keymap);
-                ratatui_command_palette::Command {
+                crate::tui::ratatui_command_palette::Command {
                     id: cmd.id.clone(),
                     name: cmd.name.clone(),
                     description: cmd.description.clone(),

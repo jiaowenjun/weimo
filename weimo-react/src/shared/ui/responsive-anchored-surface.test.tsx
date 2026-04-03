@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ResponsiveAnchoredSurface } from "@/shared/ui/responsive-anchored-surface";
+import type { ResponsiveAnchoredSurfacePreset } from "@/shared/ui/surface-preset-types";
 
 const mockUseDeviceCapabilities = vi.fn();
 
@@ -76,6 +77,12 @@ describe("ResponsiveAnchoredSurface", () => {
     mockUseDeviceCapabilities.mockReturnValue({
       prefersTouchSurface: false,
     });
+    const surfacePreset: ResponsiveAnchoredSurfacePreset = {
+      desktopAlign: "start",
+      desktopSide: "top",
+      desktopKind: "form",
+      desktopContentClassName: "preset-panel",
+    };
 
     render(
       <ResponsiveAnchoredSurface
@@ -83,10 +90,7 @@ describe("ResponsiveAnchoredSurface", () => {
         open
         onOpenChange={() => undefined}
         title="选择标签"
-        desktopAlign="start"
-        desktopContentClassName="desktop-panel"
-        desktopKind="form"
-        desktopSide="top"
+        surfacePreset={surfacePreset}
       >
         <div>picker-body</div>
       </ResponsiveAnchoredSurface>,
@@ -97,7 +101,7 @@ describe("ResponsiveAnchoredSurface", () => {
     const content = screen.getByTestId("popover-content");
 
     expect(content).toHaveAttribute("data-align", "start");
-    expect(content).toHaveAttribute("data-class-name", "desktop-panel");
+    expect(content).toHaveAttribute("data-class-name", "preset-panel");
     expect(content).toHaveAttribute("data-kind", "form");
     expect(content).toHaveAttribute("data-side", "top");
     expect(screen.getByText("picker-body")).toBeInTheDocument();
@@ -107,6 +111,10 @@ describe("ResponsiveAnchoredSurface", () => {
     mockUseDeviceCapabilities.mockReturnValue({
       prefersTouchSurface: true,
     });
+    const surfacePreset: ResponsiveAnchoredSurfacePreset = {
+      mobileMaxHeight: 320,
+      mobileContentClassName: "preset-gap",
+    };
 
     render(
       <ResponsiveAnchoredSurface
@@ -114,8 +122,11 @@ describe("ResponsiveAnchoredSurface", () => {
         open
         onOpenChange={() => undefined}
         title="选择标签"
-        mobileContentClassName="gap-2"
-        mobileMaxHeight={320}
+        surfacePreset={surfacePreset}
+        mobileTopBarAction={{
+          ariaLabel: "确认添加标签",
+          onAction: () => undefined,
+        }}
       >
         <div>picker-body</div>
       </ResponsiveAnchoredSurface>,
@@ -125,7 +136,7 @@ describe("ResponsiveAnchoredSurface", () => {
 
     const sheet = screen.getByTestId("responsive-bottom-sheet");
 
-    expect(sheet).toHaveAttribute("data-class-name", "gap-2");
+    expect(sheet).toHaveAttribute("data-class-name", "preset-gap");
     expect(sheet).toHaveAttribute("data-max-height", "320");
     expect(sheet).toHaveAttribute("data-title", "选择标签");
     expect(screen.getByText("picker-body")).toBeInTheDocument();

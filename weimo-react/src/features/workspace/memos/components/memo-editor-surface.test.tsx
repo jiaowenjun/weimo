@@ -112,5 +112,37 @@ describe("MemoEditorSurface", () => {
       saving: false,
       saveAriaLabel: "发送",
     });
+    expect(memoTagBarCalls[0].onSave).toEqual(expect.any(Function));
+  });
+
+  it("hides the footer save action when confirmation is handled outside the editor", () => {
+    render(
+      <MemoEditorSurface
+        editorRef={{ current: null }}
+        headerLabel="编辑笔记"
+        initialContent="正文"
+        tags={["工作"]}
+        saving={false}
+        showHeader={false}
+        showFooterSaveButton={false}
+        onSave={() => undefined}
+        onCancel={() => undefined}
+        onSaveFromEditor={() => undefined}
+        onMarkdownChange={() => undefined}
+        onTagClick={() => undefined}
+        onAddTag={() => undefined}
+        onReplaceTag={() => undefined}
+      />,
+    );
+
+    expect(screen.queryByText("编辑笔记")).not.toBeInTheDocument();
+    expect(memoTagBarCalls).toHaveLength(1);
+    expect(memoTagBarCalls[0]).toMatchObject({
+      tags: ["工作"],
+      editable: true,
+      saving: false,
+      saveAriaLabel: "保存修改",
+    });
+    expect(memoTagBarCalls[0].onSave).toBeUndefined();
   });
 });

@@ -2,7 +2,6 @@
 
 import { CalendarRange } from "lucide-react";
 
-import { MemoDateFilterInput } from "@/features/workspace/filters/components/memo-date-filter-input";
 import { MemoDateFilterQuickActions } from "@/features/workspace/filters/components/memo-date-filter-quick-actions";
 import {
   popupClearActionClassName,
@@ -10,31 +9,21 @@ import {
   popupTitleClassName,
   popupTitleRowClassName,
 } from "@/shared/ui/popup-styles";
-import {
-  SegmentedControl,
-  type SegmentedControlOption,
-} from "@/shared/ui/segmented-control";
 import type { MemoDateFilterMode } from "@/features/workspace/store/filter.store";
 
-const DATE_MODE_OPTIONS = [
-  { value: "day", label: "按日" },
-  { value: "month", label: "按月" },
-  { value: "year", label: "按年" },
-] satisfies readonly SegmentedControlOption<MemoDateFilterMode>[];
-
 interface MemoDateFilterPanelProps {
+  dateLabel: string;
   dateMode: MemoDateFilterMode;
   dateValue: string;
-  dateLabel: string;
   onDateModeChange: (mode: MemoDateFilterMode) => void;
   onDateValueChange: (value: string) => void;
   onClearDateFilter: () => void;
 }
 
 export function MemoDateFilterPanel({
+  dateLabel,
   dateMode,
   dateValue,
-  dateLabel,
   onDateModeChange,
   onDateValueChange,
   onClearDateFilter,
@@ -56,24 +45,12 @@ export function MemoDateFilterPanel({
         ) : null}
       </div>
 
-      <SegmentedControl
-        value={dateMode}
-        options={DATE_MODE_OPTIONS}
-        onValueChange={onDateModeChange}
-        fullWidth
+      <MemoDateFilterQuickActions
+        dateMode={dateMode}
+        dateValue={dateValue}
+        onDateModeChange={onDateModeChange}
+        onDateValueChange={onDateValueChange}
       />
-
-      <div className="min-w-0 space-y-3">
-        <MemoDateFilterInput
-          dateMode={dateMode}
-          dateValue={dateValue}
-          onDateValueChange={onDateValueChange}
-        />
-        <MemoDateFilterQuickActions
-          onDateModeChange={onDateModeChange}
-          onDateValueChange={onDateValueChange}
-        />
-      </div>
 
       {hasDateFilter ? (
         <div className={popupInsetSummaryClassName}>

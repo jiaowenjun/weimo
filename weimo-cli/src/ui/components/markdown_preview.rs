@@ -57,7 +57,7 @@ pub(crate) fn measure(
 ) -> PreviewTextMetrics {
     let inner_width = area.width.saturating_sub(2 + padding * 2).max(1);
     let total_rows_usize = match markdown {
-        Some(md) => wrapped_lines_for_text(&ratatui_md::render(md), inner_width),
+        Some(md) => wrapped_lines_for_text(&crate::tui::ratatui_md::render(md), inner_width),
         None => wrapped_lines_for_str(empty_hint, inner_width),
     };
     let total_rows = (total_rows_usize.min(u16::MAX as usize)) as u16;
@@ -75,7 +75,7 @@ pub(crate) fn draw(f: &mut Frame<'_>, area: Rect, args: DrawArgs<'_>) {
         block = block.title_bottom(footer);
     }
     let preview = if let Some(md) = args.markdown {
-        Paragraph::new(ratatui_md::render(md))
+        Paragraph::new(crate::tui::ratatui_md::render(md))
             .block(block)
             .scroll((args.scroll, 0))
             .wrap(Wrap { trim: false })

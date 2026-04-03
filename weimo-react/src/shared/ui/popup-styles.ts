@@ -81,8 +81,23 @@ export const popupClearActionClassName =
 export const popupMetaClassName =
   "shrink-0 text-xs text-muted-foreground tabular-nums";
 
-export const popupChipClassName =
-  "transition-interactive rounded-full bg-panel-soft px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground";
+export const popupChipVariants = cva(
+  "transition-interactive inline-flex items-center justify-center whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
+  {
+    variants: {
+      state: {
+        default:
+          "bg-panel-soft text-muted-foreground hover:bg-accent/70 hover:text-foreground",
+        selected: "bg-background text-foreground shadow-sm hover:bg-background",
+      },
+    },
+    defaultVariants: {
+      state: "default",
+    },
+  },
+);
+
+export const popupChipClassName = popupChipVariants();
 
 export const popupInsetSummaryClassName =
   "rounded-[1.2rem] bg-background/74 px-4 py-3 text-sm text-muted-foreground";

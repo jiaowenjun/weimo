@@ -5,19 +5,20 @@ edition = "2024"
 
 [dependencies]
 anyhow = { workspace = true }
+ansi-to-tui = { workspace = true, optional = true }
 async-trait = { workspace = true }
 chrono = { workspace = true }
 clap = { workspace = true }
 crossterm = { workspace = true }
+itertools = { workspace = true }
+pinyin = { workspace = true }
+pulldown-cmark = { workspace = true }
 ratatui = { workspace = true }
-ratatui-command-palette = { workspace = true }
-ratatui-expanded-clear = { workspace = true }
-ratatui-md = { workspace = true }
-ratatui-tree = { workspace = true }
-ratatui-vi = { workspace = true }
+regex = { workspace = true }
 reqwest = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+syntect = { workspace = true, optional = true }
 toml = { workspace = true }
 tracing = { workspace = true }
 tokio = { workspace = true }
@@ -25,7 +26,9 @@ unicode-width = { workspace = true }
 url = { workspace = true }
 
 [features]
-default = []
+default = ["tui", "fenced-code-highlight"]
+tui = []
+fenced-code-highlight = ["dep:ansi-to-tui", "dep:syntect"]
 
 [dev-dependencies]
 serial_test = { workspace = true }

@@ -1,28 +1,21 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { render, screen } from "@testing-library/react";
-import { memoTagPickerSurfaceTitle, useMemoTagPickerState } from "@/features/workspace/memos/hooks/use-memo-tag-picker-state";
-import { memoTagPickerTitleDisplay } from "@/features/workspace/memos/lib/memo-tag-picker-title-display";
+import {
+  memoTagPickerSurfaceTitle,
+  useMemoTagPickerState,
+} from "@/features/workspace/memos/hooks/use-memo-tag-picker-state";
 
 describe("memoTagPickerSurfaceTitle", () => {
   it("labels add vs replace flows", () => {
     expect(memoTagPickerSurfaceTitle(null)).toBe("选择标签");
     expect(memoTagPickerSurfaceTitle({ kind: "add" })).toBe("添加新标签");
     expect(memoTagPickerSurfaceTitle({ kind: "replace", oldTag: "工作" })).toBe(
-      "修改旧标签 #工作",
+      "替换标签 #工作",
     );
     expect(
       memoTagPickerSurfaceTitle({ kind: "replace", oldTag: "项目/重构" }),
-    ).toBe("修改旧标签 #项目/重构");
-  });
-});
-
-describe("memoTagPickerTitleDisplay", () => {
-  it("italicizes the #oldTag segment in replace mode", () => {
-    render(<div>{memoTagPickerTitleDisplay({ kind: "replace", oldTag: "工作" })}</div>);
-
-    expect(screen.getByText("#工作")).toHaveClass("italic");
+    ).toBe("替换标签 #项目/重构");
   });
 });
 

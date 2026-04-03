@@ -2,9 +2,16 @@
 
 import * as React from "react";
 
-import { Sheet, SheetContent, SheetTitle } from "@/shared/ui/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+} from "@/shared/ui/sheet";
 import { createSheetSlidePreset } from "@/shared/motion/presets";
 import { useKeyboardAvoidance } from "@/shared/hooks/use-keyboard-avoidance";
+import { ModalSurfaceChrome } from "@/shared/ui/modal-surface-chrome";
+import type { ModalTopBarAction } from "@/shared/ui/modal-top-bar";
 import { cn } from "@/infra/utils/cn";
 
 const bottomSheetMotion = createSheetSlidePreset("bottom");
@@ -16,9 +23,13 @@ interface ResponsiveBottomSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
+  description?: string;
   /** Maximum height in px.  Falls back to 70dvh if not provided. */
   maxHeight?: number;
   className?: string;
+  titleClassName?: string;
+  descriptionClassName?: string;
+  topBarAction?: ModalTopBarAction;
   children: React.ReactNode;
 }
 
@@ -33,8 +44,12 @@ export function ResponsiveBottomSheet({
   open,
   onOpenChange,
   title,
+  description,
   maxHeight,
   className,
+  titleClassName,
+  descriptionClassName,
+  topBarAction,
   children,
 }: ResponsiveBottomSheetProps) {
   const { availableHeight, keyboardInsetBottom } = useKeyboardAvoidance(open);
@@ -65,7 +80,7 @@ export function ResponsiveBottomSheet({
         hideCloseButton
         motionPreset={bottomSheetMotion}
         className={cn(
-          "box-border flex min-w-0 w-full max-w-[100vw] flex-col overflow-hidden rounded-t-[1.75rem] px-4 pt-1 transition-[max-height,padding-bottom] duration-200 ease-out",
+          "box-border flex min-w-0 w-full max-w-[100vw] flex-col overflow-hidden rounded-t-[1.75rem] px-4 pt-2 transition-[max-height,padding-bottom] duration-200 ease-out",
           keyboardOpen ? "max-h-dvh" : "max-h-[70dvh] pb-[calc(env(safe-area-inset-bottom,0px)+1rem)]",
           className,
         )}
@@ -76,10 +91,35 @@ export function ResponsiveBottomSheet({
             : {}),
         }}
       >
-        <SheetTitle className="sr-only">{title}</SheetTitle>
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden py-2 px-2">
+        <ModalSurfaceChrome
+          onClose={() => onOpenChange(false)}
+          topBarAction={topBarAction}
+          title={
+            <SheetTitle
+              className={cn(
+                "truncate text-sm font-medium tracking-[-0.02em] text-foreground",
+                titleClassName,
+              )}
+            >
+              {title}
+            </SheetTitle>
+          }
+          description={
+            description ? (
+              <SheetDescription
+                className={cn(
+                  "mt-2 px-1 text-center text-sm leading-6 text-muted-foreground",
+                  descriptionClassName,
+                )}
+              >
+                {description}
+              </SheetDescription>
+            ) : undefined
+          }
+          bodyClassName="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden px-2 pb-2 pt-2"
+        >
           {children}
-        </div>
+        </ModalSurfaceChrome>
       </SheetContent>
     </Sheet>
   );

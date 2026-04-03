@@ -6,9 +6,9 @@ import type { MemoDateFilterMode } from "@/features/workspace/store/filter.store
 
 interface MemoFilterDialogContentProps {
   searchValue: string;
+  dateLabel: string;
   dateMode: MemoDateFilterMode;
   dateValue: string;
-  dateLabel: string;
   onSearchChange: (value: string) => void;
   onClearSearch: () => void;
   onDateModeChange: (mode: MemoDateFilterMode) => void;
@@ -19,9 +19,9 @@ interface MemoFilterDialogContentProps {
 
 export function MemoFilterDialogContent({
   searchValue,
+  dateLabel,
   dateMode,
   dateValue,
-  dateLabel,
   onSearchChange,
   onClearSearch,
   onDateModeChange,
@@ -39,9 +39,9 @@ export function MemoFilterDialogContent({
         placeholder="搜索笔记"
       />
       <MemoDateFilterPanel
+        dateLabel={dateLabel}
         dateMode={dateMode}
         dateValue={dateValue}
-        dateLabel={dateLabel}
         onDateModeChange={onDateModeChange}
         onDateValueChange={onDateValueChange}
         onClearDateFilter={onClearDateFilter}

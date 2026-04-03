@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import type { MarkdownEditorHandle } from "@/features/editor/components/markdown-editor";
@@ -24,6 +24,33 @@ interface UseMemoComposerOptions {
   overlayOpen?: boolean;
 }
 
+type ComposerTagAction =
+  | {
+      type: "append";
+      tag: string;
+    }
+  | {
+      type: "replace";
+      oldTag: string;
+      newTag: string;
+    }
+  | {
+      type: "reset";
+    };
+
+function composerTagReducer(state: string[], action: ComposerTagAction) {
+  switch (action.type) {
+    case "append":
+      return appendMemoTag(state, action.tag);
+    case "replace":
+      return replaceMemoTag(state, action.oldTag, action.newTag);
+    case "reset":
+      return [];
+    default:
+      return state;
+  }
+}
+
 export function useMemoComposer({
   initialExpanded = false,
   expanded,
@@ -37,7 +64,7 @@ export function useMemoComposer({
   const setSelectedTag = useWorkspaceFilterStore((state) => state.setSelectedTag);
   const editorRef = useRef<MarkdownEditorHandle>(null);
   const [internalExpanded, setInternalExpanded] = useState(initialExpanded);
-  const [composerTags, setComposerTags] = useState<string[]>([]);
+  const [composerTags, dispatchComposerTag] = useReducer(composerTagReducer, []);
   const isExpanded = expanded ?? internalExpanded;
   const overlayWasOpenRef = useRef(false);
   const prevFilterTagRef = useRef(selectedTag);
@@ -61,7 +88,10 @@ export function useMemoComposer({
     }
 
     if (justOpened || filterTagChanged) {
-      setComposerTags((prev) => appendMemoTag(prev, tag));
+      dispatchComposerTag({
+        type: "append",
+        tag,
+      });
     }
   }, [overlayOpen, selectedTag, draftMarkdown]);
 
@@ -73,11 +103,18 @@ export function useMemoComposer({
   }
 
   function handleAddTag(tag: string) {
-    setComposerTags((prev) => appendMemoTag(prev, tag));
+    dispatchComposerTag({
+      type: "append",
+      tag,
+    });
   }
 
   function handleReplaceTag(oldTag: string, newTag: string) {
-    setComposerTags((prev) => replaceMemoTag(prev, oldTag, newTag));
+    dispatchComposerTag({
+      type: "replace",
+      oldTag,
+      newTag,
+    });
   }
 
   async function handleSave(markdown: string) {
@@ -98,7 +135,9 @@ export function useMemoComposer({
 
       await createMemoMutation.mutateAsync(parsed);
       editorRef.current?.clear();
-      setComposerTags([]);
+      dispatchComposerTag({
+        type: "reset",
+      });
       handleExpandedChange(false);
       onSaveSuccess?.();
       toast.success("笔记已保存");

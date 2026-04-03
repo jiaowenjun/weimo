@@ -9,7 +9,7 @@ export type MemoTagPickerMode =
 export function memoTagPickerSurfaceTitle(mode: MemoTagPickerMode | null): string {
   if (!mode) return "选择标签";
   if (mode.kind === "add") return "添加新标签";
-  return `修改旧标签 #${mode.oldTag}`;
+  return `替换标签 #${mode.oldTag}`;
 }
 
 interface UseMemoTagPickerStateProps {

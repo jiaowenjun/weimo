@@ -34,8 +34,8 @@ vi.mock("@/features/workspace/tags/query/use-rename-tag-mutation", () => ({
   }),
 }));
 
-vi.mock("@/features/workspace/tags/components/tag-picker-tree", () => ({
-  TagPickerTree: ({ onPickTag }: { onPickTag: (tag: string) => void }) => (
+vi.mock("@/features/workspace/tags/components/tag-picker-options", () => ({
+  TagPickerOptions: ({ onPickTag }: { onPickTag: (tag: string) => void }) => (
     <div>
       <button type="button" onClick={() => onPickTag("记/新")}>
         mock-tag-item
@@ -61,18 +61,37 @@ vi.mock("@/shared/ui/dropdown-menu", () => ({
   ),
 }));
 
-vi.mock("@/shared/ui/responsive-modal-surface", () => ({
-  ResponsiveModalSurface: ({
+vi.mock("@/shared/ui/responsive-dialog", () => ({
+  ResponsiveDialog: ({
     open,
     title,
+    topBarAction,
     children,
   }: {
     open: boolean;
     title: string;
+    topBarAction?: {
+      ariaLabel: string;
+      disabled?: boolean;
+      form?: string;
+      onAction?: () => void;
+      type?: "button" | "submit";
+    };
     children: ReactNode;
   }) => (
     (open ? (
       <section data-testid="responsive-modal-surface" aria-label={title}>
+        {topBarAction ? (
+          <button
+            type={topBarAction.type ?? "button"}
+            form={topBarAction.form}
+            disabled={topBarAction.disabled}
+            aria-label={topBarAction.ariaLabel}
+            onClick={topBarAction.onAction}
+          >
+            ok
+          </button>
+        ) : null}
         {children}
       </section>
     ) : null)
@@ -127,10 +146,8 @@ describe("TagTree", () => {
 
     expect(screen.getByTestId("responsive-modal-surface")).toHaveAttribute(
       "aria-label",
-      "修改旧标签 #甜",
+      "修改标签 #甜",
     );
-    expect(screen.getByText("修改标签")).toBeInTheDocument();
-    expect(screen.getByText("#甜")).toBeInTheDocument();
     expect(screen.getByLabelText("标签名称")).toHaveValue("甜");
   });
 

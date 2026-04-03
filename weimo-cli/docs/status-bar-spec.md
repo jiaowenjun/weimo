@@ -6,7 +6,7 @@
 
 - `weimo-cli/src/ui/components/command_dock.rs`
 - `weimo-cli/src/ui/mod.rs`
-- `weimo-cli/src/config.rs` 中与 `ui.command_dock`、`ui.workspace`、`ui.editor` 相关的配置
+- `weimo-cli/src/config/` 中与 `ui.command_dock`、`ui.workspace`、`ui.editor` 相关的配置
 - 底栏提示、命令栏高度、层级与显隐相关测试
 
 ## 修改流程

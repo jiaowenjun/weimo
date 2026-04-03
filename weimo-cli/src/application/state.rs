@@ -4,9 +4,9 @@ use std::ops::Deref;
 use std::time::Instant;
 
 use crate::model::{Memo, MemoId, TreeMeta, User};
+use crate::tui::ratatui_command_palette::PaletteState;
+use crate::tui::ratatui_vi::{SourceHighlightHook, ViEditor};
 use ratatui::text::Text;
-use ratatui_command_palette::PaletteState;
-use ratatui_vi::{SourceHighlightHook, ViEditor};
 
 use crate::app::{
     EditKind, EditorPresentation, Focus, PreviewPresentation, Screen, overlay::OverlayStack,
@@ -267,7 +267,7 @@ impl Default for AppState {
                 save_on_success: SaveOnSuccess::Stay,
                 vim: ViEditor::default(),
                 markdown_highlighter: RefCell::new(SourceHighlightHook::new(
-                    ratatui_md::render_source,
+                    crate::tui::ratatui_md::render_source,
                 )),
                 tag_completion: EditorTagCompletionState::default(),
             },
@@ -277,7 +277,7 @@ impl Default for AppState {
 
 #[cfg(test)]
 mod tests {
-    use ratatui_vi::StylePatch;
+    use crate::tui::ratatui_vi::StylePatch;
 
     use super::*;
 
@@ -287,7 +287,7 @@ mod tests {
         let rev = vim.buffer().revision();
         let expected_lines = vim.buffer().lines().len();
 
-        let mut highlighter = SourceHighlightHook::new(ratatui_md::render_source);
+        let mut highlighter = SourceHighlightHook::new(crate::tui::ratatui_md::render_source);
         highlighter.update_with(rev, expected_lines, || vim.buffer().text());
 
         let mut spans = Vec::new();
@@ -299,6 +299,7 @@ mod tests {
 
     #[test]
     fn vi_editor_accepts_markdown_format_hook() {
-        let _vim = ViEditor::from_text("# Title\n\nx\n").with_format_hook(ratatui_md::format);
+        let _vim =
+            ViEditor::from_text("# Title\n\nx\n").with_format_hook(crate::tui::ratatui_md::format);
     }
 }

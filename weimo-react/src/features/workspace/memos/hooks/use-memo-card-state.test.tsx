@@ -51,16 +51,20 @@ beforeEach(() => {
 });
 
 describe("useMemoCardState", () => {
+  it("opens edit in overlay flow", () => {
+    const { result } = renderHook(() => useMemoCardState({ memo }));
+
+    act(() => {
+      result.current.handleOpenEdit();
+    });
+
+    expect(result.current.editOpen).toBe(true);
+  });
+
   it("saves the edited draft and tag draft through the memo mutation", async () => {
     updateMutateAsync.mockResolvedValue(undefined);
 
-    const { result } = renderHook(() =>
-      useMemoCardState({
-        memo,
-        isCompactWorkspace: false,
-        prefersTouchSurface: false,
-      }),
-    );
+    const { result } = renderHook(() => useMemoCardState({ memo }));
 
     act(() => {
       result.current.handleOpenEdit();
@@ -84,19 +88,11 @@ describe("useMemoCardState", () => {
   it("deletes the current memo and closes the delete dialog", async () => {
     deleteMutateAsync.mockResolvedValue(undefined);
 
-    const { result } = renderHook(() =>
-      useMemoCardState({
-        memo,
-        isCompactWorkspace: true,
-        prefersTouchSurface: false,
-      }),
-    );
+    const { result } = renderHook(() => useMemoCardState({ memo }));
 
     act(() => {
       result.current.setDeleteOpen(true);
     });
-
-    expect(result.current.useOverlayEditor).toBe(true);
 
     await act(async () => {
       await result.current.handleDelete();

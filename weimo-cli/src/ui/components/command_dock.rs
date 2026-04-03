@@ -1,3 +1,4 @@
+use crate::tui::ratatui_command_palette::PaletteState;
 use ratatui::{
     layout::{Alignment, Constraint, Layout, Rect},
     prelude::Frame,
@@ -5,7 +6,6 @@ use ratatui::{
     text::{Line, Span, Text},
     widgets::{Clear, Paragraph, Wrap},
 };
-use ratatui_command_palette::PaletteState;
 use unicode_width::UnicodeWidthStr;
 
 use super::chrome;

@@ -1,4 +1,4 @@
-pub use ratatui_command_palette::PaletteState;
+pub use crate::tui::ratatui_command_palette::PaletteState;
 
 #[cfg(test)]
 mod tests {

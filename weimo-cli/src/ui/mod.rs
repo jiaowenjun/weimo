@@ -15,6 +15,7 @@ pub(crate) mod adapter;
 mod command_dock;
 mod components;
 pub(crate) mod controller;
+pub(crate) mod interaction;
 mod layout;
 pub(crate) mod state;
 mod vm;

@@ -1,6 +1,7 @@
 import { type JSONContent } from "@tiptap/core";
 
 import type { MarkdownEditorProps } from "@/features/editor/model/editor.types";
+import type { EditorViewportVariant } from "@/shared/ui/editor-surface-presets";
 
 export const EMPTY_EDITOR_DOCUMENT = {
   type: "doc",
@@ -18,34 +19,13 @@ export function resolveInitialEditorContent(initialContent: string) {
   };
 }
 
-export function resolveScrollVariant(
+export function resolveEditorViewportVariant(
   mode: MarkdownEditorProps["mode"],
   scrollVariant?: MarkdownEditorProps["scrollVariant"],
-) {
+): EditorViewportVariant {
   if (scrollVariant) {
     return scrollVariant;
   }
 
   return mode === "composer" ? "composer-inline" : "editor";
-}
-
-export function editorViewportHeightClass(
-  scrollVariant: NonNullable<MarkdownEditorProps["scrollVariant"]>,
-  showControls: boolean,
-) {
-  if (scrollVariant === "composer-inline") {
-    return showControls
-      ? "min-h-[120px] max-h-[min(42dvh,22rem)]"
-      : "min-h-[44px]";
-  }
-
-  if (scrollVariant === "composer-dialog") {
-    return "min-h-[160px] max-h-[min(55dvh,30rem)] max-lg:min-h-[100px] max-lg:max-h-[min(28dvh,14rem)]";
-  }
-
-  if (scrollVariant === "editor-embedded") {
-    return "max-h-[min(60dvh,34rem)]";
-  }
-
-  return "min-h-[220px] max-h-[min(60dvh,34rem)] max-lg:min-h-[100px] max-lg:max-h-[min(28dvh,14rem)]";
 }

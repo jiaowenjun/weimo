@@ -55,8 +55,11 @@ function Heatmap({
   const today = formatHeatmapDateKey(new Date());
 
   return (
-    <div className="rounded-[1.35rem] bg-background/72 px-3 py-3" style={heatmapLayoutStyle}>
-      <div className="mx-auto w-fit">
+    <div
+      className="flex justify-center rounded-[1.35rem] bg-transparent px-3 py-3"
+      style={heatmapLayoutStyle}
+    >
+      <div className="inline-flex min-w-0 max-w-full flex-col items-stretch">
         <div className="grid grid-flow-col auto-cols-[var(--heatmap-cell-size)] grid-rows-7 justify-start gap-[var(--heatmap-column-gap)]">
           {cells.map((cell) => (
             <button
@@ -76,7 +79,7 @@ function Heatmap({
           ))}
         </div>
 
-        <div className="relative mt-3 h-4 w-full overflow-visible text-[11px] text-muted-foreground">
+        <div className="relative mt-3 h-4 overflow-visible text-[11px] text-muted-foreground">
           {labels.map((label) => (
             <span
               key={`${label.name}-${label.columnIndex}`}

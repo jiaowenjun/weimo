@@ -1,4 +1,4 @@
-use ratatui_vi::ViEditor;
+use crate::tui::ratatui_vi::ViEditor;
 
 use crate::application::{Effect, SaveOnSuccess};
 
@@ -64,7 +64,7 @@ impl App {
         self.state.main.memo_search.editing = false;
         self.state.main.memo_search.draft.clear();
         self.state.main.memo_search.applied = None;
-        self.ui.main.tag_state = ratatui_tree::TreeState::default();
+        self.ui.main.tag_state = crate::tui::ratatui_tree::TreeState::default();
 
         self.state.main.memos.clear();
         self.state.main.selected_memo_row = None;

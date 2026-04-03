@@ -1,9 +1,9 @@
+use crate::tui::ratatui_expanded_clear::ExpandedClear;
 use ratatui::{
     layout::{Constraint, Direction, Layout, Rect},
     prelude::Frame,
     widgets::Clear,
 };
-use ratatui_expanded_clear::ExpandedClear;
 
 use crate::app::{App, EditorPresentation, Overlay, PreviewPresentation};
 

@@ -1,9 +1,0 @@
-[package]
-name = "ratatui-command-palette"
-version.workspace = true
-edition = "2024"
-
-[dependencies]
-crossterm = { workspace = true }
-pinyin = { workspace = true }
-ratatui = { workspace = true }

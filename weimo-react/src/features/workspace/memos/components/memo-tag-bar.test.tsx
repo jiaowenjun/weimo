@@ -1,26 +1,30 @@
-import type { ReactNode } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { MemoTagBar } from "@/features/workspace/memos/components/memo-tag-bar";
 
-vi.mock("@/features/workspace/memos/components/memo-tag-picker-dialog", () => ({
-  MemoTagPickerDialog: ({
-    anchor,
-    state,
+vi.mock("@/features/workspace/tags/components/tag-picker-dialog", () => ({
+  TagPickerDialog: ({
+    open,
+    variant,
+    targetTag,
   }: {
-    anchor: ReactNode;
-    state: { pickerOpen: boolean };
+    open: boolean;
+    variant: "add" | "replace" | "rename";
+    targetTag?: string;
   }) => (
-    <div>
-      {anchor}
-      {state.pickerOpen ? (
-        <section>
-          <p>选择标签</p>
-          <input aria-label="新标签名称" />
-        </section>
-      ) : null}
-    </div>
+    open ? (
+      <section>
+        <p>
+          {variant === "replace"
+            ? `替换标签 #${targetTag}`
+            : variant === "rename"
+              ? `修改标签 #${targetTag}`
+              : "添加新标签"}
+        </p>
+        <input aria-label={variant === "rename" ? "标签名称" : "新标签名称"} />
+      </section>
+    ) : null
   ),
 }));
 
@@ -63,7 +67,7 @@ describe("MemoTagBar", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "添加标签" }));
 
-    expect(screen.getByText("选择标签")).toBeInTheDocument();
+    expect(screen.getByText("添加新标签")).toBeInTheDocument();
     expect(screen.getByLabelText("新标签名称")).toBeInTheDocument();
   });
 
@@ -80,7 +84,7 @@ describe("MemoTagBar", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "#工作" }));
 
-    expect(screen.getByText("选择标签")).toBeInTheDocument();
+    expect(screen.getByText("替换标签 #工作")).toBeInTheDocument();
     expect(screen.getByLabelText("新标签名称")).toBeInTheDocument();
   });
 

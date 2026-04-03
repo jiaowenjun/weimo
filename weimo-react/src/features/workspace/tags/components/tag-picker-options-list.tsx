@@ -2,17 +2,17 @@
 
 import { TagRow } from "@/features/workspace/tags/components/tag-row";
 
-interface TagPickerListProps {
+interface TagPickerOptionsListProps {
   tags: string[];
   excludeSet: ReadonlySet<string>;
   onPickTag: (tag: string) => void;
 }
 
-export function TagPickerList({
+export function TagPickerOptionsList({
   tags,
   excludeSet,
   onPickTag,
-}: TagPickerListProps) {
+}: TagPickerOptionsListProps) {
   return (
     <div className="min-w-0 space-y-0.5">
       {tags.map((tag) => {

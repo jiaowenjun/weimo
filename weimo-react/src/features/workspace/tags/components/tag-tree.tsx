@@ -5,7 +5,7 @@ import { toast } from "sonner";
 
 import { Skeleton } from "@/shared/ui/skeleton";
 import type { TagTree as TagTreeNode } from "@/features/workspace/model/workspace.types";
-import { TagRenameDialog } from "@/features/workspace/tags/components/tag-rename-dialog";
+import { TagPickerDialog } from "@/features/workspace/tags/components/tag-picker-dialog";
 import { TagTreeNodeItem } from "@/features/workspace/tags/components/tag-tree-node";
 import { useRenameTagMutation } from "@/features/workspace/tags/query/use-rename-tag-mutation";
 import { useTagTreeQuery } from "@/features/workspace/tags/query/use-tag-tree-query";
@@ -102,13 +102,15 @@ export function TagTree({ onSelectTag }: { onSelectTag?: () => void }) {
         ) : null}
       </section>
 
-      <TagRenameDialog
+      <TagPickerDialog
         open={Boolean(renameState)}
-        oldTag={renameState?.oldTag ?? ""}
+        variant="rename"
+        targetTag={renameState?.oldTag}
         draft={renameState?.draft ?? ""}
+        excludeTags={renameState?.oldTag ? [renameState.oldTag] : []}
         error={dialogError}
-        saving={renameTagMutation.isPending}
-        saveDisabled={saveDisabled}
+        submitDisabled={saveDisabled}
+        submitting={renameTagMutation.isPending}
         onOpenChange={(open) => {
           if (!open) {
             handleCloseRename();

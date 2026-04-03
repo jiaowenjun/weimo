@@ -96,8 +96,8 @@ UI 规范现在拆成三份文档：
 当前已落地的边界示例：
 
 - `[MemoEditorSurface](../src/features/workspace/memos/components/memo-editor-surface.tsx)` 在任务弹层中只保留正文与标签栏，标题、关闭、确认交给 `[MemoNoteEditorOverlay](../src/features/workspace/memos/components/memo-note-editor-overlay.tsx)`（内部继续复用 `[ResponsiveEditorOverlay](../src/features/workspace/memos/components/responsive-editor-overlay.tsx)`）
-- `[TagEditContent](../src/features/workspace/tags/components/tag-edit-content.tsx)` 通过 `presentation` 区分 `popover` 与 `modal`；`modal` 场景不再自行渲染第二层任务头部
-- `[TagEditDialog](../src/features/workspace/tags/components/tag-edit-dialog.tsx)` 复用了 `ResponsiveDialog` + `TagEditContent` 组合，统一标签重命名与 memo 标签选择的任务壳层
+- `[TagPickerContent](../src/features/workspace/tags/components/tag-picker-content.tsx)` 只保留标签选项列表、输入框和错误 / 辅助文案，标题、关闭、确认完全交给外层任务壳层
+- `[TagPickerDialog](../src/features/workspace/tags/components/tag-picker-dialog.tsx)` 直接组合 `ResponsiveDialog` + `TagPickerContent`，统一 memo 添加 / 替换标签与标签树重命名的任务壳层
 
 ## 4. 跨平台共享规范
 
@@ -198,19 +198,19 @@ UI 规范现在拆成三份文档：
 
 以下内容已经落地，不应再作为下一阶段的主问题重复处理：
 
-- `[auth-dialog.tsx](../src/features/auth/components/auth-dialog.tsx)`、`[memo-delete-dialog.tsx](../src/features/workspace/memos/components/memo-delete-dialog.tsx)`、`[tag-rename-dialog.tsx](../src/features/workspace/tags/components/tag-rename-dialog.tsx)` 已统一走任务型响应式弹层
+- `[auth-dialog.tsx](../src/features/auth/components/auth-dialog.tsx)`、`[memo-delete-dialog.tsx](../src/features/workspace/memos/components/memo-delete-dialog.tsx)`、`[tag-picker-dialog.tsx](../src/features/workspace/tags/components/tag-picker-dialog.tsx)` 已统一走任务型响应式弹层
 - 常见任务型弹层和锚定式选择器的宽窄窗口壳层差异，已经开始统一到 [`responsive-surface-presets.ts`](../src/shared/ui/responsive-surface-presets.ts)
 - 编辑器型 overlay 与 editor viewport 高度策略已统一到 [`editor-surface-presets.ts`](../src/shared/ui/editor-surface-presets.ts)
 - 公开任务型 / 锚定式 wrapper 已收口为语义入口，不再向业务层暴露 `mobileContentClassName` / `desktopContentClassName` 这类外壳 class 覆写口
-- `[memo-tag-picker-dialog.tsx](../src/features/workspace/memos/components/memo-tag-picker-dialog.tsx)` 已复用 `[TagEditDialog](../src/features/workspace/tags/components/tag-edit-dialog.tsx)`，统一 memo 标签选择与标签树编辑标签对话框
+- `[MemoTagBar](../src/features/workspace/memos/components/memo-tag-bar.tsx)` 与 `[TagTree](../src/features/workspace/tags/components/tag-tree.tsx)` 已直接复用 `[TagPickerDialog](../src/features/workspace/tags/components/tag-picker-dialog.tsx)`，不再保留额外的业务包装层
 - `[memo-note-editor-overlay.tsx](../src/features/workspace/memos/components/memo-note-editor-overlay.tsx)` 已统一笔记新建与已有笔记编辑的业务层入口，并继续复用 `[ResponsiveEditorOverlay](../src/features/workspace/memos/components/responsive-editor-overlay.tsx)` 把标题、关闭、确认动作上提到外层顶部栏
-- `[MemoEditorSurface](../src/features/workspace/memos/components/memo-editor-surface.tsx)` 与 `[TagEditContent](../src/features/workspace/tags/components/tag-edit-content.tsx)` 已收敛成“内容组件而非任务壳层”，不再在 modal 场景重复渲染第二层任务头部
-- `[memo-search-field.tsx](../src/features/workspace/filters/components/memo-search-field.tsx)` 与 `[TagEditContent](../src/features/workspace/tags/components/tag-edit-content.tsx)` 已统一到 `InputShell`
+- `[MemoEditorSurface](../src/features/workspace/memos/components/memo-editor-surface.tsx)` 与 `[TagPickerContent](../src/features/workspace/tags/components/tag-picker-content.tsx)` 已收敛成“内容组件而非任务壳层”，不再在 modal 场景重复渲染第二层任务头部
+- `[memo-search-field.tsx](../src/features/workspace/filters/components/memo-search-field.tsx)` 与 `[TagPickerContent](../src/features/workspace/tags/components/tag-picker-content.tsx)` 已统一到 `InputShell`
 - 工作台 page、filter bar、sidebar、memo card、memo composer 的常见宽窄间距，已经开始统一到 [`workspace-layout-classes.ts`](../src/features/workspace/layout/workspace-layout-classes.ts)
 - `[segmented-control.tsx](../src/shared/ui/segmented-control.tsx)` 已统一日期筛选和标签视图切换的 segmented 模式
 - `memo-card` 的显示壳与覆盖层编辑壳已拆开，行为层在 `[use-memo-card-state.ts](../src/features/workspace/memos/hooks/use-memo-card-state.ts)`；**不再**提供宽屏卡片内嵌编辑或双击进入编辑，编辑统一走 `[ResponsiveEditorOverlay](../src/features/workspace/memos/components/responsive-editor-overlay.tsx)`（卡片菜单「编辑」）
 - [`prose.css`](../src/styles/prose.css) 中曾经只在窄窗生效的 `markdown-scroll-block` 底部补丁已删除；表格横向滚动只保留共享滚动容器语义
-- 标签选择器已经进一步拆成 `[tag-picker-tree.tsx](../src/features/workspace/tags/components/tag-picker-tree.tsx)`、`[tag-picker-list.tsx](../src/features/workspace/tags/components/tag-picker-list.tsx)`、`[tag-row.tsx](../src/features/workspace/tags/components/tag-row.tsx)`
+- 标签选择器已经进一步拆成 `[tag-picker-dialog.tsx](../src/features/workspace/tags/components/tag-picker-dialog.tsx)`、`[tag-picker-content.tsx](../src/features/workspace/tags/components/tag-picker-content.tsx)`、`[tag-picker-options.tsx](../src/features/workspace/tags/components/tag-picker-options.tsx)`、`[tag-picker-options-list.tsx](../src/features/workspace/tags/components/tag-picker-options-list.tsx)`、`[tag-row.tsx](../src/features/workspace/tags/components/tag-row.tsx)`
 - 日期筛选面板已经进一步拆成 `[memo-date-filter-panel.tsx](../src/features/workspace/filters/components/memo-date-filter-panel.tsx)`、`[memo-date-filter-input.tsx](../src/features/workspace/filters/components/memo-date-filter-input.tsx)`、`[memo-date-filter-quick-actions.tsx](../src/features/workspace/filters/components/memo-date-filter-quick-actions.tsx)`
 - overlay 基线回归已覆盖 shared chrome、preset 合同，以及筛选弹层、标签重命名、标签选择器、编辑器 overlay 等关键路径
 

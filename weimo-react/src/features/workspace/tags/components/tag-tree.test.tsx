@@ -34,8 +34,8 @@ vi.mock("@/features/workspace/tags/query/use-rename-tag-mutation", () => ({
   }),
 }));
 
-vi.mock("@/features/workspace/tags/components/tag-picker-tree", () => ({
-  TagPickerTree: ({ onPickTag }: { onPickTag: (tag: string) => void }) => (
+vi.mock("@/features/workspace/tags/components/tag-picker-options", () => ({
+  TagPickerOptions: ({ onPickTag }: { onPickTag: (tag: string) => void }) => (
     <div>
       <button type="button" onClick={() => onPickTag("记/新")}>
         mock-tag-item

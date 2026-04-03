@@ -11,11 +11,11 @@ describe("memoTagPickerSurfaceTitle", () => {
     expect(memoTagPickerSurfaceTitle(null)).toBe("选择标签");
     expect(memoTagPickerSurfaceTitle({ kind: "add" })).toBe("添加新标签");
     expect(memoTagPickerSurfaceTitle({ kind: "replace", oldTag: "工作" })).toBe(
-      "修改旧标签 #工作",
+      "替换标签 #工作",
     );
     expect(
       memoTagPickerSurfaceTitle({ kind: "replace", oldTag: "项目/重构" }),
-    ).toBe("修改旧标签 #项目/重构");
+    ).toBe("替换标签 #项目/重构");
   });
 });
 

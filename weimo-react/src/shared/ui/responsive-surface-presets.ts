@@ -31,7 +31,7 @@ export const filterDialogSurfacePreset: ResponsiveDialogSurfacePreset = {
   ),
 };
 
-export const tagEditDialogSurfacePreset: ResponsiveDialogSurfacePreset = {
+export const tagPickerDialogSurfacePreset: ResponsiveDialogSurfacePreset = {
   mobileContentClassName: mobileTaskSheetContentClassName,
   desktopContentClassName: cn(
     "flex max-h-[min(50dvh,26rem,calc(100dvh-2rem))] min-h-0 w-[min(calc(100vw-1rem),32rem)] flex-col overflow-hidden rounded-[1.7rem] border-border/70 bg-panel/96",

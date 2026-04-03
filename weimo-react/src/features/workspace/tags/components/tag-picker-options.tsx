@@ -3,20 +3,19 @@
 import { useMemo } from "react";
 
 import { Skeleton } from "@/shared/ui/skeleton";
-import { TagPickerList } from "@/features/workspace/tags/components/tag-picker-list";
-import { useTagTreeQuery } from "@/features/workspace/tags/query/use-tag-tree-query";
+import { TagPickerOptionsList } from "@/features/workspace/tags/components/tag-picker-options-list";
 import { flattenTagTree } from "@/features/workspace/tags/lib/tag-tree";
+import { useTagTreeQuery } from "@/features/workspace/tags/query/use-tag-tree-query";
 
-export interface TagPickerTreeProps {
+export interface TagPickerOptionsProps {
   onPickTag: (tag: string) => void;
-  /** Tags that cannot be selected (e.g. already on memo when adding). */
   excludeTags?: string[];
 }
 
-export function TagPickerTree({
+export function TagPickerOptions({
   onPickTag,
   excludeTags = [],
-}: TagPickerTreeProps) {
+}: TagPickerOptionsProps) {
   const { data, isLoading } = useTagTreeQuery();
   const excludeSet = useMemo(() => new Set(excludeTags), [excludeTags]);
 
@@ -36,7 +35,7 @@ export function TagPickerTree({
       ) : null}
 
       {!isLoading && data ? (
-        <TagPickerList
+        <TagPickerOptionsList
           tags={flatTags}
           excludeSet={excludeSet}
           onPickTag={onPickTag}

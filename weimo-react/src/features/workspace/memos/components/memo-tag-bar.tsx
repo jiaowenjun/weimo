@@ -3,8 +3,8 @@
 import { Check } from "lucide-react";
 
 import { MemoTagChipBar } from "@/features/workspace/memos/components/memo-tag-chip-bar";
-import { MemoTagPickerDialog } from "@/features/workspace/memos/components/memo-tag-picker-dialog";
 import { useMemoTagPickerState } from "@/features/workspace/memos/hooks/use-memo-tag-picker-state";
+import { TagPickerDialog } from "@/features/workspace/tags/components/tag-picker-dialog";
 import { Button } from "@/shared/ui/button";
 
 export function MemoTagBar({
@@ -69,5 +69,23 @@ export function MemoTagBar({
     return bar;
   }
 
-  return <MemoTagPickerDialog anchor={bar} state={pickerState} />;
+  return (
+    <>
+      {bar}
+      <TagPickerDialog
+        open={pickerState.pickerOpen}
+        variant={pickerState.pickerMode?.kind === "replace" ? "replace" : "add"}
+        targetTag={
+          pickerState.pickerMode?.kind === "replace"
+            ? pickerState.pickerMode.oldTag
+            : undefined
+        }
+        draft={pickerState.newTagInput}
+        excludeTags={pickerState.excludeTags}
+        onOpenChange={pickerState.handlePickerOpenChange}
+        onDraftChange={pickerState.setNewTagInput}
+        onSubmit={pickerState.handlePickTag}
+      />
+    </>
+  );
 }

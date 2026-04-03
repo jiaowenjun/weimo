@@ -16,13 +16,13 @@
 移动端统一采用“任务型内容优先 Bottom Sheet，轻量操作保持菜单语义”的原则。
 
 
-| 场景          | 当前标准实现                                                                                                | 移动端承载方式                           |
-| ----------- | ----------------------------------------------------------------------------------------------------- | --------------------------------- |
-| 任务型对话框      | `[ResponsiveDialog](../src/shared/ui/responsive-dialog.tsx)`                                          | 映射为 `Bottom Sheet`                |
-| 自定义任务型弹层    | `[ResponsiveModalSurface](../src/shared/ui/responsive-modal-surface.tsx)`                             | 统一走 `Bottom Sheet` 壳层             |
-| 编辑器型任务弹层    | `[ResponsiveEditorOverlay](../src/features/workspace/memos/components/responsive-editor-overlay.tsx)` | 走更适合长文本编辑的任务型 `Bottom Sheet`      |
-| 锚定式选择器 / 表单 | `[ResponsiveAnchoredSurface](../src/shared/ui/responsive-anchored-surface.tsx)`                       | 涉及输入、长列表或复杂选择时，升级为 `Bottom Sheet` |
-| 轻量操作菜单      | `[ResponsiveActionMenu](../src/shared/ui/responsive-action-menu.tsx)`                                 | 保持菜单语义，不统一改成 action sheet         |
+| 场景 | 当前标准实现 | 移动端承载方式 |
+| --- | --- | --- |
+| 任务型对话框 | `[ResponsiveDialog](../src/shared/ui/responsive-dialog.tsx)` | 映射为 `Bottom Sheet` |
+| 编辑器型任务弹层 | `[ResponsiveEditorOverlay](../src/features/workspace/memos/components/responsive-editor-overlay.tsx)` | 走更适合长文本编辑的任务型 `Bottom Sheet` |
+| 锚定式选择器 / 表单 | `[ResponsiveAnchoredSurface](../src/shared/ui/responsive-anchored-surface.tsx)` | 涉及输入、长列表或复杂选择时，升级为 `Bottom Sheet` |
+| 轻量操作菜单 | `[ResponsiveActionMenu](../src/shared/ui/responsive-action-menu.tsx)` | 保持菜单语义，不统一改成 action sheet |
+| 内部任务型基础弹层 | `[ResponsiveModalSurface](../src/shared/ui/responsive-modal-surface.tsx)` | 作为 `ResponsiveDialog` / `ResponsiveEditorOverlay` 的内部装配层 |
 
 
 统一规则：
@@ -83,4 +83,3 @@
 - 不要把关键操作藏到仅 hover 可见的交互里
 - 不要在软键盘和 sheet 之间留下视觉断层
 - 不要依赖页面整体滚动来挽救被软键盘遮挡的内容
-

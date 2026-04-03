@@ -5,7 +5,7 @@ import type { RefObject } from "react";
 import type { MarkdownEditorHandle } from "@/features/editor/components/markdown-editor";
 import { MemoEditorSurface } from "@/features/workspace/memos/components/memo-editor-surface";
 import { ResponsiveEditorOverlay } from "@/features/workspace/memos/components/responsive-editor-overlay";
-import { editorOverlaySurfacePreset } from "@/shared/ui/editor-surface-presets";
+import { editorOverlaySurfacePresets } from "@/shared/ui/editor-surface-presets";
 
 interface MemoCardEditorProps {
   open: boolean;
@@ -80,12 +80,12 @@ export function MemoCardEditor({
       open={open}
       onOpenChange={onOpenChange}
       title="编辑笔记"
+      surfacePreset={editorOverlaySurfacePresets.compact}
       topBarAction={{
         ariaLabel: "保存修改",
         disabled: saving,
         onAction: onSaveFromEditor,
       }}
-      desktopContentClassName={editorOverlaySurfacePreset.compactDesktopAdjustmentClassName}
     >
       <MemoCardEditorContent
         editorRef={editorRef}

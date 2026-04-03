@@ -3,11 +3,8 @@
 import { useId } from "react";
 
 import { TagEditContent } from "@/features/workspace/tags/components/tag-edit-content";
-import { ResponsiveModalSurface } from "@/shared/ui/responsive-modal-surface";
-import {
-  desktopTagEditDialogPreset,
-  mobileTaskSheetPreset,
-} from "@/shared/ui/responsive-surface-presets";
+import { ResponsiveDialog } from "@/shared/ui/responsive-dialog";
+import { tagEditDialogSurfacePreset } from "@/shared/ui/responsive-surface-presets";
 
 interface TagRenameDialogProps {
   open: boolean;
@@ -36,12 +33,11 @@ export function TagRenameDialog({
   const surfaceTitle = oldTag ? `修改标签 #${oldTag}` : "修改标签";
 
   return (
-    <ResponsiveModalSurface
+    <ResponsiveDialog
       open={open}
       onOpenChange={onOpenChange}
       title={surfaceTitle}
-      mobileContentClassName={mobileTaskSheetPreset.contentClassName}
-      desktopContentClassName={desktopTagEditDialogPreset.contentClassName}
+      surfacePreset={tagEditDialogSurfacePreset}
       topBarAction={{
         ariaLabel: "确认修改标签",
         disabled: saveDisabled,
@@ -73,6 +69,6 @@ export function TagRenameDialog({
           onCancel={() => onOpenChange(false)}
         />
       </form>
-    </ResponsiveModalSurface>
+    </ResponsiveDialog>
   );
 }

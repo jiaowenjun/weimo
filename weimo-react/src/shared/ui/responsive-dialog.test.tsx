@@ -3,6 +3,7 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ResponsiveDialog } from "@/shared/ui/responsive-dialog";
+import type { ResponsiveDialogSurfacePreset } from "@/shared/ui/surface-preset-types";
 
 const surfaceCalls: Record<string, unknown>[] = [];
 
@@ -20,22 +21,27 @@ afterEach(() => {
 
 describe("ResponsiveDialog", () => {
   it("forwards dialog props to the shared modal surface", () => {
+    const surfacePreset: ResponsiveDialogSurfacePreset = {
+      mobileContentClassName: "preset-gap",
+      desktopContentClassName: "preset-panel",
+      mobileMaxHeight: 320,
+    };
+
     render(
       <ResponsiveDialog
         open
         onOpenChange={() => undefined}
         title="标题"
         description="描述"
-        mobileMaxHeight={320}
+        surfacePreset={surfacePreset}
         mobileContentClassName="gap-2"
-      desktopContentClassName="desktop-panel"
-      hideDesktopCloseButton
-      titleClassName="title-class"
-      descriptionClassName="description-class"
-      topBarAction={{
-        ariaLabel: "确认",
-        onAction: () => undefined,
-      }}
+        desktopContentClassName="desktop-panel"
+        titleClassName="title-class"
+        descriptionClassName="description-class"
+        topBarAction={{
+          ariaLabel: "确认",
+          onAction: () => undefined,
+        }}
       >
         <div>body</div>
       </ResponsiveDialog>,
@@ -46,10 +52,9 @@ describe("ResponsiveDialog", () => {
       open: true,
       title: "标题",
       description: "描述",
-      mobileMaxHeight: 320,
+      surfacePreset,
       mobileContentClassName: "gap-2",
       desktopContentClassName: "desktop-panel",
-      hideDesktopCloseButton: true,
       titleClassName: "title-class",
       descriptionClassName: "description-class",
       topBarAction: expect.objectContaining({

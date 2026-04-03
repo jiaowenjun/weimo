@@ -10,7 +10,8 @@ import {
 } from "@/shared/ui/sheet";
 import { createSheetSlidePreset } from "@/shared/motion/presets";
 import { useKeyboardAvoidance } from "@/shared/hooks/use-keyboard-avoidance";
-import { ModalTopBar, type ModalTopBarAction } from "@/shared/ui/modal-top-bar";
+import { ModalSurfaceChrome } from "@/shared/ui/modal-surface-chrome";
+import type { ModalTopBarAction } from "@/shared/ui/modal-top-bar";
 import { cn } from "@/infra/utils/cn";
 
 const bottomSheetMotion = createSheetSlidePreset("bottom");
@@ -28,7 +29,6 @@ interface ResponsiveBottomSheetProps {
   className?: string;
   titleClassName?: string;
   descriptionClassName?: string;
-  hideHeader?: boolean;
   topBarAction?: ModalTopBarAction;
   children: React.ReactNode;
 }
@@ -49,7 +49,6 @@ export function ResponsiveBottomSheet({
   className,
   titleClassName,
   descriptionClassName,
-  hideHeader = false,
   topBarAction,
   children,
 }: ResponsiveBottomSheetProps) {
@@ -92,30 +91,21 @@ export function ResponsiveBottomSheet({
             : {}),
         }}
       >
-        {hideHeader ? (
-          <>
-            <SheetTitle className="sr-only">{title}</SheetTitle>
-            {description ? (
-              <SheetDescription className="sr-only">{description}</SheetDescription>
-            ) : null}
-          </>
-        ) : (
-          <>
-            <ModalTopBar
-              onClose={() => onOpenChange(false)}
-              action={topBarAction}
-              title={
-                <SheetTitle
-                  className={cn(
-                    "truncate text-sm font-medium tracking-[-0.02em] text-foreground",
-                    titleClassName,
-                  )}
-                >
-                  {title}
-                </SheetTitle>
-              }
-            />
-            {description ? (
+        <ModalSurfaceChrome
+          onClose={() => onOpenChange(false)}
+          topBarAction={topBarAction}
+          title={
+            <SheetTitle
+              className={cn(
+                "truncate text-sm font-medium tracking-[-0.02em] text-foreground",
+                titleClassName,
+              )}
+            >
+              {title}
+            </SheetTitle>
+          }
+          description={
+            description ? (
               <SheetDescription
                 className={cn(
                   "mt-2 px-1 text-center text-sm leading-6 text-muted-foreground",
@@ -124,17 +114,12 @@ export function ResponsiveBottomSheet({
               >
                 {description}
               </SheetDescription>
-            ) : null}
-          </>
-        )}
-        <div
-          className={cn(
-            "flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden px-2",
-            hideHeader ? "py-2" : "pb-2 pt-2",
-          )}
+            ) : undefined
+          }
+          bodyClassName="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden px-2 pb-2 pt-2"
         >
           {children}
-        </div>
+        </ModalSurfaceChrome>
       </SheetContent>
     </Sheet>
   );

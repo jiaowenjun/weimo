@@ -5,7 +5,10 @@ import type { ReactNode } from "react";
 import { ResponsiveModalSurface } from "@/shared/ui/responsive-modal-surface";
 import type { ModalTopBarAction } from "@/shared/ui/modal-top-bar";
 import { cn } from "@/infra/utils/cn";
-import { editorOverlaySurfacePreset } from "@/shared/ui/editor-surface-presets";
+import {
+  editorOverlaySurfacePreset,
+  type ResponsiveEditorOverlaySurfacePreset,
+} from "@/shared/ui/editor-surface-presets";
 
 interface ResponsiveEditorOverlayProps {
   open: boolean;
@@ -13,6 +16,7 @@ interface ResponsiveEditorOverlayProps {
   title: string;
   description?: string;
   children: ReactNode;
+  surfacePreset?: ResponsiveEditorOverlaySurfacePreset;
   mobileContentClassName?: string;
   desktopContentClassName?: string;
   topBarAction?: ModalTopBarAction;
@@ -24,6 +28,7 @@ export function ResponsiveEditorOverlay({
   title,
   description,
   children,
+  surfacePreset = editorOverlaySurfacePreset,
   mobileContentClassName,
   desktopContentClassName,
   topBarAction,
@@ -34,15 +39,10 @@ export function ResponsiveEditorOverlay({
       onOpenChange={onOpenChange}
       title={title}
       description={description}
+      surfacePreset={surfacePreset}
       topBarAction={topBarAction}
-      mobileContentClassName={cn(
-        editorOverlaySurfacePreset.mobileContentClassName,
-        mobileContentClassName,
-      )}
-      desktopContentClassName={cn(
-        editorOverlaySurfacePreset.desktopContentClassName,
-        desktopContentClassName,
-      )}
+      mobileContentClassName={cn(mobileContentClassName)}
+      desktopContentClassName={cn(desktopContentClassName)}
     >
       <div
         data-testid="responsive-editor-overlay-body"

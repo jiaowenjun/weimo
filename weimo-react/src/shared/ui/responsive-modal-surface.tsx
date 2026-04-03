@@ -3,7 +3,8 @@
 import type { ReactNode } from "react";
 
 import { useDeviceCapabilities } from "@/shared/hooks/use-device-capabilities";
-import { ModalTopBar, type ModalTopBarAction } from "@/shared/ui/modal-top-bar";
+import { ModalSurfaceChrome } from "@/shared/ui/modal-surface-chrome";
+import type { ModalTopBarAction } from "@/shared/ui/modal-top-bar";
 import {
   Dialog,
   DialogContent,
@@ -11,6 +12,7 @@ import {
   DialogTitle,
 } from "@/shared/ui/dialog";
 import { ResponsiveBottomSheet } from "@/shared/ui/responsive-sheet-content";
+import type { ResponsiveModalSurfacePreset } from "@/shared/ui/surface-preset-types";
 import { cn } from "@/infra/utils/cn";
 
 export interface ResponsiveModalSurfaceProps {
@@ -19,33 +21,41 @@ export interface ResponsiveModalSurfaceProps {
   title: string;
   description?: string;
   children: ReactNode;
+  surfacePreset?: ResponsiveModalSurfacePreset;
   mobileMaxHeight?: number;
   mobileContentClassName?: string;
   desktopContentClassName?: string;
-  hideDesktopCloseButton?: boolean;
   titleClassName?: string;
   descriptionClassName?: string;
-  hideMobileHeader?: boolean;
-  hideDesktopHeader?: boolean;
   topBarAction?: ModalTopBarAction;
 }
 
+/** Internal responsive task-surface assembly for dialog and bottom-sheet wrappers. */
 export function ResponsiveModalSurface({
   open,
   onOpenChange,
   title,
   description,
   children,
+  surfacePreset,
   mobileMaxHeight,
   mobileContentClassName,
   desktopContentClassName,
   titleClassName,
   descriptionClassName,
-  hideMobileHeader = false,
-  hideDesktopHeader = false,
   topBarAction,
 }: ResponsiveModalSurfaceProps) {
   const { prefersTouchSurface } = useDeviceCapabilities();
+  const resolvedMobileMaxHeight =
+    surfacePreset?.mobileMaxHeight ?? mobileMaxHeight;
+  const resolvedMobileContentClassName = cn(
+    surfacePreset?.mobileContentClassName,
+    mobileContentClassName,
+  );
+  const resolvedDesktopContentClassName = cn(
+    surfacePreset?.desktopContentClassName,
+    desktopContentClassName,
+  );
 
   if (prefersTouchSurface) {
     return (
@@ -54,11 +64,10 @@ export function ResponsiveModalSurface({
         onOpenChange={onOpenChange}
         title={title}
         description={description}
-        maxHeight={mobileMaxHeight}
-        className={mobileContentClassName}
+        maxHeight={resolvedMobileMaxHeight}
+        className={resolvedMobileContentClassName}
         titleClassName={titleClassName}
         descriptionClassName={descriptionClassName}
-        hideHeader={hideMobileHeader}
         topBarAction={topBarAction}
       >
         {children}
@@ -70,32 +79,23 @@ export function ResponsiveModalSurface({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         hideCloseButton
-        className={desktopContentClassName}
+        className={resolvedDesktopContentClassName}
       >
-        {hideDesktopHeader ? (
-          <>
-            <DialogTitle className="sr-only">{title}</DialogTitle>
-            {description ? (
-              <DialogDescription className="sr-only">{description}</DialogDescription>
-            ) : null}
-          </>
-        ) : (
-          <>
-            <ModalTopBar
-              onClose={() => onOpenChange(false)}
-              action={topBarAction}
-              title={
-                <DialogTitle
-                  className={cn(
-                    "truncate text-sm font-medium tracking-[-0.02em] text-foreground",
-                    titleClassName,
-                  )}
-                >
-                  {title}
-                </DialogTitle>
-              }
-            />
-            {description ? (
+        <ModalSurfaceChrome
+          onClose={() => onOpenChange(false)}
+          topBarAction={topBarAction}
+          title={
+            <DialogTitle
+              className={cn(
+                "truncate text-sm font-medium tracking-[-0.02em] text-foreground",
+                titleClassName,
+              )}
+            >
+              {title}
+            </DialogTitle>
+          }
+          description={
+            description ? (
               <DialogDescription
                 className={cn(
                   "text-center",
@@ -104,10 +104,11 @@ export function ResponsiveModalSurface({
               >
                 {description}
               </DialogDescription>
-            ) : null}
-          </>
-        )}
-        {children}
+            ) : undefined
+          }
+        >
+          {children}
+        </ModalSurfaceChrome>
       </DialogContent>
     </Dialog>
   );

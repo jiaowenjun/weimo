@@ -18,10 +18,10 @@
 | 场景 | 当前标准实现 | 电脑端承载方式 |
 | --- | --- | --- |
 | 任务型对话框 | [`ResponsiveDialog`](../src/shared/ui/responsive-dialog.tsx) | 映射为 `Dialog` |
-| 自定义任务型弹层 | [`ResponsiveModalSurface`](../src/shared/ui/responsive-modal-surface.tsx) | 统一走桌面对话框表面 |
-| 编辑器型任务弹层 | [`ResponsiveEditorOverlay`](../src/features/workspace/memos/components/responsive-editor-overlay.tsx) | 仍为任务型 Dialog，但由内容自己接管头部与操作区 |
+| 编辑器型任务弹层 | [`ResponsiveEditorOverlay`](../src/features/workspace/memos/components/responsive-editor-overlay.tsx) | 仍为任务型 `Dialog`，复用统一顶部栏与 editor overlay preset |
 | 锚定式选择器 / 表单 | [`ResponsiveAnchoredSurface`](../src/shared/ui/responsive-anchored-surface.tsx) | 保持 `Popover` 语义 |
 | 轻量操作菜单 | [`ResponsiveActionMenu`](../src/shared/ui/responsive-action-menu.tsx) | 保持 `DropdownMenu` 语义 |
+| 内部任务型基础弹层 | [`ResponsiveModalSurface`](../src/shared/ui/responsive-modal-surface.tsx) | 作为 `ResponsiveDialog` / `ResponsiveEditorOverlay` 的内部装配层 |
 
 统一规则：
 
@@ -34,7 +34,7 @@
 ## 3. 对话框与锚定式弹层
 
 - `Dialog` 需要提供清晰的标题、关闭路径和主要操作
-- `ResponsiveEditorOverlay` 可以隐藏默认头部，但编辑器内容必须自己提供明确的退出和提交语义
+- `ResponsiveEditorOverlay` 继续复用统一顶部栏；编辑器内容本身不再承担任务型头部，只负责正文、标签栏和局部辅助信息
 - `Popover` 要与触发器保持清晰的锚定关系，适合短路径选择与轻量输入
 - 菜单只承担轻量动作，不承担长解释、长表单或多步骤任务
 - 同一业务动作在桌面端可以更紧凑，但不能改变总规范定义的组件语义

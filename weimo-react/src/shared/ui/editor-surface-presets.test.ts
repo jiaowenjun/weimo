@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   editorOverlaySurfacePreset,
+  editorOverlaySurfacePresets,
   resolveEditorViewportHeightClass,
 } from "@/shared/ui/editor-surface-presets";
 
@@ -15,7 +16,7 @@ describe("editorSurfacePresets", () => {
     expect(editorOverlaySurfacePreset.desktopContentClassName).toContain(
       "w-[min(calc(100vw-1rem),44rem)]",
     );
-    expect(editorOverlaySurfacePreset.compactDesktopAdjustmentClassName).toContain(
+    expect(editorOverlaySurfacePresets.compact.desktopContentClassName).toContain(
       "max-lg:max-h-[52dvh]",
     );
   });

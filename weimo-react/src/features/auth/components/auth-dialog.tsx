@@ -3,10 +3,7 @@
 import { LoginForm } from "@/features/auth/components/login-form";
 import { RegisterForm } from "@/features/auth/components/register-form";
 import { ResponsiveDialog } from "@/shared/ui/responsive-dialog";
-import {
-  desktopSimpleDialogWidthPresets,
-  mobileTaskSheetPreset,
-} from "@/shared/ui/responsive-surface-presets";
+import { authDialogSurfacePreset } from "@/shared/ui/responsive-surface-presets";
 
 export type AuthMode = "login" | "register";
 
@@ -43,8 +40,7 @@ export function AuthDialog({
       open={open}
       onOpenChange={handleOpenChange}
       title={title}
-      mobileContentClassName={mobileTaskSheetPreset.contentClassName}
-      desktopContentClassName={desktopSimpleDialogWidthPresets.sm}
+      surfacePreset={authDialogSurfacePreset}
     >
       {form}
     </ResponsiveDialog>

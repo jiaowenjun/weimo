@@ -1,20 +1,34 @@
 import { cn } from "@/infra/utils/cn";
 import { desktopTaskDialogInsetClassName } from "@/shared/ui/responsive-surface-presets";
+import type { ResponsiveEditorOverlaySurfacePreset } from "@/shared/ui/surface-preset-types";
+
+export type { ResponsiveEditorOverlaySurfacePreset } from "@/shared/ui/surface-preset-types";
 
 export type EditorViewportVariant =
   | "composer-inline"
   | "composer-dialog"
   | "editor";
 
-export const editorOverlaySurfacePreset = {
+const editorOverlayBaseSurfacePreset: ResponsiveEditorOverlaySurfacePreset = {
   mobileContentClassName: "px-4 pb-4 pt-2",
   desktopContentClassName: cn(
     "!flex min-h-0 !flex-col max-h-[calc(100dvh-1rem)] w-[min(calc(100vw-1rem),44rem)] overflow-hidden rounded-[1.75rem] border-border/70 bg-panel/96",
     desktopTaskDialogInsetClassName,
   ),
-  compactDesktopAdjustmentClassName:
-    "max-lg:top-[3%] max-lg:translate-y-0 max-lg:max-h-[52dvh] max-lg:min-h-0 max-lg:flex max-lg:flex-col",
+};
+
+export const editorOverlaySurfacePresets = {
+  default: editorOverlayBaseSurfacePreset,
+  compact: {
+    mobileContentClassName: editorOverlayBaseSurfacePreset.mobileContentClassName,
+    desktopContentClassName: cn(
+      editorOverlayBaseSurfacePreset.desktopContentClassName,
+      "max-lg:top-[3%] max-lg:translate-y-0 max-lg:max-h-[52dvh] max-lg:min-h-0 max-lg:flex max-lg:flex-col",
+    ),
+  },
 } as const;
+
+export const editorOverlaySurfacePreset = editorOverlaySurfacePresets.default;
 
 export const editorViewportHeightPresets = {
   "composer-inline": {

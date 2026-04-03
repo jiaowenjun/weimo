@@ -3,6 +3,7 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { MemoCardEditor } from "@/features/workspace/memos/components/memo-card-editor";
+import { editorOverlaySurfacePresets } from "@/shared/ui/editor-surface-presets";
 
 const overlayCalls: Record<string, unknown>[] = [];
 const surfaceCalls: Record<string, unknown>[] = [];
@@ -58,13 +59,13 @@ describe("MemoCardEditor", () => {
     expect(overlayCalls[0]).toMatchObject({
       open: true,
       title: "编辑笔记",
+      surfacePreset: editorOverlaySurfacePresets.compact,
       topBarAction: {
         ariaLabel: "保存修改",
         disabled: true,
         onAction: expect.any(Function),
       },
     });
-    expect(overlayCalls[0].desktopContentClassName).toContain("max-lg:max-h-[52dvh]");
 
     expect(surfaceCalls).toHaveLength(1);
     expect(surfaceCalls[0]).toMatchObject({

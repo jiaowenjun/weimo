@@ -15,10 +15,7 @@ import {
 import { WORKSPACE_PAGE_HEADER_SURFACE_CLASS_NAME } from "@/features/workspace/layout/workspace-layout-classes";
 import { cn } from "@/infra/utils/cn";
 import type { MemoDateFilterMode } from "@/features/workspace/store/filter.store";
-import {
-  desktopFilterDialogPreset,
-  mobileTaskSheetPreset,
-} from "@/shared/ui/responsive-surface-presets";
+import { filterDialogSurfacePreset } from "@/shared/ui/responsive-surface-presets";
 
 interface MemoFilterBarProps {
   searchValue: string;
@@ -117,8 +114,7 @@ export function MemoFilterBar({
         open={mobileSearchOpen}
         onOpenChange={setMobileSearchOpen}
         title="搜索与筛选"
-        mobileContentClassName={mobileTaskSheetPreset.contentClassName}
-        desktopContentClassName={desktopFilterDialogPreset.contentClassName}
+        surfacePreset={filterDialogSurfacePreset}
         topBarAction={{
           ariaLabel: "完成筛选",
           onAction: () => setMobileSearchOpen(false),

@@ -37,26 +37,28 @@ UI 规范现在拆成三份文档：
 
 ## 3. 标准入口规范
 
-当前项目已经形成 5 个明确的覆盖层入口：
+当前项目已经形成 4 个公开覆盖层入口，以及 1 个内部任务型基础弹层：
 
 
-| 场景          | 当前标准实现                                                                                                | 说明                                                    |
-| ----------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| 任务型对话框      | `[ResponsiveDialog](../src/shared/ui/responsive-dialog.tsx)`                                          | 用于有明确标题、描述、提交或取消路径的任务型内容                              |
-| 自定义任务型弹层    | `[ResponsiveModalSurface](../src/shared/ui/responsive-modal-surface.tsx)`                             | 对“桌面对话框 / 触控 Bottom Sheet”做底层统一，并统一顶部栏结构         |
-| 编辑器型任务弹层    | `[ResponsiveEditorOverlay](../src/features/workspace/memos/components/responsive-editor-overlay.tsx)` | 基于 `ResponsiveModalSurface`，继续复用统一顶部栏，用于长文本编辑类任务弹层 |
-| 锚定式选择器 / 表单 | `[ResponsiveAnchoredSurface](../src/shared/ui/responsive-anchored-surface.tsx)`                       | 用于依附触发器的选择器、筛选器或轻量表单                                  |
-| 轻量操作菜单      | `[ResponsiveActionMenu](../src/shared/ui/responsive-action-menu.tsx)`                                 | 用于少量、无需输入、无需长列表阅读的轻量操作                                |
+| 场景 | 当前标准实现 | 说明 |
+| --- | --- | --- |
+| 任务型对话框 | `[ResponsiveDialog](../src/shared/ui/responsive-dialog.tsx)` | 用于有明确标题、描述、提交或取消路径的任务型内容 |
+| 编辑器型任务弹层 | `[ResponsiveEditorOverlay](../src/features/workspace/memos/components/responsive-editor-overlay.tsx)` | 用于长文本编辑类任务弹层，继续复用统一顶部栏与 editor overlay preset |
+| 锚定式选择器 / 表单 | `[ResponsiveAnchoredSurface](../src/shared/ui/responsive-anchored-surface.tsx)` | 用于依附触发器的选择器、筛选器或轻量表单 |
+| 轻量操作菜单 | `[ResponsiveActionMenu](../src/shared/ui/responsive-action-menu.tsx)` | 用于少量、无需输入、无需长列表阅读的轻量操作 |
+| 内部任务型基础弹层 | `[ResponsiveModalSurface](../src/shared/ui/responsive-modal-surface.tsx)` | 作为 `ResponsiveDialog` / `ResponsiveEditorOverlay` 的内部装配层，不作为业务层默认入口 |
 
 
 统一规则：
 
-- 需要明确标题、描述、提交或取消路径的任务型内容，优先使用 `ResponsiveDialog` 或 `ResponsiveModalSurface`
+- 需要明确标题、描述、提交或取消路径的任务型内容，优先使用 `ResponsiveDialog`
 - 富文本、长文本或需要稳定顶部确认动作的任务型内容，优先使用 `ResponsiveEditorOverlay`
 - 依附触发器、但可能因设备差异切换承载方式的选择器，优先使用 `ResponsiveAnchoredSurface`
 - 操作数少、无需输入、无需长列表阅读的轻量菜单，统一使用 `ResponsiveActionMenu`
 - 导航型侧栏不属于任务型对话框，继续使用 `Sheet` / `Drawer`
-- 调用这些响应式壳层时，常见的宽窄窗口壳层样式优先复用 [`responsive-surface-presets.ts`](../src/shared/ui/responsive-surface-presets.ts)（通用任务 / 锚定场景），**长文本编辑器 overlay** 另复用 [`editor-surface-presets.ts`](../src/shared/ui/editor-surface-presets.ts)，不要在业务组件里重复拼大段 `w-*`、`gap-*`、`px-*`、`pb-*`、`pt-*`
+- 业务层调用这些响应式壳层时，优先传 `surfacePreset`
+- 常见的任务型 / 锚定式弹层 preset 统一放在 [`responsive-surface-presets.ts`](../src/shared/ui/responsive-surface-presets.ts)，编辑器 overlay 的壳层和 viewport 高度统一放在 [`editor-surface-presets.ts`](../src/shared/ui/editor-surface-presets.ts)
+- `mobileContentClassName` / `desktopContentClassName` 只保留给极少数 escape hatch，不再作为业务层默认入口
 - 平台差异应由响应式壳层吸收，不要重新引入“桌面一套、移动一套”的重复实现树
 
 ### 3.1 Dialog / Bottom Sheet 顶部栏
@@ -75,7 +77,7 @@ UI 规范现在拆成三份文档：
 - 登录 / 注册这类已经在内容区内提供清晰主提交按钮的弹层，不额外显示顶部栏 `OK`
 - 笔记新建 / 编辑这类由顶部栏 `OK` 承担提交职责的弹层，内容区不要再重复放保存按钮
 - 所有任务型 `Dialog` 与 `Bottom Sheet` 外层壳的 `padding-top` 统一为 `pt-2`（8px），顶部栏应贴近上边框，且顶部内边距小于左右与底部内边距
-- 不要在 `desktopContentClassName` 或 `mobileContentClassName` 的外层壳上再写整块 `p-*`，否则会把共享壳层的顶部内边距规则整体覆盖回去；需要微调时只写 `px-*`、`pb-*`、`pt-*`
+- 不要在 `desktopContentClassName` 或 `mobileContentClassName` 的外层壳上再写整块 `p-*`，否则会把共享壳层的顶部内边距规则整体覆盖回去；确有必要微调时只写 `px-*`、`pb-*`、`pt-*`，并优先评估是否应先沉到 `surfacePreset`
 - 需要复用的桌面宽度、inset 和常见触控 sheet 间距，优先沉到 [`responsive-surface-presets.ts`](../src/shared/ui/responsive-surface-presets.ts)；**笔记 / composer 所用编辑器 overlay** 的壳层、紧凑屏补丁与 viewport 高度，优先沉到 [`editor-surface-presets.ts`](../src/shared/ui/editor-surface-presets.ts)（如 `editorOverlaySurfacePreset`、`resolveEditorViewportHeightClass`），不要继续分散在 editor hook 或业务组件里
 - 内容区里若已接入统一顶部栏，不要再重复放一组同义的顶部取消 / 确认图标按钮
 
@@ -85,7 +87,7 @@ UI 规范现在拆成三份文档：
 
 统一规则：
 
-- 被 `ResponsiveDialog`、`ResponsiveModalSurface`、`ResponsiveEditorOverlay` 或移动端 `ResponsiveAnchoredSurface` 承载时，标题、关闭、确认优先上提到外层
+- 被 `ResponsiveDialog`、`ResponsiveEditorOverlay` 或移动端 `ResponsiveAnchoredSurface` 承载时，标题、关闭、确认优先上提到外层；`ResponsiveModalSurface` 仅作为内部装配层复用同样的责任边界
 - 内容组件可以保留分区标题、说明文案、副标题，但这些内容不应再形成第二层任务头部
 - 不要在内容组件内部重复渲染与外层同义的 `ModalTopBar`、关闭图标按钮或确认图标按钮
 - 需要同时支持 `Popover` 和 `Dialog` / `Bottom Sheet` 的内容组件，优先用显式 `presentation` 或同级语义参数区分承载方式，不要在内容组件内部自行推断“当前是不是弹层头部场景”

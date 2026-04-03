@@ -3,7 +3,7 @@
 import { Button } from "@/shared/ui/button";
 import { DialogFooter } from "@/shared/ui/dialog";
 import { ResponsiveDialog } from "@/shared/ui/responsive-dialog";
-import { desktopSimpleDialogWidthPresets } from "@/shared/ui/responsive-surface-presets";
+import { deleteDialogSurfacePreset } from "@/shared/ui/responsive-surface-presets";
 
 interface MemoDeleteDialogProps {
   open: boolean;
@@ -24,7 +24,7 @@ export function MemoDeleteDialog({
       onOpenChange={onOpenChange}
       title="删除笔记"
       description="确定删除这条笔记？这个操作无法撤销。"
-      desktopContentClassName={desktopSimpleDialogWidthPresets.md}
+      surfacePreset={deleteDialogSurfacePreset}
     >
       <DialogFooter>
         <Button variant="outline" onClick={() => onOpenChange(false)}>

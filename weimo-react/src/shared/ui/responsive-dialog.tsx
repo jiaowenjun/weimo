@@ -6,12 +6,11 @@ import {
   ResponsiveModalSurface,
   type ResponsiveModalSurfaceProps,
 } from "@/shared/ui/responsive-modal-surface";
+import type { ResponsiveDialogSurfacePreset } from "@/shared/ui/surface-preset-types";
 
 export interface ResponsiveDialogProps
-  extends Omit<
-    ResponsiveModalSurfaceProps,
-    "hideMobileHeader" | "hideDesktopHeader"
-  > {
+  extends Omit<ResponsiveModalSurfaceProps, "surfacePreset"> {
+  surfacePreset?: ResponsiveDialogSurfacePreset;
   children: ReactNode;
 }
 
@@ -21,10 +20,10 @@ export function ResponsiveDialog({
   title,
   description,
   children,
+  surfacePreset,
   mobileMaxHeight,
   mobileContentClassName,
   desktopContentClassName,
-  hideDesktopCloseButton = false,
   titleClassName,
   descriptionClassName,
   topBarAction,
@@ -35,10 +34,10 @@ export function ResponsiveDialog({
       onOpenChange={onOpenChange}
       title={title}
       description={description}
+      surfacePreset={surfacePreset}
       mobileMaxHeight={mobileMaxHeight}
       mobileContentClassName={mobileContentClassName}
       desktopContentClassName={desktopContentClassName}
-      hideDesktopCloseButton={hideDesktopCloseButton}
       titleClassName={titleClassName}
       descriptionClassName={descriptionClassName}
       topBarAction={topBarAction}

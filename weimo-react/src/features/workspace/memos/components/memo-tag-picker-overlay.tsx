@@ -32,16 +32,12 @@ export function MemoTagPickerOverlay({
       open={state.pickerOpen}
       onOpenChange={state.handlePickerOpenChange}
       title={surfaceTitle}
-      mobileMaxHeight={320}
-      mobileContentClassName={anchoredPickerSurfacePreset.mobileContentClassName}
+      surfacePreset={anchoredPickerSurfacePreset}
       mobileTopBarAction={{
         ariaLabel: "确认添加标签",
         disabled: trimmedNewTagInput.length === 0,
         onAction: () => state.handlePickTag(trimmedNewTagInput),
       }}
-      desktopContentClassName={anchoredPickerSurfacePreset.desktopContentClassName}
-      desktopAlign={anchoredPickerSurfacePreset.desktopAlign}
-      desktopSide={anchoredPickerSurfacePreset.desktopSide}
     >
       <MemoTagPickerContent
         presentation={prefersTouchSurface ? "modal" : "popover"}

@@ -61,8 +61,8 @@ vi.mock("@/shared/ui/dropdown-menu", () => ({
   ),
 }));
 
-vi.mock("@/shared/ui/responsive-modal-surface", () => ({
-  ResponsiveModalSurface: ({
+vi.mock("@/shared/ui/responsive-dialog", () => ({
+  ResponsiveDialog: ({
     open,
     title,
     topBarAction,

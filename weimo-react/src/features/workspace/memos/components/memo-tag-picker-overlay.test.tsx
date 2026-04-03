@@ -84,11 +84,21 @@ describe("MemoTagPickerOverlay", () => {
     expect(surfaceCalls[0]).toMatchObject({
       open: true,
       title: "修改旧标签 #工作",
-      desktopAlign: "start",
-      desktopSide: "top",
-      mobileMaxHeight: 320,
+      surfacePreset: expect.objectContaining({
+        desktopAlign: "start",
+        desktopSide: "top",
+        mobileMaxHeight: 320,
+      }),
     });
-    expect(String(surfaceCalls[0].desktopContentClassName)).toContain("max-h-[min(50dvh,22rem)]");
+    expect(
+      String(
+        (
+          surfaceCalls[0].surfacePreset as {
+            desktopContentClassName: string;
+          }
+        ).desktopContentClassName,
+      ),
+    ).toContain("max-h-[min(50dvh,22rem)]");
 
     expect(contentCalls).toHaveLength(1);
     expect(contentCalls[0]).toMatchObject({
@@ -120,8 +130,10 @@ describe("MemoTagPickerOverlay", () => {
     expect(surfaceCalls).toHaveLength(1);
     expect(surfaceCalls[0]).toMatchObject({
       title: "添加新标签",
+      surfacePreset: expect.objectContaining({
+        mobileContentClassName: "gap-2",
+      }),
     });
-    expect(String(surfaceCalls[0].mobileContentClassName)).toContain("gap-2");
     expect(
       (
         surfaceCalls[0].mobileTopBarAction as {

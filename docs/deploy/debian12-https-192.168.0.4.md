@@ -476,6 +476,117 @@ sudo ufw enable
 
 ---
 
+# 13. 停止并卸载 weimo-server 与 weimo-web
+
+以下操作仅针对 **systemd 中的 `weimo-server`、`weimo-web` 单元**（见 [§4](#4-使用-systemd-管理-weimo-服务)）。**不会**删除项目目录、构建产物、Nginx 站点或证书；若需一并撤掉反向代理，请自行禁用/删除 Nginx 配置并重载（见 [§6](#6-配置-nginx-反向代理--https)）。
+
+## 13.1 仅临时停止（保留 unit、下次仍可 `enable`/`start`）
+
+```bash
+sudo systemctl stop weimo-server weimo-web
+```
+
+查看是否已停：
+
+```bash
+sudo systemctl status weimo-server weimo-web --no-pager
+```
+
+## 13.2 卸载 systemd 服务（取消开机自启并删除 unit 文件）
+
+1. **停止并禁用**（避免仍被 `multi-user.target` 拉启）：
+
+```bash
+sudo systemctl stop weimo-server weimo-web
+sudo systemctl disable weimo-server weimo-web
+```
+
+2. **删除 unit 文件**（与 [§4.1](#41-weimo-serverserviceaxum)、[§4.2](#42-weimo-webservicenextjs) 中写入的路径一致）：
+
+```bash
+sudo rm -f /etc/systemd/system/weimo-server.service \
+         /etc/systemd/system/weimo-web.service
+```
+
+3. **重载 systemd 配置**（使单元从管理器中消失）：
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl reset-failed weimo-server weimo-web 2>/dev/null || true
+```
+
+说明：
+
+* `weimo-web` 的 unit 中曾配置 `Wants=weimo-server.service`；禁用并删除两者后，不再存在依赖关系问题。
+* 若此前执行过 `systemctl enable`，`disable` 会移除指向 `multi-user.target` 的符号链接；删除 `.service` 文件后务必再执行 `daemon-reload`。
+* 卸载服务后，**本机 3000 / 8000 端口不再有 Weimo 进程监听**；Nginx 若仍反代到这些端口，会出现 502，需按需调整或停用站点。
+
+---
+
+# 14. 手动启动 release 版 weimo-server 与 weimo-react（生产模式）
+
+本节说明在 **shell 里直接运行** release 二进制与 Next.js **生产启动**（`next start` / `pnpm start`），**不是** `pnpm dev` / `next dev`。环境变量与监听地址与 [§4.1](#41-weimo-serverserviceaxum)、[§4.2](#42-weimo-webservicenextjs) 中 systemd 配置对齐，便于对照排查。
+
+**前置条件：**
+
+* 已按 [§3](#3-构建-weimo-后端与前端) 完成 `cargo build --release -p weimo-server` 与 `pnpm --dir weimo-react build`（缺后者则 `pnpm start` 会失败）。
+* 若本机已通过 systemd 占用 8000 / 3000，请先 `sudo systemctl stop weimo-server weimo-web`（见 [§13.1](#131-仅临时停止保留-unit下次仍可-enablestart)），否则会 **端口冲突**。
+
+以下变量与 [§4](#4-使用-systemd-管理-weimo-服务) 一致，可按实际路径修改：
+
+```bash
+export WEIMO_ROOT="$HOME/workspace/weimo"
+export WEIMO_STORAGE="$HOME/workspace/memos"
+```
+
+## 14.1 启动 weimo-server（release 二进制）
+
+在**第一个终端**（或先 `cd` 再后台运行）：
+
+```bash
+cd "$WEIMO_ROOT"
+export RUST_LOG=info
+export WEIMO_COOKIE_SECURE=true
+./target/release/weimo-server --storage "$WEIMO_STORAGE"
+```
+
+默认监听 `127.0.0.1:8000`。另开终端可检查（Axum 直连为 `/health`；经 Nginx 时常为 `https://<主机>/api/health`，与 [§8](#8-部署验证) 一致）：
+
+```bash
+curl -sS http://127.0.0.1:8000/health
+```
+
+## 14.2 启动 weimo-react（生产 `pnpm start`，非 dev）
+
+在**第二个终端**：
+
+```bash
+cd "$WEIMO_ROOT/weimo-react"
+export NODE_ENV=production
+export WEIMO_SERVER_URL=http://127.0.0.1:8000
+export NEXT_PUBLIC_API_BASE_URL=/api
+pnpm start --hostname 127.0.0.1 --port 3000
+```
+
+说明：
+
+* **`pnpm start`** 对应 `package.json` 中的 `next start`，使用 `.next` 构建产物，属于生产模式；**不要**在此场景使用 `pnpm dev`。
+* `WEIMO_SERVER_URL`、`NEXT_PUBLIC_API_BASE_URL` 与 systemd 版一致：浏览器经 Nginx 走 `/api`，服务端渲染或 BFF 请求仍直连本机 8000。
+
+本机验证（未走 HTTPS 也可测通）：
+
+```bash
+curl -sS -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3000/
+```
+
+对外访问仍依赖 [§6](#6-配置-nginx-反向代理--https) 的 Nginx 与证书；仅手动起进程时，需自行保证 Nginx 已 `reload` 且反代到上述端口。
+
+## 14.3 结束进程
+
+在前台运行的终端按 `Ctrl+C` 即可停止对应进程；若曾用 `nohup`、`*&` 等方式放到后台，用 `ss -ltnp | grep -E ':3000|:8000'` 查 PID 后 `kill`。
+
+---
+
 # ✔ 结语
 
 本 v2 版手册比 v1 更：
